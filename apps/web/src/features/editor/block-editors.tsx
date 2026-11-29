@@ -23,7 +23,8 @@ import { StatsEditor } from './StatsEditor';
 export type RowDone = (message?: string) => void;
 
 export interface BlockEditor {
-  Create?: ComponentType;
+  /** `onDone` al abrir (limpia el aviso) y al crear (con el mensaje). */
+  Create?: ComponentType<{ onDone: RowDone }>;
   Edit?: ComponentType<{ id: string; onDone: RowDone }>;
   Delete?: ComponentType<{ id: string; onDone: RowDone }>;
 }
