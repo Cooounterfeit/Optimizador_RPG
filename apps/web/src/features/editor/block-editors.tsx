@@ -1,5 +1,8 @@
 import type { ComponentType } from 'react';
 
+import { ProfileDeleteRow } from './ProfileDeleteRow';
+import { ProfileEditRow } from './ProfileEditRow';
+import { ProfilesEditor } from './ProfilesEditor';
 import { StatDeleteRow } from './StatDeleteRow';
 import { StatEditRow } from './StatEditRow';
 import { StatsEditor } from './StatsEditor';
@@ -17,7 +20,7 @@ import { StatsEditor } from './StatsEditor';
  *
  * Es un registro y no una cadena de `if` en la pagina por lo de siempre: las
  * historias que quedan anaden una entrada aqui cada una. Un bloque sin entrada
- * se muestra y no se edita, que es el estado de seis de los siete.
+ * se muestra y no se edita, que es el estado de cinco de los siete.
  */
 /** `onDone` puede traer el mensaje de exito que la seccion muestra despues. */
 export type RowDone = (message?: string) => void;
@@ -31,4 +34,5 @@ export interface BlockEditor {
 
 export const BLOCK_EDITORS: Record<string, BlockEditor> = {
   stats: { Create: StatsEditor, Edit: StatEditRow, Delete: StatDeleteRow },
+  profiles: { Create: ProfilesEditor, Edit: ProfileEditRow, Delete: ProfileDeleteRow },
 };
