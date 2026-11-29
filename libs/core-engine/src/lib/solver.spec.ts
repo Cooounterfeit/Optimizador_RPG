@@ -358,3 +358,67 @@ describe('4. casos borde TEC-12', () => {
     expect([...(r.builds[0]?.itemIds ?? [])].sort()).toEqual(['a1', 'b1']);
   });
 });
+
+describe('valores negativos: los atributos no tienen piso', () => {
+  // Hay juegos donde una estadistica vive por debajo de cero a proposito: la
+  // base de probabilidad de critico de Kokomi en Genshin es -100%, y la
+  // armadura del objetivo en LoL queda negativa tras una reduccion grande. El
+  // motor no recorta a 0: el tope, si existe, lo pone la formula.
+
+  it('una base negativa entra tal cual y el critico que no llega a 0 no vale nada', () => {
+    const t = tpl({
+      stats: [stat('atk'), stat('crit_')],
+      slots: [slot('a'), slot('b')],
+      baseProfiles: [{ id: 'p', name: 'Kokomi', base: { atk: 100, crit_: -100 } }],
+      objectives: obj('(base_atk + atk) * (1 + clamp(base_crit_ + crit_, 0, 100) / 100)', true),
+    });
+    const items = [
+      item('a1', 'a', { crit_: 60 }), item('a2', 'a', { atk: 20 }),
+      item('b1', 'b', { crit_: 30 }), item('b2', 'b', { atk: 15 }),
+    ];
+    const r = contra('critico con base -100', t, items);
+    // +90 de critico deja -10: sigue sin valer, gana el ataque.
+    expect([...r.builds[0].itemIds].sort()).toEqual(['a2', 'b2']);
+    expect(r.builds[0].finalStats.crit_).toBe(-100);
+    expect(r.builds[0].score).toBe(135);
+  });
+
+  it('la armadura del objetivo puede pasar de 0 y la formula de LoL la sigue', () => {
+    // Daño fisico de LoL: 100/(100+A) con A >= 0, y 2 - 100/(100-A) si A < 0.
+    const t = tpl({
+      stats: [stat('ad'), stat('shred')],
+      slots: [slot('a'), slot('b')],
+      derived: [{ id: 'targetArmor', name: 'Armadura objetivo', formula: '40 - shred' }],
+      objectives: obj(
+        '(base_ad + ad) * if(targetArmor >= 0, 100 / (100 + targetArmor), 2 - 100 / (100 - targetArmor))',
+        true,
+      ),
+      baseProfiles: [{ id: 'p', name: 'Trundle', base: { ad: 100 } }],
+    });
+    const items = [
+      item('a1', 'a', { shred: 50 }), item('a2', 'a', { ad: 10 }),
+      item('b1', 'b', { shred: 30 }), item('b2', 'b', { ad: 12 }),
+    ];
+    const r = contra('armadura negativa', t, items);
+    // 80 de reduccion sobre 40 deja -40: el multiplicador pasa de 1.
+    expect([...r.builds[0].itemIds].sort()).toEqual(['a1', 'b1']);
+    expect(r.builds[0].score).toBeCloseTo(100 * (2 - 100 / 140), 9);
+  });
+
+  it('un atributo que escala con armadura no la recorta aunque un objeto la reste', () => {
+    const t = tpl({
+      stats: [stat('armor'), stat('ap')],
+      slots: [slot('a'), slot('b')],
+      baseProfiles: [{ id: 'p', name: 'Rammus', base: { armor: 30 } }],
+      objectives: obj('(base_armor + armor) * 0.5 + ap', true),
+    });
+    const items = [
+      item('a1', 'a', { armor: -40, ap: 30 }), item('a2', 'a', { armor: 5 }),
+      item('b1', 'b', { armor: -20, ap: 50 }), item('b2', 'b', { armor: 10 }),
+    ];
+    const r = contra('armadura que baja de 0', t, items);
+    // a1 + b1 dejan la armadura en -30 y aun asi ganan por el AP.
+    expect([...r.builds[0].itemIds].sort()).toEqual(['a1', 'b1']);
+    expect(r.builds[0].finalStats.armor).toBe(-30);
+  });
+});
