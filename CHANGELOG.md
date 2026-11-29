@@ -61,7 +61,7 @@ por lo que las versiones reflejan hitos del plan (`F1` a `F7`).
   encadena: si cae un valor derivado, también cae el objetivo que lo usaba.
 - **Crear, editar y borrar personajes.** El bloque Characters de la configuración deja de ser de
   solo lectura. Cada personaje tiene un nombre y un valor base por atributo, que admite decimales
-  y negativos (la base de crítico de -100 de Kokomi, por ejemplo). Borrar pide confirmación si el
+  y negativos (una base de crítico de -100, por ejemplo). Borrar pide confirmación si el
   personaje tiene pruebas de la plantilla, que se van con él, o si es el último.
 - Editor de nodos y compilador de grafo a funciones ejecutables (planificado).
 - Umbral de cobertura en `libs/` y pruebas de accesibilidad en e2e (planificado).

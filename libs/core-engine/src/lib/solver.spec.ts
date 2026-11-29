@@ -360,16 +360,16 @@ describe('4. casos borde TEC-12', () => {
 });
 
 describe('valores negativos: los atributos no tienen piso', () => {
-  // Hay juegos donde una estadistica vive por debajo de cero a proposito: la
-  // base de probabilidad de critico de Kokomi en Genshin es -100%, y la
-  // armadura del objetivo en LoL queda negativa tras una reduccion grande. El
+  // Hay juegos donde una estadistica vive por debajo de cero a proposito: un
+  // personaje con probabilidad de critico base de -100%, y armaduras que
+  // quedan bajo 0 tras una reduccion grande o por objetos que restan. El
   // motor no recorta a 0: el tope, si existe, lo pone la formula.
 
   it('una base negativa entra tal cual y el critico que no llega a 0 no vale nada', () => {
     const t = tpl({
       stats: [stat('atk'), stat('crit_')],
       slots: [slot('a'), slot('b')],
-      baseProfiles: [{ id: 'p', name: 'Kokomi', base: { atk: 100, crit_: -100 } }],
+      baseProfiles: [{ id: 'p', name: 'Critico negativo', base: { atk: 100, crit_: -100 } }],
       objectives: obj('(base_atk + atk) * (1 + clamp(base_crit_ + crit_, 0, 100) / 100)', true),
     });
     const items = [
@@ -383,8 +383,8 @@ describe('valores negativos: los atributos no tienen piso', () => {
     expect(r.builds[0].score).toBe(135);
   });
 
-  it('la armadura del objetivo puede pasar de 0 y la formula de LoL la sigue', () => {
-    // Daño fisico de LoL: 100/(100+A) con A >= 0, y 2 - 100/(100-A) si A < 0.
+  it('la armadura del objetivo puede pasar de 0 y la formula de mitigacion la sigue', () => {
+    // Mitigacion por armadura: 100/(100+A) con A >= 0, y 2 - 100/(100-A) si A < 0.
     const t = tpl({
       stats: [stat('ad'), stat('shred')],
       slots: [slot('a'), slot('b')],
@@ -393,7 +393,7 @@ describe('valores negativos: los atributos no tienen piso', () => {
         '(base_ad + ad) * if(targetArmor >= 0, 100 / (100 + targetArmor), 2 - 100 / (100 - targetArmor))',
         true,
       ),
-      baseProfiles: [{ id: 'p', name: 'Trundle', base: { ad: 100 } }],
+      baseProfiles: [{ id: 'p', name: 'Reductor', base: { ad: 100 } }],
     });
     const items = [
       item('a1', 'a', { shred: 50 }), item('a2', 'a', { ad: 10 }),
@@ -409,7 +409,7 @@ describe('valores negativos: los atributos no tienen piso', () => {
     const t = tpl({
       stats: [stat('armor'), stat('ap')],
       slots: [slot('a'), slot('b')],
-      baseProfiles: [{ id: 'p', name: 'Rammus', base: { armor: 30 } }],
+      baseProfiles: [{ id: 'p', name: 'Escala con armadura', base: { armor: 30 } }],
       objectives: obj('(base_armor + armor) * 0.5 + ap', true),
     });
     const items = [
