@@ -59,11 +59,17 @@ por lo que las versiones reflejan hitos del plan (`F1` a `F7`).
 - **Eliminar un atributo** (CFG-04). Si nadie lo usa, se borra directo. Si algo lo usa, se muestra
   qué desaparece por completo y qué solo pierde ese valor, y se exige confirmación. El borrado
   encadena: si cae un valor derivado, también cae el objetivo que lo usaba.
+- **Crear, editar y borrar personajes.** El bloque Characters de la configuración deja de ser de
+  solo lectura. Cada personaje tiene un nombre y un valor base por atributo, que admite decimales
+  y negativos (una base de crítico de -100, por ejemplo). Borrar pide confirmación si el
+  personaje tiene pruebas de la plantilla, que se van con él, o si es el último.
 - Editor de nodos y compilador de grafo a funciones ejecutables (planificado).
 - Umbral de cobertura en `libs/` y pruebas de accesibilidad en e2e (planificado).
 
 ### Fixed
 
+- **Dos avisos a la vez en la configuración.** Tras crear un atributo y borrar otro quedaban en
+  pantalla "creado" y "borrado" juntos. Ahora cada sección muestra un solo aviso.
 - **El catálogo no mostraba nada.** La vista dejó de exponer `category` al normalizar los géneros,
   pero la consulta del hub seguía pidiéndola. PostgREST rechaza la consulta entera cuando una
   columna no existe. El hub pasa a leer `genres`, que es un arreglo porque un juego puede tener
