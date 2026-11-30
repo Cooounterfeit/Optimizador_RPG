@@ -118,7 +118,9 @@ describe('WeaponPicker', () => {
         onChange={vi.fn()}
       />,
     );
-    const imagenes = container.querySelectorAll('label img');
+    // La carta no envuelve el icono en un `label` como la lista anterior: se
+    // busca el `<img>` dentro de la rejilla, que es donde vive ahora.
+    const imagenes = container.querySelectorAll('.grid img');
     /**
      * El fixture solo declara icono para `AmosBow`; `DullBlade` cae al
      * monograma. Se fija que el arma CON icono lo pinta (la clave del mapa es el
