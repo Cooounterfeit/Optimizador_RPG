@@ -47,6 +47,13 @@ export const gameCopy = {
     close: 'Close',
     objective: 'Objective',
     objectiveHint: 'What the solver will maximize.',
+    /**
+     * Marca de un objetivo limitado a un personaje.
+     *
+     * Existe para que se entienda por que un objetivo aparece con un personaje
+     * y no con otro: sin la marca parece que la lista cambia sola.
+     */
+    forCharacter: 'for this character',
     currentStats: 'Current stats',
     statsHint: 'Base values for the selected character.',
     noStats: 'This game has no stats for this profile.',

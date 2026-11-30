@@ -9,6 +9,7 @@ import { ItemGlyph } from '../../inventory/ItemGlyph';
 import { overBudget } from '../skill-points';
 import type { SkillPoints } from '../skill-points';
 import { ConstraintEditor } from '../ConstraintEditor';
+import { objectivesFor, resolveObjective } from '../objective-list';
 import { surfaceToggle } from './click-surface';
 
 interface SetupBarProps {
@@ -81,8 +82,15 @@ export function SetupBar({
   onToggleSheet,
   onChangeCharacter,
 }: SetupBarProps) {
-  const objective =
-    template.objectives.find((entry) => entry.id === objectiveId) ?? template.objectives[0];
+  /**
+   * Solo los objetivos de este personaje, mas los globales.
+   *
+   * Si el elegido dejo de estar disponible al cambiar de personaje, se cae al
+   * primero de la lista filtrada: calcular con uno que la pantalla no muestra
+   * es justo el desajuste que hay que evitar.
+   */
+  const objetivos = objectivesFor(template, profile?.id);
+  const objective = resolveObjective(template, profile?.id, objectiveId);
   const levelKey = template.leveling?.levelKey;
   const level = levelKey && profile ? profile.base[levelKey] : undefined;
   const maxLevel = template.leveling?.max;
@@ -149,7 +157,7 @@ export function SetupBar({
 
         <div className="flex flex-col gap-1">
           <span className="label-caps">{gameCopy.cockpit.target}</span>
-          {template.objectives.length > 1 ? (
+          {objetivos.length > 1 ? (
             <select
               aria-label={gameCopy.cockpit.target}
               className={select}
@@ -157,9 +165,10 @@ export function SetupBar({
               disabled={running}
               onChange={(event) => onObjective(event.target.value)}
             >
-              {template.objectives.map((entry) => (
+              {objetivos.map((entry) => (
                 <option key={entry.id} value={entry.id}>
                   {entry.name}
+                  {entry.scope?.profiles ? ` · ${gameCopy.cockpit.forCharacter}` : ''}
                 </option>
               ))}
             </select>

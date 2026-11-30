@@ -17,6 +17,7 @@ import { ItemHoverCard } from '../../inventory/ItemHoverCard';
 import { itemIconUrls } from '../../../lib/images';
 import { CharacterPanel } from '../CharacterPanel';
 import { ConstraintEditor } from '../ConstraintEditor';
+import { objectivesFor, resolveObjective } from '../objective-list';
 import { ContextPanel } from './ContextPanel';
 import { WeaponPicker } from './WeaponPicker';
 import { TeamPicker, declaredAllies } from './TeamPicker';
@@ -141,8 +142,8 @@ export function SetupSheet({
   const byId = new Map(items.map((item) => [item.id, item]));
   const pieces = template.slots.map((slot) => ({ slot, item: byId.get(equipment[slot.id] ?? '') }));
   const equippedCount = pieces.filter(({ item }) => item !== undefined).length;
-  const objective =
-    template.objectives.find((entry) => entry.id === objectiveId) ?? template.objectives[0];
+  const objetivos = objectivesFor(template, profile?.id);
+  const objective = resolveObjective(template, profile?.id, objectiveId);
   const nodes = (template.skillTrees ?? []).flatMap((tree) => tree.nodes);
   const over = overBudget(skillPoints);
   /**
@@ -339,7 +340,7 @@ export function SetupSheet({
             <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
               <div className="flex flex-col gap-1">
                 <span className="label-caps">{gameCopy.cockpit.target}</span>
-                {template.objectives.length > 1 ? (
+                {objetivos.length > 1 ? (
                   <select
                     aria-label={gameCopy.cockpit.target}
                     className="h-7 min-w-[176px] rounded-[2px] border border-line bg-background px-2 text-[12.5px] font-semibold text-foreground outline-none transition-colors focus:border-line-strong disabled:opacity-60"
@@ -347,9 +348,10 @@ export function SetupSheet({
                     disabled={running}
                     onChange={(event) => onObjective(event.target.value)}
                   >
-                    {template.objectives.map((entry) => (
+                    {objetivos.map((entry) => (
                       <option key={entry.id} value={entry.id}>
                         {entry.name}
+                        {entry.scope?.profiles ? ` · ${gameCopy.cockpit.forCharacter}` : ''}
                       </option>
                     ))}
                   </select>

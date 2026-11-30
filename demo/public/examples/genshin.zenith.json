@@ -1098,6 +1098,36 @@
         "description": "Damage of one Spread proc. Scales with character level and EM, not ATK. Does not model internal cooldowns or how many procs a rotation lands.",
         "kind": "nonlinear",
         "formula": "ctx_level_multiplier * 1.25 * (1 + 2.78 * emTotal / (emTotal + 1400)) * (1 + dmgBonus / 100) * enemyResMult"
+      },
+      {
+        "id": "furinaSalon",
+        "name": "Furina: Salon Members damage bonus",
+        "kind": "linear",
+        "monotonic": true,
+        "unit": "%",
+        "decimals": 1,
+        "description": "Damage bonus Furina's burst grants to the Salon Members: 1% base plus the Fanfare stacks converted by the burst ratio. Fanfare caps at 300, or 400 with C1. The stack count is a context value, so the player sets how many the team actually reaches.",
+        "formula": "(1 + min(ctx_fanfare, if(base_constellation >= 1, 400, 300)) * if(ctx_talent_level == 1, 0.0007, if(ctx_talent_level == 2, 0.0009, if(ctx_talent_level == 3, 0.0011, if(ctx_talent_level == 4, 0.0013, if(ctx_talent_level == 5, 0.0015, if(ctx_talent_level == 6, 0.0017, if(ctx_talent_level == 7, 0.0019, if(ctx_talent_level == 8, 0.0021, if(ctx_talent_level == 9, 0.0023, if(ctx_talent_level == 10, 0.0025, if(ctx_talent_level == 11, 0.0027, if(ctx_talent_level == 12, 0.0029, if(ctx_talent_level == 13, 0.0031, if(ctx_talent_level == 14, 0.0033, 0.0035))))))))))))))) * 100",
+        "scope": {
+          "profiles": [
+            "Furina"
+          ]
+        }
+      },
+      {
+        "id": "bennettBurst",
+        "name": "Bennett: burst ATK bonus",
+        "kind": "linear",
+        "monotonic": true,
+        "unit": "ATK",
+        "decimals": 1,
+        "description": "Flat ATK Bennett's burst grants inside its field: the burst ratio times his BASE ATK, plus the C1 increase. It is Bennett's base attack, not the attack of whoever is optimised.",
+        "formula": "base_atk * if(ctx_talent_level == 1, 0.56, if(ctx_talent_level == 2, 0.602, if(ctx_talent_level == 3, 0.644, if(ctx_talent_level == 4, 0.7, if(ctx_talent_level == 5, 0.742, if(ctx_talent_level == 6, 0.784, if(ctx_talent_level == 7, 0.84, if(ctx_talent_level == 8, 0.896, if(ctx_talent_level == 9, 0.952, if(ctx_talent_level == 10, 1.008, if(ctx_talent_level == 11, 1.064, if(ctx_talent_level == 12, 1.12, if(ctx_talent_level == 13, 1.19, if(ctx_talent_level == 14, 1.26, 1.33)))))))))))))) * (1 + 0.2 * ctx_bennett_c1)",
+        "scope": {
+          "profiles": [
+            "Bennett"
+          ]
+        }
       }
     ],
     "baseProfiles": [
@@ -10425,6 +10455,24 @@
           "default": 1446.85,
           "min": 0,
           "max": 3000
+        },
+        "fanfare": {
+          "label": "Fanfare stacks (Furina burst)",
+          "default": 0,
+          "min": 0,
+          "max": 400
+        },
+        "bennett_c1": {
+          "label": "Bennett C1: burst ATK bonus raised (0/1)",
+          "default": 0,
+          "min": 0,
+          "max": 1
+        },
+        "talent_level": {
+          "label": "Talent level (1-15)",
+          "default": 10,
+          "min": 0,
+          "max": 15
         }
       },
       "conditionals": {
@@ -11410,7 +11458,8 @@
         "version": "3a5abe456f37",
         "sha256": "ab84ca81df53c9f35b043faef7497f4e27d8648f35b6ed6eefbbf954c2063af0"
       }
-    }
+    },
+    "curves": []
   },
   "items": []
 }

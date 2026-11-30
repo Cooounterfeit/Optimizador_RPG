@@ -23,6 +23,7 @@ import { equippedBuild, hasEquipped } from '../features/optimizer/equipped-build
 import { skillPoints } from '../features/optimizer/skill-points';
 import { useOptimizer } from '../features/optimizer/useOptimizer';
 import { weaponRestriction, weaponSlotOf } from '../features/optimizer/weapon-choice';
+import { resolveObjective } from '../features/optimizer/objective-list';
 import { piecesFor } from '../features/optimizer/cockpit/TeamPicker';
 import { SetupBar } from '../features/optimizer/cockpit/SetupBar';
 import { SetupSheet } from '../features/optimizer/cockpit/SetupSheet';
@@ -359,8 +360,13 @@ export function OptimizerPage() {
   if (!template) return null;
 
   const profile = templateProfile ? { ...templateProfile, base: profileBase } : undefined;
-  const objective =
-    template.objectives.find((entry) => entry.id === objectiveId) ?? template.objectives[0];
+  /**
+   * Objetivo efectivo: el elegido si sigue disponible para este personaje, y
+   * si no el primero de su lista. Se resuelve aqui y no solo en los
+   * desplegables porque es este valor el que entra al motor: dejar que la
+   * pantalla muestre uno y el calculo use otro es un desajuste invisible.
+   */
+  const objective = resolveObjective(template, templateProfile?.id, objectiveId);
   const resultObjective = ranFor
     ? template.objectives.find((entry) => entry.id === ranFor.objectiveId)
     : undefined;
