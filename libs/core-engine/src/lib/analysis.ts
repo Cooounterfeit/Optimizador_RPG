@@ -4,7 +4,7 @@
  * El optimizador necesita saber tres cosas del objetivo antes de buscar:
  *
  *  1. De que estadisticas DEPENDE. Las que no influyen se descartan y el
- *     problema pierde dimensiones (un DPS Geo no mira el bono Pyro).
+ *     problema pierde dimensiones (un objetivo de un tipo no mira el bono de otro).
  *  2. En que DIRECCION se mueve con cada una: sube, baja o "depende". Si todas
  *     tienen direccion fija, la cota del branch and bound se obtiene evaluando
  *     una sola esquina de la caja (rapido); si no, hace falta aritmetica de

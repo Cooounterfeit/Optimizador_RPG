@@ -47,8 +47,24 @@ jobs:
 
       # Solo se valida lo que cambió. En push a main la base es HEAD~1, así que
       # un merge entrante valida todo lo que trae.
+      # --no-install: nx ya viene en el lockfile, no se descarga nada al vuelo.
+      #
+      # `--parallel=1` y en el job CORRECTO.
+      #
+      # El runner de CI tiene 2 nucleos. Cuando siete proyectos de Vitest corren
+      # a la vez, cada uno levanta su pool de workers: no caben, y el sintoma no
+      # es lentitud sino dos fallos que parecen de codigo y no lo son:
+      #   - `[vitest-worker]: Timeout calling "onTaskUpdate"`: el worker no
+      #     atiende el RPC del coordinador porque lleva 20 s sin turno de CPU.
+      #   - tests de UI con `findByRole` que tardan 18 s y expiran con su
+      #     `waitFor` de 15 s, aunque aislados tardan 300 ms.
+      # Antes se habia puesto `--parallel=1` en el job `sonar`, que solo corre
+      # `test` y sufre menos la contencion. Va aqui, que es `lint test typecheck
+      # build` a la vez sobre 2 nucleos.
+      # Barato: Nx ya no recompila lo cacheado, y los proyectos son pequenos
+      # salvo `core-engine`, que ya se recorto de 49 s a 21 s.
       - name: Lint, pruebas, tipos y build
-        run: npx nx affected -t lint test typecheck build --base=$NX_BASE
+        run: npx nx affected -t lint test typecheck build --base=$NX_BASE --parallel=1
 
   audit:
     name: Auditoría de dependencias
@@ -97,14 +113,20 @@ jobs:
 
       # Sin esto, un fallo de e2e en CI es indepurable: no queda video, ni
       # screenshot, ni trace descargable.
+      #
+      # Las rutas son las del preset de Nx (`nxE2EPreset`), NO las de Playwright
+      # a secas: el preset mueve `outputDir` y el reporte a `test-output/`.
+      # Antes se subian `playwright-report/` y `test-results/`, que no existen:
+      # en el primer fallo real el artefacto habria salido vacio, que es peor
+      # que no tenerlo porque parece que la evidencia esta.
       - name: Subir reporte de Playwright
         if: failure()
         uses: actions/upload-artifact@v4
         with:
           name: playwright-report
           path: |
-            apps/web-e2e/playwright-report
-            apps/web-e2e/test-results
+            apps/web-e2e/test-output/playwright/report
+            apps/web-e2e/test-output/playwright/output
           retention-days: 7
 
   sonar:
@@ -132,11 +154,14 @@ jobs:
       # cubierto lo que simplemente no se ejecuto.
       # Sin --skip-nx-cache a proposito: el target `test` declara
       # `test-output/vitest/coverage` como output, asi que un cache hit
-      # restaura el lcov igual que lo haria la ejecucion. El flag no cambia
-      # nada hoy (el job no tiene caché), y no hace falta si se agrega.
-      # --no-install: nx ya viene en el lockfile, no se descarga nada al vuelo.
+      # restaura el lcov igual que lo haria la ejecucion.
+      # `--parallel=1`: un proyecto cada vez, por lo mismo que en `quality`.
+      # Aqui importa ademas por una razon propia: este job produce el lcov que
+      # decide el gate de Sonar. Si un worker se cae por contencion, el reporte
+      # sale incompleto y el gate miente —marcando como no cubierto lo que
+      # simplemente no llego a ejecutarse—.
       - name: Pruebas con cobertura
-        run: npx --no-install nx run-many -t test --coverage
+        run: npx --no-install nx run-many -t test --coverage --parallel=1
 
       - name: Combinar reportes lcov
         run: node tools/merge-coverage.mjs

@@ -103,13 +103,23 @@ describe.skipIf(!HEAVY)('medicion pesada (BENCH=1)', () => {
  * La version que corre SIEMPRE. No mide rendimiento absoluto —eso depende de la
  * maquina— sino que las propiedades que sostienen el motor sigan siendo
  * ciertas con un inventario que ya obliga a podar de verdad.
+ *
+ * 20 por ranura, no 40.
+ *
+ * Con 40, este bloque resolvia cinco problemas completos de 102 M de
+ * combinaciones: medido, 49 s de pared y 78 s de tiempo de test, el 40% de la
+ * suite entera. Corriendo siete proyectos a la vez en un runner de 2 nucleos,
+ * el worker de Vitest se quedaba sin turno y el coordinador lo daba por muerto
+ * ("Timeout calling onTaskUpdate"). 20 por ranura son 3,2 M de combinaciones:
+ * sigue habiendo millones de hojas que podar —no es un juguete— y el bloque
+ * baja a unos segundos, que es lo que permite correr los proyectos en paralelo.
  */
 describe('propiedades con inventario grande', () => {
-  const { template, items } = benchmarkFixture({ perSlot: 40, seed: 7 });
+  const { template, items } = benchmarkFixture({ perSlot: 20, seed: 7 });
 
-  it('40 piezas por ranura: 102 millones de combinaciones antes de podar', () => {
-    expect(items).toHaveLength(200);
-    expect(40 ** 5).toBe(102_400_000);
+  it('20 piezas por ranura: 3,2 millones de combinaciones antes de podar', () => {
+    expect(items).toHaveLength(100);
+    expect(20 ** 5).toBe(3_200_000);
   });
 
   it('la cota sigue siendo monotona incluso con el tope de critico', () => {
@@ -153,11 +163,11 @@ describe('propiedades con inventario grande', () => {
       items,
       profileId: 'hero',
       objectiveId: 'dps',
-      constraints: [{ statId: 'critRate_', min: 60 }],
+      constraints: [{ statId: 'stat_c', min: 60 }],
       topN: 2,
     });
     result.builds.forEach((build) => {
-      expect(build.finalStats.critRate_).toBeGreaterThanOrEqual(60 - 1e-9);
+      expect(build.finalStats.stat_c).toBeGreaterThanOrEqual(60 - 1e-9);
     });
   }, 120_000);
 

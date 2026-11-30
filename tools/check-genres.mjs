@@ -39,7 +39,7 @@ const deny = [
   [/\bmonster hunter\b/i, 'juego concreto'],
   [/\bdestiny 2\b/i, 'juego concreto'],
   [/\blast epoch\b/i, 'juego concreto'],
-  [/\b elden ring\b/i, 'juego concreto'],
+  [/\belden ring\b/i, 'juego concreto'],
   [/\bdark souls\b/i, 'juego concreto'],
   [/\bworld of warcraft\b/i, 'juego concreto'],
   [/\bleague of legends\b/i, 'juego concreto'],
@@ -49,6 +49,11 @@ const deny = [
 /**
  * Reglas que no pueden vivir en la libreria generica. Los tests usan datos
  * sinteticos, asi que tambien se revisan.
+ *
+ * `wt_` NO esta aqui a proposito: es una convencion de requisito que declara la
+ * propia plantilla (`wt_` + clave de arma), igual que `sel_`. El motor la usa
+ * sin saber que armas existen, asi que nombrarla en un comentario no es
+ * especifico de ningun juego. Lo que si lo es: los elementos y las ranuras.
  */
 const ruleDeny = [
   [/\bpyro\b/i, 'elemento de un juego concreto'],
@@ -63,7 +68,6 @@ const ruleDeny = [
   [/\bsands\b/i, 'ranura de un juego concreto'],
   [/\bgoblet\b/i, 'ranura de un juego concreto'],
   [/\bcirclet\b/i, 'ranura de un juego concreto'],
-  [/\bwt_/i, 'convencion de requisito de un juego concreto'],
   [/\b4780\b/, 'valor de un juego concreto'],
   [/\b717\b/, 'valor de un juego concreto'],
   [/\bMAIN_STAT\b/, 'tabla de un juego concreto'],
@@ -72,6 +76,28 @@ const ruleDeny = [
 ];
 
 const files = [];
+
+/**
+ * Excepciones para las reglas de PLANTILLA (`ruleDeny`), no para las de juego.
+ *
+ * Un spec necesita datos de ejemplo: medir un buff con `flower` o `pyro` como
+ * texto es normal, porque esta probando que el codigo NO sabe que juego es.
+ *
+ * Lo que NO se exime nunca es `deny` (nombres de juego reales). Antes esta lista
+ * hacia `continue` sobre el archivo entero, asi que un spec con "Genshin Impact"
+ * pasaba la guardia: se cerro el agujero del 90% del codigo y se abrio otro que
+ * tapaba el 100% de los tests. Ahora solo se saltan las reglas de plantilla.
+ */
+const plantillaPermitida = [/\.spec\.(ts|tsx)$/, /^tools\/check-genres\.mjs$/];
+
+/**
+ * Los datos NO son codigo.
+ *
+ * Una plantilla o un save GOOD describe un juego concreto y es exactamente
+ * donde eso debe vivir (`demo/`, `apps/web/public/seeds`). La guardia vigila el
+ * codigo que se compila, no el contenido que el autor trae.
+ */
+const dataDirs = [/^apps\/web\/public\//, /^apps\/web-e2e\/fixtures\//, /^demo\//];
 
 const walk = (dir) => {
   let entries;
@@ -117,9 +143,18 @@ for (const file of files) {
    * guardia —decir que todo esta bien cuando no lo miro—.
    */
   const relativePath = relative(root, file).split(sep).join('/');
-  const patterns = relativePath.startsWith('libs/inventory/src')
-    ? [...deny, ...ruleDeny]
-    : deny;
+  /**
+   * `deny` (nombres de juego y CDNs) se aplica SIEMPRE, en todo el producto y en
+   * los tests. Un spec no es excusa para nombrar un juego real.
+   *
+   * `ruleDeny` (elementos, ranuras) si admite la excepcion de los specs: ahi los
+   * nombres aparecen como datos de ejemplo para probar que el codigo NO sabe que
+   * juego es. Antes la excepcion se aplicaba al ARCHIVO ENTERO y con ella se
+   * colaba tambien `deny`: comprobado con un spec que decia "Genshin Impact".
+   */
+  if (dataDirs.some((pattern) => pattern.test(relativePath))) continue;
+  const esSpec = plantillaPermitida.some((pattern) => pattern.test(relativePath));
+  const patterns = esSpec ? deny : [...deny, ...ruleDeny];
   const lines = readFileSync(file, 'utf8').split('\n');
   lines.forEach((line, index) => {
     for (const [pattern, reason] of patterns) {

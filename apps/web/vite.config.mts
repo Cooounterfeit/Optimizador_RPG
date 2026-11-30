@@ -69,6 +69,18 @@ export default defineConfig(() => ({
     environment: 'jsdom',
     setupFiles: ['./src/test-setup.ts'],
     testTimeout: 60_000,
+    /**
+     * En CI, dos hilos y no mas.
+     *
+     * Esta app tiene ~96 archivos de test. Vitest por defecto abre un worker
+     * por nucleo disponible, y en un runner de 2 nucleos eso significa 96
+     * archivos peleando por dos turnos de CPU. El sintoma no es lentitud: es
+     * que `findByRole` deja de ver cambios porque los timers del entorno no
+     * avanzan, y un test que aislado tarda 1,4 s expira a los 15 s con
+     * "Unable to find role=button" —parece un fallo de producto y no lo es—.
+     * Dos hilos dejan CPU para que los timers corran.
+     */
+    maxWorkers: process.env['CI'] ? 2 : undefined,
     // `nx affected` corre lint, tsc y vitest a la vez: con 4 núcleos una prueba
     // de un segundo puede pasar de los 30 s y caer por timeout, no por una
     // aserción. El margen es del entorno; ver `test-setup.ts`.

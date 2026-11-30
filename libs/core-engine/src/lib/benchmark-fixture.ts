@@ -35,11 +35,26 @@ export interface BenchFixture {
   items: Item[];
 }
 
-const STATS = ['hp_', 'atk_', 'critRate_', 'critDMG_', 'eleMas'] as const;
-const SLOTS = ['flower', 'plume', 'sands', 'goblet', 'circlet'] as const;
+/**
+ * Nombres de ranura sinteticos: `slot_a`..`slot_e`.
+ *
+ * Antes eran los de un juego concreto. El motor no los
+ * mira —trata una ranura como una clave opaca—, asi que nombrarlos con el juego
+ * solo servia para que la libreria generica supiera que juego es. El numero de
+ * ranuras (cinco) si es deliberado: es el orden de magnitud de un inventario
+ * real, que es lo que pone a prueba al motor.
+ */
+const STATS = ['stat_a', 'stat_b', 'stat_c', 'stat_d', 'stat_e'] as const;
+const SLOTS = ['slot_a', 'slot_b', 'slot_c', 'slot_d', 'slot_e'] as const;
 
-/** Los maximos de una pieza de 5 estrellas al nivel 20. */
-const MAX_STAT = { hp_: 46.6, atk_: 46.6, critRate_: 31.1, critDMG_: 62.2, eleMas: 187 };
+/** Maximos sinteticos: el orden de magnitud de una pieza al nivel tope. */
+const MAX_STAT = {
+  'stat_a': 47,
+  'stat_b': 47,
+  'stat_c': 31,
+  'stat_d': 62,
+  'stat_e': 187,
+} as Record<string, number>;
 
 /** Generador congruencial lineal: barato, reproducible y suficiente aqui. */
 function makeRandom(seed: number): () => number {
@@ -86,19 +101,19 @@ export function benchmarkFixture(options: BenchOptions = {}): BenchFixture {
     name: 'Benchmark',
     description: 'Plantilla generada para medir el motor. No es un juego real.',
     stats: [
-      { id: 'hp_', name: 'HP%', unit: 'percent' },
-      { id: 'atk_', name: 'ATK%', unit: 'percent' },
-      { id: 'critRate_', name: 'Crit Rate', unit: 'percent' },
-      { id: 'critDMG_', name: 'Crit DMG', unit: 'percent' },
-      { id: 'eleMas', name: 'EM', unit: 'flat' },
+      { id: 'stat_a', name: 'A%', unit: 'percent' },
+      { id: 'stat_b', name: 'B%', unit: 'percent' },
+      { id: 'stat_c', name: 'C%', unit: 'percent' },
+      { id: 'stat_d', name: 'D%', unit: 'percent' },
+      { id: 'stat_e', name: 'E', unit: 'flat' },
     ],
     slots: SLOTS.map((id) => ({ id, name: id })),
     sets: [],
     derived: [
-      { id: 'totalAtk', name: 'Total ATK', formula: 'base_atk_ * (1 + atk_ / 100)' },
-      { id: 'critEff', name: 'Effective crit', formula: 'min(base_critRate_ + critRate_, 100)' },
-      { id: 'critMult', name: 'Crit multiplier', formula: '1 + critEff / 100 * critDMG_ / 100' },
-      { id: 'reaction', name: 'Reaction bonus', formula: '1 + 2.78 * eleMas / (eleMas + 1400)' },
+      { id: 'totalAtk', name: 'Total A', formula: 'base_stat_b * (1 + stat_b / 100)' },
+      { id: 'critEff', name: 'Effective C', formula: 'min(base_stat_c + stat_c, 100)' },
+      { id: 'critMult', name: 'C multiplier', formula: '1 + critEff / 100 * stat_d / 100' },
+      { id: 'reaction', name: 'Reaction bonus', formula: '1 + 2.78 * stat_e / (stat_e + 1400)' },
       {
         id: 'defFactor',
         name: 'Defence factor',
@@ -116,21 +131,21 @@ export function benchmarkFixture(options: BenchOptions = {}): BenchFixture {
       },
       {
         id: 'dpsCrit',
-        name: 'DPS sin tope',
+        name: 'Objective sin tope',
         description: 'Sin el min(): monotono, cota rapida. Sirve de control.',
         kind: 'nonlinear',
         formula:
-          'totalAtk * (1 + critRate_ / 100 * critDMG_ / 100) * reaction * defFactor * resFactor',
+          'totalAtk * (1 + stat_c / 100 * stat_d / 100) * reaction * defFactor * resFactor',
       },
     ],
     baseProfiles: [
       {
         id: 'hero',
         name: 'Hero',
-        base: { atk_: 900, critRate_: 5, critDMG_: 50, hp_: 12000, eleMas: 0 },
+        base: { stat_b: 900, stat_c: 5, stat_d: 50, stat_a: 12000, stat_e: 0 },
       },
     ],
-    constrainableStats: ['critRate_', 'critDMG_', 'eleMas', 'atk_'],
+    constrainableStats: ['stat_c', 'stat_d', 'stat_e', 'stat_b'],
     context: {
       values: {
         enemyDefRed: { label: 'Enemy defence reduction', default: 0, min: -1, max: 1 },

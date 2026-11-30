@@ -15,25 +15,39 @@ import { getEquipmentRepository } from './repositories';
  * Se lee de una vez con `list` en lugar de perfil por perfil: con 119 perfiles,
  * 119 viajes a IndexedDB para encontrar cuatro con algo puesto no se sostiene.
  *
- * Devuelve el mapa directo (no un envoltorio con `ready`) porque el único uso
- * es preguntar "quién lleva esta pieza", y mientras carga la respuesta honesta
- * es "nadie": no se puede excluir algo que todavía se está leyendo.
+ * Devuelve tambien `ready`, y NO solo el mapa.
+ *
+ * Antes devolvia el mapa a secas y el comentario decia que "mientras carga la
+ * respuesta honesta es nadie". No es honesto: es un resultado INCORRECTO. Si el
+ * jugador pulsaba Run antes de que resolviera el `list`, el filtro veia el mapa
+ * vacio y el motor proponia builds con piezas que otro personaje lleva puestas
+ * —justo lo que esta libreria existe para evitar—. La corrida se bloquea hasta
+ * que `ready` es cierto; una busqueda que hay que repetir es peor que una que
+ * tarda 40 ms mas en arrancar.
  */
+export interface AllEquipment {
+  /** Quien lleva que pieza. Vacio mientras no este listo. */
+  builds: Record<string, Equipment>;
+  /** Si la lectura termino (con exito o no). Solo entonces se puede buscar. */
+  ready: boolean;
+}
+
 export function useAllEquipment(
   gameId: string | undefined,
   template: GameTemplate | undefined,
-): Record<string, Equipment> {
-  const [builds, setBuilds] = useState<Record<string, Equipment>>({});
+): AllEquipment {
+  const [estado, setEstado] = useState<AllEquipment>({ builds: {}, ready: false });
   /** Identidad estable: el array de perfiles cambia en cada render. */
   const clave = (template?.baseProfiles ?? []).length;
 
   useEffect(() => {
     if (!gameId) {
-      setBuilds({});
+      setEstado({ builds: {}, ready: true });
       return;
     }
 
     let alive = true;
+    setEstado((previo) => ({ ...previo, ready: false }));
     const repo = getEquipmentRepository();
     /**
      * `list` puede no existir en un repositorio inyectado por una prueba o por
@@ -42,23 +56,38 @@ export function useAllEquipment(
      * porque el componente dejo de montar.
      */
     if (typeof repo.list !== 'function') {
-      setBuilds({});
+      setEstado({ builds: {}, ready: true });
       return;
     }
 
-    repo
-      .list(gameId)
-      .then((next) => {
-        if (alive) setBuilds(next);
-      })
-      .catch(() => {
-        if (alive) setBuilds({});
-      });
+    /**
+     * La llamada va dentro de un `try` ADEMAS del `.catch()`.
+     *
+     * `repo.list()` puede lanzar de forma SINCRONA (un doble de prueba, un
+     * adaptador mal escrito). El `.catch()` no lo veria, la excepcion subiria
+     * durante el efecto, y `ready` se quedaria en `false` para siempre: "Run
+     * search" no volveria a habilitarse nunca. Es el caso que el comentario de
+     * abajo dice evitar, y antes solo cubria los rechazos.
+     */
+    try {
+      repo
+        .list(gameId)
+        .then((next) => {
+          if (alive) setEstado({ builds: next, ready: true });
+        })
+        .catch(() => {
+          if (alive) setEstado({ builds: {}, ready: true });
+        });
+    } catch {
+      // Se sigue con lo que se sabe, que es nada. Sin log: es un caso de borde
+      // de un adaptador, no una condicion que el jugador pueda accionar.
+      setEstado({ builds: {}, ready: true });
+    }
 
     return () => {
       alive = false;
     };
   }, [gameId, clave]);
 
-  return builds;
+  return estado;
 }

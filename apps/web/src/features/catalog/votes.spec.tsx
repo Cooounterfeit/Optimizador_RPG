@@ -66,13 +66,37 @@ afterEach(() => {
 });
 
 describe('votos en el catalogo', () => {
-  it('votar suma al instante y lo manda al servidor', async () => {
+  it('votar suma al instante, antes de que conteste el servidor', async () => {
+    /**
+     * La promesa del test es "al instante": el contador sube SIN esperar al
+     * servidor. Antes se comprobaba despues de que `vote()` ya habia resuelto,
+     * asi que el test pasaba igual con una implementacion que esperase al
+     * servidor: no distinguia lo que dice distinguir.
+     *
+     * Se retiene la respuesta a proposito y se comprueba el 6 mientras la
+     * peticion sigue en vuelo. De paso quita el flake: ya no depende del orden
+     * entre la recarga del catalogo y el re-render de la tarjeta.
+     */
+    let responder: (() => void) | undefined;
+    setVoteRepository(
+      repo({
+        vote: async (id: string) => {
+          llamadas.push(`vote ${id}`);
+          await new Promise<void>((listo) => {
+            responder = listo;
+          });
+        },
+      }),
+    );
     renderHome();
-    fireEvent.click(await estrella(/Vote for Optimizer a/));
+    fireEvent.click(await estrella(/Vote for Optimizer a \(5\)/));
 
+    // El servidor todavia no contesto y la estrella ya cuenta 6 y esta marcada.
     const votado = await estrella(/Remove your vote from Optimizer a \(6\)/);
     expect(votado.getAttribute('aria-pressed')).toBe('true');
     expect(llamadas).toEqual(['vote a']);
+
+    responder?.();
   });
 
   it('pulsar otra vez quita el voto', async () => {

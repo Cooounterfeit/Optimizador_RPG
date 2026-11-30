@@ -35,6 +35,14 @@ interface BuildSolveRequestInput {
    */
   slotRestriction?: { slotId: string; ids: string[] };
   /**
+   * Principal fijado por ranura: `{ slotId: statId }`.
+   *
+   * Es lo que el jugador elige en el panel ("corona de critico") y lo que el
+   * motor usa para descartar piezas antes de buscar. No toca el inventario: solo
+   * limita lo que esta busqueda considera.
+   */
+  mainStatPin?: Record<string, string>;
+  /**
    * Buffs del equipo ya resueltos, con prefijo (`ctx_party_all_*`...).
    *
    * Se calculan fuera, con `teamContext`, porque necesitan la build de cada
@@ -60,6 +68,7 @@ export function buildSolveRequest({
   topN = 3,
   context,
   slotRestriction,
+  mainStatPin,
   partyContext,
 }: BuildSolveRequestInput): SolveRequest | null {
   const objective =
@@ -98,5 +107,6 @@ export function buildSolveRequest({
     skills: sanitizeSelection(withBudget, skills),
     ...(Object.keys(merged).length ? { context: merged } : {}),
     ...(slotRestriction && slotRestriction.ids.length ? { slotRestriction } : {}),
+    ...(mainStatPin && Object.keys(mainStatPin).length ? { mainStatPin } : {}),
   };
 }

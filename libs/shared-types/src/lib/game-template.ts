@@ -42,8 +42,8 @@ export const SlotDefSchema = z.object({
   id: z.string(),
   name: z.string(),
   /**
-   * La ranura puede quedar vacia. Imprescindible cuando hay presupuestos: en
-   * Elden Ring ir sin casco para caber en la carga es una build legitima.
+   * La ranura puede quedar vacia. Imprescindible cuando hay presupuestos: ir
+   * sin una pieza para caber en el limite de carga es una build legitima.
    */
   optional: z.boolean().optional(),
 });

@@ -3,8 +3,12 @@
   "version": "0.0.1",
   "private": true,
   "nx": {
-    "implicitDependencies": [
-      "@zenith/web"
-    ]
+    "implicitDependencies": ["@zenith/web"],
+    "targets": {
+      "e2e": {
+        "cache": false,
+        "dependsOn": ["^build"]
+      }
+    }
   }
 }

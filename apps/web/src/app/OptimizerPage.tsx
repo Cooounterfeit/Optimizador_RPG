@@ -235,16 +235,29 @@ export function OptimizerPage() {
    * alguien. Ahora se decide aqui y se dice cuantas quedan fuera.
    */
   const [pool, setPool] = useState<InventoryFilter>(DEFAULT_INVENTORY_FILTER);
+  /**
+   * Principal fijado por ranura: { slotId: statId }.
+   *
+   * No toca el inventario. Es una decision de ESTA busqueda: que principal
+   * quiere el jugador en cada ranura. El motor descarta las piezas que no
+   * cumplen antes de buscar, asi que ademas explora menos.
+   */
+  const [mainStatPin, setMainStatPin] = useState<Record<string, string>>({});
 
   /**
    * Quien lleva cada pieza. Se recalculan las builds de TODOS los perfiles que
    * tienen algo puesto, no solo de los aliados: una pieza puede estar en un
-   * personaje que no es del equipo y ahi ya no esta disponible.
+   * personaje que no es el equipo y ahi ya no esta disponible.
+   *
+   * `ready` entra en `canRun`: mientras se lee, el mapa esta vacio y el motor
+   * propondria piezas que otro personaje lleva puestas. Se espera; repetir una
+   * busqueda cuesta mas que esos milisegundos.
    */
   const allBuilds = useAllEquipment(template?.gameId, template);
+  const ownersReady = allBuilds.ready;
   const owners = useMemo(
-    () => ownersOf(allBuilds, templateProfile?.id),
-    [allBuilds, templateProfile?.id],
+    () => ownersOf(allBuilds.builds, templateProfile?.id),
+    [allBuilds.builds, templateProfile?.id],
   );
 
   /** Las piezas que la busqueda puede tocar. */
@@ -286,6 +299,7 @@ export function OptimizerPage() {
       context,
       ...(partyContext ? { partyContext } : {}),
       ...(restriction ? { slotRestriction: restriction } : {}),
+      ...(Object.keys(mainStatPin).length ? { mainStatPin } : {}),
     });
   }, [
     template,
@@ -301,12 +315,14 @@ export function OptimizerPage() {
     context,
     partyContext,
     restriction,
+    mainStatPin,
   ]);
 
   useEffect(() => {
     setProfileId('');
     setObjectiveId('');
     setConstraints([]);
+    setMainStatPin({});
     reset();
   }, [id, reset]);
 
@@ -431,6 +447,7 @@ export function OptimizerPage() {
     inventoryLoaded &&
     !loadingSamples &&
     profileBaseReady &&
+    ownersReady &&
     Boolean(profile) &&
     Boolean(objective) &&
     phase !== 'running';
@@ -589,7 +606,13 @@ export function OptimizerPage() {
             ? { selection: skillSelection, onChange: (next) => void skills.save(next) }
             : undefined
         }
-        pool={{ filter: pool, onChange: setPool, owners }}
+        pool={{
+          filter: pool,
+          onChange: setPool,
+          owners,
+          mainStatPin,
+          onMainStatPin: setMainStatPin,
+        }}
         saved={{
           builds: saved.builds,
           ready: saved.ready,

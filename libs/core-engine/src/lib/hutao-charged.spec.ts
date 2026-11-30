@@ -56,8 +56,8 @@ const ARMA_EM = 221; // Perdicion R5
 
 const plantilla = () => ({
   schemaVersion: '0.1' as const,
-  gameId: 'hutao',
-  name: 'Hu Tao',
+  gameId: 'reference-case',
+  name: 'Reference case',
   description: 'Cargado vaporizado, daño promedio',
   stats: [
     { id: 'hp', name: 'HP', unit: 'flat' as const },
@@ -71,16 +71,16 @@ const plantilla = () => ({
     { id: 'dmgBonus_', name: 'Bono de daño', unit: 'percent' as const },
   ],
   slots: [
-    { id: 'flower', name: 'Flor' },
-    { id: 'plume', name: 'Pluma' },
-    { id: 'sands', name: 'Arena' },
-    { id: 'goblet', name: 'Caliz' },
-    { id: 'circlet', name: 'Corona' },
+    { id: 'slot_a', name: 'A' },
+    { id: 'slot_b', name: 'B' },
+    { id: 'slot_c', name: 'C' },
+    { id: 'slot_d', name: 'D' },
+    { id: 'slot_e', name: 'E' },
   ],
   sets: [
     {
-      id: 'Bruja',
-      name: 'Bruja Carmesi',
+      id: 'set-a',
+      name: 'Set A',
       // 2 piezas ya dan 15; el 4p añade 7.5 mas.
       tiers: [
         { pieces: 2, label: '2p', effects: { dmgBonus_: 15 } },
@@ -115,8 +115,8 @@ const plantilla = () => ({
   ],
   baseProfiles: [
     {
-      id: 'HuTao',
-      name: 'Hu Tao',
+      id: 'hero',
+      name: 'Reference case',
       base: { hp: HP_BASE, atk: ATK_BASE_PJ, critRate_: CR_BASE, critDMG_: CD_BASE, eleMas: 0 },
     },
   ],
@@ -125,11 +125,11 @@ const plantilla = () => ({
 
 /** El build que eligio el optimizador de referencia, tal cual. */
 const buildReferencia = () => [
-  { id: 'flor', slot: 'flower', setId: 'Bruja', name: 'F', level: 20, rarity: 5, stats: { hp: 4780, hp_: 4.7, critRate_: 10.9, critDMG_: 20.2 } },
-  { id: 'pluma', slot: 'plume', setId: 'Bruja', name: 'P', level: 20, rarity: 5, stats: { atk: 311, atk_: 4.7, hp: 508, critRate_: 9.7, critDMG_: 21.0 } },
-  { id: 'arena', slot: 'sands', setId: 'Bruja', name: 'A', level: 20, rarity: 5, stats: { hp_: 46.6, hp: 299, critRate_: 10.9, critDMG_: 14.0, eleMas: 35 } },
-  { id: 'caliz', slot: 'goblet', setId: 'Bruja', name: 'C', level: 20, rarity: 5, stats: { atk_: 9.9, hp_: 9.9, hp: 538, critRate_: 9.7 } },
-  { id: 'corona', slot: 'circlet', setId: 'Bruja', name: 'K', level: 20, rarity: 5, stats: { critRate_: 31.1, critDMG_: 18.7, atk: 37, hp_: 9.3 } },
+  { id: 'pa', slot: 'slot_a', setId: 'set-a', name: 'F', level: 20, rarity: 5, stats: { hp: 4780, hp_: 4.7, critRate_: 10.9, critDMG_: 20.2 } },
+  { id: 'pb', slot: 'slot_b', setId: 'set-a', name: 'P', level: 20, rarity: 5, stats: { atk: 311, atk_: 4.7, hp: 508, critRate_: 9.7, critDMG_: 21.0 } },
+  { id: 'pc', slot: 'slot_c', setId: 'set-a', name: 'A', level: 20, rarity: 5, stats: { hp_: 46.6, hp: 299, critRate_: 10.9, critDMG_: 14.0, eleMas: 35 } },
+  { id: 'pd', slot: 'slot_d', setId: 'set-a', name: 'C', level: 20, rarity: 5, stats: { atk_: 9.9, hp_: 9.9, hp: 538, critRate_: 9.7 } },
+  { id: 'pe', slot: 'slot_e', setId: 'set-a', name: 'K', level: 20, rarity: 5, stats: { critRate_: 31.1, critDMG_: 18.7, atk: 37, hp_: 9.3 } },
 ];
 
 describe('Hu Tao cargado vaporizado (daño promedio)', () => {
@@ -137,7 +137,7 @@ describe('Hu Tao cargado vaporizado (daño promedio)', () => {
     solve({
       template: plantilla() as never,
       items: buildReferencia() as never,
-      profileId: 'HuTao',
+      profileId: 'hero',
       objectiveId: 'chargedVap',
       constraints: [],
       topN: 1,

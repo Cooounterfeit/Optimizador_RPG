@@ -1,4 +1,4 @@
-import type { Item } from '@zenith/shared-types';
+import type { GameTemplate, Item } from '@zenith/shared-types';
 
 import { gameCopy } from '../../game/copy';
 import {
@@ -25,7 +25,28 @@ interface InventoryFilterPanelProps {
   onChange: (next: InventoryFilter) => void;
   /** Ids que lleva otro personaje, para poder contarlos. */
   owners: Map<string, string>;
+  /** Plantilla, para saber que principales existen por ranura. */
+  template: GameTemplate;
+  /** Principal fijado por ranura: `{ slotId: statId }`. */
+  mainStatPin: Record<string, string>;
+  onMainStatPin: (next: Record<string, string>) => void;
   disabled?: boolean;
+}
+
+/**
+ * Los principales que TIENE el inventario de una ranura.
+ *
+ * Se derivan de las piezas, no de una lista del juego: si el jugador no tiene
+ * una corona de critico, ofrecerla solo sirve para que la busqueda devuelva
+ * vacio y parezca roto. Ordenados por nombre para que no bailen entre cargas.
+ */
+export function mainStatsOf(items: readonly Item[], slotId: string): string[] {
+  const vistos = new Set<string>();
+  for (const item of items) {
+    if (item.slot !== slotId && !(item.slots ?? []).includes(slotId)) continue;
+    if (item.mainStatKey) vistos.add(item.mainStatKey);
+  }
+  return [...vistos].sort();
 }
 
 export function InventoryFilterPanel({
@@ -33,6 +54,9 @@ export function InventoryFilterPanel({
   filter,
   onChange,
   owners,
+  template,
+  mainStatPin,
+  onMainStatPin,
   disabled,
 }: InventoryFilterPanelProps) {
   const resumen = exclusionSummary(items, filter, owners);
@@ -91,6 +115,53 @@ export function InventoryFilterPanel({
           </button>
         </div>
       ) : null}
+
+      {/*
+        Fijar el principal de una ranura. Es la decision mas comun al optimizar
+        ("corona de critico", "copa de dano") y sin ella el motor exploraba
+        principales que el jugador no queria y el podio habia que filtrarlo a
+        mano.
+
+        Solo se ofrecen los principales que el inventario TIENE: pedir uno que no
+        existe devuelve un podio vacio, y eso parece un fallo aunque sea correcto.
+      */}
+      <div className="grid gap-1">
+        <p className="m-0 font-mono text-[9.5px] uppercase tracking-[0.1em] text-muted-foreground">
+          {gameCopy.cockpit.pool.pinMain}
+        </p>
+        <div className="flex flex-wrap gap-2">
+          {template.slots.map((slot) => {
+            const opciones = mainStatsOf(items, slot.id);
+            if (opciones.length < 2) return null;
+            return (
+              <label key={slot.id} className="flex min-w-0 flex-col gap-0.5">
+                <span className="font-mono text-[9px] uppercase tracking-[0.1em] text-muted-foreground">
+                  {slot.name}
+                </span>
+                <select
+                  aria-label={`${slot.name} main stat`}
+                  className="h-6 max-w-full truncate rounded-[2px] border border-line bg-background px-1.5 text-[11.5px] text-foreground outline-none transition-colors focus:border-line-strong disabled:opacity-50"
+                  value={mainStatPin[slot.id] ?? ''}
+                  disabled={disabled}
+                  onChange={(event) => {
+                    const next = { ...mainStatPin };
+                    if (event.target.value) next[slot.id] = event.target.value;
+                    else delete next[slot.id];
+                    onMainStatPin(next);
+                  }}
+                >
+                  <option value="">{gameCopy.cockpit.pool.anyMain}</option>
+                  {opciones.map((id) => (
+                    <option key={id} value={id}>
+                      {template.stats.find((s) => s.id === id)?.name ?? id}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            );
+          })}
+        </div>
+      </div>
     </div>
   );
 }

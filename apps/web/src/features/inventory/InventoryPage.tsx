@@ -98,7 +98,7 @@ export function InventoryPage() {
    * plantilla publicada, asi que todo esto quedaba invisible.
    */
   const { bases } = useAllProfileBases(template?.gameId, template);
-  const builds = useAllEquipment(template?.gameId, template);
+  const allEquipment = useAllEquipment(template?.gameId, template);
 
   const facets = useMemo(
     () => (template ? availableFacets(template, items) : { rarities: [], mainStats: [] }),
@@ -697,7 +697,7 @@ export function InventoryPage() {
                 const guardado = bases[profile.id];
                 const efectivo = guardado ? { ...profile, base: { ...profile.base, ...guardado } } : profile;
                 const nivel = currentLevel(template, efectivo);
-                const piezas = builds[profile.id];
+                const piezas = allEquipment.builds[profile.id];
                 const equipadas = piezas ? Object.values(piezas).filter(Boolean).length : 0;
 
                 return (

@@ -236,6 +236,8 @@ export const gameCopy = {
       leavingOut: '({n} left out)',
       excluded: '{n} excluded by hand',
       clearExcluded: 'Include again',
+      pinMain: 'Pin a main stat',
+      anyMain: 'Any',
     },
     /**
      * Builds guardadas. "Saved" y no "Builds" porque es lo que las distingue de

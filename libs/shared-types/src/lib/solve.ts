@@ -64,6 +64,25 @@ export const SolveRequestSchema = z.object({
    */
   slotRestriction: z.object({ slotId: z.string(), ids: z.array(z.string()) }).optional(),
   /**
+   * Fijar el stat PRINCIPAL de una ranura: `{ slotId: statId }`.
+   *
+   * Es la decision mas comun al optimizar una pieza y la que no existia. Sin
+   * esto, buscar una flor con `critRate_` de principal exploraba flores con
+   * CUALQUIER principal, y el jugador tenia que revisar el podio a mano para
+   * descartar las que no servian.
+   *
+   * Se expresa por ranura y no por pieza porque el jugador no sabe que piezas
+   * tiene: sabe que quiere "la copa con bono de dano de ese tipo". El motor
+   * traduce eso a las piezas cuyo `mainStatKey` coincide (`optimizer.ts`, al
+   * construir candidatos) y las demas ni entran en la busqueda, con lo que
+   * ademas explora mucho menos.
+   *
+   * Una pieza SIN `mainStatKey` (un arma, o un formato de inventario que no
+   * separa principal de subtats) no cumple nunca: pedir un principal y recibir
+   * una pieza que no declara ninguno seria justo el error que esto evita.
+   */
+  mainStatPin: z.record(z.string(), z.string()).optional(),
+  /**
    * Umbral ya alcanzado, para podar desde el primer nodo sin repetir trabajo.
    *
    * Debe ser una puntuacion REAL y factible: una inflada descartaria ramas que

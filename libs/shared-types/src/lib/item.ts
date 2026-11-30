@@ -69,7 +69,7 @@ export const ItemSchema = z.object({
    * Pasivas de la pieza, ya resueltas a numeros.
    *
    * Un arma no solo suma estadisticas: su pasiva cambia el dano bajo una
-   * condicion ("+36 % contra hydro"). Eso no cabe en `stats`, porque `stats` se
+   * condicion ("+36 % contra un tipo de enemigo"). Eso no cabe en `stats`:
    * acumula siempre y la pasiva solo cuando se cumple.
    *
    * Se guarda RESUELTA y no como formula porque el motor no interpreta textos:

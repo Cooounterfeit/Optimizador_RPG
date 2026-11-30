@@ -489,6 +489,25 @@ function withSkills(req: SolveRequest): { req: SolveRequest; strip: <T extends {
   }
 }
 
+/**
+ * Cuanto plazo recibe la particion que arranca ahora.
+ *
+ * Es una funcion aparte, y exportada, porque es EXACTAMENTE el punto donde
+ * estaba el bug: cada particion recibia el plazo entero, asi que "400 ms" con
+ * cuatro particiones eran 1,6 s y el usuario habia pedido 400.
+ *
+ * Se separa para poder probarla sin depender del reloj ni de un inventario que
+ * tarde lo justo. Un test de tiempo total no lo detecta: si la primera particion
+ * se come el plazo, el bucle corta y el reparto de las demas nunca importa. Ese
+ * fue el error de la primera version de la prueba.
+ *
+ * @param restante ms que quedan del plazo original.
+ * @param quedan cuantas particiones faltan por arrancar, incluida esta.
+ */
+export function repartoDelPlazo(restante: number, quedan: number): number {
+  return restante / Math.max(1, quedan)
+}
+
 export function solve(req: SolveRequest, hooks: SolveHooks = {}): SolveResponse {
   const w = withSkills(req)
   // La peticion con habilidades trae TAMBIEN su pieza sintetica. Tomar solo la
@@ -565,7 +584,7 @@ export function solve(req: SolveRequest, hooks: SolveHooks = {}): SolveResponse 
     const restante = plazo === undefined || plazo === Infinity
       ? undefined
       : Math.max(0, plazo - (Date.now() - t0))
-    const reparto = restante === undefined ? undefined : restante / (partes.length - i)
+    const reparto = restante === undefined ? undefined : repartoDelPlazo(restante, partes.length - i)
     acumulado.prevEval = 0
     acumulado.prevPruned = 0
     respuestas.push(solveInto(base, partes[i].context, partes[i].require, {
@@ -799,10 +818,42 @@ function solveCore(req: SolveRequest, hooks: SolveHooks = {}): SolveResponse {
   const isFinalReq = (k: string) => finalReqs && statIndex.has(k)
 
   let requirementFiltered = 0
+  /**
+   * Principal fijado por ranura: `slotId -> statId`.
+   *
+   * Se aplica al construir `usable`, ANTES del reparto por conjuntos y de los
+   * candidatos. Ese es el sitio correcto por dos razones:
+   *
+   *  - el reparto por conjuntos llama a `solveCore` una vez por particion, asi
+   *    que un filtro aplicado despues no valdria para todas;
+   *  - cada pieza descartada aqui deja de existir para el arbol, y el espacio de
+   *    busqueda baja de verdad. Filtrar el PODIO al final daria el mismo
+   *    resultado pero explorando igual, que es el problema que esto resuelve.
+   */
+  const mainStatPin = req.mainStatPin
+  const pinDeRanura = (slotPosicion: number): string | undefined => {
+    if (!mainStatPin) return undefined
+    return mainStatPin[slotIds[slotPosicion]]
+  }
   const usable: { it: Item; allowed: number[] }[] = []
   for (const it of items) {
     const allowed = allowedSlotsOf(it, slotPos)
     if (allowed.length === 0) continue
+    /**
+     * El pin se mira contra las ranuras donde la pieza PUEDE ir. Una pieza
+     * flexible (cabe en dos ranuras, con una principal distinta segun cual) se
+     * queda si encaja en al menos una de las ranuras pedidas.
+     */
+    const pedidos = mainStatPin
+      ? allowed.map(pinDeRanura).filter((x): x is string => x !== undefined)
+      : []
+    if (mainStatPin && pedidos.length > 0) {
+      // Sin `mainStatKey` no se puede demostrar que cumple: queda fuera.
+      if (!it.mainStatKey || !pedidos.includes(it.mainStatKey)) {
+        requirementFiltered++
+        continue
+      }
+    }
     for (const s of allowed) beforeCounts[s]++
     let ok = true
     for (const [k, need] of Object.entries(it.requires ?? {})) {
@@ -907,9 +958,10 @@ function solveCore(req: SolveRequest, hooks: SolveHooks = {}): SolveResponse {
   const relIdxRaw = [...relevantSet].sort((a, b) => a - b)
 
   // Fusion de ejes equivalentes: si el objetivo depende de varias estadisticas
-  // solo a traves de su suma (bono de dano general y bono Geo para un personaje
-  // Geo), se colapsan en un unico eje. Tambien se demuestra, no se muestrea.
-  // Solo aplica a las que se suman y a las que no tienen un limite propio.
+  // solo a traves de su suma (bono de dano general y bono de un tipo para un
+  // perfil de ese tipo), se colapsan en un unico eje. Tambien se demuestra, no
+  // se muestrea. Solo aplica a las que se suman y a las que no tienen un limite
+  // propio.
   const mergeInto = new Map<number, number>()
   for (let a = 0; a < relIdxRaw.length; a++) {
     const ia = relIdxRaw[a]

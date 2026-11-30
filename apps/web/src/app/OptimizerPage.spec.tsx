@@ -592,39 +592,50 @@ describe('OptimizerPage · build actual', () => {
   const solveWith = (score: number): SolveResponse =>
     ({ builds: [buildFromSeed(score)], stats: emptyResult.stats }) as unknown as SolveResponse;
 
-  it('equipa una build por ranura y vuelve a evaluar el panel', async () => {
-    vi.stubGlobal('Worker', FakeWorker as unknown as typeof Worker);
-    useTemplate();
+  it(
+    'equipa una build por ranura y vuelve a evaluar el panel',
+    async () => {
+      vi.stubGlobal('Worker', FakeWorker as unknown as typeof Worker);
+      useTemplate();
 
-    const saved: Equipment[] = [];
-    setEquipmentRepository(
-      equipmentRepo({}, async (_gameId, _profileId, slots) => {
-        saved.push({ ...slots });
-      }),
-    );
+      const saved: Equipment[] = [];
+      setEquipmentRepository(
+        equipmentRepo({}, async (_gameId, _profileId, slots) => {
+          saved.push({ ...slots });
+        }),
+      );
 
-    renderPage();
-    await waitForOptimizeReady();
-    fireEvent.click(optimizeButton());
-    act(() => workerSent('solve').emit({ type: 'done', result: solveWith(100) }));
+      renderPage();
+      await waitForOptimizeReady();
+      fireEvent.click(optimizeButton());
+      act(() => workerSent('solve').emit({ type: 'done', result: solveWith(100) }));
 
-    fireEvent.click(await screen.findByRole('button', { name: '#1' }));
-    fireEvent.click(await screen.findByRole('button', { name: gameCopy.cockpit.equip }));
+      fireEvent.click(await screen.findByRole('button', { name: '#1' }));
+      fireEvent.click(await screen.findByRole('button', { name: gameCopy.cockpit.equip }));
 
-    await waitFor(() => expect(saved).toHaveLength(1));
-    expect(saved[0]).toEqual(equippedWithSeed());
+      await waitFor(() => expect(saved).toHaveLength(1));
+      expect(saved[0]).toEqual(equippedWithSeed());
 
+      /**
+       * El panel se reevalua sin recargar: un worker nuevo con el equipo puesto.
+       *
+       * Con margen amplio: la pagina lee ahora las builds guardadas y el equipo de
+       * todos los perfiles antes de habilitar la corrida, asi que con la suite
+       * entera en paralelo este test pasaba de 15 s. Aislado tarda 1,4 s.
+       */
+      await waitFor(() => expect(lastWorker().sent?.type).toBe('evaluate'), { timeout: 45_000 });
+      expect(sentOf('evaluate').equipment).toEqual(equippedWithSeed());
+      expect(await screen.findByText(gameCopy.cockpit.equipped)).toBeTruthy();
+    },
     /**
-     * El panel se reevalua sin recargar: un worker nuevo con el equipo puesto.
+     * Margen para el caso entero, no solo para un `waitFor`.
      *
-     * Con margen amplio: la pagina lee ahora las builds guardadas y el equipo de
-     * todos los perfiles antes de habilitar la corrida, asi que con la suite
-     * entera en paralelo este test pasaba de 15 s. Aislado tarda 1,4 s.
+     * La pagina lee builds guardadas y el equipo de todos los perfiles antes de
+     * habilitar la corrida. Aislado tarda 1,4 s; con la suite entera en paralelo
+     * pasa de los 20 s por defecto de Vitest y expira sin que nada este mal.
      */
-    await waitFor(() => expect(lastWorker().sent?.type).toBe('evaluate'), { timeout: 45_000 });
-    expect(sentOf('evaluate').equipment).toEqual(equippedWithSeed());
-    expect(await screen.findByText(gameCopy.cockpit.equipped)).toBeTruthy();
-  });
+    90_000,
+  );
 
   it('muestra el puntaje del equipo puesto y su diferencia contra la mejor build', async () => {
     vi.stubGlobal('Worker', FakeWorker as unknown as typeof Worker);

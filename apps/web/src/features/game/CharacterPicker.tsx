@@ -103,7 +103,7 @@ export function CharacterPickerDialog({
 
   /**
    * La eleccion de filtros vive mientras el dialogo esta montado y se limpia al
-   * cerrarlo. Si se recordara entre aperturas, alguien que filtra por Cryo y
+   * cerrarlo. Si se recordara entre aperturas, alguien que filtra por un
    * luego quiere cambiar a Hu Tao abriria el selector y no la encontraria, sin
    * recordar por que.
    */

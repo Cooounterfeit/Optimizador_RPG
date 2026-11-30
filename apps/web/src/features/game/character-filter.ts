@@ -24,30 +24,50 @@ export interface Facet {
 }
 
 /** Prefijo de los flags que ya usa el motor, en orden de presentacion. */
-const ELEMENTOS: { flag: string; label: string }[] = [
-  { flag: 'sel_pyro', label: 'Pyro' },
-  { flag: 'sel_hydro', label: 'Hydro' },
-  { flag: 'sel_electro', label: 'Electro' },
-  { flag: 'sel_cryo', label: 'Cryo' },
-  { flag: 'sel_anemo', label: 'Anemo' },
-  { flag: 'sel_geo', label: 'Geo' },
-  { flag: 'sel_dendro', label: 'Dendro' },
-  { flag: 'sel_physical', label: 'Physical' },
-];
+const RANURA_ELEMENTO = 'sel_';
+const RANURA_ARMA = 'wt_';
 
-const ARMAS: { flag: string; label: string }[] = [
-  { flag: 'wt_sword', label: 'Sword' },
-  { flag: 'wt_claymore', label: 'Claymore' },
-  { flag: 'wt_polearm', label: 'Polearm' },
-  { flag: 'wt_bow', label: 'Bow' },
-  { flag: 'wt_catalyst', label: 'Catalyst' },
-];
+/**
+ * Etiqueta visible de un flag, derivada del propio nombre.
+ *
+ * `<prefijo>relampago` -> `Relampago`. Antes habia dos tablas con los nombres
+ * concretos de un juego escrito aqui; se derivan para que el codigo no sepa que
+ * elementos ni que armas existen, que es la regla de la capa generica. El autor
+ * de la plantilla decide los flags y, con ellos, el texto del filtro.
+ */
+const labelOf = (flag: string, prefijo: string): string => {
+  const resto = flag.slice(prefijo.length).replace(/[_-]+/g, ' ').trim();
+  if (!resto) return flag;
+  return resto.charAt(0).toUpperCase() + resto.slice(1);
+};
 
 /** Que flags `sel_*` / `wt_*` estan a 1 en este perfil. */
 export const flagsOf = (profile: BaseProfile, prefijo: 'sel_' | 'wt_'): string[] =>
   Object.entries(profile.base)
     .filter(([clave, valor]) => clave.startsWith(prefijo) && valor >= 1)
     .map(([clave]) => clave);
+
+/**
+ * Todas las facetas que los perfiles declaran con ese prefijo.
+ *
+ * Se recorre `baseProfiles` en vez de una lista fija: un juego que declara
+ * `class_mage` obtiene el filtro "Mage" sin tocar este archivo. El orden es el
+ * de aparicion en la declaracion, que es la unica "presentacion" que el codigo
+ * puede conocer sin saber que juego es.
+ */
+const declaredFacets = (
+  perfiles: BaseProfile[],
+  prefijo: string,
+): { flag: string; label: string }[] => {
+  const declaradas: string[] = [];
+  for (const perfil of perfiles) {
+    for (const [clave, valor] of Object.entries(perfil.base)) {
+      if (!clave.startsWith(prefijo) || valor < 1) continue;
+      if (!declaradas.includes(clave)) declaradas.push(clave);
+    }
+  }
+  return declaradas.map((flag) => ({ flag, label: labelOf(flag, prefijo) }));
+};
 
 /**
  * Las facetas que la plantilla PUEDE filtrar.
@@ -71,8 +91,8 @@ export function facetsOf(template: GameTemplate): {
   const valores = [...new Set(Object.values(rarities))].sort((a, b) => b - a);
 
   return {
-    elements: presentes(ELEMENTOS),
-    weapons: presentes(ARMAS),
+    elements: presentes(declaredFacets(perfiles, RANURA_ELEMENTO)),
+    weapons: presentes(declaredFacets(perfiles, RANURA_ARMA)),
     rarities: valores.map((n) => ({ id: String(n), label: `${n}★` })),
   };
 }
@@ -91,7 +111,7 @@ export const EMPTY_FILTER: CharacterFilter = { query: '', elements: [], weapons:
  * ¿Pasa este perfil los filtros?
  *
  * Los grupos se combinan con Y (elemento Y arma Y estrellas) y dentro de un
- * grupo con O (Pyro o Cryo). Es la convencion de cualquier catalogo, y la que
+ * grupo con O (uno u otro). Es la convencion de cualquier catalogo, y la que
  * el jugador espera: marcar dos elementos no deberia dejar la lista vacia.
  */
 export function matchesFilter(

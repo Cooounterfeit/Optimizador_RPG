@@ -58,6 +58,9 @@ interface SetupSheetProps {
     filter: InventoryFilter;
     onChange: (next: InventoryFilter) => void;
     owners: Map<string, string>;
+    /** Principal fijado por ranura: es decision de esta busqueda. */
+    mainStatPin: Record<string, string>;
+    onMainStatPin: (next: Record<string, string>) => void;
   };
   /** Builds guardadas del personaje. */
   saved?: {
@@ -435,6 +438,9 @@ export function SetupSheet({
                 filter={pool.filter}
                 onChange={pool.onChange}
                 owners={pool.owners}
+                template={template}
+                mainStatPin={pool.mainStatPin}
+                onMainStatPin={pool.onMainStatPin}
                 disabled={running}
               />
             </div>

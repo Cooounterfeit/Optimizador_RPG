@@ -145,13 +145,13 @@ describe('CreateOptimizerPage', () => {
 
   it('dice que el nombre ya existe en vez de numerarlo a escondidas', async () => {
     const { repo, saved } = fakeRepo([
-      { id: 'elden-ring', name: 'Elden Ring' },
+      { id: 'demo-game', name: 'Demo Game' },
     ]);
     setGameRepository(repo);
     renderPage();
 
     // Distinta caja: sigue siendo el mismo nombre para el autor.
-    escribir('Game name', 'elden ring');
+    escribir('Game name', 'demo game');
     fireEvent.click(screen.getByRole('button', { name: 'Create optimizer' }));
 
     expect(await screen.findByRole('alert')).toBeTruthy();

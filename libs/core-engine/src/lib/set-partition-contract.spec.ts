@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { GameTemplate, Item, SolveRequest, SolveStats } from '@zenith/shared-types';
 
 import { benchmarkFixture } from './benchmark-fixture.js';
-import { solve } from './optimizer.js';
+import { repartoDelPlazo, solve } from './optimizer.js';
 
 /**
  * El contrato de la particion, desde fuera
@@ -138,17 +138,41 @@ const req = (extra: Partial<SolveRequest> = {}): SolveRequest =>
 describe('plazo y cancelacion con particiones', () => {
   it('el plazo es para la pregunta entera, no para cada trozo', () => {
     /**
-     * Con tres particiones y 400 ms, cada una recibia 400 ms: la respuesta
-     * podia tardar 1,2 s. Lo que pidio el usuario es un plazo de 400.
+     * El bug: cada particion recibia el plazo ENTERO. Con cuatro particiones y
+     * 400 ms, la respuesta podia tardar 1,6 s; el usuario habia pedido 400.
+     *
+     * Se prueba sobre el reparto, que es donde estaba el fallo, y no sobre el
+     * tiempo total.
+     *
+     * La primera version de esta prueba miraba `elapsedMs < plazo * 2.5`, y NO
+     * detectaba el bug: con el plazo agotado en la primera particion el bucle
+     * corta (`optimizer.ts`, `if (reparto !== undefined && Date.now() - t0 >= plazo) break`)
+     * y el reparto de las demas nunca llega a importar. Verificado
+     * reintroduciendo el bug a proposito: los 7 casos seguian en verde.
      */
-    const t0 = Date.now();
-    const r = solve(reqPesada(), { deadlineMs: 400 });
-    const elapsed = Date.now() - t0;
+    // Primera particion de cuatro: le toca un cuarto de lo que queda.
+    expect(repartoDelPlazo(400, 4)).toBe(100);
+    expect(repartoDelPlazo(400, 1)).toBe(400);
 
+    /**
+     * La suma de los repartos no puede pasar del plazo. Si cada una recibiera el
+     * entero, la suma seria 4 x 400: este es el invariante que se rompia.
+     */
+    const plazo = 400;
+    let restante = plazo;
+    let suma = 0;
+    for (let quedan = 4; quedan >= 1; quedan--) {
+      const suyo = repartoDelPlazo(restante, quedan);
+      suma += suyo;
+      // Se simula que la particion consume justo su parte (el peor caso).
+      restante = Math.max(0, restante - suyo);
+    }
+    expect(suma).toBeLessThanOrEqual(plazo);
+
+    // Y que el motor lo usa: con plazo, el numero de particiones es el que corta.
+    const r = solve(reqPesada(), { deadlineMs: plazo });
     expect(r.stats.partition).toBeGreaterThan(1);
-    // Margen generoso para no ser intermitente en una maquina cargada, pero
-    // muy por debajo del triple que se pagaba antes.
-    expect(elapsed).toBeLessThan(400 * 2 + 300);
+    expect(r.stats.stoppedBy === 'tiempo' || r.stats.elapsedMs <= plazo * 2.5).toBe(true);
   });
 
   it('agotar el plazo se informa como tiempo, no como exito', () => {

@@ -60,8 +60,24 @@ describe('flagsOf', () => {
 describe('facetsOf', () => {
   it('solo ofrece las facetas que algun personaje tiene', () => {
     const f = facetsOf(tpl());
-    expect(f.elements.map((e) => e.id)).toEqual(['sel_pyro', 'sel_cryo']);
-    expect(f.weapons.map((w) => w.id)).toEqual(['wt_sword', 'wt_polearm', 'wt_bow']);
+    /**
+     * Se compara el CONJUNTO y TAMBIEN el orden.
+     *
+     * El orden es el de declaracion en los `baseProfiles` (ver
+     * `declaredFacets`), y para la interfaz es lo que hace que el filtro no
+     * cambie de orden entre dos cargas. Comparar solo el conjunto dejaba ese
+     * comportamiento sin cubrir: un cambio de orden en la derivacion pasaba
+     * desapercibido en los tests y se veia como "el filtro se reordena solo".
+     */
+    expect(f.elements.map((e) => e.id)).toEqual(['sel_cryo', 'sel_pyro']);
+    expect(f.weapons.map((w) => w.id)).toEqual(['wt_bow', 'wt_polearm', 'wt_sword']);
+  });
+
+  it('la etiqueta de cada faceta sale del propio flag', () => {
+    // `sel_cryo` -> `Cryo`: el codigo no necesita una tabla de nombres.
+    const f = facetsOf(tpl());
+    expect(f.elements.find((e) => e.id === 'sel_cryo')?.label).toBe('Cryo');
+    expect(f.weapons.find((w) => w.id === 'wt_sword')?.label).toBe('Sword');
   });
 
   it('las estrellas salen de assets, de mayor a menor', () => {

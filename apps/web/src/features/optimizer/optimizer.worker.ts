@@ -188,11 +188,28 @@ scope.onmessage = (event: MessageEvent<WorkerIn>) => {
   const t0 = Date.now()
   const porTrozo = new Map<number, { evaluated: number; pruned: number }>()
   let enviado = 0
+  /**
+   * La mejor puntuacion vista hasta ahora, de cualquier trozo.
+   *
+   * El progreso no puede decir `bestScore: 0` fijo: la interfaz lo pinta como
+   * "mejor hasta ahora" y en multi-hilo se quedaba en cero toda la busqueda.
+   * Se toma de `onChunk`, que llega con las builds REALES de cada trozo.
+   */
+  let mejorScore = 0
 
-  const anunciar = () => {
-    // Se limita la frecuencia: un mensaje por trozo y aviso seria demasiado.
+  const anunciar = (forzar = false) => {
+    /**
+     * Se limita la frecuencia: un aviso por trozo y otro por progreso seria
+     * demasiado trafico para lo que la interfaz puede pintar.
+     *
+     * `forzar` existe para el aviso de "mejor puntuacion nueva": es el unico dato
+     * que el jugador mira, y perderlo por caer dentro de la ventana de 120 ms
+     * seria justo el caso malo. No se hace poniendo `enviado = 0` (eso apaga el
+     * limite para el siguiente aviso tambien): el limite se salta solo para
+     * ESTE mensaje.
+     */
     const ahora = Date.now()
-    if (ahora - enviado < 120) return
+    if (!forzar && ahora - enviado < 120) return
     enviado = ahora
     let ev = 0
     let pr = 0
@@ -202,7 +219,7 @@ scope.onmessage = (event: MessageEvent<WorkerIn>) => {
       evaluated: ev,
       pruned: pr,
       elapsedMs: ahora - t0,
-      bestScore: 0,
+      bestScore: mejorScore,
       builds: [],
     } satisfies WorkerOut)
   }
@@ -210,6 +227,17 @@ scope.onmessage = (event: MessageEvent<WorkerIn>) => {
   void solveParallel(message.request, {
     threads,
     shareThreshold: true,
+    onChunk: ({ builds }) => {
+      const mejor = builds[0]?.score;
+      if (mejor !== undefined && Number.isFinite(mejor) && mejor > mejorScore) {
+        mejorScore = mejor;
+        // Se anuncia aqui y no solo en el progreso: un trozo puede terminar sin
+        // haber mandado un aviso despues de encontrar su mejor build, y entonces
+        // la interfaz no se enteraria del nuevo maximo. Se fuerza: es el dato
+        // que el jugador mira.
+        anunciar(true)
+      }
+    },
     runChunk: (req, i) =>
       ejecutarEnWorker(
         req,

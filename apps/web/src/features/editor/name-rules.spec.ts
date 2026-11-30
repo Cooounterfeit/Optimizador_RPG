@@ -48,19 +48,19 @@ describe('nameProblem', () => {
 
   it('delata el nombre repetido sin mirar mayusculas ni espacios al borde', () => {
     expect(
-      nameProblem('Elden Ring', { ...OPCIONES, taken: ['Elden Ring'] }),
+      nameProblem('Demo Game', { ...OPCIONES, taken: ['Demo Game'] }),
     ).toBe('taken');
     expect(
-      nameProblem('elden ring', { ...OPCIONES, taken: ['Elden Ring'] }),
+      nameProblem('demo game', { ...OPCIONES, taken: ['Demo Game'] }),
     ).toBe('taken');
     expect(
-      nameProblem('  Elden Ring  ', { ...OPCIONES, taken: ['Elden Ring'] }),
+      nameProblem('  Demo Game  ', { ...OPCIONES, taken: ['Demo Game'] }),
     ).toBe('taken');
   });
 
   it('deja pasar un nombre que solo se parece a otro', () => {
     expect(
-      nameProblem('Elden Ring 2', { ...OPCIONES, taken: ['Elden Ring'] }),
+      nameProblem('Demo Game 2', { ...OPCIONES, taken: ['Demo Game'] }),
     ).toBeUndefined();
   });
 
