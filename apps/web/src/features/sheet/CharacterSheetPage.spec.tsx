@@ -199,7 +199,15 @@ describe('CharacterSheetPage', () => {
     expect(screen.getByRole('tabpanel', { name: sheetCopy.tabs.equipment })).toBeTruthy();
 
     fireEvent.click(pestanas[3]);
-    expect(pestanas[3].getAttribute('aria-selected')).toBe('true');
+    /**
+     * `waitFor`, no una lectura directa: el clic programa el estado y React lo
+     * aplica en el siguiente flush. Leerlo en el mismo tick devuelve el valor
+     * anterior y la prueba falla de forma intermitente segun la carga, que es
+     * justo lo que paso en CI.
+     */
+    await waitFor(() =>
+      expect(pestanas[3].getAttribute('aria-selected')).toBe('true'),
+    );
     expect(screen.getByRole('tabpanel', { name: sheetCopy.tabs.constellations })).toBeTruthy();
   });
 

@@ -57,9 +57,24 @@ describe('ProfilePage', () => {
     });
     renderProfile(service);
 
-    fireEvent.change(await screen.findByLabelText(copy.profile.displayName), {
-      target: { value: '  Ana R  ' },
-    });
+    const input = (await screen.findByLabelText(
+      copy.profile.displayName,
+    )) as HTMLInputElement;
+    /**
+     * Esperar a que el formulario este HIDRATADO antes de escribir.
+     *
+     * `ProfilePage` rellena los campos desde `user` en un efecto que corre una
+     * vez por usuario. Si el test escribe antes de que ese efecto se haya
+     * aplicado, el efecto llega despues y pisa lo tecleado con el valor
+     * guardado ("Ana"), y el `save` manda el nombre viejo.
+     *
+     * Eso es lo que hacia intermitente a esta prueba: dependia del orden de
+     * flush de React bajo carga. Esperar al valor inicial quita la carrera sin
+     * relajar la comprobacion.
+     */
+    await waitFor(() => expect(input.value).toBe(SAMPLE_USER.displayName));
+
+    fireEvent.change(input, { target: { value: '  Ana R  ' } });
     fireEvent.click(screen.getByRole('button', { name: copy.profile.save }));
 
     await waitFor(
@@ -77,7 +92,10 @@ describe('ProfilePage', () => {
     });
     renderProfile(service);
 
-    fireEvent.change(await screen.findByLabelText(copy.profile.bio), {
+    const bio = (await screen.findByLabelText(copy.profile.bio)) as HTMLTextAreaElement;
+    // Misma carrera que en el nombre: esperar a que el formulario este hidratado.
+    await waitFor(() => expect(bio.value).toBe(''));
+    fireEvent.change(bio, {
       target: { value: 'Main Ashe desde 2021' },
     });
     fireEvent.click(screen.getByRole('button', { name: copy.profile.save }));
