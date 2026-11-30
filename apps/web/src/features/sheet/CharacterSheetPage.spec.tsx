@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-import { act, fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { EquipmentRepository, InventoryRepository } from '@zenith/data-access';
@@ -254,7 +254,15 @@ describe('CharacterSheetPage', () => {
     renderPage();
     await screen.findByRole('button', { name: 'Offhand: Empty' }, { timeout: 5000 });
     fireEvent.click(screen.getByRole('button', { name: 'Offhand: Empty' }));
-    fireEvent.click(screen.getByRole('button', { name: /ATK 10/ }));
+    /**
+     * Dentro del dialogo, no el boton del arma ya puesta.
+     *
+     * La misma pieza aparece dos veces: en la ranura que la tiene y en la
+     * rejilla del selector. El `within` apunta al selector, que es donde hay
+     * que pulsar para moverla.
+     */
+    const selector = screen.getByRole('dialog');
+    fireEvent.click(within(selector).getByRole('button', { name: /Dual Blade/ }));
 
     await waitFor(() => expect(saved).toHaveLength(1));
     expect(saved[0]).toEqual({ offhand: 'dual' });

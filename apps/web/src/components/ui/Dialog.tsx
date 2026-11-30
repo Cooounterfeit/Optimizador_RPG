@@ -12,6 +12,10 @@ import { useEffect, useRef, type ReactNode } from 'react';
  *  - Escape lo cierra, y un clic en el fondo tambien.
  *  - El foco entra al abrirse y vuelve a donde estaba al cerrarse. Sin esto,
  *    quien navega con teclado queda detras del dialogo sin saberlo.
+ *  - Tab queda DENTRO del dialogo mientras esta abierto. La trampa es lo que
+ *    convierte "el foco vuelve al cerrar" en algo cierto: sin ella se puede
+ *    tabular al contenido de atras, y al cerrar el foco vuelve desde un sitio
+ *    que no era el de origen.
  *
  * El fondo es `bg-surface` y no `bg-card` a proposito: el tema no define
  * `--color-card`, asi que `bg-card` no pinta nada. En el resto de la aplicacion
@@ -22,10 +26,13 @@ export function Dialog({
   titleId,
   onClose,
   children,
+  /** Ancho de la caja. Las rejillas de cartas necesitan mas que un formulario. */
+  widthClassName = 'max-w-[460px]',
 }: {
   titleId: string;
   onClose: () => void;
   children: ReactNode;
+  widthClassName?: string;
 }) {
   const caja = useRef<HTMLDivElement | null>(null);
   const origen = useRef<HTMLElement | null>(null);
@@ -34,8 +41,43 @@ export function Dialog({
     origen.current = document.activeElement as HTMLElement | null;
     caja.current?.focus();
 
+    /**
+     * Tab circular.
+     *
+     * Se recalculan los enfocables en cada pulsacion a proposito: la lista
+     * cambia mientras el dialogo esta abierto (un buscador filtra las cartas,
+     * se abre un detalle), y una lista capturada al abrir dejaria fuera los
+     * controles nuevos.
+     */
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose();
+      if (event.key === 'Escape') {
+        onClose();
+        return;
+      }
+      if (event.key !== 'Tab' || !caja.current) return;
+
+      const enfocables = Array.from(
+        caja.current.querySelectorAll<HTMLElement>(
+          'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+        ),
+      ).filter((node) => node.getAttribute('aria-hidden') !== 'true' && !node.hidden);
+
+      if (enfocables.length === 0) {
+        event.preventDefault();
+        return;
+      }
+
+      const primero = enfocables[0];
+      const ultimo = enfocables[enfocables.length - 1];
+      const activo = document.activeElement;
+
+      if (event.shiftKey && (activo === primero || !caja.current.contains(activo))) {
+        event.preventDefault();
+        ultimo.focus();
+      } else if (!event.shiftKey && activo === ultimo) {
+        event.preventDefault();
+        primero.focus();
+      }
     };
     document.addEventListener('keydown', onKey);
     return () => {
@@ -58,7 +100,7 @@ export function Dialog({
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
-        className="w-full max-w-[460px] rounded-[2px] border border-line-strong bg-surface px-5 py-4 shadow-2xl outline-none"
+        className={`w-full ${widthClassName} rounded-[2px] border border-line-strong bg-surface px-5 py-4 shadow-2xl outline-none`}
       >
         {children}
       </div>
