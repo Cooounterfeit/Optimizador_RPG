@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { loadExample } from './example-fixture.js';
 
 import { describe, expect, it } from 'vitest';
 
@@ -14,6 +14,15 @@ import { solve } from './optimizer.js';
 import { validateTemplate } from './validate.js';
 
 const close = (a: number | undefined, b: number) => a !== undefined && Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(b));
+
+/**
+ * Un fixture que la prueba da por hecho. Falla con el nombre de lo que falta en
+ * vez de con un `!`: cuando el ejemplo cambia, el mensaje dice cual se rompio.
+ */
+function needs<T>(value: T | undefined, what: string): T {
+  if (value === undefined) throw new Error(`falta en el fixture: ${what}`);
+  return value;
+}
 
 const guerrero: BaseProfile = { id: 'g', name: 'Guerrero', base: { nivel: 10, fuerza: 20, destreza: 15, inteligencia: 12 } };
 const t = { leveling: { levelKey: 'nivel', min: 1, max: 50, growth: { fuerza: '1.6', destreza: '1', inteligencia: '0.4' } } };
@@ -120,9 +129,7 @@ describe('4. validacion', () => {
 });
 
 describe('5. ejemplo publicado (RPG clasico)', () => {
-  const pkg = JSON.parse(
-    readFileSync(new URL('../../../../demo/public/examples/rpg.zenith.json', import.meta.url), 'utf8'),
-  );
+  const pkg = loadExample('rpg.zenith.json');
   const tpl = pkg.template as GameTemplate;
   const items = pkg.items as Item[];
   const v = validateTemplate(tpl);
@@ -131,12 +138,12 @@ describe('5. ejemplo publicado (RPG clasico)', () => {
     expect(v.ok, v.issues.filter((i) => i.severity === 'error').map((i) => i.message).join(' | ')).toBe(true);
   });
   it('Guerrero: Fuerza 20 -> 28 al nivel 15', () => {
-    const g = tpl.baseProfiles.find((p) => p.id === 'guerrero')!;
+    const g = needs(tpl.baseProfiles.find((p) => p.id === 'guerrero'), 'perfil guerrero');
     const rj = projectProfile(tpl, g, 15);
     expect(rj.ok && close(rj.base.fuerza, 28)).toBe(true);
   });
   it('la mejor arma cambia al subir y el dano sube', () => {
-    const g = tpl.baseProfiles.find((p) => p.id === 'guerrero')!;
+    const g = needs(tpl.baseProfiles.find((p) => p.id === 'guerrero'), 'perfil guerrero');
     const mejor = (p: BaseProfile) => solve({ template: { ...tpl, baseProfiles: [p] }, items, profileId: p.id, objectiveId: 'fisico', constraints: [], topN: 1 });
     const hoy = mejor(g);
     const p30 = projectProfile(tpl, g, 30);
@@ -252,20 +259,18 @@ describe('8. reparto automatico', () => {
 
 describe('9. ejemplo ARPG (niveles por puntos y curvas)', () => {
   it('valida sin avisos de curvas ni niveles, cumple el requisito y sube el dano', () => {
-    const arpg = JSON.parse(
-      readFileSync(new URL('../../../../demo/public/examples/arpg.zenith.json', import.meta.url), 'utf8'),
-    );
+    const arpg = loadExample('arpg.zenith.json');
     const ts9 = arpg.template as GameTemplate;
     const it9 = arpg.items as Item[];
     const v9 = validateTemplate(ts9, it9);
     expect(v9.ok && !v9.issues.some((i) => i.code === 'W_CURVA' || i.code === 'W_NIVELES')).toBe(true);
-    const g9 = ts9.baseProfiles.find((p) => p.id === 'guerrero')!;
+    const g9 = needs(ts9.baseProfiles.find((p) => p.id === 'guerrero'), 'perfil guerrero');
     expect(currentLevel(ts9, g9)).toBe(80);
     // Espadon Gigante (fuerza 54) puesto: el reparto cubre el requisito y sube el dano.
-    const espadon = it9.find((i) => i.name === 'Espadon Gigante')!;
+    const espadon = needs(it9.find((i) => i.name === 'Espadon Gigante'), 'Espadon Gigante');
     const eq = { weapon: espadon.id };
     const t0 = performance.now();
-    const sc = scorer(ts9, it9, eq, 'guerrero', {}, 'dano')!;
+    const sc = needs(scorer(ts9, it9, eq, 'guerrero', {}, 'dano'), 'scorer');
     const r9 = allocatePoints(ts9, g9, 90, sc, espadon.requires);
     const ms = performance.now() - t0;
     const p9 = projectProfile(ts9, g9, 90, r9.alloc);
@@ -273,7 +278,8 @@ describe('9. ejemplo ARPG (niveles por puntos y curvas)', () => {
     expect(p9.ok && sc(p9.base) > sc(g9.base)).toBe(true);
     expect(r9.leftover).toBe(0);
     // Vida por Vigor: 27 -> 1000, 50 -> 1400.
-    const vida = (b: Record<string, number>) => scorer(ts9, it9, {}, 'guerrero', {}, 'tanque')!(b);
+    const vida = (b: Record<string, number>) =>
+      needs(scorer(ts9, it9, {}, 'guerrero', {}, 'tanque'), 'scorer de tanque')(b);
     expect(vida({ ...g9.base, vigor: 50 }) > vida(g9.base)).toBe(true);
     expect(ms < 3000, `${ms.toFixed(0)} ms`).toBe(true);
   });

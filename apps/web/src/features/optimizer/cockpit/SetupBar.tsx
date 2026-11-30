@@ -24,12 +24,23 @@ interface SetupBarProps {
   onResultsCount: (value: string) => void;
   deadlineSeconds: string;
   onDeadlineSeconds: (value: string) => void;
+  /** Hilos de busqueda. `''` = todos los del equipo. */
+  threads: string;
+  onThreads: (value: string) => void;
+  /** Nucleos logicos disponibles, para el desplegable. */
+  maxThreads: number;
+  /** Armas marcadas. Vacio = todas. */
+  chosenWeapons: readonly string[];
+  /** Sin esto no hay juego con ranura de arma, y el indicador no se pinta. */
+  onOpenWeapons?: () => void;
   running: boolean;
   canRun: boolean;
   onRun: () => void;
   onStop: () => void;
   sheetOpen: boolean;
   onToggleSheet: () => void;
+  /** Abre el selector de personaje. Sin esto la barra no ofrece cambiarlo. */
+  onChangeCharacter?: () => void;
 }
 
 const numberInput =
@@ -57,12 +68,18 @@ export function SetupBar({
   onResultsCount,
   deadlineSeconds,
   onDeadlineSeconds,
+  threads,
+  onThreads,
+  maxThreads,
+  chosenWeapons,
+  onOpenWeapons,
   running,
   canRun,
   onRun,
   onStop,
   sheetOpen,
   onToggleSheet,
+  onChangeCharacter,
 }: SetupBarProps) {
   const objective =
     template.objectives.find((entry) => entry.id === objectiveId) ?? template.objectives[0];
@@ -98,6 +115,28 @@ export function SetupBar({
                     : `${gameCopy.cockpit.level} ${level}${maxLevel === undefined ? '' : ` / ${maxLevel}`}`}
                 </span>
               </span>
+              {/*
+                Cambiar de personaje desde la barra, sin tener que abrir la hoja.
+                Es donde el jugador lo busca: el nombre esta aqui, el boton al
+                lado.
+
+                `stopPropagation` es obligatorio: la barra entera tiene un
+                `onClick` que pliega la hoja, y sin esto el clic abriria el
+                selector Y plegaria la hoja a la vez.
+              */}
+              {onChangeCharacter ? (
+                <button
+                  type="button"
+                  aria-haspopup="dialog"
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    onChangeCharacter();
+                  }}
+                  className="h-6 shrink-0 rounded-[2px] border border-line px-1.5 font-mono text-[9px] uppercase tracking-[0.08em] text-muted-foreground transition-colors hover:border-line-strong hover:text-foreground"
+                >
+                  {gameCopy.cockpit.changeCharacter}
+                </button>
+              ) : null}
             </>
           ) : (
             <span className="text-[12.5px] text-muted-foreground">
@@ -175,6 +214,31 @@ export function SetupBar({
 
         <span className="hidden w-px self-stretch bg-line min-[861px]:block" aria-hidden="true" />
 
+        {/*
+          Indicador de armas, no un control: el selector vive en la hoja, donde
+          caben las cuarenta. Aqui solo se ve si la busqueda esta limitada y
+          cuantas armas entran, que es lo que hay que saber antes de lanzarla.
+        */}
+        {onOpenWeapons ? (
+          <div className="flex flex-col gap-1">
+            <span className="label-caps">{gameCopy.cockpit.weapons.title}</span>
+            <button
+              type="button"
+              onClick={onOpenWeapons}
+              disabled={running}
+              className={`inline-flex h-7 items-center gap-1.5 rounded-[2px] border bg-background px-2 font-mono text-[11px] transition-colors hover:border-line-strong disabled:opacity-60 ${
+                chosenWeapons.length > 0 ? 'border-line-strong' : 'border-line'
+              }`}
+            >
+              <span className="tabular-nums">
+                {chosenWeapons.length === 0
+                  ? gameCopy.cockpit.weapons.allShort
+                  : gameCopy.cockpit.weapons.chosenShort.replace('{n}', String(chosenWeapons.length))}
+              </span>
+            </button>
+          </div>
+        ) : null}
+
         <div className="flex flex-col gap-1">
           <span className="label-caps">{gameCopy.cockpit.resultsCount}</span>
           <span
@@ -226,6 +290,25 @@ export function SetupBar({
               {gameCopy.cockpit.noLimit}
             </span>
           </span>
+        </div>
+
+        <div className="flex flex-col gap-1">
+          <span className="label-caps">{gameCopy.cockpit.threads}</span>
+          <select
+            aria-label={gameCopy.cockpit.threads}
+            className={select}
+            value={threads}
+            disabled={running}
+            onChange={(event) => onThreads(event.target.value)}
+          >
+            {/* Todos por defecto: el cuello es el usuario esperando. */}
+            <option value="">{gameCopy.cockpit.threadsAll.replace('{n}', String(maxThreads))}</option>
+            {Array.from({ length: maxThreads }, (_, i) => i + 1).map((n) => (
+              <option key={n} value={String(n)}>
+                {String(n)}
+              </option>
+            ))}
+          </select>
         </div>
 
         <div className="ml-auto flex items-center gap-2">

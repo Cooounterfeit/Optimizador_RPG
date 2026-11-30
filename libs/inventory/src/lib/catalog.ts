@@ -21,18 +21,38 @@ export function clearInventoryCatalogCache(): void {
 /**
  * Descarga y valida el catalogo apuntado por la plantilla.
  *
- * Cachea por URL: el nombre incluye la version, asi que una URL nueva evita
- * servir datos viejos. Si la descarga falla, se olvida para permitir reintento.
+ * Si la plantilla trae el catalogo EMBEBIDO, se usa ese y no se toca la red:
+ * es el caso de un `.zenith.json` abierto en otro equipo, donde `catalogUrl`
+ * apuntaba a una ruta que solo existia en la maquina del autor. El catalogo
+ * embebido se valida igual que el descargado, porque viene del mismo sitio
+ * —de un archivo que escribio otro— y no hay razon para fiarse mas de uno.
+ *
+ * La cache es por clave estable: la URL, o el `gameId` cuando el catalogo viaja
+ * dentro. Con la URL sola, dos juegos con catalogo embebido compartirian
+ * entrada y se devolveria el catalogo del primero.
  */
 export function loadInventoryCatalog(
   pointer: InventoryPointer,
   fetcher: typeof fetch = fetch,
+  cacheKey?: string,
 ): Promise<InventoryCatalog> {
-  const cached = cache.get(pointer.catalogUrl);
+  if (pointer.catalog !== undefined) {
+    const parsed = InventoryCatalogSchema.safeParse(pointer.catalog);
+    if (parsed.success) return Promise.resolve(parsed.data);
+    return Promise.reject(new Error('The embedded inventory catalog is not valid.'));
+  }
+
+  const url = pointer.catalogUrl;
+  if (!url) {
+    return Promise.reject(new Error('The game declares no inventory catalog.'));
+  }
+
+  const key = cacheKey ? `${cacheKey}::${url}` : url;
+  const cached = cache.get(key);
   if (cached) return cached;
 
   const pending = (async () => {
-    const response = await fetcher(pointer.catalogUrl);
+    const response = await fetcher(url);
     if (!response.ok) {
       throw new Error(`The inventory catalog is not available (${response.status}).`);
     }
@@ -45,7 +65,7 @@ export function loadInventoryCatalog(
     return parsed.data;
   })();
 
-  cache.set(pointer.catalogUrl, pending);
-  pending.catch(() => cache.delete(pointer.catalogUrl));
+  cache.set(key, pending);
+  pending.catch(() => cache.delete(key));
   return pending;
 }

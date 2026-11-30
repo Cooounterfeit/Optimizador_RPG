@@ -1,6 +1,7 @@
 import type { Equipment, GameTemplate, Item, SkillSelection } from '@zenith/shared-types';
 
 import type { GameRow } from './db.js';
+import type { NewSavedBuild, SavedBuild } from './saved-build.js';
 
 /** Datos que se guardan de un juego. Las marcas de nube son opcionales. */
 export interface GameInput {
@@ -36,10 +37,28 @@ export interface GameRepository {
 /** CRUD del inventario local (ZO-55). */
 export interface InventoryRepository {
   addItem(item: Item, gameId: string): Promise<void>;
+  /**
+   * Guarda muchas piezas de una vez.
+   *
+   * No es azucar: `addItem` hace una transaccion por pieza, y un inventario real
+   * trae miles. Medido con 2594 artefactos, escribir de una en una tarda cerca
+   * de tres minutos; en una sola transaccion es cuestion de segundos. Los ids
+   * ya comprobados y renombrados los decide quien llama, que es quien conoce el
+   * inventario existente.
+   */
+  addMany(items: Item[], gameId: string): Promise<void>;
   getAll(gameId?: string): Promise<Item[]>;
   getById(id: string): Promise<Item | undefined>;
   updateItem(item: Item, gameId: string): Promise<void>;
   removeItem(id: string): Promise<void>;
+  /**
+   * Borra varias de una vez.
+   *
+   * Existe por las acciones masivas: borrar 50 piezas una por una son 50
+   * transacciones y 50 recargas de la lista, y el jugador ve la tabla parpadear
+   * mientras tanto.
+   */
+  removeMany(ids: readonly string[]): Promise<void>;
   searchItems(query: string, gameId?: string): Promise<Item[]>;
   removeByGame(gameId: string): Promise<void>;
 }
@@ -47,14 +66,48 @@ export interface InventoryRepository {
 /** Equipo puesto, por juego y perfil (personaje). */
 export interface EquipmentRepository {
   get(gameId: string, profileId: string): Promise<Equipment>;
+  /**
+   * Todas las builds del juego, por perfil.
+   *
+   * Existe para una pregunta concreta: que piezas lleva puesto ALGUIEN MAS. Sin
+   * esto habria que preguntar perfil por perfil a sabiendas de que casi ninguno
+   * tiene nada, y el optimizador necesita el mapa completo antes de buscar.
+   */
+  list(gameId: string): Promise<Record<string, Equipment>>;
   save(gameId: string, profileId: string, slots: Equipment): Promise<void>;
   removeProfile(gameId: string, profileId: string): Promise<void>;
+  removeByGame(gameId: string): Promise<void>;
+}
+
+/** Builds guardadas con nombre. */
+export interface BuildRepository {
+  /** Las de un personaje, mas recientes primero. */
+  list(gameId: string, profileId: string): Promise<SavedBuild[]>;
+  get(id: string): Promise<SavedBuild | undefined>;
+  create(build: NewSavedBuild): Promise<SavedBuild>;
+  /**
+   * Cambia nombre, descripcion o piezas. No toca `id` ni `createdAt`: son la
+   * identidad de la build.
+   */
+  update(
+    id: string,
+    patch: Partial<Omit<SavedBuild, 'id' | 'gameId' | 'createdAt'>>,
+  ): Promise<SavedBuild>;
+  duplicate(id: string): Promise<SavedBuild>;
+  remove(id: string): Promise<void>;
   removeByGame(gameId: string): Promise<void>;
 }
 
 /** Valores base de un perfil modificados por el jugador (subir de nivel). */
 export interface ProfileBaseRepository {
   get(gameId: string, profileId: string): Promise<Record<string, number> | undefined>;
+  /**
+   * Todas las bases del juego, por perfil.
+   *
+   * Existe por la pestaña de personajes: con 119 perfiles, preguntar uno por
+   * uno son 119 viajes a IndexedDB para pintar una lista.
+   */
+  list(gameId: string): Promise<Record<string, Record<string, number>>>;
   save(gameId: string, profileId: string, base: Record<string, number>): Promise<void>;
   removeProfile(gameId: string, profileId: string): Promise<void>;
   removeByGame(gameId: string): Promise<void>;
@@ -102,4 +155,29 @@ export interface SettingsRepository {
   get<T = unknown>(key: string): Promise<T | undefined>;
   set(key: string, value: unknown): Promise<void>;
   remove(key: string): Promise<void>;
+}
+
+/** Un dataset cacheado en la base local. */
+export interface StoredDataset {
+  gameId: string;
+  datasetId: string;
+  kind: string;
+  version: string;
+  sha256?: string;
+  content: unknown;
+  fetchedAt: number;
+}
+
+/**
+ * Datasets descargados, para leerlos sin red.
+ *
+ * Es cache, no fuente de verdad: si falta o esta viejo se vuelve a descargar.
+ * Por eso no hay `update`: `save` reemplaza la fila entera con la version nueva.
+ */
+export interface DatasetRepository {
+  get(gameId: string, datasetId: string): Promise<StoredDataset | undefined>;
+  list(gameId: string): Promise<StoredDataset[]>;
+  save(dataset: StoredDataset): Promise<void>;
+  remove(gameId: string, datasetId: string): Promise<void>;
+  removeByGame(gameId: string): Promise<void>;
 }

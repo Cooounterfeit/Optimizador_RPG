@@ -25,6 +25,8 @@ interface OptimizerResultProps {
   equipment?: Equipment;
   /** Guarda una build como el equipo del personaje. */
   onEquip?: (build: BuildResult) => void;
+  /** Guarda una build con nombre, sin equiparla. */
+  onSave?: (build: BuildResult) => void;
   /** La build puesta, con la forma de un resultado. `null` si no hay nada puesto. */
   equipped?: BuildResult | null;
   /** Condiciones de la corrida que produjo este resultado. */
@@ -57,6 +59,7 @@ export function OptimizerResult({
   items,
   equipment,
   onEquip,
+  onSave,
   equipped = null,
   constraints,
   profileName,
@@ -191,6 +194,7 @@ export function OptimizerResult({
             <BuildRow
               key={key}
               template={template}
+              objectiveFormula={objective.formula}
               build={row.build}
               rank={row.rank}
               equipped={row.equipped}
@@ -201,6 +205,7 @@ export function OptimizerResult({
               open={openKey === key}
               onToggle={() => setOpenKey((current) => (current === key ? null : key))}
               onEquip={onEquip}
+              onSave={onSave}
               profileName={profileName}
               evaluated={result?.stats.evaluated}
               elapsedMs={result?.stats.elapsedMs}

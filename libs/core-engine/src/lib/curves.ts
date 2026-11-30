@@ -14,8 +14,17 @@
  */
 import type { CurveDef, DerivedDef, GameTemplate } from '@zenith/shared-types'
 
-/** Expresion de entrada: el valor del perfil, mas la estadistica homonima si existe (anillos +5 Fuerza). */
+/**
+ * Expresion de entrada: el valor del perfil, mas la estadistica homonima si
+ * existe (anillos +5 Fuerza).
+ *
+ * `ctx_*` y `cond_*` pasan tal cual: son variables que ya existen con ese
+ * nombre, no hay que sumarles nada. Es lo que permite que una curva de talento
+ * se escriba igual que una curva de nivel, sin que el autor tenga que saber en
+ * que canal vive cada cosa.
+ */
 export function curveInputExpr(t: Pick<GameTemplate, 'stats'>, input: string): string {
+  if (input.startsWith('ctx_') || input.startsWith('cond_')) return input
   return t.stats.some((s) => s.id === input) ? `(base_${input} + ${input})` : `base_${input}`
 }
 
@@ -77,7 +86,10 @@ export function checkCurves(t: Pick<GameTemplate, 'stats' | 'derived' | 'basePro
       continue
     }
     if (cleanPoints(c.points).length !== c.points.length) warnings.push(`La curva "${nombre}" tiene puntos repetidos o vacíos; se usa el último de cada valor.`)
-    const sinAtributo = t.baseProfiles.filter((p) => typeof p.base[c.input] !== 'number')
+    // Una entrada de contexto no vive en el perfil, asi que no tenerla ahi no
+    // es un problema: es justo lo que se pretende.
+    const esContexto = c.input.startsWith('ctx_') || c.input.startsWith('cond_')
+    const sinAtributo = esContexto ? [] : t.baseProfiles.filter((p) => typeof p.base[c.input] !== 'number')
     if (sinAtributo.length > 0) {
       warnings.push(`La curva "${nombre}" usa "${c.input}", que no tienen: ${sinAtributo.map((p) => p.name).join(', ')} (cuenta como 0).`)
     }

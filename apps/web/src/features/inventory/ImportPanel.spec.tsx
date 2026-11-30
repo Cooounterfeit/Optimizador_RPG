@@ -117,6 +117,11 @@ const memoryInventory = () => {
     async addItem(next) {
       items.set(next.id, next);
     },
+    // `addItems` guarda por lotes desde que dejo de escribir pieza a pieza;
+    // sin esto el doble no ve nada y la importacion parece no hacer nada.
+    async addMany(listos) {
+      for (const next of listos) items.set(next.id, next);
+    },
     async getAll() {
       return [...items.values()];
     },

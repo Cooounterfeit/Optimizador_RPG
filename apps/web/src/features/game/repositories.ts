@@ -1,4 +1,6 @@
 import {
+  buildRepository,
+  datasetRepository,
   equipmentRepository,
   gameRepository,
   imagesRepository,
@@ -6,6 +8,8 @@ import {
   levelHistoryRepository,
   profileBaseRepository,
   skillsRepository,
+  type BuildRepository,
+  type DatasetRepository,
   type EquipmentRepository,
   type GameRepository,
   type ImagesRepository,
@@ -22,6 +26,8 @@ let equipment: EquipmentRepository = equipmentRepository;
 let levels: LevelHistoryRepository = levelHistoryRepository;
 let profileBase: ProfileBaseRepository = profileBaseRepository;
 let skills: SkillsRepository = skillsRepository;
+let builds: BuildRepository = buildRepository;
+let datasets: DatasetRepository = datasetRepository;
 
 export function getGameRepository(): GameRepository {
   return games;
@@ -55,6 +61,14 @@ export function setEquipmentRepository(next: EquipmentRepository): void {
   equipment = next;
 }
 
+export function getBuildRepository(): BuildRepository {
+  return builds;
+}
+
+export function setBuildRepository(next: BuildRepository): void {
+  builds = next;
+}
+
 export function getLevelHistoryRepository(): LevelHistoryRepository {
   return levels;
 }
@@ -77,4 +91,12 @@ export function getSkillsRepository(): SkillsRepository {
 
 export function setSkillsRepository(next: SkillsRepository): void {
   skills = next;
+}
+
+export function getDatasetRepository(): DatasetRepository {
+  return datasets;
+}
+
+export function setDatasetRepository(next: DatasetRepository): void {
+  datasets = next;
 }

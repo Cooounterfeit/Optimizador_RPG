@@ -69,6 +69,11 @@ const conPiezas = (items: Item[]) => {
   anadidas = [];
   setInventoryRepository({
     ...fakeInventoryRepository(items),
+    /*
+     * La duplicacion de un borrador copia pieza a pieza con `addItem`, no por
+     * lotes: no pasa por `addItems`. El espia se queda en `addItem` porque es
+     * lo que de verdad se llama; engancharlo al lote dejaba de ver nada.
+     */
     addItem: async (item: Item, gameId: string) => {
       anadidas.push({ item, gameId });
     },

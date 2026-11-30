@@ -80,6 +80,39 @@ export interface ImageRow {
   updatedAt: number;
 }
 
+/** Una build guardada con nombre. Ver `saved-build.ts` para el modelo. */
+export interface BuildRow {
+  id: string;
+  gameId: string;
+  profileId: string;
+  name: string;
+  description: string;
+  slots: Equipment;
+  objectiveId?: string;
+  context?: Record<string, number>;
+  skills?: SkillSelection;
+  score?: number;
+  createdAt: number;
+  updatedAt: number;
+}
+
+/**
+ * Un dataset ya descargado y cacheado, para no volver a pedirlo sin red.
+ *
+ * `content` se guarda como OBJETO y no como string: IndexedDB lo estructura
+ * igual, y asi la lectura no tiene que parsear cada vez que una pantalla pide
+ * el dataset. El coste de espacio es el mismo.
+ */
+export interface DatasetRow {
+  gameId: string;
+  datasetId: string;
+  kind: string;
+  version: string;
+  sha256?: string;
+  content: unknown;
+  fetchedAt: number;
+}
+
 /** Base local del navegador. Una sola instancia por nombre. */
 export class ZenithDatabase extends Dexie {
   local_inventory!: Table<InventoryRow, string>;
@@ -90,6 +123,8 @@ export class ZenithDatabase extends Dexie {
   level_history!: Table<LevelRow, [string, string, number]>;
   skills!: Table<SkillsRow, string>;
   images!: Table<ImageRow, string>;
+  builds!: Table<BuildRow, string>;
+  datasets!: Table<DatasetRow, [string, string]>;
 
   constructor(name = 'zenith') {
     super(name);
@@ -104,6 +139,26 @@ export class ZenithDatabase extends Dexie {
     });
     this.version(2).stores({
       profile_base: '[gameId+profileId], gameId',
+    });
+    /**
+     * v3: builds con nombre.
+     *
+     * Indice por `[gameId+profileId]` para listar las de un personaje sin
+     * recorrer la tabla: es la consulta que hace la pantalla cada vez que se
+     * abre. El indice por `gameId` suelto sirve para borrar un juego entero.
+     */
+    this.version(3).stores({
+      builds: 'id, gameId, [gameId+profileId]',
+    });
+    /**
+     * v4: datasets descargados.
+     *
+     * Clave compuesta `[gameId+datasetId]` porque el id del dataset lo elige el
+     * autor de la plantilla ("codex", "strings") y no es unico entre juegos.
+     * El indice por `gameId` suelto sirve para borrar un juego entero.
+     */
+    this.version(4).stores({
+      datasets: '[gameId+datasetId], gameId',
     });
   }
 }

@@ -2,7 +2,12 @@ import type { GameTemplate } from '@zenith/shared-types';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { clearInventoryCatalogCache, loadInventoryCatalog } from './catalog';
-import { InventoryRulesSchema, inventoryPointer, type InventoryPointer } from './rules';
+import {
+  InventoryPointerSchema,
+  InventoryRulesSchema,
+  inventoryPointer,
+  type InventoryPointer,
+} from './rules';
 
 const catalog = {
   kind: 'inventory',
@@ -102,5 +107,72 @@ describe('loadInventoryCatalog', () => {
     await expect(
       loadInventoryCatalog(pointer, fetcher as unknown as typeof fetch),
     ).rejects.toThrow(/not valid/);
+  });
+});
+
+/**
+ * Catalogo dentro de la plantilla.
+ *
+ * Es lo que hace que un `.zenith.json` se pueda abrir en otra maquina: si el
+ * catalogo solo vive en una URL, el archivo viaja sin sus entradas y el juego
+ * llega a medias sin decir por que.
+ */
+describe('loadInventoryCatalog con catalogo embebido', () => {
+  const embebido: InventoryPointer = {
+    kind: 'inventory',
+    catalog: catalog,
+    rules: pointer.rules,
+  };
+
+  it('usa el catalogo embebido sin tocar la red', async () => {
+    const fetcher = vi.fn(() => ok(catalog));
+    const result = await loadInventoryCatalog(embebido, fetcher as unknown as typeof fetch);
+
+    expect(result.entries[0].key).toBe('star-blade');
+    expect(fetcher).not.toHaveBeenCalled();
+  });
+
+  it('prefiere el embebido si vienen los dos', async () => {
+    const fetcher = vi.fn(() => ok({ kind: 'inventory', entries: [] }));
+    const result = await loadInventoryCatalog(
+      { ...embebido, catalogUrl: 'https://example.test/otro.json' },
+      fetcher as unknown as typeof fetch,
+    );
+
+    expect(result.entries).toHaveLength(1);
+    expect(fetcher).not.toHaveBeenCalled();
+  });
+
+  it('valida tambien el embebido', async () => {
+    await expect(
+      loadInventoryCatalog({ ...embebido, catalog: { kind: 'inventory', entries: 'no' } }),
+    ).rejects.toThrow(/embedded inventory catalog is not valid/);
+  });
+
+  it('no devuelve el catalogo de otro juego cuando la clave difiere', async () => {
+    const primero = await loadInventoryCatalog(embebido, fetch, 'juego-a');
+    const segundo = await loadInventoryCatalog(
+      { ...embebido, catalog: { kind: 'inventory', entries: [], curves: {} } },
+      fetch,
+      'juego-b',
+    );
+
+    expect(primero.entries).toHaveLength(1);
+    expect(segundo.entries).toHaveLength(0);
+  });
+});
+
+describe('InventoryPointerSchema', () => {
+  it('exige catalogo o URL, pero no los dos', () => {
+    const rules = pointer.rules;
+
+    expect(
+      InventoryPointerSchema.safeParse({ kind: 'inventory', catalogUrl: '/c.json', rules }).success,
+    ).toBe(true);
+    expect(
+      InventoryPointerSchema.safeParse({ kind: 'inventory', catalog, rules }).success,
+    ).toBe(true);
+    // Ni uno ni otro: no hay nada que cargar.
+    expect(InventoryPointerSchema.safeParse({ kind: 'inventory', rules }).success).toBe(false);
   });
 });

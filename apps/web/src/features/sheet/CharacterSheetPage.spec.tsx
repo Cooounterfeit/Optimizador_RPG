@@ -71,6 +71,7 @@ const GAME_ID = '22222222-2222-4222-8222-222222222222';
 
 const inventoryRepo = (items: Item[]): InventoryRepository => ({
   addItem: async () => undefined,
+  addMany: async () => undefined,
   getAll: async () => [...items],
   getById: async (id: string) => items.find((item) => item.id === id),
   updateItem: async () => undefined,

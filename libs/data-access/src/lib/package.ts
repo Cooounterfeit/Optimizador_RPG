@@ -104,11 +104,14 @@ export async function importGame(
   await deps.games.save({ id, template: { ...pkg.template, gameId: id }, forkedFrom: pkg.template.gameId });
 
   const used = new Set((await deps.inventory.getAll()).map((item) => item.id));
-  for (const item of pkg.items) {
+  // En memoria y en una sola transaccion, por lo mismo que `addItems`: un
+  // paquete real trae miles de piezas y una escritura por pieza se nota.
+  const listos = pkg.items.map((item) => {
     const itemId = used.has(item.id) ? freeId(`${item.id}-2`, used) : item.id;
     used.add(itemId);
-    await deps.inventory.addItem({ ...item, id: itemId }, id);
-  }
+    return { ...item, id: itemId };
+  });
+  await deps.inventory.addMany(listos, id);
 
   const images = await deps.images.import(id, pkg.images ?? {});
   return { id, items: pkg.items.length, images };

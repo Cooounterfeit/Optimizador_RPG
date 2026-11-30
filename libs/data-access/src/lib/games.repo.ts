@@ -90,7 +90,17 @@ export function createGameRepository(database: ZenithDatabase = db): GameReposit
 
     async remove(id) {
       try {
-        await table.delete(id);
+        /**
+         * Los datasets se borran ANTES que el juego y en la misma transaccion.
+         * Si solo se borrara la fila del juego, sus datasets quedarian para
+         * siempre: sin `gameId` que los reclame nadie los volveria a leer, y
+         * tampoco habria forma de encontrarlos desde la interfaz. Es la misma
+         * fuga que evita `clearLocalData`, por la otra puerta.
+         */
+        await database.transaction('rw', [database.games, database.datasets], async () => {
+          await database.datasets.where('gameId').equals(id).delete();
+          await table.delete(id);
+        });
         changes.emit(id);
       } catch (error) {
         throw toDataError(error, 'borrar el optimizador de la cache');
@@ -108,6 +118,7 @@ export function createGameRepository(database: ZenithDatabase = db): GameReposit
             database.level_history,
             database.skills,
             database.images,
+            database.datasets,
           ],
           async () => {
             await database.local_inventory.where('gameId').equals(gameId).delete();
@@ -116,6 +127,7 @@ export function createGameRepository(database: ZenithDatabase = db): GameReposit
             await database.level_history.where('gameId').equals(gameId).delete();
             await database.skills.delete(gameId);
             await database.images.where('gameId').equals(gameId).delete();
+            await database.datasets.where('gameId').equals(gameId).delete();
           },
         );
         changes.emit(gameId);

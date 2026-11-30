@@ -55,6 +55,9 @@ import {
   type CompiledFormula, type IntervalFormula,
 } from './formula.js'
 import { checkSelection, skillContribution, skillVariables } from './skills.js'
+import {
+  clampContextValue, condVar, ctxVar, LIMITE_PARTICIONES, type ContextDef,
+} from '@zenith/shared-types'
 import type {
   BuildResult, Item, SkillSelection, SolveRequest, SolveResponse, SolveStats,
 } from '@zenith/shared-types'
@@ -101,6 +104,15 @@ export interface SolveHooks {
    * porque corren en el hilo principal y no pueden congelar la pantalla.
    */
   deadlineMs?: number
+  /**
+   * Puntuacion minima que ya se sabe alcanzable, para podar desde el primer nodo.
+   *
+   * Lo usa el reparto entre hilos: cuando uno encuentra una build buena, la
+   * comparte y los demas empiezan a descartar antes. **Solo vale con un valor
+   * REAL y factible**: uno inflado descartaria ramas que contenian el optimo y
+   * el resultado seria falso. Uno desfasado y bajo solo poda de menos.
+   */
+  umbralInicial?: number
 }
 
 /**
@@ -191,6 +203,52 @@ interface Layout {
   derivedIds: string[]
   /** Derivados en orden topologico. */
   derived: { id: string; formula: string }[]
+  /** Contexto resuelto, por id SIN prefijo, para auditar el resultado. */
+  context: Record<string, number>
+}
+
+/**
+ * Contexto de esta busqueda, ya resuelto.
+ *
+ * Devuelve un mapa de `ctx_<id>` / `cond_<id>` a su valor final. Tres reglas:
+ *
+ *  1. Se registran TODAS las claves declaradas, elegidas o no. Una formula que
+ *     menciona un condicional que el usuario no toco tiene que compilar; si no
+ *     se registrara, la plantilla fallaria al optimizar en vez de al escribir.
+ *  2. El valor pedido se recorta a su rango declarado. Un contexto fuera de
+ *     rango suele venir de un guardado viejo, y romper la busqueda por eso es
+ *     peor que usar el extremo mas cercano.
+ *  3. Lo que se pida y no exista se ignora. Asi un preset de enemigo viejo no
+ *     invalida una plantilla que cambio.
+ */
+function contextValuesOf(
+  def: ContextDef | undefined,
+  requested: Record<string, number> | undefined,
+): Record<string, number> {
+  const out: Record<string, number> = {}
+  if (!def) return out
+
+  for (const [id, value] of Object.entries(def.values ?? {})) {
+    const raw = requested?.[id]
+    out[ctxVar(id)] = clampContextValue(value, raw === undefined ? value.default : raw)
+  }
+  for (const [id, cond] of Object.entries(def.conditionals ?? {})) {
+    const raw = requested?.[id]
+    // Un condicional es 0 o 1 por definicion: se redondea en vez de recortar,
+    // porque 0.7 no significa "casi activo", significa que el dato esta mal.
+    const picked = raw === undefined ? cond.default : raw
+    out[condVar(id)] = Number.isFinite(picked) ? (picked >= 0.5 ? 1 : 0) : cond.default
+  }
+  return out
+}
+
+/** El mismo contexto, sin prefijo, para `SolveStats.context`. */
+function contextForStats(values: Record<string, number>): Record<string, number> {
+  const out: Record<string, number> = {}
+  for (const [name, value] of Object.entries(values)) {
+    out[name.startsWith('ctx_') || name.startsWith('cond_') ? name.slice(name.indexOf('_') + 1) : name] = value
+  }
+  return out
 }
 
 function buildLayout(req: SolveRequest): Layout {
@@ -228,11 +286,40 @@ function buildLayout(req: SolveRequest): Layout {
   const skillBase = 2 * S + D + extraKeys.length
   skillVars.forEach(([name], j) => varIndex.set(name, skillBase + j))
 
-  const vars = new Float64Array(skillBase + skillVars.length)
+  // Contexto (`ctx_<id>`, `cond_<id>`): mismo canal, otro nombre. Se registran
+  // TODAS las claves declaradas, con el valor pedido o su defecto recortado al
+  // rango, para que una formula que menciona un condicional no elegido compile.
+  //
+  // Va aqui y no en `base_` a proposito: `base_` es del personaje, y cambiar de
+  // enemigo no debe obligar a cambiar de personaje. El motor no distingue unos
+  // de otros —los dos son constantes— pero el dato si.
+  const contextDef = template.context
+  const contextValues = contextValuesOf(contextDef, req.context)
+  const contextVars = Object.keys(contextValues)
+  const contextBase = skillBase + skillVars.length
+  contextVars.forEach((name, j) => varIndex.set(name, contextBase + j))
+
+  const vars = new Float64Array(contextBase + contextVars.length)
   for (let i = 0; i < S; i++) vars[S + i] = profile.base[statIds[i]] ?? neutral[i]
   extraKeys.forEach((k, i) => { vars[2 * S + D + i] = profile.base[k] ?? 0 })
   skillVars.forEach(([, rank], j) => { vars[skillBase + j] = rank })
+  contextVars.forEach((name, j) => { vars[contextBase + j] = contextValues[name] })
 
+  /**
+   * Evaluacion por closures.
+   *
+   * Se probo un compilador a bytecode propio (fase 10) y se DESCARTO con datos:
+   * en un microbanco con calentamiento y mediana de 7 pasadas, el bytecode sale
+   * mas lento en 4 de 6 formas de formula (hasta 7x en las cortas) y solo gana
+   * ~1,3x en la mas larga. V8 ya compila estas closures a codigo maquina, y un
+   * interprete propio solo anade un despacho por instruccion.
+   *
+   * Se descarto tambien `new Function`: es ejecucion remota de codigo sobre
+   * plantillas de la comunidad, y exigiria `'unsafe-eval'` en la CSP.
+   *
+   * El coste real no esta en evaluar una hoja, esta en CUANTAS hojas se evaluan.
+   * Ahi es donde hay margen, y es el eje que queda abierto.
+   */
   const derivedFns: CompiledFormula[] = derived.map((d) => compileFormula(d.formula, varIndex))
   const objectiveFn = compileFormula(objective.formula, varIndex)
 
@@ -249,6 +336,14 @@ function buildLayout(req: SolveRequest): Layout {
   }
   const active = Int32Array.from([...reached].sort((a, b) => a - b))
 
+  /**
+   * La evaluacion de hoja, que es el 99 % del tiempo del motor.
+   *
+   * Se ejecutan los programas en vez de las closures, pero se usan las MISMAS
+   * posiciones de `vars`: el bytecode lee del arreglo completo, asi que los
+   * derivados se escriben donde siempre. Por eso `runProgram` recibe `vars` y no
+   * una copia.
+   */
   const evaluateFull = (totals: Float64Array): number => {
     for (let i = 0; i < S; i++) vars[i] = totals[i]
     for (let q = 0; q < active.length; q++) { const i = active[q]; vars[2 * S + i] = derivedFns[i](vars) }
@@ -284,6 +379,7 @@ function buildLayout(req: SolveRequest): Layout {
     statIds, S, statIndex, mode, neutral, vars, derivedCount: D, evaluateFull, evaluateUpper, fillAllDerived,
     baseOf: (i: number) => vars[S + i],
     varIndex, derivedIds: derived.map((d) => d.id), derived,
+    context: contextForStats(contextValues),
   }
 }
 
@@ -307,8 +403,27 @@ export function explainBuild(
   objectiveId: string,
   finalStats: Record<string, number>,
   skills?: SkillSelection,
+  /**
+   * Contexto con el que se resolvio la build.
+   *
+   * Sin esto el diagrama explica el numero con los valores POR DEFECTO aunque
+   * la busqueda usara otros: diria "este dano sale de aqui" y ensenaria cuentas
+   * distintas de las que produjeron el resultado. Es exactamente el fallo que
+   * este modulo existe para evitar, y por eso el contexto entra por el mismo
+   * sitio que las habilidades.
+   */
+  context?: Record<string, number>,
 ): Map<string, number> {
-  const L = buildLayout({ template, items: [], profileId, objectiveId, constraints: [], topN: 1, skills })
+  const L = buildLayout({
+    template,
+    items: [],
+    profileId,
+    objectiveId,
+    constraints: [],
+    topN: 1,
+    skills,
+    ...(context ? { context } : {}),
+  })
   const totals = new Float64Array(L.S)
   for (let i = 0; i < L.S; i++) {
     const fin = finalStats[L.statIds[i]]
@@ -376,9 +491,265 @@ function withSkills(req: SolveRequest): { req: SolveRequest; strip: <T extends {
 
 export function solve(req: SolveRequest, hooks: SolveHooks = {}): SolveResponse {
   const w = withSkills(req)
-  if (!w.active) return solveCore(w.req, hooks)
+  // La peticion con habilidades trae TAMBIEN su pieza sintetica. Tomar solo la
+  // plantilla dejaba la ranura `__skills` sin candidato y el arbol no encontraba
+  // build: se veian "Cannot read properties of undefined" y podios vacios.
+  const base = w.active ? w.req : req
+  /**
+   * Particion por configuracion de conjunto (fase 12).
+   *
+   * Un conjunto que impone contexto cambia la FORMULA, no solo los numeros. Una
+   * cota unica no puede acotar dos formulas distintas a la vez, asi que se hace
+   * una busqueda por cada configuracion de conjuntos con contexto, y se elige la
+   * mejor. Es exacto: el optimo global es el mejor de los optimos de cada parte.
+   *
+   * El coste es el PRODUCTO de (escalones con contexto + 1) de cada conjunto, no
+   * 2^k: un conjunto con dos escalones tiene tres estados (ninguno, primero,
+   * segundo), no dos. En la practica casi siempre es 1 —pocos conjuntos cambian
+   * la formula— y `stats.partition` dice cuantas se hicieron.
+   */
+  const partes = partitionBySets(base)
+  if (partes.length === 1) {
+    const unica = solveInto(base, partes[0].context, partes[0].require, hooks, w)
+    return { builds: unica.builds, stats: { ...unica.stats, partition: 1 } }
+  }
+
+  /**
+   * El plazo es para la PREGUNTA, no para cada trozo.
+   *
+   * Cada particion recibe lo que queda del plazo original, no el plazo entero.
+   * Antes, "10 s" con tres particiones eran 30 s, y el usuario habia pedido 10.
+   * Se reserva una fraccion proporcional para que la ultima no se quede sin
+   * nada y para que el reparto no sea "la primera se lo come todo": si quedan
+   * R ms y P particiones, esta recibe R/P.
+   */
+  const t0 = Date.now()
+  const topN = Math.max(1, Math.floor(req.topN || 1))
+  const plazo = hooks.deadlineMs === undefined || hooks.deadlineMs === Infinity ? undefined : hooks.deadlineMs
+  const respuestas: SolveResponse[] = []
+  /**
+   * El progreso se reescribe, no se reinicia.
+   *
+   * Para quien mira la pantalla hay UNA busqueda, aunque dentro haya N. Si cada
+   * particion mandara sus cifras desde cero, el contador retrocederia a 0 al
+   * empezar cada trozo, y al cancelar se perderia el trabajo de las anteriores:
+   * solo sobreviviria la ultima. Se acumulan cifras Y podios aqui.
+   */
+  const acumulado = {
+    evaluated: 0, pruned: 0, prevEval: 0, prevPruned: 0,
+    builds: [] as BuildResult[],
+  }
+  const anunciar = hooks.onProgress
+  const progresoGlobal: SolveHooks = anunciar
+    ? {
+        ...hooks,
+        onProgress: (p) => {
+          acumulado.evaluated += p.evaluated - acumulado.prevEval
+          acumulado.pruned += p.pruned - acumulado.prevPruned
+          acumulado.prevEval = p.evaluated
+          acumulado.prevPruned = p.pruned
+          acumulado.builds = [...acumulado.builds, ...p.builds]
+            .sort((a, b) => b.score - a.score)
+            .slice(0, topN)
+          anunciar({
+            ...p,
+            evaluated: acumulado.evaluated,
+            pruned: acumulado.pruned,
+            elapsedMs: Date.now() - t0,
+            builds: acumulado.builds,
+          })
+        },
+      }
+    : hooks
+  for (let i = 0; i < partes.length; i++) {
+    const restante = plazo === undefined || plazo === Infinity
+      ? undefined
+      : Math.max(0, plazo - (Date.now() - t0))
+    const reparto = restante === undefined ? undefined : restante / (partes.length - i)
+    acumulado.prevEval = 0
+    acumulado.prevPruned = 0
+    respuestas.push(solveInto(base, partes[i].context, partes[i].require, {
+      ...progresoGlobal,
+      deadlineMs: reparto ?? hooks.deadlineMs,
+    }, w))
+    // Agotado el plazo no se sigue: respuestas peores no valen el tiempo.
+    if (reparto !== undefined && Date.now() - t0 >= (plazo as number)) break
+  }
+  // El mejor de cada parte, otra vez juntos: el podio global.
+  const todas = respuestas.flatMap((r) => r.builds)
+  todas.sort((a, b) => b.score - a.score)
+
+  /**
+   * Cifras agregadas. `evaluated` se suma entre particiones, pero
+   * `totalCombinations` es el MISMO espacio en cada una (el producto de
+   * candidatos por ranura, que no cambia al partir). Si se dejara el de una
+   * sola particion, la interfaz mostraria mas hojas evaluadas que
+   * combinaciones existen y el porcentaje podado saldria negativo —recortado a
+   * 0, que se lee como "no se podo nada"—. Se deja el del espacio, y la suma
+   * de hojas se informa aparte.
+   */
+  const conTiempo = respuestas.filter((r) => r.stats.stoppedBy === 'tiempo').length
+  const conUsuario = respuestas.filter((r) => r.stats.stoppedBy === 'usuario').length
+
+  return {
+    builds: todas.slice(0, topN),
+    stats: {
+      ...respuestas[0].stats,
+      evaluated: respuestas.reduce((n, r) => n + r.stats.evaluated, 0),
+      pruned: respuestas.reduce((n, r) => n + r.stats.pruned, 0),
+      boundFiltered: respuestas.reduce((n, r) => n + r.stats.boundFiltered, 0),
+      elapsedMs: respuestas.reduce((n, r) => n + r.stats.elapsedMs, 0),
+      /**
+       * Demostrado solo si TODAS las particiones lo demostraron Y se llego a
+       * ejecutarlas todas. Cortar el bucle por plazo deja particiones sin
+       * explorar: ese estado no esta demostrado aunque las que corrieron si.
+       */
+      provenOptimal: respuestas.length === partes.length && respuestas.every((r) => r.stats.provenOptimal),
+      /**
+       * Si UNA parte se agoto, la respuesta no esta completa: se informa como
+       * tiempo. Tomarlo de una sola particion elegida por numero de hojas hacia
+       * que el caso mixto se anunciara como exito.
+       */
+      stoppedBy:
+        conUsuario > 0 ? 'usuario' : conTiempo > 0 || respuestas.length < partes.length ? 'tiempo' : undefined,
+      partition: partes.length,
+    },
+  }
+}
+
+/** Una particion: el contexto que se impone y los conjuntos que hay que llevar. */
+interface SetPartition {
+  context: Record<string, number>
+  /**
+   * Rango de piezas que esta particion exige de cada conjunto.
+   *
+   * `min` es inclusivo y `max` exclusivo (`Infinity` si no hay tope). Hacen
+   * falta LOS DOS: un conjunto puede declarar contexto en dos escalones, y
+   * entonces "con 2 piezas se enciende `a`" y "con 4 se enciende `b`" son
+   * estados DISTINTOS. Exigir solo el minimo encenderia `b` con 2 piezas.
+   *
+   * Sin esto la particion mentiria: buscaria con un interruptor encendido y
+   * aceptaria builds que no se lo han ganado.
+   */
+  require: { setId: string; min: number; max: number }[]
+}
+
+/**
+ * Tope de particiones.
+ *
+ * Cada particion es una busqueda completa, asi que el coste es lineal en este
+ * numero. 256 ya son minutos en un inventario real; por encima de eso la
+ * plantilla no es usable aunque sea correcta. Vive en `shared-types` porque el
+ * validador avisa del mismo limite al guardar.
+ */
+const MAX_PARTITIONS = LIMITE_PARTICIONES
+
+/**
+ * Enumera las configuraciones de conjunto que cambian el contexto.
+ *
+ * Solo se consideran conjuntos con `tiers[].context`, que por contrato son
+ * interruptores. Cada conjunto puede estar encendido o apagado, asi que las
+ * configuraciones son 2^k con k de esos conjuntos. Con k = 0 hay una sola
+ * particion y esto no cuesta nada: el caso comun.
+ *
+ * Se descartan las configuraciones imposibles (dos conjuntos que juntos piden
+ * mas ranuras de las que hay), porque ninguna build las cumpliria.
+ */
+function partitionBySets(req: SolveRequest): SetPartition[] {
+  const sets = req.template.sets ?? []
+  const nSlots = req.template.slots.length
+
+  /**
+   * Cada conjunto con contexto aporta un EJE de estados:
+   *
+   *   0 = no llega al primer escalon con contexto
+   *   1 = llega al primero, pero no al segundo
+   *   ...
+   *   m = llega al ultimo
+   *
+   * Un escalon cuenta como alcanzado si la build lleva al menos sus piezas, y el
+   * contexto se ACUMULA hacia arriba — igual que los `effects`, donde un
+   * conjunto de 4 piezas tambien cobra el bono de 2. Sin acumular, una build con
+   * 4 piezas se quedaria sin el interruptor del escalon de 2.
+   */
+  const ejes: { id: string; pieces: number[]; ctx: Record<string, number>[] }[] = []
+  for (const set of sets) {
+    const conCtx = set.tiers
+      .filter((tier) => Object.keys(tier.context ?? {}).length > 0)
+      .sort((a, b) => a.pieces - b.pieces)
+    if (conCtx.length === 0) continue
+    ejes.push({
+      id: set.id,
+      pieces: conCtx.map((tier) => tier.pieces),
+      ctx: conCtx.map((tier) => tier.context ?? {}),
+    })
+  }
+  if (ejes.length === 0) return [{ context: {}, require: [] }]
+
+  const total = ejes.reduce((n, eje) => n * (eje.pieces.length + 1), 1)
+  /**
+   * Por encima del tope NO se lanza ni se degrada: se numera igual.
+   *
+   * Lanzar convertiria en ilegal una plantilla que el validador acepta, y la
+   * dejaria guardada y publicada para reventar al optimizar, que es peor que
+   * ser lenta. Degradar a una particion mas gruesa puntuaria builds con un
+   * contexto que no tienen: devolveria un optimo FALSO.
+   *
+   * Asi que se hace lo unico honesto: la cuenta exacta, y el validador ya
+   * avisa (`W_PARTICIONES`) de que sera lenta. La primera particion acota el
+   * plazo de todas, asi que el usuario nunca se queda esperando sin fin.
+   */
+  if (total > MAX_PARTITIONS && process.env['NODE_ENV'] !== 'production') {
+    console.warn(
+      `[optimizer] ${total} particiones por conjuntos (tope ${MAX_PARTITIONS}): la busqueda sera lenta.`,
+    )
+  }
+
+  const out: SetPartition[] = []
+  const estado = ejes.map(() => 0)
+  const recorrer = (eje: number): void => {
+    if (eje === ejes.length) {
+      const context: Record<string, number> = {}
+      const require: SetPartition['require'] = []
+      let piezasMinimas = 0
+      for (let j = 0; j < ejes.length; j++) {
+        const { id, pieces, ctx } = ejes[j]
+        const st = estado[j]
+        for (let q = 0; q < st; q++) Object.assign(context, ctx[q])
+        const min = st === 0 ? 0 : pieces[st - 1]
+        require.push({ setId: id, min, max: st < pieces.length ? pieces[st] : Infinity })
+        piezasMinimas += min
+      }
+      // Dos conjuntos de 4 piezas no caben en 5 ranuras: esa parte esta vacia.
+      if (piezasMinimas <= nSlots) out.push({ context, require })
+      return
+    }
+    for (let st = 0; st <= ejes[eje].pieces.length; st++) {
+      estado[eje] = st
+      recorrer(eje + 1)
+    }
+  }
+  recorrer(0)
+  return out.length > 0 ? out : [{ context: {}, require: [] }]
+}
+
+function solveInto(
+  req: SolveRequest,
+  setContext: Record<string, number>,
+  partitionRequire: SetPartition['require'],
+  hooks: SolveHooks,
+  w: ReturnType<typeof withSkills>,
+): SolveResponse {
+  const conContexto: SolveRequest = {
+    ...req,
+    // El contexto de la particion se suma al que pidio el usuario. Si el usuario
+    // ya fijo un condicional a mano, su valor manda: lo pidio el, no el conjunto.
+    context: { ...setContext, ...(req.context ?? {}) },
+    requiredSets: partitionRequire,
+  }
   const sinRanura = <T extends { slotId: string }>(l: T[]) => l.filter((c) => c.slotId !== SKILL_SLOT)
-  const r = solveCore(w.req, {
+  if (!w.active) return solveCore(conContexto, hooks)
+  const r = solveCore(conContexto, {
     ...hooks,
     onProgress: hooks.onProgress && ((p) => hooks.onProgress!({ ...p, builds: p.builds.map(w.strip) })),
     onSetup: hooks.onSetup && ((s) => hooks.onSetup!({ ...s, candidatesPerSlot: sinRanura(s.candidatesPerSlot) })),
@@ -414,6 +785,15 @@ function solveCore(req: SolveRequest, hooks: SolveHooks = {}): SolveResponse {
   const optional = template.slots.map((s) => s.optional === true)
   const beforeCounts: number[] = slotIds.map(() => 0)
   const sets = template.sets ?? []
+  /**
+   * Contexto resuelto, para decidir que pasivas de pieza estan encendidas.
+   *
+   * Va en `solveCore` y no se hereda de `buildLayout` porque son dos funciones
+   * distintas: los candidatos se construyen AQUI. Una pasiva condicionada tiene
+   * que resolverse antes de entrar en la busqueda, o el vector del candidato
+   * llevaria un bono que no le toca y la cota dejaria de ser valida.
+   */
+  const ctxParaPasivas = contextValuesOf(template.context, req.context)
 
   /** Requisitos que se miran contra la build final (y no contra la base). */
   const isFinalReq = (k: string) => finalReqs && statIndex.has(k)
@@ -688,8 +1068,16 @@ function solveCore(req: SolveRequest, hooks: SolveHooks = {}): SolveResponse {
   const setMap = new Map<string, number>()
   const setEffect: Float64Array[][] = []
   sets.forEach((set, s) => {
-    const matters = setEffectRaw[s].some((v) => v.some((x, k) => x !== rNeutral[k]))
-    if (matters) { setMap.set(set.id, setEffect.length); setEffect.push(setEffectRaw[s]) }
+    /**
+     * Un conjunto "importa" si mueve algun eje numerico O si impone contexto.
+     *
+     * Antes solo se miraba lo primero, y un conjunto que reescribe la formula
+     * sin sumar stats se descartaba en silencio: sus piezas pasaban a tratarse
+     * como sueltas y el bono desaparecia. Ahora su contexto lo mantiene vivo.
+     */
+    const numerico = setEffectRaw[s].some((v) => v.some((x, k) => x !== rNeutral[k]))
+    const imponeContexto = set.tiers.some((tier) => Object.keys(tier.context ?? {}).length > 0)
+    if (numerico || imponeContexto) { setMap.set(set.id, setEffect.length); setEffect.push(setEffectRaw[s]) }
   })
   const nSets = setEffect.length
 
@@ -788,7 +1176,29 @@ function solveCore(req: SolveRequest, hooks: SolveHooks = {}): SolveResponse {
   const bySlot: Cand[][] = slotIds.map(() => [])
   let hasReqs = false
 
+  /**
+   * Restriccion de ranura: solo las piezas de esta lista pueden ocuparla.
+   *
+   * Es el reparto entre hilos. Se aplica aqui, al construir los candidatos,
+   * para que el resto del motor (dominancia, cotas, DFS) trabaje con el
+   * subproblema ya recortado.
+   */
+  const slotPosRestringido = req.slotRestriction
+    ? slotPos.get(req.slotRestriction.slotId)
+    : undefined
+  const idsPermitidos = req.slotRestriction ? new Set(req.slotRestriction.ids) : undefined
+
   usable.forEach(({ it, allowed }, rank) => {
+    /**
+     * La ranura restringida solo acepta las piezas de la lista. Una pieza que
+     * no este NO se descarta: puede seguir cabiendo en otras ranuras. Solo se
+     * le quita esta.
+     */
+    if (slotPosRestringido !== undefined && idsPermitidos && !idsPermitidos.has(it.id)) {
+      const sin = allowed.filter((p) => p !== slotPosRestringido)
+      if (sin.length === 0) return
+      allowed = sin
+    }
     const reqs: Req[] = []
     let reachable = true
     for (const [k, need] of Object.entries(it.requires ?? {})) {
@@ -811,11 +1221,79 @@ function solveCore(req: SolveRequest, hooks: SolveHooks = {}): SolveResponse {
       if (rMode[pos] === MUL) v[pos] *= 1 + val / 100
       else v[pos] += val
     }
+    /**
+     * Pasivas de la pieza.
+     *
+     * Van aqui y no aparte porque el motor solo conoce una forma de sumar: el
+     * vector de un candidato. Una pasiva condicionada se resuelve ANTES de
+     * buscar, con el valor que el contexto tiene en esta particion; asi cada
+     * trozo ve los numeros que le tocan y la cota sigue siendo valida.
+     *
+     * Una pasiva cuyo condicional esta apagado no se suma: es la diferencia
+     * entre "llevar el arma" y "cumplir su condicion".
+     *
+     * Si el condicional NO esta declarado en el contexto, la pasiva se aplica
+     * igual. Es deliberado: un catalogo puede traer armas nuevas antes que su
+     * condicional, y sumar de mas es visible mientras que restar en silencio
+     * esconde una pasiva que el jugador cree tener.
+     */
+    for (const pasiva of it.passives ?? []) {
+      const condId = pasiva.cond
+      /**
+       * El condicional puede ser 0/1 (interruptor) o un NUMERO de cargas.
+       *
+       * Armas como Kagura's Verity dan +12 % por carga, hasta 3: el valor no es
+       * "si o no", es "cuantas". `mult` recoge eso.
+       *
+       * Si el condicional no esta declarado, `mult` es 1: la pasiva cuenta una
+       * vez. Sumar de mas se ve; silenciarla esconde un bono que el jugador
+       * espera.
+       */
+      let mult = 1
+      if (condId) {
+        /**
+         * El condicional puede estar declarado de dos formas y hay que mirar
+         * las DOS:
+         *
+         *  - `conditionals` (interruptor 0/1)  -> se expone como `cond_<id>`
+         *  - `values`      (contador 0..N)     -> se expone como `ctx_<id>`
+         *
+         * Un contador de cargas vive en `values` porque `conditionals` se
+         * redondea a 0/1 antes de llegar aqui: preguntar solo por `cond_` haria
+         * que Kagura's Verity valiera +12 % con una carga o con cinco.
+         */
+        const declarado =
+          ctxParaPasivas[condVar(condId)] ?? ctxParaPasivas[ctxVar(condId)]
+        if (declarado !== undefined) {
+          if (pasiva.porCarga) mult = Math.max(0, declarado)
+          else if (declarado < 0.5) continue
+        }
+      }
+      if (mult === 0) continue
+      const full = statIndex.get(pasiva.statId)
+      const pos = full === undefined ? undefined : relPos.get(full)
+      if (pos === undefined) continue
+      const valor = pasiva.value * mult
+      if (rMode[pos] === MUL) v[pos] *= 1 + valor / 100
+      else v[pos] += valor
+    }
     const set = it.setId != null ? setMap.get(it.setId) ?? -1 : -1
     const groups: number[] = []
     if (it.exclusiveGroup) groups.push(groupOf(`g:${it.exclusiveGroup}`))
     // Una pieza que cabe en varias ranuras se puede equipar UNA vez.
     if (allowed.length > 1) groups.push(groupOf(`i:${it.id}`))
+    /**
+     * La clave de dominancia NO lleva el vector.
+     *
+     * Agrupa piezas que aportan LO MISMO en cuanto a conjunto, ranuras y
+     * exclusion; el vector ya se compara aparte, eje por eje, en `dominates`.
+     * Meterlo aqui haria que cada pieza fuera su propio grupo y la dominancia
+     * no descartaria nada: se paga en tiempo sin ganar nada.
+     *
+     * Lo que si importa es que `dominates` mire el vector `v`, que ya incluye
+     * las pasivas activas. Asi dos armas con los mismos `stats` y pasivas
+     * distintas no se dominan entre si, que es lo correcto.
+     */
     const domKey = `${set}|${it.exclusiveGroup ?? ''}|${allowed.join(',')}`
     const cand: Cand = { id: it.id, rank, set, groups, v, reqs, domKey, domNeed: topN + allowed.length - 1, weak: false }
     for (const s of allowed) bySlot[s].push(cand)
@@ -885,6 +1363,7 @@ function solveCore(req: SolveRequest, hooks: SolveHooks = {}): SolveResponse {
     provenOptimal: true, mode: 'exacto', bound: boundKind, monotonicWarning,
     relevantStats: relIdx.map((i) => statIds[i]),
     mergedDimensions: mergedCount, requirementFiltered,
+    context: L.context,
   })
   if (bySlot.some((c) => c.length === 0)) return { builds: [], stats: emptyStats() }
 
@@ -1020,6 +1499,11 @@ function solveCore(req: SolveRequest, hooks: SolveHooks = {}): SolveResponse {
   const slackStack = Array.from({ length: n + 1 }, () => new Float64Array(budgetCons.length))
   const budgetTmp = new Float64Array(R)
   const setCounts = new Int32Array(Math.max(nSets, 1))
+  /**
+   * Conjuntos que esta busqueda exige. Vacio en el caso normal; con particion
+   * por sets lleva los de la configuracion que toca.
+   */
+  const requiredSets = req.requiredSets ?? []
   const groupCounts = new Int32Array(Math.max(nGroups, 1))
   const activeSets: number[] = []
   const chosen: Cand[] = new Array(n)
@@ -1074,7 +1558,10 @@ function solveCore(req: SolveRequest, hooks: SolveHooks = {}): SolveResponse {
 
   type Found = { score: number; ids: string[]; key: string }
   const best: Found[] = []
-  const cutoff = () => (best.length >= topN ? best[best.length - 1].score : -Infinity)
+  const cutoff = () => Math.max(
+    req.umbralInicial ?? hooks.umbralInicial ?? -Infinity,
+    best.length >= topN ? best[best.length - 1].score : -Infinity,
+  )
   /**
    * Linea de poda: el corte menos un margen relativo minimo. La cota y la hoja
    * suman los mismos numeros en distinto orden, y el redondeo de coma flotante
@@ -1092,9 +1579,36 @@ function solveCore(req: SolveRequest, hooks: SolveHooks = {}): SolveResponse {
    * piezas, esten en la ranura que esten: el puntaje no depende de la ranura.
    * Deduplicar por puntaje (como antes) perdia empates legitimos y dejaba pasar
    * la misma build dos veces si se habia calculado de dos maneras.
+   *
+   * Es el punto UNICO por el que entra toda build al podio, y por eso la
+   * restriccion de particion se comprueba aqui: hay dos caminos que registran
+   * (el arbol y el arranque en caliente) y ponerla solo en el arbol dejaba pasar
+   * builds sin el conjunto puntuadas con su bono. Se comprobo: daba 750 donde lo
+   * correcto era 500.
    */
   function record(score: number, picks: Cand[]): void {
     if (!(score === score)) return
+    if (requiredSets.length) {
+      for (const need of requiredSets) {
+        const i = setMap.get(need.setId)
+        if (i === undefined) return
+        let n = 0
+        for (const p of picks) if (p.set === i) n++
+        if (n < need.min || n >= need.max) return
+      }
+    }
+    /**
+     * Contra el umbral externo se compara con `<`, no con `<=`.
+     *
+     * El umbral es una puntuacion que YA existe en otra parte; una build que lo
+     * IGUALA sigue siendo valida y debe registrarse. Con `<=` se descartaba, y
+     * un trozo cuyo mejor resultado era justo el umbral devolvia vacio: medido,
+     * 3 de 4 trozos volvian sin builds.
+     *
+     * Contra el podio propio si vale `<=`: ahi solo interesa mejorar.
+     */
+    const umbralExterno = req.umbralInicial ?? -Infinity
+    if (score < umbralExterno) return
     if (best.length >= topN && score <= best[best.length - 1].score) return
     const ids = picks.map((p) => p.id)
     const key = buildKey(ids)
@@ -1148,10 +1662,25 @@ function solveCore(req: SolveRequest, hooks: SolveHooks = {}): SolveResponse {
       statIds.forEach((id, i) => {
         finalStats[id] = mode[i] === MUL ? totals[i] * L.baseOf(i) : totals[i] + L.baseOf(i)
       })
+      /**
+       * Los derivados van en su PROPIO mapa, no en `finalStats`.
+       *
+       * `finalStats` es el contrato de "las estadisticas del personaje" y la
+       * interfaz cuenta con que tenga una clave por stat. Meter ahi `totalAtk`
+       * y compania lo cambiaba en silencio. Lo que faltaba de verdad era poder
+       * AUDITAR la build, y para eso basta con exponerlos aparte.
+       */
+      const derivedStats: Record<string, number> = {}
+      for (let i = 0; i < S; i++) L.vars[i] = totals[i]
+      L.fillAllDerived()
+      L.derivedIds.forEach((id, i) => {
+        const v = L.vars[2 * S + i]
+        if (Number.isFinite(v)) derivedStats[id] = v
+      })
 
       const ordered = new Array<string>(n).fill('')
       b.ids.forEach((id, k) => { ordered[order[k]] = id })
-      return { score: b.score, itemIds: ordered, finalStats, activeSets: active }
+      return { score: b.score, itemIds: ordered, finalStats, derivedStats, activeSets: active }
     })
   }
 
@@ -1282,13 +1811,27 @@ function solveCore(req: SolveRequest, hooks: SolveHooks = {}): SolveResponse {
     const acc = accStack[depth]
 
     if (depth === n) {
+      /**
+       * La particion exige un RANGO de piezas de ciertos conjuntos.
+       *
+       * Se filtra en la hoja y no se poda la rama por ello: la cota del subarbol
+       * sigue siendo valida (acota un superconjunto de lo que buscamos), asi que
+       * recortar antes solo quitaria hojas que de todos modos no pueden ganar.
+       */
+      if (requiredSets.length) {
+        for (const need of requiredSets) {
+          const i = setMap.get(need.setId)
+          if (i === undefined) { pruned++; return }
+          const pieces = setCounts[i]
+          if (pieces < need.min || pieces >= need.max) { pruned++; return }
+        }
+      }
       for (let k = 0; k < R; k++) finalTotals[k] = acc[k]
       for (const s of activeSets) combineInto(finalTotals, finalTotals, setEffect[s][Math.min(setCounts[s], nSlots)])
       evaluated++
       if (!feasible(finalTotals, chosen)) return
       const score = evalCompact(finalTotals)
       if (!(score === score)) return
-      if (best.length >= topN && score <= best[best.length - 1].score) return
       record(score, chosen)
       return
     }
@@ -1347,6 +1890,28 @@ function solveCore(req: SolveRequest, hooks: SolveHooks = {}): SolveResponse {
       // Para un maximo la cota util es el MINIMO alcanzable: si ni siquiera
       // eligiendo lo mas barato se cabe en el presupuesto, no hay solucion.
       if (c.max !== undefined && total(c, lo[c.pos]) > c.max + 1e-9) { pruned++; return }
+    }
+
+    /**
+     * Poda por la restriccion de la particion.
+     *
+     * Si esta particion exige entre `min` y `max` piezas de un conjunto, una
+     * rama donde ya no se puede ni llegar al minimo (o donde ya se paso del
+     * maximo) no puede producir una build valida: recorrerla es trabajo tirado.
+     *
+     * Sin esto, una particion IMPOSIBLE se paga entera. Medido con un
+     * inventario de 1000 piezas: la configuracion "menos de 2 piezas del set"
+     * cuando TODAS las piezas son del set no registra ninguna build, asi que el
+     * corte se queda en -Infinity, la cota no poda nada y se recorre el arbol
+     * completo para no encontrar nada. Con la poda se corta en el primer nodo.
+     */
+    for (const need of requiredSets) {
+      const i = need.setId === undefined ? -1 : setMap.get(need.setId) ?? -1
+      if (i < 0) continue
+      const tengo = setCounts[i]
+      // Lo maximo que aun puede crecer: una pieza por ranura restante.
+      const alcanzable = tengo + remaining
+      if (alcanzable < need.min || tengo >= need.max) { pruned++; return }
     }
 
     if (boundOf(lo, hi) <= pruneLine()) { pruned++; return }
@@ -1431,6 +1996,7 @@ function solveCore(req: SolveRequest, hooks: SolveHooks = {}): SolveResponse {
       mode: 'exacto', bound: boundKind, monotonicWarning,
       relevantStats: relIdx.map((i) => statIds[i]),
       mergedDimensions: mergedCount, requirementFiltered,
+      context: L.context,
     },
   }
 }
@@ -1449,11 +2015,33 @@ export function solveBruteForceTop(req: SolveRequest): { score: number; itemIds:
   return bruteForceCore(w.req).map(w.strip)
 }
 
+/**
+ * Contexto que impondria una build, segun cuantas piezas lleva de cada conjunto.
+ *
+ * Se define directamente desde los escalones, sin pasar por la enumeracion de
+ * particiones. Es a proposito: asi la fuerza bruta es un juez INDEPENDIENTE del
+ * particionador y un error al enumerar estados no se cuela en las dos.
+ */
+function contextoDeConteos(
+  template: SolveRequest['template'],
+  counts: Map<string, number>,
+): Record<string, number> {
+  const out: Record<string, number> = {}
+  for (const set of template.sets ?? []) {
+    const n = counts.get(set.id) ?? 0
+    for (const tier of set.tiers) {
+      if (n < tier.pieces) continue
+      for (const [k, v] of Object.entries(tier.context ?? {})) out[k] = v
+    }
+  }
+  return out
+}
+
 function bruteForceCore(req: SolveRequest): { score: number; itemIds: string[] }[] {
   const { template, items, constraints, profileId } = req
   const topN = Math.max(1, Math.floor(req.topN || 1))
   const L = buildLayout(req)
-  const { S, statIndex, mode, neutral, evaluateFull } = L
+  const { S, statIndex, mode, neutral } = L
   const profile = template.baseProfiles.find((p) => p.id === profileId)!
   const finalReqs = template.requirementsFrom === 'final'
 
@@ -1473,7 +2061,24 @@ function bruteForceCore(req: SolveRequest): { score: number; itemIds: string[] }
   const found = new Map<string, { score: number; itemIds: string[] }>()
   const pick: (Item | null)[] = new Array(slotIds.length)
   const totals = new Float64Array(S)
-  const finalOf = (i: number) => (mode[i] === MUL ? totals[i] * L.baseOf(i) : totals[i] + L.baseOf(i))
+
+  /**
+   * Layout por contexto, calculado la primera vez que aparece.
+   *
+   * Una hoja con el conjunto activo se evalua con SU formula, no con la del
+   * request. Sin esto la fuerza bruta comparaba todas las builds contra la
+   * formula base y no podia servir de juez de la particion.
+   */
+  const layouts = new Map<string, ReturnType<typeof buildLayout>>()
+  const layoutDe = (ctx: Record<string, number>) => {
+    const key = Object.entries(ctx).sort(([a], [b]) => a.localeCompare(b)).map(([k, v]) => `${k}=${v}`).join('&')
+    let L2 = layouts.get(key)
+    if (!L2) {
+      L2 = buildLayout({ ...req, context: { ...(req.context ?? {}), ...ctx } })
+      layouts.set(key, L2)
+    }
+    return L2
+  }
 
   const rec = (d: number): void => {
     if (d === slotIds.length) {
@@ -1510,6 +2115,12 @@ function bruteForceCore(req: SolveRequest): { score: number; itemIds: string[] }
           }
         }
       }
+
+      // Formula de ESTA hoja: la que imponen sus conjuntos, si imponen alguna.
+      const conSets = contextoDeConteos(template, counts)
+      const LF = Object.keys(conSets).length === 0 ? L : layoutDe(conSets)
+      const finalOf = (i: number) => (mode[i] === MUL ? totals[i] * LF.baseOf(i) : totals[i] + LF.baseOf(i))
+
       for (const c of allCons) {
         const i = statIndex.get(c.statId)
         if (i === undefined) continue
@@ -1525,7 +2136,7 @@ function bruteForceCore(req: SolveRequest): { score: number; itemIds: string[] }
           }
         }
       }
-      const score = evaluateFull(totals)
+      const score = LF.evaluateFull(totals)
       if (!(score === score)) return
       const itemIds = pick.map((p) => p?.id ?? '')
       const key = buildKey(itemIds)

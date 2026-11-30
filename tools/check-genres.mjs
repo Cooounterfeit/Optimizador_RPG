@@ -19,6 +19,7 @@ const targets = [
   'libs/inventory/src',
   'libs/shared-types/src',
   'libs/data-access/src',
+  'libs/datasets/src',
   'libs/core-engine/src',
 ];
 

@@ -13,6 +13,7 @@ import { useOptimizerWorkspace } from '../optimizer/workspace/OptimizerWorkspace
 import { BlockSection } from './BlockSection';
 import { CONFIG_BLOCKS, missingRequired } from './blocks';
 import { editorCopy } from './copy';
+import { FormulaGraphSection } from './FormulaGraphSection';
 
 /**
  * Ver y validar la configuracion (CFG-06)
@@ -190,16 +191,23 @@ export function ConfigurationPage() {
                 : editorCopy.config.withoutItems}
             </p>
 
-            <dl className="mb-6 grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-4">
+            {/*
+              Dos columnas y no cuatro: con dos cifras, `sm:grid-cols-4` dejaba
+              cada una en un cuarto del ancho y un numero de once cifras
+              ("15.735.668.378") se salia de su celda y se pintaba encima del
+              siguiente. `tabular-nums` y `break-words` para que quepa sin
+              solaparse.
+            */}
+            <dl className="mb-6 grid grid-cols-1 gap-x-8 gap-y-3 sm:grid-cols-2">
               {[
                 [editorCopy.config.searchSpace, report.summary.searchSpace],
                 [editorCopy.config.monotonic, report.summary.monotonicOk],
               ].map(([label, value]) => (
-                <div key={String(label)}>
+                <div key={String(label)} className="min-w-0">
                   <dt className="font-mono text-[9px] uppercase tracking-[0.12em] text-muted-foreground">
                     {label}
                   </dt>
-                  <dd className="font-mono text-lg">
+                  <dd className="m-0 break-words font-mono text-lg tabular-nums">
                     {typeof value === 'number'
                       ? nf.format(value)
                       : editorCopy.config.unknown}
@@ -269,6 +277,8 @@ export function ConfigurationPage() {
       {CONFIG_BLOCKS.map((block) => (
         <BlockSection key={block.id} block={block} template={template} editable={editable} />
       ))}
+
+      <FormulaGraphSection template={template} />
     </div>
   );
 }

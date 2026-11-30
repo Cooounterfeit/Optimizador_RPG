@@ -22,10 +22,12 @@ export function fakeInventoryRepository(
 ): InventoryRepository {
   return {
     addItem: async () => undefined,
+  addMany: async () => undefined,
     getAll: async () => [...items],
     getById: async (id: string) => items.find((item) => item.id === id),
     updateItem: async () => undefined,
     removeItem: async () => undefined,
+    removeMany: async () => undefined,
     searchItems: async () => [...items],
     removeByGame: async () => undefined,
   } as unknown as InventoryRepository;
@@ -88,6 +90,8 @@ export function fakeOptimizerRepository(
     createOptimizer: async () => 'uuid-de-prueba',
     updateOptimizer: async () => undefined,
     deleteOptimizer: async () => undefined,
+    listMine: async () => [],
+    setPublished: async () => undefined,
     ...partial,
   };
 }

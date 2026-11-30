@@ -58,6 +58,12 @@ export function ItemForm({
   const [level, setLevel] = useState(
     String(initial?.level ?? levelRange?.min ?? ''),
   );
+  /**
+   * Refinamiento R1-R5. Se guarda desde que existe el import pero no habia
+   * forma de cambiarlo: una pieza importada con R1 se quedaba en R1 para
+   * siempre, y las pasivas del arma dependen de el.
+   */
+  const [refinement, setRefinement] = useState(String(initial?.refinement ?? 1));
   const [rows, setRows] = useState<StatRow[]>(() => rowsFrom(initial));
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
@@ -117,6 +123,16 @@ export function ItemForm({
       stats[row.statId] = value;
     }
 
+    /**
+     * Refinamiento: solo en la ranura de arma y solo si el juego la declara.
+     * Guardarlo en una flor seria un dato sin sentido que luego viaja al GOOD.
+     */
+    const esArma = rules.weaponSlot === slot;
+    const refinementValue = Number(refinement);
+    if (esArma && (!Number.isInteger(refinementValue) || refinementValue < 1 || refinementValue > 5)) {
+      return { error: inventoryCopy.form.errors.refinement };
+    }
+
     return {
       item: {
         ...initial,
@@ -127,6 +143,7 @@ export function ItemForm({
         rarity: rarityValue,
         level: levelValue,
         stats,
+        ...(esArma ? { refinement: refinementValue } : {}),
       },
     };
   };
@@ -254,6 +271,31 @@ export function ItemForm({
             onChange={(event) => setLevel(event.target.value)}
           />
         </div>
+
+        {/*
+          Refinamiento: solo en la ranura de arma. Es lo que decide que fila de
+          la pasiva se aplica, asi que sin esto un arma importada a R1 no se
+          puede comparar a R5.
+        */}
+        {rules?.weaponSlot === slot ? (
+          <div>
+            <label className={labelClass} htmlFor="item-refinement">
+              {inventoryCopy.form.refinement}
+            </label>
+            <select
+              id="item-refinement"
+              className={fieldClass}
+              value={refinement}
+              onChange={(event) => setRefinement(event.target.value)}
+            >
+              {[1, 2, 3, 4, 5].map((r) => (
+                <option key={r} value={r}>
+                  R{r}
+                </option>
+              ))}
+            </select>
+          </div>
+        ) : null}
       </div>
 
       <fieldset className="mt-5">

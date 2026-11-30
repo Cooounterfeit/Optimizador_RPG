@@ -17,12 +17,15 @@
  * y avisa.
  */
 
+import { LIMITE_PARTICIONES, particionesDe } from '@zenith/shared-types'
 import { statIdProblem } from './ids.js'
 import { compileFormula, formulaVariables, FormulaError } from './formula.js'
 import { findMonotonicViolation, SKILL_SLOT, solve, topoSortDerived } from './optimizer.js'
 import { checkSelection, checkSkillTrees, skillVariables } from './skills.js'
 import { checkLeveling, maxReachable } from './leveling.js'
 import { checkCurves } from './curves.js'
+import { compileSimple } from './team.js'
+import { contextDefaults, contextVariables } from '@zenith/shared-types'
 import type { GameTemplate, Item, SelfTest } from '@zenith/shared-types'
 
 export type Severity = 'error' | 'warning' | 'info'
@@ -175,7 +178,147 @@ export function validateTemplate(raw: unknown, items?: Item[]): ValidationReport
   for (const p of arboles.warnings) warn('W_HABILIDAD', p.message, p.nodeId ?? p.treeId)
   const skillVars = arboles.errors.length ? [] : skillVariables(t)
   skillVars.forEach(([name], j) => varIndex.set(name, 2 * S + derived.length + extraKeys.length + j))
-  const total = 2 * S + derived.length + extraKeys.length + skillVars.length
+
+  // Contexto: `ctx_<id>` y `cond_<id>`. Se registran TODAS las claves declaradas
+  // para que una formula que las use compile; sin esto, una plantilla que
+  // declara contexto fallaria al validar en vez de al escribir.
+  const contextNames = contextVariables(t.context)
+  const contextStart = 2 * S + derived.length + extraKeys.length + skillVars.length
+  contextNames.forEach((name, j) => varIndex.set(name, contextStart + j))
+
+  const total = contextStart + contextNames.length
+
+  // ------------------------------------------------- contexto y enemigos
+  /*
+   * Tres cosas que el motor no puede comprobar por si solo:
+   *
+   *  1. Un `default` fuera de su propio `[min, max]` no es un error del motor
+   *     (lo recorta), pero es un dato que miente: el autor creyo declarar un
+   *     valor que nunca se va a usar.
+   *  2. Un enemigo que apunta a un id que el contexto no declara. Al aplicarlo
+   *     se ignora, asi que la build se calcularia con otro valor del que el
+   *     jugador cree. Eso si es un aviso de verdad.
+   *  3. Un condicional cuyo `default` no es 0 ni 1: el motor lo redondea, pero
+   *     el autor probablemente quiso otra cosa.
+   */
+  const ctxValues = t.context?.values ?? {}
+  const ctxConds = t.context?.conditionals ?? {}
+  for (const [id, value] of Object.entries(ctxValues)) {
+    if (value.min !== undefined && value.default < value.min) {
+      err('E_CONTEXTO', `El contexto "${id}" tiene un valor por defecto (${value.default}) menor que su minimo (${value.min}).`, id)
+    }
+    if (value.max !== undefined && value.default > value.max) {
+      err('E_CONTEXTO', `El contexto "${id}" tiene un valor por defecto (${value.default}) mayor que su maximo (${value.max}).`, id)
+    }
+    if (value.min !== undefined && value.max !== undefined && value.min > value.max) {
+      err('E_CONTEXTO', `El contexto "${id}" tiene un minimo mayor que su maximo.`, id)
+    }
+  }
+  for (const [id, cond] of Object.entries(ctxConds)) {
+    if (cond.default !== 0 && cond.default !== 1) {
+      warn('W_CONDICIONAL', `El condicional "${id}" tiene un valor por defecto que no es 0 ni 1; se redondeara.`, id)
+    }
+  }
+  for (const enemy of t.enemies?.presets ?? []) {
+    for (const id of Object.keys(enemy.stats ?? {})) {
+      if (!(id in ctxValues)) {
+        warn('W_ENEMIGO', `El enemigo "${enemy.id}" usa "${id}", que el contexto no declara. Se ignorara al aplicarlo.`, enemy.id)
+      }
+    }
+  }
+
+  /**
+   * Conjuntos que encienden interruptores del contexto.
+   *
+   * Un condicional que la plantilla no declara no se puede encender: la formula
+   * lo leera como 0 y el conjunto no hara nada, en silencio. Es el fallo mas
+   * facil de cometer al crear un conjunto que cambia la formula, asi que se
+   * avisa con el id exacto.
+   */
+  for (const set of t.sets ?? []) {
+    for (const tier of set.tiers) {
+      for (const id of Object.keys(tier.context ?? {})) {
+        if (!(id in ctxConds)) {
+          err(
+            'E_SET_CONTEXTO',
+            `El conjunto "${set.name}" enciende "${id}" al llegar a ${tier.pieces} piezas, pero el contexto no declara ese condicional.`,
+            set.id,
+          )
+        }
+      }
+    }
+  }
+
+  /**
+   * Coste de la particion por conjuntos.
+   *
+   * Cada conjunto que cambia la formula multiplica las busquedas por sus
+   * escalones con contexto mas uno. Se avisa al guardar y NO al optimizar:
+   * descubrirlo con una busqueda de tres minutos no es aceptable, y publicar una
+   * plantilla que no se puede optimizar tampoco.
+   */
+  const coste = particionesDe(t)
+  if (coste > LIMITE_PARTICIONES) {
+    warn(
+      'W_PARTICIONES',
+      `Los conjuntos que cambian la formula obligan a ${coste} busquedas (maximo ${LIMITE_PARTICIONES}). ` +
+        'Optimizar tardara mucho: plantea agrupar escalones o repartir el efecto.',
+    )
+  }
+
+  /**
+   * Equipo y buffs de aliado.
+   *
+   * Tres cosas que rompen en silencio si no se avisan al guardar:
+   *
+   *  - un aliado que no es un perfil de la plantilla -> su build no se puede
+   *    evaluar y el buff vale 0 sin decir nada;
+   *  - mas aliados de los que caben -> los de sobra se ignoran sin avisar;
+   *  - una formula de buff que menciona algo inexistente -> el buff se cae y el
+   *    optimizador calcula sin el.
+   *
+   * Todas son avisos y no errores: el optimizador sigue funcionando sin ese
+   * buff. Pero el Maestro tiene que saberlo antes de publicar.
+   */
+  const team = t.team
+  const allies = t.allies ?? []
+  if (team && allies.length > team.maxSize) {
+    warn(
+      'W_EQUIPO_GRANDE',
+      `Hay ${allies.length} aliados declarados y solo caben ${team.maxSize}: los de mas no se usan.`,
+    )
+  }
+  const perfiles = new Set(t.baseProfiles.map((p) => p.id))
+  for (const ally of allies) {
+    if (!perfiles.has(ally.profileId)) {
+      err(
+        'E_ALIADO_PERFIL',
+        `El aliado "${ally.profileId}" no es un perfil de la plantilla, asi que su build no se puede evaluar.`,
+        ally.profileId,
+      )
+      continue
+    }
+    for (const buff of ally.buffs ?? []) {
+      /**
+       * La formula se comprueba con el compilador de verdad, sobre un mapa de
+       * ceros: si menciona una variable que la plantilla no declara, falla aqui
+       * y no en mitad de una busqueda.
+       */
+      const vars = new Map<string, number>()
+      for (const s of t.stats) vars.set(s.id, 0)
+      for (const s of t.stats) vars.set(`base_${s.id}`, 0)
+      for (const d of t.derived) vars.set(d.id, 0)
+      try {
+        compileSimple(buff.formula, vars)
+      } catch (e) {
+        warn(
+          'W_ALIADO_FORMULA',
+          `El buff "${buff.id}" de ${ally.profileId} no se puede evaluar: ${(e as Error).message}`,
+          `${ally.profileId}/${buff.id}`,
+        )
+      }
+    }
+  }
 
   // Perfiles con claves distintas entre si -> formulas que fallan solo para algunos.
   for (const p of t.baseProfiles.slice(1)) {
@@ -324,6 +467,14 @@ export function validateTemplate(raw: unknown, items?: Item[]): ValidationReport
     const vars = new Float64Array(total)
     for (let i = 0; i < S; i++) vars[S + i] = profile.base?.[t.stats[i].id] ?? 0
     extraKeys.forEach((k, i) => { vars[2 * S + derived.length + i] = profile.base?.[k] ?? 0 })
+    /**
+     * El contexto se valida con sus valores POR DEFECTO: es la unica opcion
+     * reproducible, porque la plantilla se valida sin saber que enemigo elegira
+     * el jugador. Los demas valores los cubre `selfTests`, que si declara el
+     * contexto con el que se ejecutan.
+     */
+    const defaults = contextDefaults(t.context)
+    contextNames.forEach((name, j) => { vars[contextStart + j] = defaults[name] ?? 0 })
 
     const evalObj = (o: string, x: Float64Array): number => {
       for (let i = 0; i < S; i++) vars[i] = x[i]

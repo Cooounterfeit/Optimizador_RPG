@@ -39,6 +39,35 @@ export const copy = {
   searchPlaceholder: 'Search games, optimizers, authors',
   searchLabel: 'Search optimizers by game, name or author',
   newOptimizer: 'New optimizer',
+  importOptimizer: 'Open a file',
+  /**
+   * Abrir un optimizador que viene de fuera.
+   *
+   * El texto evita la palabra "importar" a secas porque esta pantalla ya la usa
+   * el inventario para las piezas. Aqui entra un OPTIMIZADOR entero: su
+   * plantilla, sus formulas y sus reglas.
+   */
+  importTitle: 'Open an optimizer file',
+  importLede:
+    'A .zenith.json file holds a whole optimizer: its attributes, its formulas, its set bonuses and, if the author declared them, the rules for reading your gear. It becomes one of your optimizers.',
+  importFile: 'File',
+  importHint: 'The file you got from another author, or the one you exported yourself.',
+  importBadJson: 'That file is not valid JSON.',
+  importFailed: 'The optimizer could not be opened.',
+  importPending: 'Opening…',
+  importSubmit: 'Open this optimizer',
+  importClear: 'Choose another file',
+  importCancel: 'Cancel',
+  importStats: 'Attributes',
+  importSlots: 'Slots',
+  importSets: 'Sets',
+  importObjectives: 'Objectives',
+  importProfiles: 'Characters',
+  importItems: 'Pieces',
+  importHasInventory:
+    'This game declares how to read its gear files, so you can import your inventory once it is open.',
+  importNoInventory:
+    'This game does not declare how to read gear files. It works, but pieces have to be added by hand.',
   account: 'Account',
   signIn: 'Sign in',
   banner: {
@@ -145,7 +174,14 @@ export const copy = {
     planFree: 'Free',
     planNote: 'Cloud inventory and unlimited games arrive with a subscription.',
     myOptimizers: 'My optimizers',
-    myOptimizersNote: 'Publishing comes in the next phase.',
+    myOptimizersEmpty:
+      'Nothing in your account yet. Save one from the optimizer and it shows up here.',
+    myOptimizersLoading: 'Loading your optimizers…',
+    myOptimizersFailed: 'Could not load your optimizers.',
+    published: 'Published',
+    draft: 'Draft',
+    publish: 'Publish',
+    unpublish: 'Unpublish',
     danger: 'Danger zone',
     deleteAccount: 'Delete account',
     deleteNote: 'Account deletion is not available yet.',

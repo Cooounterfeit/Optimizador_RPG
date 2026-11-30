@@ -6,10 +6,13 @@ import { gameCopy } from '../game/copy';
 import { ItemGlyph } from '../inventory/ItemGlyph';
 import { ItemHoverCard } from '../inventory/ItemHoverCard';
 import { conditionResults } from './conditions';
+import { scoreBreakdown } from './score-breakdown';
 import { formatDelta, formatNumber, formatStat } from './stat-format';
 
 interface BuildRowProps {
   template: GameTemplate;
+  /** Formula del objetivo, para el desglose del puntaje. */
+  objectiveFormula?: string;
   build: BuildResult;
   /** Posicion en el ranking; `null` para la build equipada. */
   rank: number | null;
@@ -24,6 +27,8 @@ interface BuildRowProps {
   open: boolean;
   onToggle: () => void;
   onEquip?: (build: BuildResult) => void;
+  /** Guarda la build con nombre, sin equiparla. */
+  onSave?: (build: BuildResult) => void;
   profileName?: string;
   evaluated?: number;
   elapsedMs?: number;
@@ -38,6 +43,7 @@ const MAX_SETS = 2;
  */
 export function BuildRow({
   template,
+  objectiveFormula,
   build,
   rank,
   equipped,
@@ -48,6 +54,7 @@ export function BuildRow({
   open,
   onToggle,
   onEquip,
+  onSave,
   profileName,
   evaluated,
   elapsedMs,
@@ -65,6 +72,8 @@ export function BuildRow({
   const sets = build.activeSets.slice(0, MAX_SETS);
   const moreSets = Math.max(0, build.activeSets.length - MAX_SETS);
   const panelId = `build-${rank ?? 'equipped'}-panel`;
+  /** Los sumandos que la formula del objetivo usa, con su valor en esta build. */
+  const desglose = objectiveFormula ? scoreBreakdown(template, objectiveFormula, build) : [];
 
   return (
     <li className="border-b border-line last:border-b-0">
@@ -319,13 +328,41 @@ export function BuildRow({
           <div className="flex min-w-0 flex-col rounded-[4px] border border-line bg-background p-3">
             <div className="flex items-center justify-between gap-2">
               <span className="label-caps">{gameCopy.cockpit.score}</span>
-              <span className="rounded-[2px] border border-line px-1.5 py-0.5 font-mono text-[8.5px] uppercase tracking-[0.08em] text-muted-foreground">
-                {gameCopy.cockpit.scoreWip}
+              <span className="font-mono text-[11px] tabular-nums text-foreground">
+                {formatNumber(build.score)}
               </span>
             </div>
-            <p className="mt-2 text-[11px] leading-snug text-muted-foreground">
-              {gameCopy.cockpit.scoreWipNote}
-            </p>
+
+            {/*
+              Desglose: los sumandos que la formula del objetivo usa, con su
+              valor en ESTA build. No se reparte el puntaje entre ellos porque
+              una formula multiplicativa no se descompone en sumandos, y dar
+              porcentajes de aporte seria inventar.
+            */}
+            {desglose.length >= 2 ? (
+              <dl className="mt-2 grid grid-cols-[1fr_auto] gap-x-3 gap-y-1">
+                {desglose.map((fila) => (
+                  <div key={fila.id} className="contents">
+                    <dt
+                      className={cn(
+                        'm-0 truncate text-[11px]',
+                        fila.fromStats ? 'text-muted-foreground' : 'text-foreground',
+                      )}
+                      title={fila.fromStats ? undefined : 'Derived value'}
+                    >
+                      {fila.label}
+                    </dt>
+                    <dd className="m-0 text-end font-mono text-[11px] tabular-nums">
+                      {formatNumber(fila.value)}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            ) : (
+              <p className="mt-2 text-[11px] leading-snug text-muted-foreground">
+                {gameCopy.cockpit.scoreWipNote}
+              </p>
+            )}
 
             {equipped ? (
               <p className="mt-2 text-[12px] text-muted-foreground">
@@ -334,13 +371,29 @@ export function BuildRow({
                   : gameCopy.cockpit.equippedRow}
               </p>
             ) : onEquip ? (
-              <button
-                type="button"
-                onClick={() => onEquip(build)}
-                className="mt-2 inline-flex h-8 items-center justify-center rounded-[2px] border border-transparent bg-primary px-3 text-[12.5px] font-bold text-primary-foreground transition-colors hover:bg-[oklch(0.99_0_0)] active:scale-[0.98]"
-              >
-                {gameCopy.cockpit.equip}
-              </button>
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => onEquip(build)}
+                  className="inline-flex h-8 items-center justify-center rounded-[2px] border border-transparent bg-primary px-3 text-[12.5px] font-bold text-primary-foreground transition-colors hover:bg-[oklch(0.99_0_0)] active:scale-[0.98]"
+                >
+                  {gameCopy.cockpit.equip}
+                </button>
+                {/*
+                  Guardar y equipar son dos botones porque son dos decisiones.
+                  Uno cambia el personaje; el otro solo apunta la build para
+                  volver a mirarla.
+                */}
+                {onSave ? (
+                  <button
+                    type="button"
+                    onClick={() => onSave(build)}
+                    className="inline-flex h-8 items-center justify-center rounded-[2px] border border-line px-3 text-[12.5px] font-semibold text-foreground transition-colors hover:border-line-strong"
+                  >
+                    {gameCopy.cockpit.saved.saveAs}
+                  </button>
+                ) : null}
+              </div>
             ) : null}
 
             {evaluated === undefined ? null : (

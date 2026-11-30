@@ -12,6 +12,7 @@ const memoryRepo = (saved: Equipment = {}): EquipmentRepository => {
   let current: Equipment = { ...saved };
   return {
     get: vi.fn(async () => ({ ...current })),
+    list: vi.fn(async () => (Object.keys(current).length ? { nova: { ...current } } : {})),
     save: vi.fn(async (_gameId: string, _profileId: string, slots: Equipment) => {
       current = { ...slots };
     }),

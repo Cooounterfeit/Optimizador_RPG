@@ -1,5 +1,18 @@
-import { evaluar, solve, type Evaluacion, type SolveHooks } from '@zenith/core-engine';
+import { evaluar, solve, solveParallel, type Evaluacion, type SolveHooks } from '@zenith/core-engine';
 import type { BuildResult, Equipment, SolveRequest, SolveResponse } from '@zenith/shared-types';
+
+import type { ChunkIn, ChunkOut } from './chunk.worker';
+
+/**
+ * Worker coordinador
+ * ==================
+ * Recibe la peticion de la interfaz y decide cuantos hilos usar. Con un solo
+ * hilo resuelve aqui mismo; con varios crea workers de trozo (`chunk.worker`)
+ * y reparte por ranura.
+ *
+ * El motor no sabe nada de esto: `solveParallel` recibe un `runChunk` que manda
+ * el trozo a un worker y espera su respuesta.
+ */
 
 /** Cifras que el motor conoce antes de empezar la busqueda. */
 export type Setup = Parameters<NonNullable<SolveHooks['onSetup']>>[0];
@@ -9,7 +22,11 @@ export type WorkerIn =
       type: 'solve';
       request: SolveRequest;
       deadlineMs?: number;
+      /** Cuantos trozos. 1 = sin reparto. */
+      threads?: number;
     }
+  /** Cancela la busqueda en curso y termina los hilos hijos. */
+  | { type: 'stop' }
   /** Evalua el equipo puesto sin buscar: la "build actual" del jugador. */
   | { type: 'evaluate'; request: SolveRequest; equipment: Equipment };
 
@@ -28,13 +45,91 @@ export type WorkerOut =
   | { type: 'evaluateError'; message: string }
   | { type: 'error'; message: string };
 
-const workerScope = globalThis as unknown as {
+const scope = globalThis as unknown as {
   onmessage: ((event: MessageEvent<WorkerIn>) => void) | null;
   postMessage: (message: WorkerOut) => void;
 };
 
-workerScope.onmessage = (event: MessageEvent<WorkerIn>) => {
+/**
+ * Workers de trozo vivos, para poder cerrarlos al cancelar.
+ *
+ * Sin esto, matar el coordinador deja los hijos corriendo: siguen quemando
+ * CPU y nadie lee su resultado.
+ */
+const hijos = new Set<Worker>();
+
+/**
+ * Rango de hilos que la app permite.
+ *
+ * Por defecto se usan TODOS los del equipo, como el optimizador de referencia:
+ * el cuello de botella es el usuario esperando, y una busqueda corta con el
+ * navegador ocupado es mejor negocio que una larga con el navegador fluido.
+ */
+export function threadsFor(nucleos: number, pedidos?: number): number {
+  const max = Math.max(1, Math.min(nucleos, 16));
+  if (pedidos === undefined) return max;
+  return Math.max(1, Math.min(Math.floor(pedidos), max));
+}
+
+/** Ejecuta un trozo en un worker aparte y devuelve su resultado. */
+function ejecutarEnWorker(
+  request: SolveRequest,
+  deadlineMs: number | undefined,
+  umbralInicial: number | undefined,
+  reportSetup: boolean,
+  onProgress: (evaluated: number, pruned: number) => void,
+  onSetup: (setup: Setup) => void,
+): Promise<SolveResponse> {
+  return new Promise((resolve, reject) => {
+    const worker = new Worker(new URL('./chunk.worker.ts', import.meta.url), { type: 'module' });
+    hijos.add(worker);
+
+    const terminar = () => {
+      hijos.delete(worker);
+      worker.terminate();
+    };
+
+    worker.onmessage = (event: MessageEvent<ChunkOut>) => {
+      const m = event.data;
+      if (m.type === 'chunkSetup') {
+        onSetup(m.setup);
+        return;
+      }
+      if (m.type === 'chunkProgress') {
+        onProgress(m.evaluated, m.pruned);
+        return;
+      }
+      if (m.type === 'chunkDone') {
+        terminar();
+        resolve(m.result);
+        return;
+      }
+      terminar();
+      reject(new Error(m.message));
+    };
+    worker.onerror = (event) => {
+      terminar();
+      reject(new Error(event.message || 'Chunk worker failed.'));
+    };
+
+    const payload: ChunkIn = { type: 'chunk', request, deadlineMs, umbralInicial, reportSetup };
+    worker.postMessage(payload);
+  });
+}
+
+scope.onmessage = (event: MessageEvent<WorkerIn>) => {
   const message = event.data;
+
+  if (message.type === 'stop') {
+    /**
+     * Matar el coordinador NO mata a sus workers hijos: cada uno es un hilo
+     * propio y seguiria quemando CPU sin que nadie lea su resultado. Hay que
+     * cerrarlos explicitamente.
+     */
+    for (const w of hijos) w.terminate();
+    hijos.clear();
+    return;
+  }
 
   if (message.type === 'evaluate') {
     try {
@@ -47,33 +142,96 @@ workerScope.onmessage = (event: MessageEvent<WorkerIn>) => {
         message.request.skills ?? {},
       );
       if (typeof evaluation === 'string') {
-        workerScope.postMessage({ type: 'evaluateError', message: evaluation } satisfies WorkerOut);
+        scope.postMessage({ type: 'evaluateError', message: evaluation } satisfies WorkerOut);
       } else {
-        workerScope.postMessage({ type: 'evaluated', evaluation } satisfies WorkerOut);
+        scope.postMessage({ type: 'evaluated', evaluation } satisfies WorkerOut);
       }
     } catch (cause) {
       const messageText = cause instanceof Error ? cause.message : String(cause);
-      workerScope.postMessage({ type: 'evaluateError', message: messageText } satisfies WorkerOut);
+      scope.postMessage({ type: 'evaluateError', message: messageText } satisfies WorkerOut);
     }
     return;
   }
 
   if (message.type !== 'solve') return;
 
-  try {
-    const result = solve(message.request, {
-      deadlineMs: message.deadlineMs,
-      onSetup: (setup) => {
-        workerScope.postMessage({ type: 'setup', setup } satisfies WorkerOut);
-      },
-      onProgress: (progress) => {
-        workerScope.postMessage({ type: 'progress', ...progress } satisfies WorkerOut);
-      },
-    });
+  const nucleos = navigator.hardwareConcurrency || 4;
+  const threads = threadsFor(nucleos, message.threads);
 
-    workerScope.postMessage({ type: 'done', result } satisfies WorkerOut);
-  } catch (cause) {
-    const messageText = cause instanceof Error ? cause.message : String(cause);
-    workerScope.postMessage({ type: 'error', message: messageText } satisfies WorkerOut);
+  // Un solo hilo: lo mismo de siempre, sin coordinacion.
+  if (threads === 1) {
+    try {
+      const result = solve(message.request, {
+        deadlineMs: message.deadlineMs,
+        onSetup: (setup) => {
+          scope.postMessage({ type: 'setup', setup } satisfies WorkerOut);
+        },
+        onProgress: (progress) => {
+          scope.postMessage({ type: 'progress', ...progress } satisfies WorkerOut);
+        },
+      });
+      scope.postMessage({ type: 'done', result } satisfies WorkerOut);
+    } catch (cause) {
+      const text = cause instanceof Error ? cause.message : String(cause);
+      scope.postMessage({ type: 'error', message: text } satisfies WorkerOut);
+    }
+    return;
   }
+
+  /**
+   * Reparto: se crea un worker por trozo y `solveParallel` los orquesta.
+   *
+   * El progreso se ACUMULA por trozo y se reescribe, no se reinicia: para el
+   * usuario hay UNA busqueda. Se guarda lo ultimo de cada trozo y se manda la
+   * suma, igual que hace el propio motor con las particiones de conjunto.
+   */
+  const t0 = Date.now()
+  const porTrozo = new Map<number, { evaluated: number; pruned: number }>()
+  let enviado = 0
+
+  const anunciar = () => {
+    // Se limita la frecuencia: un mensaje por trozo y aviso seria demasiado.
+    const ahora = Date.now()
+    if (ahora - enviado < 120) return
+    enviado = ahora
+    let ev = 0
+    let pr = 0
+    for (const v of porTrozo.values()) { ev += v.evaluated; pr += v.pruned }
+    scope.postMessage({
+      type: 'progress',
+      evaluated: ev,
+      pruned: pr,
+      elapsedMs: ahora - t0,
+      bestScore: 0,
+      builds: [],
+    } satisfies WorkerOut)
+  }
+
+  void solveParallel(message.request, {
+    threads,
+    shareThreshold: true,
+    runChunk: (req, i) =>
+      ejecutarEnWorker(
+        req,
+        message.deadlineMs,
+        req.umbralInicial,
+        // Solo el primer trozo reporta la forma del problema: es la misma para
+        // todos, y la interfaz necesita UNA para mostrar cifras al cancelar.
+        i === 0,
+        (evaluated, pruned) => {
+          porTrozo.set(i, { evaluated, pruned })
+          anunciar()
+        },
+        (setup) => {
+          scope.postMessage({ type: 'setup', setup } satisfies WorkerOut)
+        },
+      ),
+  })
+    .then((result) => {
+      scope.postMessage({ type: 'done', result } satisfies WorkerOut);
+    })
+    .catch((cause: unknown) => {
+      const text = cause instanceof Error ? cause.message : String(cause);
+      scope.postMessage({ type: 'error', message: text } satisfies WorkerOut);
+    });
 };

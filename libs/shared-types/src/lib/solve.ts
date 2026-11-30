@@ -31,6 +31,46 @@ export const SolveRequestSchema = z.object({
   /** Habilidades elegidas. Sus efectos se suman como una pieza fija mas. */
   skills: SkillSelectionSchema.optional(),
   /**
+   * Valores del contexto para esta busqueda: enemigo, modo de critico, nivel de
+   * talento, interruptores. Las claves son ids SIN prefijo (los de
+   * `template.context`); el motor les pone `ctx_` al exponerlas.
+   *
+   * Los que falten toman su valor por defecto. Los que sobren se ignoran, para
+   * que un guardado viejo no rompa una plantilla que cambio.
+   */
+  context: z.record(z.string(), z.number()).optional(),
+  /**
+   * Conjuntos que esta busqueda OBLIGA a llevar, con su numero de piezas.
+   *
+   * Lo pone `solve` al partir por configuracion de conjunto; no lo escribe el
+   * usuario. Existe para que cada particion busque solo builds que cumplen el
+   * supuesto con el que se calculo su contexto: sin esto, una particion con el
+   * interruptor encendido puntuaria builds que no llevan el conjunto con un
+   * bono que no se han ganado.
+   */
+  requiredSets: z
+    .array(z.object({ setId: z.string(), min: z.number(), max: z.number() }))
+    .optional(),
+  /**
+   * Restriccion de que piezas puede llevar UNA ranura: `[slotId, ids]`.
+   *
+   * Es el mecanismo del reparto entre hilos. Para partir el trabajo sin
+   * perder el optimo, cada hilo recibe un subconjunto DISJUNTO de las piezas
+   * de una ranura; la union de lo que encuentra cada uno es el optimo global,
+   * porque toda build tiene exactamente una pieza en esa ranura y cae en uno
+   * solo de los trozos.
+   *
+   * Lo pone el coordinador, no el usuario.
+   */
+  slotRestriction: z.object({ slotId: z.string(), ids: z.array(z.string()) }).optional(),
+  /**
+   * Umbral ya alcanzado, para podar desde el primer nodo sin repetir trabajo.
+   *
+   * Debe ser una puntuacion REAL y factible: una inflada descartaria ramas que
+   * contenian el optimo. Una desfasada y baja solo poda de menos.
+   */
+  umbralInicial: z.number().optional(),
+  /**
    * Si el motor elige tambien la asignacion de habilidades.
    *
    * Por defecto `false`: la seleccion de `skills` se usa tal como vino y el
@@ -48,6 +88,14 @@ export const BuildResultSchema = z.object({
   /** Una por ranura, en el orden de la plantilla. '' = ranura opcional vacia. */
   itemIds: z.array(z.string()),
   finalStats: z.record(z.string(), z.number()),
+  /**
+   * Valores derivados de ESTA build (`totalAtk`, `physicalBonus`, ...).
+   *
+   * `finalStats` lleva solo las estadisticas del personaje, una por stat de la
+   * plantilla; los derivados van aqui para poder auditar por que gano sin
+   * cambiar la forma de `finalStats`.
+   */
+  derivedStats: z.record(z.string(), z.number()).optional(),
   activeSets: z.array(
     z.object({
       setId: z.string(),
@@ -89,6 +137,12 @@ export const SolveStatsSchema = z.object({
   feasible: z.boolean(),
   /** false si la busqueda se detuvo por tiempo o cancelacion antes de terminar. */
   provenOptimal: z.boolean(),
+  /**
+   * Cuantas busquedas se hicieron para responder. Es 1 salvo que algun conjunto
+   * cambie la formula, en cuyo caso el motor divide el problema por
+   * configuracion y une los resultados. Sirve para auditar el coste.
+   */
+  partition: z.number().optional(),
   /** Estadisticas que el motor detecto que afectan al objetivo elegido. */
   relevantStats: z.array(z.string()),
   /**
@@ -106,6 +160,15 @@ export const SolveStatsSchema = z.object({
   monotonicWarning: z.string().optional(),
   /** Ejes colapsados por entrar en el objetivo de forma identica. */
   mergedDimensions: z.number(),
+  /**
+   * Contexto con el que se resolvio, ya recortado a sus rangos y con los
+   * valores por defecto aplicados. Las claves son ids SIN prefijo.
+   *
+   * Existe para que el resultado sea auditable: "13.200 de dano" no significa
+   * nada sin saber contra que enemigo y con que modo de critico. Va en las
+   * estadisticas y no en cada build porque es el mismo para todas.
+   */
+  context: z.record(z.string(), z.number()).optional(),
   /** Piezas descartadas porque el perfil no cumple sus requisitos. */
   requirementFiltered: z.number(),
   /**

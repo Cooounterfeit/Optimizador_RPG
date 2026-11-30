@@ -123,9 +123,10 @@ describe('ConfigurationPage', () => {
     open();
 
     await screen.findByText(/it can run/i);
-    // "Attack" sale dos veces: en Stats y otra vez en las restringibles, que
-    // resuelven el id a su nombre. Las dos son correctas.
-    expect(screen.getAllByText('Attack').length).toBe(2);
+    // "Attack" sale tres veces: en Stats, en las restringibles (que resuelven el
+    // id a su nombre) y como nodo del grafo de formulas. Las tres son correctas
+    // y es justo lo que el autor tiene que poder ver junto.
+    expect(screen.getAllByText('Attack').length).toBe(3);
     expect(screen.getAllByText('atk').length).toBeGreaterThan(0);
     expect(screen.getByText('Weapon')).toBeTruthy();
   });

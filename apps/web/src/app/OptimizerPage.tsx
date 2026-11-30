@@ -1,17 +1,29 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
-import { currentLevel, withSkillBudget } from '@zenith/core-engine';
+import { currentLevel, withSkillBudget, teamContext } from '@zenith/core-engine';
 import type { BuildResult, Constraint, Equipment, Item, SolveRequest } from '@zenith/shared-types';
 
 import { CharacterPickerDialog } from '../features/game/CharacterPicker';
 import { gameCopy } from '../features/game/copy';
 import { getInventoryRepository } from '../features/game/repositories';
 import { useEquipment } from '../features/game/useEquipment';
+import { useAllyEquipment } from '../features/game/useAllyEquipment';
+import { useAllEquipment } from '../features/game/useAllEquipment';
+import { useSavedBuilds } from '../features/game/useSavedBuilds';
+import { nextBuildName } from '@zenith/data-access';
+import {
+  DEFAULT_INVENTORY_FILTER,
+  itemsForSearch,
+  ownersOf,
+  type InventoryFilter,
+} from '../features/optimizer/inventory-filter';
 import { useProfileBase } from '../features/game/useProfileBase';
 import { buildSolveRequest } from '../features/optimizer/request';
 import { equippedBuild, hasEquipped } from '../features/optimizer/equipped-build';
 import { skillPoints } from '../features/optimizer/skill-points';
 import { useOptimizer } from '../features/optimizer/useOptimizer';
+import { weaponRestriction, weaponSlotOf } from '../features/optimizer/weapon-choice';
+import { piecesFor } from '../features/optimizer/cockpit/TeamPicker';
 import { SetupBar } from '../features/optimizer/cockpit/SetupBar';
 import { SetupSheet } from '../features/optimizer/cockpit/SetupSheet';
 import {
@@ -49,9 +61,40 @@ export function OptimizerPage() {
   const [objectiveId, setObjectiveId] = useState('');
   const [constraints, setConstraints] = useState<Constraint[]>([]);
   const [deadlineSeconds, setDeadlineSeconds] = useState('0');
+  /**
+   * Hilos de busqueda. `''` = todos los del equipo, que es el defecto: lo que
+   * duele es la espera, y una busqueda corta con el navegador ocupado gana a
+   * una larga con el navegador fluido.
+   */
+  const [threads, setThreads] = useState('');
+  const maxThreads = typeof navigator === 'undefined' ? 4 : (navigator.hardwareConcurrency || 4);
   const [resultsCount, setResultsCount] = useState(DEFAULT_RESULTS);
-  const [sheetOpen, setSheetOpen] = useState(false);
-  const [focusBlock, setFocusBlock] = useState<'character' | 'constraints' | null>(null);
+  /**
+   * Contexto elegido por el jugador: enemigo, valores sueltos e interruptores.
+   * Las claves son ids SIN prefijo; `buildSolveRequest` lo pasa tal cual y el
+   * motor aplica los valores por defecto de lo que falte.
+   */
+  const [context, setContext] = useState<Record<string, number>>({});
+  /**
+   * Armas marcadas para la busqueda. Vacio = todas.
+   *
+   * Una sola marcada significa "construye alrededor de esta"; varias, "dime
+   * cual de estas gana". Las dos son la misma restriccion de ranura.
+   */
+  const [chosenWeapons, setChosenWeapons] = useState<string[]>([]);
+  /**
+   * La hoja de setup arranca ABIERTA.
+   *
+   * Antes se abria solo clicando la barra, y eso no lo descubre nadie: la
+   * pantalla parecia no tener personaje, armas ni equipo hasta que alguien
+   * acertaba a pulsar una zona que no dice que se puede pulsar. GO ensena esas
+   * cuatro cosas de entrada; esto es lo mismo con otra piel.
+   *
+   * Se puede cerrar y la eleccion no se guarda: al volver a entrar se abre otra
+   * vez, que es lo correcto para quien llega por primera vez.
+   */
+  const [sheetOpen, setSheetOpen] = useState(true);
+  const [focusBlock, setFocusBlock] = useState<'character' | 'constraints' | 'weapons' | null>(null);
   const {
     phase,
     progress,
@@ -78,38 +121,185 @@ export function OptimizerPage() {
     save: saveEquipment,
     ready: equipmentReady,
   } = useEquipment(template?.gameId, templateProfile?.id, inventoryForGame);
+
+  /**
+   * Build de los aliados. Se lee aparte del equipo del personaje optimizado
+   * porque el flujo "uno por uno" necesita a los demas ya resueltos.
+   */
+  const allyState = useAllyEquipment(template?.gameId, template);
+  const allyEquipment = allyState.builds;
+  /**
+   * Aliados que el jugador lleva.
+   *
+   * Se guarda la eleccion y no se deriva de quien tiene build: estar en el
+   * juego no es estar en el equipo. Un aliado con build pero no elegido no
+   * aporta nada, y es lo correcto.
+   *
+   * Arranca con todos los declarados, que es el caso comun: una plantilla que
+   * publica un equipo suele querer ese equipo entero.
+   */
+  const [chosenAllies, setChosenAllies] = useState<string[]>([]);
+  useEffect(() => {
+    const allies = template?.allies;
+    if (!allies?.length) return;
+    setChosenAllies((previo) =>
+      previo.length ? previo : allies.slice(0, template?.team?.maxSize ?? 3).map((a) => a.profileId),
+    );
+  }, [template]);
   const [equipError, setEquipError] = useState<string | null>(null);
 
   const topN = clampResults(resultsCount);
+
+  /**
+   * Ranura de arma del juego y la restriccion que sale de lo marcado.
+   *
+   * Se calcula una vez y se usa en los DOS sitios que arman la peticion: la
+   * busqueda y la evaluacion de lo que se ve. Si solo uno la aplicara, la
+   * pantalla mostraria un numero calculado con todas las armas mientras la
+   * busqueda usa las marcadas.
+   */
+  const weaponSlot = template ? weaponSlotOf(template) : undefined;
+
+  /**
+   * Al cambiar de personaje se descartan las armas marcadas que el nuevo no
+   * puede empuñar.
+   *
+   * Si no, el jugador elige Ganyu, marca un arco, cambia a Bennett y la
+   * restriccion sigue apuntando al arco: la busqueda no encontraria ninguna
+   * combinacion y el motivo no estaria en pantalla.
+   */
+  useEffect(() => {
+    if (!template || !templateProfile || !weaponSlot || chosenWeapons.length === 0) return;
+    const validas = new Set(
+      piecesFor(template, templateProfile.id, weaponSlot, inventory.items ?? NO_ITEMS).map(
+        (i) => i.id,
+      ),
+    );
+    const filtradas = chosenWeapons.filter((id) => validas.has(id));
+    if (filtradas.length !== chosenWeapons.length) setChosenWeapons(filtradas);
+  }, [template, templateProfile, weaponSlot, chosenWeapons, inventory.items]);
+  /**
+   * Memorizado a proposito: es un objeto nuevo en cada render, y las dos
+   * peticiones son `useCallback` que dependen de el. Sin esto, cada render
+   * invalidaria la peticion y las pantallas que dependen de ella entrarian en
+   * un bucle de recalculo.
+   */
+  const restriction = useMemo(
+    () => weaponRestriction(weaponSlot, chosenWeapons),
+    [weaponSlot, chosenWeapons],
+  );
+
+  /**
+   * Buffs del equipo.
+   *
+   * Se resuelven con la build que cada ALIADO tiene puesta, no con la del
+   * personaje que se optimiza: un escudo depende del HP del que lo da.
+   *
+   * Solo cuentan los aliados ELEGIDOS: un personaje puede estar en el juego y
+   * no en el equipo, y entonces sus buffs no aplican aunque tenga build.
+   *
+   * Devuelve tambien la plantilla con las variables de equipo DECLARADAS: el
+   * motor solo compila formulas cuyas variables existen, y declararlas aqui
+   * evita que el Maestro repita cada buff a mano.
+   */
+  const equipo = useMemo(() => {
+    if (!template || !template.allies?.length || !inventory.items?.length) return undefined;
+    const builds: Record<string, Record<string, string> | undefined> = {};
+    for (const ally of template.allies) {
+      // No elegido = no aporta, aunque tenga build puesta.
+      if (!chosenAllies.includes(ally.profileId)) continue;
+      const build = allyEquipment[ally.profileId];
+      if (build) builds[ally.profileId] = build;
+    }
+    if (Object.keys(builds).length === 0) return undefined;
+    const r = teamContext(template, inventory.items, builds, objectiveId);
+    return Object.keys(r.context).length ? r : undefined;
+  }, [template, inventory.items, allyEquipment, objectiveId, chosenAllies]);
+
+  const partyContext = equipo?.context;
+  /** La plantilla con las variables de equipo declaradas, si hay equipo. */
+  const effectiveTemplate = equipo?.template ?? template;
 
   /**
    * Peticion al motor con el estado completo del jugador. La usan la busqueda y
    * la evaluacion de la build actual: asi lo que se ve y lo que se calcula
    * salen del mismo sitio.
    */
+  /**
+   * Que piezas entran en la busqueda.
+   *
+   * Antes se mandaba el inventario entero, incluidas las piezas puestas en otro
+   * personaje. Eso no daba un resultado incompleto: daba un resultado
+   * INCORRECTO, porque proponia una build que no se puede montar sin desnudar a
+   * alguien. Ahora se decide aqui y se dice cuantas quedan fuera.
+   */
+  const [pool, setPool] = useState<InventoryFilter>(DEFAULT_INVENTORY_FILTER);
+
+  /**
+   * Quien lleva cada pieza. Se recalculan las builds de TODOS los perfiles que
+   * tienen algo puesto, no solo de los aliados: una pieza puede estar en un
+   * personaje que no es del equipo y ahi ya no esta disponible.
+   */
+  const allBuilds = useAllEquipment(template?.gameId, template);
+  const owners = useMemo(
+    () => ownersOf(allBuilds, templateProfile?.id),
+    [allBuilds, templateProfile?.id],
+  );
+
+  /** Las piezas que la busqueda puede tocar. */
+  const searchItems = useMemo(
+    () => itemsForSearch(inventory.items ?? NO_ITEMS, pool, owners),
+    [inventory.items, pool, owners],
+  );
+
+  /**
+   * Builds guardadas del personaje.
+   *
+   * Guardar no equipa, y equipar no guarda: son dos actos distintos. El jugador
+   * espera poder guardar una prueba sin que cambie la build que lleva puesta.
+   */
+  const saved = useSavedBuilds(template?.gameId, templateProfile?.id);
+  /** Builds marcadas para comparar. Como mucho dos, como en GO. */
+  const [comparing, setComparing] = useState<string[]>([]);
+
+  /**
+   * Peticion al motor con el estado completo del jugador.
+   *
+   * La usan la busqueda, la evaluacion de la build actual y la hoja de
+   * personaje: si cada pantalla armara la suya, lo que se ve y lo que se
+   * calcula podrian separarse.
+   */
   const buildRequest = useCallback((): SolveRequest | null => {
     if (!template || !templateProfile || !profileBaseReady) return null;
 
     return buildSolveRequest({
-      template,
+      // La plantilla con las variables de equipo ya declaradas, si hay equipo.
+      template: effectiveTemplate ?? template,
       profileId: templateProfile.id,
       profileBase,
-      items: inventory.items ?? NO_ITEMS,
+      items: searchItems,
       objectiveId,
       constraints,
       skills: skillSelection,
       topN,
+      context,
+      ...(partyContext ? { partyContext } : {}),
+      ...(restriction ? { slotRestriction: restriction } : {}),
     });
   }, [
     template,
+    effectiveTemplate,
     templateProfile,
     profileBaseReady,
     profileBase,
+    searchItems,
     objectiveId,
-    inventory.items,
     constraints,
     skillSelection,
     topN,
+    context,
+    partyContext,
+    restriction,
   ]);
 
   useEffect(() => {
@@ -134,9 +324,24 @@ export function OptimizerPage() {
     () => JSON.stringify(inventory.items ?? []),
     [inventory.items],
   );
+  /**
+   * El contexto tambien invalida el resultado: cambiarlo cambia los numeros, y
+   * dejar el podio viejo junto a un enemigo nuevo seria mostrar una build
+   * calculada contra otro enemigo. Se serializa con las claves ordenadas para
+   * que el orden de insercion no dispare reinicios falsos.
+   */
+  const contextKey = useMemo(
+    () =>
+      JSON.stringify(
+        Object.entries(context)
+          .filter(([, value]) => Number.isFinite(value))
+          .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)),
+      ),
+    [context],
+  );
   useEffect(() => {
     reset();
-  }, [profileId, objectiveId, constraints, inventoryKey, topN, reset]);
+  }, [profileId, objectiveId, constraints, inventoryKey, topN, contextKey, reset]);
 
   /**
    * "Mi build" se evalua sola cuando cambia el equipo, el perfil, el objetivo, la
@@ -162,6 +367,57 @@ export function OptimizerPage() {
 
   const items = inventory.items ?? NO_ITEMS;
   const inventoryLoaded = inventory.items !== null;
+
+  /**
+   * Guardar la build que se esta mirando.
+   *
+   * Se guarda tambien objetivo y contexto: sin ellos, el numero de la tarjeta no
+   * se puede reproducir despues, porque el mismo personaje da otro resultado con
+   * otro enemigo.
+   */
+  const saveBuild = (slots: Equipment, score?: number) => {
+    void saved.save({
+      name: nextBuildName(saved.builds),
+      description: '',
+      slots,
+      ...(objective?.id ? { objectiveId: objective.id } : {}),
+      ...(Object.keys(context).length ? { context } : {}),
+      ...(Object.keys(skillSelection).length ? { skills: skillSelection } : {}),
+      ...(score === undefined ? {} : { score }),
+    });
+  };
+
+  /**
+   * Guardar una build del resultado.
+   *
+   * `BuildResult` trae `itemIds` (una por ranura, en el orden de la plantilla),
+   * no un mapa ranura->pieza: hay que cruzarlo con `template.slots` antes de
+   * guardar. Guardar el array tal cual dejaria una build que no se puede
+   * equipar.
+   */
+  const saveResultBuild = (build: BuildResult) => {
+    const slots: Equipment = {};
+    template.slots.forEach((slot, i) => {
+      const itemId = build.itemIds[i];
+      if (itemId) slots[slot.id] = itemId;
+    });
+    saveBuild(slots, build.score);
+  };
+
+  /**
+   * Marcar para comparar: como mucho dos.
+   *
+   * Con una tercera marcada se sustituye la mas antigua en vez de rechazarla:
+   * el jugador que ya tiene dos y pulsa una tercera quiere comparar esa, no que
+   * le digan que borre una antes.
+   */
+  const toggleCompare = (id: string) => {
+    setComparing((previo) => {
+      if (previo.includes(id)) return previo.filter((x) => x !== id);
+      return previo.length >= 2 ? [previo[1], id] : [...previo, id];
+    });
+  };
+
   const templateGap =
     template.baseProfiles.length === 0 || template.objectives.length === 0;
   const canRun =
@@ -224,20 +480,33 @@ export function OptimizerPage() {
 
   const start = (nextConstraints: Constraint[] = constraints) => {
     if (!template || !templateProfile || !profileBaseReady) return;
-    setSheetOpen(false);
+    /**
+     * La hoja NO se cierra al buscar.
+     *
+     * Antes se cerraba, y dejaba al jugador sin ver al personaje ni al equipo
+     * justo cuando sale el resultado — que es cuando quiere comprobar con quien
+     * y con que arma se calculo. El resultado aparece debajo; no hace falta
+     * hacerle sitio.
+     */
     setFocusBlock(null);
-    const request = buildSolveRequest({
-      template,
-      profileId: templateProfile.id,
-      profileBase,
-      items,
-      objectiveId,
-      constraints: nextConstraints,
-      skills: skillSelection,
-      topN,
-    });
-    if (!request) return;
-    run(request, deadlineMs());
+    /**
+     * Se reusa `buildRequest` en lugar de armar otra peticion aqui.
+     *
+     * Habia DOS sitios armando la misma peticion y ya se habian desincronizado
+     * una vez (el contexto del enemigo se olvidaba en uno). Con las piezas de la
+     * busqueda pasaba lo mismo: esta ruta mandaba `items`, el inventario entero,
+     * mientras la evaluacion usaba lo filtrado. Una sola funcion hace imposible
+     * que vuelvan a divergir.
+     *
+     * La unica diferencia es `constraints`, que llega como argumento: el boton
+     * "Run without constraints" necesita buscar con la lista vacia sin borrar la
+     * que el jugador tiene puesta.
+     */
+    const base = buildRequest();
+    if (!base) return;
+    const request = { ...base, constraints: nextConstraints };
+    // `''` = todos; el worker lo resuelve contra `hardwareConcurrency`.
+    run(request, deadlineMs(), threads === '' ? undefined : Number(threads));
   };
 
   const openSheet = (block: 'character' | 'constraints') => {
@@ -268,6 +537,18 @@ export function OptimizerPage() {
         onResultsCount={setResultsCount}
         deadlineSeconds={deadlineSeconds}
         onDeadlineSeconds={setDeadlineSeconds}
+        threads={threads}
+        onThreads={setThreads}
+        maxThreads={maxThreads}
+        chosenWeapons={chosenWeapons}
+        onOpenWeapons={
+          weaponSlot
+            ? () => {
+                setSheetOpen(true);
+                setFocusBlock('weapons');
+              }
+            : undefined
+        }
         running={phase === 'running'}
         canRun={canRun}
         onRun={() => start()}
@@ -277,6 +558,7 @@ export function OptimizerPage() {
           setFocusBlock(null);
           setSheetOpen((current) => !current);
         }}
+        onChangeCharacter={() => setPickerOpen(true)}
       />
 
       <SetupSheet
@@ -289,6 +571,32 @@ export function OptimizerPage() {
         onObjective={setObjectiveId}
         constraints={constraints}
         onConstraints={setConstraints}
+        weaponSlot={weaponSlot}
+        chosenWeapons={chosenWeapons}
+        onWeapons={setChosenWeapons}
+        chosenAllies={chosenAllies}
+        onAllies={setChosenAllies}
+        allyBuilds={allyEquipment as Record<string, Equipment>}
+        onAllyBuild={allyState.save}
+        talents={
+          template.skillTrees?.length
+            ? { selection: skillSelection, onChange: (next) => void skills.save(next) }
+            : undefined
+        }
+        pool={{ filter: pool, onChange: setPool, owners }}
+        saved={{
+          builds: saved.builds,
+          ready: saved.ready,
+          error: saved.error,
+          known: new Set(items.map((i) => i.id)),
+          onEquip: (slots) => void saveEquipment(slots),
+          onRename: (buildId, name) => void saved.rename(buildId, name),
+          onDuplicate: (buildId) => void saved.duplicate(buildId),
+          onRemove: (buildId) => void saved.remove(buildId),
+          comparing,
+          onCompare: toggleCompare,
+          onSaveCurrent: () => saveBuild(equipment, result?.builds[0]?.score),
+        }}
         equipment={equipment}
         items={items}
         equipmentReady={equipmentReady}
@@ -297,6 +605,8 @@ export function OptimizerPage() {
         skillPoints={points}
         running={phase === 'running'}
         onChangeCharacter={() => setPickerOpen(true)}
+        context={context}
+        onContext={setContext}
         onSaveBase={async (base) => {
           try {
             await saveProfileBase(base);
@@ -367,6 +677,7 @@ export function OptimizerPage() {
             items={items}
             equipment={equipment}
             onEquip={(build) => void equip(build)}
+            onSave={saveResultBuild}
             equipped={equipped}
             constraints={ranFor?.constraints}
             profileName={profile?.name}

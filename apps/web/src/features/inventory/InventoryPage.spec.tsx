@@ -75,6 +75,11 @@ const memoryInventory = (seed: Item[] = []) => {
     async addItem(next) {
       items.set(next.id, next);
     },
+    // Alta por lotes: la importacion de GOOD y de paquetes la usa desde que
+    // dejo de escribir pieza a pieza.
+    async addMany(listos) {
+      for (const next of listos) items.set(next.id, next);
+    },
     async getAll() {
       return [...items.values()];
     },

@@ -78,6 +78,7 @@ describe('useInventory', () => {
     const reads: Array<(items: Item[]) => void> = [];
     setInventoryRepository({
       addItem: async () => undefined,
+  addMany: async () => undefined,
       getAll: () =>
         new Promise<Item[]>((resolve) => {
           reads.push(resolve);
@@ -107,6 +108,7 @@ describe('useInventory', () => {
     const reads: Array<(items: Item[]) => void> = [];
     setInventoryRepository({
       addItem: async () => undefined,
+  addMany: async () => undefined,
       getAll: () =>
         new Promise<Item[]>((resolve) => {
           reads.push(resolve);

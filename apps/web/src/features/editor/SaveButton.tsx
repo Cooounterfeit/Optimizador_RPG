@@ -6,6 +6,7 @@ import type { GameTemplate, Item } from '@zenith/shared-types';
 
 import { Dialog } from '../../components/ui/Dialog';
 import { Button } from '../../components/ui/Button';
+import { fieldClass } from '../../components/ui/form';
 
 import { missingRequired } from './blocks';
 import { editorCopy } from './copy';
@@ -52,6 +53,12 @@ export function SaveButton({
   const navigate = useNavigate();
   const [paso, setPaso] = useState<Paso | null>(null);
   const [shared, setShared] = useState(false);
+  /**
+   * El titulo del optimizador. Arranca con el nombre del juego porque es lo que
+   * habia y el autor puede dejarlo: cambiarlo por vacio obligaria a escribir
+   * algo para guardar, que es friccion sin motivo.
+   */
+  const [title, setTitle] = useState(template.name);
 
   const copy = editorCopy.save;
 
@@ -95,11 +102,14 @@ export function SaveButton({
             paso={paso}
             shared={shared}
             setShared={setShared}
+            title={title}
+            setTitle={setTitle}
+            templateName={template.name}
             phase={phase}
             link={link}
             error={error}
             detail={detail}
-            onSave={() => void save(shared).then(cerrar)}
+            onSave={() => void save(shared, title).then(cerrar)}
             onClose={cerrar}
             onSignIn={goSignIn}
             onRegister={() =>
@@ -116,6 +126,10 @@ interface ContenidoProps {
   paso: Paso;
   shared: boolean;
   setShared: (value: boolean) => void;
+  title: string;
+  setTitle: (value: string) => void;
+  /** El nombre del JUEGO, que es el respaldo del titulo. */
+  templateName: string;
   phase: ReturnType<typeof useSaveOptimizer>['phase'];
   link: ReturnType<typeof useSaveOptimizer>['link'];
   error: string | null;
@@ -130,6 +144,9 @@ function Contenido({
   paso,
   shared,
   setShared,
+  title,
+  setTitle,
+  templateName,
   phase,
   link,
   error,
@@ -219,6 +236,26 @@ function Contenido({
   return (
     <>
       {titulo(copy.dialogTitle)}
+
+      {/*
+        El titulo del optimizador, separado del nombre del JUEGO.
+        `template.name` es el juego, y usarlo como titulo
+        hacia que el hub mostrara el mismo nombre en las veinte builds de ese
+        juego. Es opcional: vacio cae al nombre del juego, que es lo que habia.
+      */}
+      <label className="mb-3 block">
+        <span className="mb-1.5 block font-mono text-[10px] uppercase tracking-[0.12em] text-muted-foreground">
+          {copy.titleLabel}
+        </span>
+        <input
+          className={fieldClass}
+          value={title}
+          placeholder={templateName}
+          onChange={(event) => setTitle(event.target.value)}
+        />
+        <span className="mt-1 block text-[12px] text-muted-foreground">{copy.titleHint}</span>
+      </label>
+
       <p className="m-0 mb-3 font-mono text-[10px] uppercase tracking-[0.15em] text-muted-foreground">
         {copy.visibility}
       </p>

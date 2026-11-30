@@ -55,6 +55,15 @@ export const inventoryCopy = {
     noCatalogTitle: 'This game has no catalog',
     noCatalog: 'The optimizer does not publish an inventory catalog, so there is nothing to browse.',
     errorTitle: 'Could not load the catalog',
+    /**
+     * El catalogo solo hace falta para las ENTRADAS (armas, personajes). Las
+     * piezas de artefacto traen su stat principal dentro del archivo, asi que
+     * sin catalogo se pueden importar igual. Sin este aviso, un juego cuyo
+     * catalogo vive en una URL que ya no existe se veia como "no se puede
+     * importar nada", que es falso y ademas esconde lo que si se puede.
+     */
+    withoutCatalog:
+      'The catalog could not be loaded, so items that are not gear pieces are skipped. Gear pieces still import normally.',
   },
   filters: {
     slot: 'Slot filter',
@@ -64,7 +73,46 @@ export const inventoryCopy = {
     allSlots: 'All slots',
     allSets: 'All sets',
     shown: (visible: number, total: number) => `${visible} of ${total}`,
+    rarity: 'Rarity filter',
+    mainStat: 'Main stat filter',
+    minLevel: 'Min level',
+    sort: 'Sort by',
+    allRarities: 'All rarities',
+    allMainStats: 'All main stats',
+    rarityOption: (stars: number) => `${stars}★`,
+    /**
+     * El orden se elige con una sola lista (criterio + direccion) en vez de dos
+     * controles: son la misma decision, y separarlos obliga a tocar dos
+     * desplegables para ver "las mejores primero".
+     */
+    sorts: [
+      { value: 'name:asc', label: 'Name A–Z' },
+      { value: 'name:desc', label: 'Name Z–A' },
+      { value: 'level:desc', label: 'Level, high to low' },
+      { value: 'level:asc', label: 'Level, low to high' },
+      { value: 'rarity:desc', label: 'Rarity, high to low' },
+      { value: 'rarity:asc', label: 'Rarity, low to high' },
+      { value: 'set:asc', label: 'Set A–Z' },
+      { value: 'mainStat:asc', label: 'Main stat A–Z' },
+    ],
   },
+  /**
+   * Acciones masivas. Actuan sobre lo FILTRADO, como los botones rojos de GO, o
+   * sobre lo marcado a mano si hay algo marcado.
+   */
+  bulk: {
+    filtered: '{n} in this filter',
+    selected: '{n} selected',
+    lock: 'Lock',
+    unlock: 'Unlock',
+    remove: 'Delete {n}',
+    clear: 'Clear selection',
+    lockedOut: '{n} locked, kept',
+    confirmDelete: 'Delete {n} item(s)? Locked ones are kept.',
+    selectAll: 'Select all shown',
+  },
+  /** Etiqueta de la casilla de una fila. */
+  select: 'Select',
   table: {
     item: 'Item',
     slot: 'Slot',
@@ -82,6 +130,8 @@ export const inventoryCopy = {
     empty: 'No characters match that search.',
   },
   import: {
+    tabFile: 'File',
+    tabTable: 'Paste a table',
     eyebrow: 'Import',
     title: 'Bring your inventory',
     body: 'Drop a GOOD export to load artifacts and weapons with their stats, or a Zenith package to restore a full inventory. Nothing is written until you confirm.',
@@ -95,6 +145,7 @@ export const inventoryCopy = {
     entries: 'Entries',
     skipped: 'Skipped',
     recognized: 'Recognized stats',
+    characters: 'Characters',
     missingSlots: 'Outside the template slots',
     minLevel: 'Minimum level',
     minRarity: 'Minimum rarity',
@@ -105,7 +156,13 @@ export const inventoryCopy = {
     confirm: 'Import',
     importing: 'Importing…',
     doneGood: (count: number) => `Imported ${count} item${count === 1 ? '' : 's'}.`,
+    doneGoodWithCharacters: (count: number, characters: number) =>
+      `Imported ${count} item${count === 1 ? '' : 's'}, and talents and constellations for ${characters} character${characters === 1 ? '' : 's'}.`,
     donePackage: (count: number) => `Restored ${count} item${count === 1 ? '' : 's'}.`,
+    /** El GOOD dice quien lleva cada pieza; se equipa solo. */
+    equipped: 'Equipped {n} character(s) from the file.',
+    equippedUnknown:
+      'Not in this optimizer, so left in the inventory: {names}.',
     errors: {
       json: 'That file is not valid JSON.',
       unknown: 'This file is not a GOOD export or a Zenith package.',
@@ -121,6 +178,7 @@ export const inventoryCopy = {
     set: 'Set',
     rarity: 'Rarity',
     level: 'Level',
+    refinement: 'Refinement',
     stats: 'Stats',
     stat: 'Stat',
     value: 'Value',
@@ -136,11 +194,45 @@ export const inventoryCopy = {
       slot: 'Choose a slot.',
       level: 'The level must be a whole number within the allowed range.',
       rarity: 'The rarity must be one of the allowed values.',
+      refinement: 'Refinement goes from R1 to R5.',
       statMissing: 'Choose a stat for every row.',
       statValue: 'Enter a number for every stat.',
       statDuplicate: 'Each stat can appear only once.',
       submit: 'Could not save the item.',
     },
+  },
+  /**
+   * `tableImport` y no `table`: `table` ya existe mas arriba para el listado
+   * de piezas, y dos claves con el mismo nombre en un objeto literal no es un
+   * aviso, es la segunda pisando a la primera.
+   */
+  tableImport: {
+    eyebrow: 'Paste a table',
+    title: 'Import items from a spreadsheet',
+    body: 'Paste the table from a wiki or a spreadsheet. The separator, the headers and the columns are detected, and you can fix any of them before importing.',
+    label: 'Table',
+    hint: 'Commas, semicolons, tabs or pipes all work. The first row is the header.',
+    detected: '{columns} columns, {rows} rows, separated by {delimiter}.',
+    mapping: 'Column mapping',
+    roleIgnore: 'Ignore',
+    roleName: 'Name',
+    roleSlot: 'Slot',
+    roleSet: 'Set',
+    roleRarity: 'Rarity',
+    roleLevel: 'Level',
+    roleStat: 'Stat',
+    willImport: 'Will import',
+    skipped: 'Skipped',
+    statColumns: 'Stat columns',
+    import: 'Import {n} items',
+    resetMapping: 'Reset the mapping',
+    done: 'Imported {n} items.',
+  },
+  export: {
+    action: 'Export as GOOD',
+    hint: 'A GOOD file other tools and scanners can read back.',
+    done: 'Exported {artifacts} artifacts, {weapons} weapons and {characters} characters.',
+    failed: 'Could not build the export.',
   },
   errors: {
     unknown: 'Something went wrong with your inventory.',

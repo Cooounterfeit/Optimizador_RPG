@@ -16,6 +16,7 @@ import { errorClass, fieldClass, labelClass } from '../../components/ui/form';
 import { useAuth } from './AuthProvider';
 import { validateAvatar } from './avatar';
 import { authErrorMessage } from './error-message';
+import { MyOptimizers } from './MyOptimizers';
 
 const sectionClass = 'rounded-[4px] border border-line p-5';
 
@@ -225,9 +226,7 @@ export function ProfilePage() {
 
           <section className={sectionClass}>
             <h2 className={labelClass}>{copy.profile.myOptimizers}</h2>
-            <p className="text-[12.5px] text-muted-foreground">
-              {copy.profile.myOptimizersNote}
-            </p>
+            <MyOptimizers />
           </section>
 
           <section className="rounded-[4px] border border-dashed border-line p-5">

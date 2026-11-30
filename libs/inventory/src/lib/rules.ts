@@ -39,12 +39,35 @@ export const InventoryRulesSchema = z.object({
 
 export type InventoryRules = z.infer<typeof InventoryRulesSchema>;
 
-export const InventoryPointerSchema = z.object({
-  kind: z.literal('inventory'),
-  catalogUrl: z.string().min(1),
-  catalogVersion: z.string().optional(),
-  rules: InventoryRulesSchema,
-});
+/**
+ * Puntero al catalogo del juego.
+ *
+ * El catalogo se puede traer de dos maneras, y la diferencia importa cuando el
+ * optimizador viaja:
+ *
+ *  - `catalogUrl`: una URL, relativa o absoluta. Es lo barato y lo que sirve
+ *    cuando el catalogo lo publica quien hizo el juego. El problema es que un
+ *    `.zenith.json` exportado se lleva la URL pero NO el archivo: en otra
+ *    maquina, o pasados unos meses, esa ruta puede no existir y el archivo
+ *    llega sin sus entradas.
+ *  - `catalog`: el catalogo completo, dentro de la plantilla. El paquete se
+ *    basta a si mismo: se puede abrir en cualquier equipo sin red y sin
+ *    depender de que nadie mantenga una URL.
+ *
+ * Si vienen los dos, manda el embebido: es el que el autor eligio para que
+ * viajara.
+ */
+export const InventoryPointerSchema = z
+  .object({
+    kind: z.literal('inventory'),
+    catalogUrl: z.string().min(1).optional(),
+    catalogVersion: z.string().optional(),
+    catalog: z.any().optional(),
+    rules: InventoryRulesSchema,
+  })
+  .refine((value) => Boolean(value.catalog) || Boolean(value.catalogUrl), {
+    message: 'The inventory pointer needs a catalog or a catalog URL.',
+  });
 
 export type InventoryPointer = z.infer<typeof InventoryPointerSchema>;
 

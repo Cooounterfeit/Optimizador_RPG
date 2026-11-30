@@ -71,6 +71,35 @@ export function CharacterPanel({
     [profile.base, template.stats],
   );
 
+  /**
+   * Constelacion / nivel de talento, si el juego los declara como claves base.
+   *
+   * Se editan aqui y no en una pantalla aparte porque son numeros del personaje,
+   * igual que su nivel: el motor ya los expone como `base_<clave>` y las
+   * formulas los usan. Antes solo se podian importar del GOOD, asi que un
+   * personaje sin archivo no podia tener constelacion.
+   */
+  const ajustes = useMemo(() => {
+    const out: { key: string; label: string; max: number; value: number }[] = [];
+    const declara = (key: string) => typeof profile.base[key] === 'number';
+    if (declara('constellation')) {
+      out.push({
+        key: 'constellation',
+        label: gameCopy.cockpit.constellation,
+        max: 6,
+        value: profile.base.constellation,
+      });
+    }
+    for (const [key, label] of [
+      ['talent_auto', gameCopy.cockpit.talentAuto],
+      ['talent_skill', gameCopy.cockpit.talentSkill],
+      ['talent_burst', gameCopy.cockpit.talentBurst],
+    ] as const) {
+      if (declara(key)) out.push({ key, label, max: 15, value: profile.base[key] });
+    }
+    return out;
+  }, [profile.base]);
+
   const levelMessage = pointsMode
     ? gameCopy.cockpit.levelPointsMode
     : !canSet
@@ -91,7 +120,28 @@ export function CharacterPanel({
           className="h-16 w-16 text-[13px]"
         />
         <div className="min-w-0 flex-1">
-          <p className="m-0 truncate text-[17px] font-semibold leading-tight">{profile.name}</p>
+          <div className="flex items-start justify-between gap-2">
+            <p className="m-0 min-w-0 truncate text-[17px] font-semibold leading-tight">
+              {profile.name}
+            </p>
+            {/*
+              El selector de personaje es un BOTON, no un enlace de texto.
+
+              Antes media 18 px de alto y pesaba lo mismo que la etiqueta "Lv.":
+              el jugador no lo encontraba y creia que no se podia cambiar de
+              personaje. Va arriba, junto al nombre, que es donde se busca.
+            */}
+            {onChangeCharacter ? (
+              <button
+                type="button"
+                aria-haspopup="dialog"
+                onClick={onChangeCharacter}
+                className="h-7 shrink-0 rounded-[2px] border border-line bg-surface px-2.5 font-mono text-[9.5px] uppercase tracking-[0.1em] text-foreground transition-colors hover:border-line-strong hover:bg-raised"
+              >
+                {gameCopy.cockpit.changeCharacter}
+              </button>
+            ) : null}
+          </div>
           <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5">
             <label htmlFor="character-level" className="sr-only">
               {gameCopy.cockpit.characterLevel}
@@ -120,20 +170,37 @@ export function CharacterPanel({
               />
               {canSet && max !== undefined ? <span className="text-[12px]">/ {max}</span> : null}
             </span>
-
-            {onChangeCharacter ? (
-              <button
-                type="button"
-                aria-haspopup="dialog"
-                onClick={onChangeCharacter}
-                className="text-[11.5px] font-semibold text-muted-foreground transition-colors hover:text-foreground"
-              >
-                {gameCopy.cockpit.changeCharacter}
-              </button>
-            ) : null}
           </div>
         </div>
       </div>
+
+      {ajustes.length > 0 && onSaveBase ? (
+        <div className="mt-3 grid grid-cols-2 gap-x-6 gap-y-2">
+          {ajustes.map((ajuste) => (
+            <label key={ajuste.key} className="grid grid-cols-[1fr_auto] items-center gap-2">
+              <span className="truncate text-[11.5px] text-muted-foreground">{ajuste.label}</span>
+              <select
+                aria-label={ajuste.label}
+                className="h-6 rounded-[2px] border border-line bg-surface px-1 text-end font-mono text-[11.5px] text-foreground outline-none focus:border-line-strong disabled:opacity-50"
+                value={ajuste.value}
+                disabled={saving}
+                onChange={(event) =>
+                  void onSaveBase({
+                    ...profile.base,
+                    [ajuste.key]: Number(event.target.value),
+                  })
+                }
+              >
+                {Array.from({ length: ajuste.max + 1 }, (_, i) => i).map((n) => (
+                  <option key={n} value={n}>
+                    {n}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ))}
+        </div>
+      ) : null}
 
       {levelMessage ? (
         <p role="status" className="mt-2 text-[11px] text-muted-foreground">

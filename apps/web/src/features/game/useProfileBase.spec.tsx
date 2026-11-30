@@ -29,6 +29,7 @@ const deferredRepo = () => {
 
   const fake: ProfileBaseRepository = {
     get: vi.fn(() => pending),
+    list: vi.fn(async () => ({})),
     save: vi.fn(async () => undefined),
     removeProfile: vi.fn(async () => undefined),
     removeByGame: vi.fn(async () => undefined),

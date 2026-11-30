@@ -87,7 +87,7 @@ describe('orden', () => {
     abrir();
     await screen.findByRole('region', { name: 'Stats' });
 
-    fireEvent.change(screen.getByLabelText('Sort'), { target: { value: 'template' } });
+    fireEvent.change(within(stats()).getByLabelText('Sort'), { target: { value: 'template' } });
 
     expect(nombresEnOrden()).toEqual(['Zeta', 'Alfa', 'Beta']);
   });
@@ -98,7 +98,7 @@ describe('busqueda', () => {
     abrir();
     await screen.findByRole('region', { name: 'Stats' });
 
-    fireEvent.change(screen.getByLabelText('Search by name'), { target: { value: 'et' } });
+    fireEvent.change(within(stats()).getByLabelText('Search by name'), { target: { value: 'et' } });
 
     // "Zeta" y "Beta" contienen "et"; "Alfa" no.
     await waitFor(() => expect(nombresEnOrden()).toEqual(['Beta', 'Zeta']));
@@ -109,7 +109,9 @@ describe('busqueda', () => {
     abrir();
     await screen.findByRole('region', { name: 'Stats' });
 
-    fireEvent.change(screen.getByLabelText('Search by name'), { target: { value: 'ALFA' } });
+    fireEvent.change(within(stats()).getByLabelText('Search by name'), {
+      target: { value: 'ALFA' },
+    });
 
     await waitFor(() => expect(nombresEnOrden()).toEqual(['Alfa']));
   });
@@ -118,7 +120,9 @@ describe('busqueda', () => {
     abrir();
     await screen.findByRole('region', { name: 'Stats' });
 
-    fireEvent.change(screen.getByLabelText('Search by name'), { target: { value: 'omega' } });
+    fireEvent.change(within(stats()).getByLabelText('Search by name'), {
+      target: { value: 'omega' },
+    });
 
     expect(await screen.findByText(/No attribute matches that name/i)).toBeTruthy();
     expect(screen.queryByText(/have not created any attributes/i)).toBeNull();
@@ -128,9 +132,22 @@ describe('busqueda', () => {
     abrir();
     await screen.findByRole('region', { name: 'Stats' });
 
-    // Siete bloques, un solo buscador: el de estadisticas.
-    expect(screen.getAllByLabelText('Search by name')).toHaveLength(1);
-    expect(within(screen.getByRole('region', { name: 'Slots' })).queryByRole('searchbox')).toBeNull();
+    /**
+     * `searchable` es una decision declarada, no algo que aparece por accidente.
+     * Se comprueba en los dos sentidos: el bloque que lo declara Y TIENE
+     * entradas trae buscador, y el que no lo declara no lo trae nunca.
+     *
+     * Los bloques vacios no lo pintan aunque lo declaren, porque no hay nada
+     * que filtrar: eso es `all.length > 0` en `BlockSection`.
+     */
+    expect(within(stats()).getByLabelText('Search by name')).toBeTruthy();
+
+    const constrainable = screen.getByRole('region', { name: 'Constrainable stats' });
+    expect(within(constrainable).queryByRole('searchbox')).toBeNull();
+
+    // Slots esta vacio en esta plantilla: declara `searchable` pero no lo pinta.
+    const slots = screen.getByRole('region', { name: 'Slots' });
+    expect(within(slots).queryByRole('searchbox')).toBeNull();
   });
 });
 

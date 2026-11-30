@@ -1,11 +1,14 @@
-import { readFileSync } from 'node:fs';
-
 import { describe, expect, it } from 'vitest';
 
+import { loadExample } from './example-fixture.js';
 import { validateTemplate } from './validate.js';
 
-const load = (file: string) =>
-  JSON.parse(readFileSync(new URL(`../../../../demo/public/examples/${file}`, import.meta.url), 'utf8'));
+/**
+ * Tres de estos ejemplos son symlinks en git, y un checkout de Windows sin modo
+ * desarrollador los materializa como texto con la ruta destino dentro. El helper
+ * resuelve el enlace; antes, esas tres plantillas fallaban por JSON invalido.
+ */
+const load = (file: string) => loadExample(file) as { template: unknown; items?: unknown[] };
 const errores = (r: ReturnType<typeof validateTemplate>) =>
   r.issues.filter((i) => i.severity === 'error').map((i) => i.message).join(' | ');
 

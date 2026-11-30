@@ -1,11 +1,28 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { setOptimizerRepository } from '../optimizer/optimizer-repository';
+import { fakeOptimizerRepository } from '../game/testing';
 
 import { AuthProvider } from './AuthProvider';
 import { ProfilePage } from './ProfilePage';
 import { copy } from '../catalog/copy';
 import { fakeAuthService, SAMPLE_USER } from './test-auth';
+
+/**
+ * La pagina incluye "mis optimizadores", que consulta la nube al montarse. Sin
+ * un doble, esa llamada sale al repositorio real y su espera compite con la del
+ * test, que es lo que hacia fallar una prueba que no tiene nada que ver. El
+ * doble devuelve una lista vacia y el foco vuelve a estar donde estaba.
+ */
+beforeEach(() => {
+  setOptimizerRepository(fakeOptimizerRepository({ listMine: async () => [] }));
+});
+
+afterEach(() => {
+  setOptimizerRepository(fakeOptimizerRepository());
+});
 
 const renderProfile = (
   service = fakeAuthService({ initialUser: SAMPLE_USER }).service,

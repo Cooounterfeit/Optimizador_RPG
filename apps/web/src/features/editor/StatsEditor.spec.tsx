@@ -187,7 +187,16 @@ describe('StatsEditor', () => {
     mockGame({ ...vacia, gameId: 'otro' });
     abrir();
 
-    expect(await screen.findByText(/cannot be edited here yet/i)).toBeTruthy();
+    /**
+     * El aviso sale una vez por bloque, porque cada uno lo dice en su propia
+     * seccion. Lo que el criterio protege es que NO haya botones de crear en
+     * ninguno: un boton que no persiste seria mentir.
+     */
+    expect((await screen.findAllByText(/cannot be edited here yet/i)).length).toBeGreaterThan(0);
     expect(screen.queryByRole('button', { name: 'Add attribute' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Add slot' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Add objective' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Add character' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Add set' })).toBeNull();
   });
 });

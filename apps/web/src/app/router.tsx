@@ -2,6 +2,7 @@ import { Navigate, createBrowserRouter } from 'react-router-dom';
 
 import { copy } from '../features/catalog/copy';
 import { HomePage } from '../features/catalog/HomePage';
+import { ImportOptimizerPage } from '../features/catalog/ImportOptimizerPage';
 import { LoginPage } from '../features/auth/LoginPage';
 import { ProfilePage } from '../features/auth/ProfilePage';
 import { RegisterPage } from '../features/auth/RegisterPage';
@@ -41,6 +42,7 @@ export const routes = createBrowserRouter([
         ),
       },
       { path: 'crear', element: <CreateOptimizerPage /> },
+      { path: 'abrir', element: <ImportOptimizerPage /> },
       { path: 'optimizer/:id/*', element: <OptimizerWorkspace /> },
       { path: 'calculadora-dano', element: <Navigate to="/" replace /> },
       { path: 'inventario', element: <Navigate to="/" replace /> },

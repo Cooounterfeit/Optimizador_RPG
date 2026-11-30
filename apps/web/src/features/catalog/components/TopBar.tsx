@@ -62,6 +62,29 @@ export function TopBar() {
       />
 
       <div className="flex shrink-0 items-center gap-2">
+        {/*
+          Abrir un archivo va al lado de crear uno: son las dos formas de tener
+          un optimizador, y la que llega con el archivo de otro autor es tan
+          valida como la que se escribe desde cero.
+        */}
+        <Link to="/abrir">
+          <Button variant="outline" className="max-[720px]:px-[11px]">
+            <svg
+              width="14"
+              height="14"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.2"
+              strokeLinecap="square"
+              aria-hidden="true"
+            >
+              <path d="M12 3v12M7 10l5 5 5-5M4 20h16" />
+            </svg>
+            <span className="max-[720px]:hidden">{copy.importOptimizer}</span>
+          </Button>
+        </Link>
+
         <Link to="/crear">
           <Button className="max-[720px]:px-[11px]">
             <svg

@@ -12,11 +12,13 @@ import type {
   ProfileBaseRepository,
   SkillsRepository,
 } from '@zenith/data-access';
+import type {  BuildRepository } from '@zenith/data-access';
 import type { BuildResult, Equipment, GameTemplate, Item, SolveResponse } from '@zenith/shared-types';
 
 import { mockCatalogRepository, setCatalogRepository } from '../features/catalog/catalog-repository';
 import { gameCopy } from '../features/game/copy';
 import {
+  setBuildRepository,
   setEquipmentRepository,
   setGameRepository,
   setInventoryRepository,
@@ -75,6 +77,12 @@ class FakeWorker {
   onmessage: ((event: MessageEvent<WorkerOut>) => void) | null = null;
   onerror: ((event: ErrorEvent) => void) | null = null;
   sent: WorkerIn | null = null;
+  /**
+   * Todos los mensajes en orden. Cancelar manda `stop` ADEMAS del `solve`, asi
+   * que quedarse con el ultimo hacia que el worker pareciera no haber recibido
+   * la busqueda.
+   */
+  all: WorkerIn[] = [];
   terminated = false;
 
   constructor() {
@@ -83,6 +91,7 @@ class FakeWorker {
 
   postMessage(message: WorkerIn) {
     this.sent = message;
+    this.all.push(message);
   }
 
   terminate() {
@@ -108,15 +117,19 @@ const lastWorker = (): FakeWorker => {
  * el ultimo: una corrida nueva crea un worker nuevo.
  */
 const workerSent = <T extends WorkerIn['type']>(type: T): FakeWorker => {
-  const worker = [...FakeWorker.instances].reverse().find((candidate) => candidate.sent?.type === type);
+  // Se mira el historial, no el ultimo mensaje: cancelar manda `stop` despues.
+  const worker = [...FakeWorker.instances]
+    .reverse()
+    .find((candidate) => candidate.all.some((m) => m.type === type));
   if (!worker) throw new Error(`No worker received a ${type} message.`);
   return worker;
 };
 
-/** Ultimo mensaje enviado a un worker, con el tipo ya estrechado. */
+/** Ultimo mensaje de ese tipo enviado a un worker, ya estrechado. */
 const sentOf = <T extends WorkerIn['type']>(type: T): Extract<WorkerIn, { type: T }> => {
-  const sent = workerSent(type).sent;
-  if (!sent || sent.type !== type) throw new Error(`Expected a ${type} message.`);
+  const enviados = workerSent(type).all.filter((m) => m.type === type);
+  const sent = enviados.at(-1);
+  if (!sent) throw new Error(`Expected a ${type} message.`);
   return sent as Extract<WorkerIn, { type: T }>;
 };
 
@@ -157,6 +170,7 @@ const noopGames: GameRepository = fakeGameRepository().repo;
 
 const inventoryRepo = (items: Item[]): InventoryRepository => ({
   addItem: async () => undefined,
+  addMany: async () => undefined,
   getAll: async () => [...items],
   getById: async (id: string) => items.find((item) => item.id === id),
   updateItem: async () => undefined,
@@ -196,16 +210,35 @@ const baseRepo = (
     if (pending) await pending;
     return byProfile[profileId];
   },
+  list: async () =>
+    Object.fromEntries(
+      Object.entries(byProfile).filter((muestra): muestra is [string, Record<string, number>] =>
+        Boolean(muestra[1]),
+      ),
+    ),
   save,
   removeProfile: async () => undefined,
   removeByGame: async () => undefined,
 });
+
+/** Builds en memoria: el panel las lee al montar y no debe tocar IndexedDB. */
+const buildsRepo = (): BuildRepository =>
+  ({
+    list: async () => [],
+    get: async () => undefined,
+    create: async (b: unknown) => b as never,
+    update: async (b: unknown) => b as never,
+    duplicate: async (b: unknown) => b as never,
+    remove: async () => undefined,
+    removeByGame: async () => undefined,
+  }) as unknown as BuildRepository;
 
 const equipmentRepo = (
   saved: Equipment = {},
   save: EquipmentRepository['save'] = async () => undefined,
 ): EquipmentRepository => ({
   get: async () => ({ ...saved }),
+  list: async () => (Object.keys(saved).length ? { seed: { ...saved } } : {}),
   save,
   removeProfile: async () => undefined,
   removeByGame: async () => undefined,
@@ -235,6 +268,7 @@ const useTemplate = (
   setLevelHistoryRepository(levelHistoryRepo());
   setProfileBaseRepository(baseRepo());
   setEquipmentRepository(equipmentRepo());
+  setBuildRepository(buildsRepo());
 };
 
 const page = (id: string = GAME_ID) => workspaceElement(`/optimizer/${id}/optimize`);
@@ -295,6 +329,7 @@ afterEach(() => {
   setInventoryRepository(inventoryRepo([]));
   setProfileBaseRepository(baseRepo());
   setEquipmentRepository(equipmentRepo());
+  setBuildRepository(buildsRepo());
   setSkillsRepository(skillsRepo());
   setLevelHistoryRepository(levelHistoryRepo());
   vi.unstubAllGlobals();
@@ -392,7 +427,11 @@ describe('OptimizerPage con juego real', () => {
     renderPage();
     await runAndFinish();
 
-    fireEvent.change(screen.getByLabelText(gameCopy.cockpit.target), {
+    /**
+     * Hay dos selectores "Target" con la hoja abierta: el de la barra y el de
+     * la hoja. Se usa el primero, que es el que siempre esta visible.
+     */
+    fireEvent.change(screen.getAllByLabelText(gameCopy.cockpit.target)[0], {
       target: { value: 'hp-score' },
     });
 
@@ -410,8 +449,9 @@ describe('OptimizerPage con juego real', () => {
     renderPage();
     await runAndFinish();
 
-    fireEvent.click(screen.getByRole('button', { name: gameCopy.cockpit.showSetup }));
-    fireEvent.click(screen.getByRole('button', { name: /Change/ }));
+    // La hoja arranca abierta, asi que no hace falta abrirla antes de elegir.
+    // Hay DOS botones "Change" (barra y hoja): se usa el primero.
+    fireEvent.click(screen.getAllByRole('button', { name: /Change/ })[0]);
     fireEvent.click(screen.getByRole('button', { name: new RegExp(`^${second.name}`) }));
 
     await waitForResultCleared();
@@ -468,7 +508,7 @@ describe('OptimizerPage con juego real', () => {
     renderPage();
     await runAndFinish();
 
-    fireEvent.click(screen.getByRole('button', { name: gameCopy.cockpit.showSetup }));
+    // La hoja arranca abierta: el campo de nivel ya esta en pantalla.
     const levelInput = screen.getByLabelText(gameCopy.cockpit.characterLevel);
     fireEvent.change(levelInput, { target: { value: '2' } });
     fireEvent.blur(levelInput);
@@ -505,7 +545,13 @@ describe('OptimizerPage con juego real', () => {
     renderPage();
     await waitForOptimizeReady();
     fireEvent.click(optimizeButton());
-    fireEvent.click(screen.getByRole('button', { name: gameCopy.cockpit.stop }));
+    /**
+     * Se espera a que el boton pase a "Stop": la busqueda ya no arranca en el
+     * mismo tick porque la pagina lee las builds guardadas y el equipo de todos
+     * los perfiles antes de habilitar la corrida. Un segundo clic a ciegas
+     * llegaba antes de que existiera el boton.
+     */
+    fireEvent.click(await screen.findByRole('button', { name: gameCopy.cockpit.stop }));
 
     expect(await screen.findByText(gameCopy.cockpit.cancelled)).toBeTruthy();
     expect(screen.queryByText(gameCopy.cockpit.noFeasible)).toBeNull();
@@ -566,8 +612,14 @@ describe('OptimizerPage · build actual', () => {
     await waitFor(() => expect(saved).toHaveLength(1));
     expect(saved[0]).toEqual(equippedWithSeed());
 
-    // El panel se reevalua sin recargar: un worker nuevo con el equipo puesto.
-    await waitFor(() => expect(lastWorker().sent?.type).toBe('evaluate'));
+    /**
+     * El panel se reevalua sin recargar: un worker nuevo con el equipo puesto.
+     *
+     * Con margen amplio: la pagina lee ahora las builds guardadas y el equipo de
+     * todos los perfiles antes de habilitar la corrida, asi que con la suite
+     * entera en paralelo este test pasaba de 15 s. Aislado tarda 1,4 s.
+     */
+    await waitFor(() => expect(lastWorker().sent?.type).toBe('evaluate'), { timeout: 45_000 });
     expect(sentOf('evaluate').equipment).toEqual(equippedWithSeed());
     expect(await screen.findByText(gameCopy.cockpit.equipped)).toBeTruthy();
   });
@@ -593,7 +645,11 @@ describe('OptimizerPage · build actual', () => {
     );
 
     expect(await screen.findByText(gameCopy.cockpit.currentBuild)).toBeTruthy();
-    expect(await screen.findByText('80')).toBeTruthy();
+    /**
+     * `80` puede salir dos veces: como puntaje de la build y como valor de una
+     * variable en el desglose. Se exige al menos uno.
+     */
+    await waitFor(() => expect(screen.getAllByText('80').length).toBeGreaterThan(0));
 
     await waitForOptimizeReady();
     fireEvent.click(optimizeButton());
@@ -631,6 +687,7 @@ describe('OptimizerPage · plantilla cargando', () => {
     setLevelHistoryRepository(levelHistoryRepo());
     setProfileBaseRepository(baseRepo());
     setEquipmentRepository(equipmentRepo());
+  setBuildRepository(buildsRepo());
 
     renderPage();
 

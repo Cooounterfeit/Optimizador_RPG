@@ -1,5 +1,9 @@
 import { z } from 'zod';
 
+import { ContextDefSchema } from './context.js';
+import { DatasetRefsSchema } from './datasets.js';
+import { AllySchema, TeamDefSchema } from './team.js';
+import { EnemiesDefSchema } from './enemies.js';
 import { ItemSchema } from './item.js';
 import { LevelingDefSchema } from './leveling.js';
 import { SkillSelectionSchema, SkillTreeDefSchema } from './skills.js';
@@ -46,14 +50,92 @@ export const SlotDefSchema = z.object({
 
 export type SlotDef = z.infer<typeof SlotDefSchema>;
 
-/** Un escalon de bono de conjunto: N piezas otorgan estos efectos. */
+/**
+ * Un escalon de bono de conjunto: N piezas otorgan estos efectos.
+ *
+ * `effects` son numeros que SUMAN (o multiplican, segun el modo del eje). Sirven
+ * para "+20 % de ataque". NO sirven para un conjunto que cambia la FORMULA.
+ */
 export const SetTierSchema = z.object({
   pieces: z.number(),
   label: z.string(),
   effects: z.record(z.string(), z.number()),
+  /**
+   * Contexto que impone este escalon mientras esta activo.
+   *
+   * Un conjunto que "reescribe como se calcula el dano" no se puede expresar
+   * como una suma: `effects` puede dar +20 %, no puede decir "tu critico ahora
+   * cura". Lo que si puede es encender un interruptor del contexto, y que la
+   * formula del objetivo lo lea con un `if`.
+   *
+   * Solo se admiten CONDICIONALES (0/1). Un valor numerico libre obligaria a
+   * enumerar infinitas configuraciones; un interruptor tiene dos estados y el
+   * motor puede partir la busqueda por el.
+   *
+   * IMPORTANTE: esto obliga a particionar la busqueda. El motor hace una
+   * busqueda por cada combinacion de conjuntos que enciende interruptores, en
+   * vez de una sola, porque la formula cambia y una cota unica no puede acotar
+   * dos formulas distintas. Es exacto: no se pierde optimalidad.
+   */
+  context: z.record(z.string(), z.number()).optional(),
 });
 
 export type SetTier = z.infer<typeof SetTierSchema>;
+
+/**
+ * Tope de busquedas que puede exigir la particion por conjuntos.
+ *
+ * Un conjunto con contexto obliga a una busqueda por escalon alcanzable (mas la
+ * de "ninguno"). Cada particion es una busqueda COMPLETA, asi que 256 ya son
+ * minutos con un inventario real. El motor lanza al superarlo y el validador
+ * avisa al guardar; los dos usan esta constante y `particionesDe` para que el
+ * numero que ve el Maestro sea el que va a pagar.
+ */
+export const LIMITE_PARTICIONES = 256
+
+/**
+ * Cuantas busquedas exige una plantilla por culpa de los conjuntos.
+ *
+ * `1` es el caso normal: ningun conjunto cambia la formula.
+ *
+ * Los estados de un conjunto son "no llega a ninguno", "llega al primero", ...,
+ * y son independientes entre conjuntos: el producto de (escalones con contexto
+ * + 1). Pero NO todos los productos son alcanzables —dos conjuntos de 4 piezas
+ * no caben en 5 ranuras— y el motor descarta esas combinaciones al enumerar. Si
+ * aqui se contaran, el Maestro veria un coste que nunca va a pagar. Por eso se
+ * recorre el producto y se descarta igual que el motor: la unica forma de que
+ * las dos cuentas coincidan siempre es hacer la misma cuenta.
+ */
+export function particionesDe(template: Pick<GameTemplate, 'sets' | 'slots'>): number {
+  const ejes = (template.sets ?? [])
+    .map((set) =>
+      set.tiers
+        .filter((tier) => Object.keys(tier.context ?? {}).length > 0)
+        .map((tier) => tier.pieces)
+        .sort((a, b) => a - b),
+    )
+    .filter((pieces) => pieces.length > 0)
+  if (ejes.length === 0) return 1
+
+  const nSlots = template.slots.length
+  let total = 0
+  const estado = ejes.map(() => 0)
+  const recorrer = (eje: number): void => {
+    if (eje === ejes.length) {
+      // Piezas minimas de la configuracion; si no caben, no es una particion.
+      let minimas = 0
+      for (let j = 0; j < ejes.length; j++) minimas += estado[j] === 0 ? 0 : ejes[j][estado[j] - 1]
+      if (minimas <= nSlots) total++
+      return
+    }
+    for (let st = 0; st <= ejes[eje].length; st++) {
+      estado[eje] = st
+      recorrer(eje + 1)
+    }
+  }
+  recorrer(0)
+  return Math.max(1, total)
+}
 
 /** Familia de items que otorga bonos al vestir varias piezas. */
 export const SetDefSchema = z.object({
@@ -117,6 +199,17 @@ export const ObjectiveDefSchema = z.object({
   monotonic: z.boolean().optional(),
   unit: z.string().optional(),
   decimals: z.number().optional(),
+  /**
+   * A que perfiles pertenece el objetivo. Sin `scope` el objetivo es global y
+   * aparece para todos, que es como se comportan los que ya existen: anadirlo
+   * no cambia ninguna plantilla anterior.
+   */
+  scope: z
+    .object({
+      /** Solo estos perfiles ven y pueden usar el objetivo. */
+      profiles: z.array(z.string()).optional(),
+    })
+    .optional(),
 });
 
 export type ObjectiveDef = z.infer<typeof ObjectiveDefSchema>;
@@ -312,6 +405,32 @@ export const GameTemplateSchema = z.object({
   leveling: LevelingDefSchema.optional(),
   /** Calculadora propia del juego (opcional). Sin bloque, no hay calculadora. */
   damageCalculator: DamageCalculatorSchema.optional(),
+  /**
+   * Valores fijos de una busqueda que no son estadisticas ni del personaje:
+   * enemigo, modo de critico, nivel de talento, interruptores. Se exponen a las
+   * formulas como `ctx_<id>` y `cond_<id>`.
+   *
+   * Vivian en `baseProfiles` mientras no habia otro sitio, y eso obligaba a
+   * cambiar de personaje para cambiar de enemigo. Este bloque es el sitio.
+   */
+  context: ContextDefSchema.optional(),
+  /** Enemigos con nombre, para que el jugador elija en vez de teclear. */
+  enemies: EnemiesDefSchema.optional(),
+  /**
+   * Equipo: cuantos aliados caben y como se acumulan sus buffs.
+   *
+   * Sin este bloque el optimizador es de un solo personaje. Con el, un aliado
+   * aporta numeros al que se optimiza, como en el juego: escudos, ataques,
+   * maestria. Los buffs concretos se declaran en `allies`.
+   */
+  team: TeamDefSchema.optional(),
+  /**
+   * Los aliados disponibles y lo que emite cada uno.
+   *
+   * Los valores se evaluan con la build FIJA del aliado, nunca con la del
+   * receptor: eso es lo que evita la circularidad.
+   */
+  allies: z.array(AllySchema).optional(),
   notes: z.string().optional(),
   /**
    * PRESENTACION. Nada de esto entra en el calculo: el motor ignora estos tres
@@ -327,6 +446,16 @@ export const GameTemplateSchema = z.object({
   accent: z.string().optional(),
   /** PRESENTACION: iconos del juego (opcional). */
   assets: GameAssetsSchema.optional(),
+  /**
+   * Datasets que la plantilla NO lleva dentro: el texto largo se descarga y se
+   * cachea en la base local. Es solo el puntero; el motor nunca lo lee.
+   *
+   * Existe como campo declarado, y no como clave suelta en `extensions`, por un
+   * motivo concreto: `games.repo` valida con este esquema antes de guardar, y
+   * zod DESCARTA lo que no declara. Un puntero guardado sin este campo se
+   * perderia en silencio al reescribir la plantilla.
+   */
+  datasets: DatasetRefsSchema.optional(),
   /**
    * Datos propios de un genero. El core NO los interpreta: cada genero los
    * valida con su propio esquema (por ejemplo `inventory`).

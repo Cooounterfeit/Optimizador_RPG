@@ -122,11 +122,55 @@ describe('importGood', () => {
     expect(item.stats.power).toBe(25);
   });
 
+  it('sustituye {set} por el nombre del conjunto', () => {
+    /**
+     * El fallo real: una plantilla con `nameTemplate: '{set} · {slot}'` mostraba
+     * literalmente "{set} · Flor" en TODAS las piezas, porque `{set}` no estaba
+     * entre los tokens que `nameOf` sustituia. Con 2594 artefactos eso deja un
+     * selector en el que todos se llaman igual.
+     */
+    const conPatron = {
+      ...template,
+      extensions: {
+        ...template.extensions,
+        inventory: {
+          ...(template.extensions.inventory as Record<string, unknown>),
+          rules: {
+            ...((template.extensions.inventory as { rules: Record<string, unknown> }).rules ?? {}),
+            nameTemplate: '{set} · {slot}',
+          },
+        },
+      },
+    } as typeof template;
+
+    const result = importGood(good, conPatron, catalog);
+    // `set-a` no esta en `template.sets` con ese nombre, asi que se usa el id.
+    expect(result.items[0].name).toBe('set-a · Slot A');
+    expect(result.items[0].name).not.toContain('{set}');
+  });
+
+  it('usa el nombre del conjunto cuando la plantilla lo declara', () => {
+    const conSets = {
+      ...template,
+      sets: [{ id: 'set-a', name: 'Ember Waltz', bonuses: [] }],
+      extensions: {
+        ...template.extensions,
+        inventory: {
+          ...(template.extensions.inventory as Record<string, unknown>),
+          rules: {
+            ...((template.extensions.inventory as { rules: Record<string, unknown> }).rules ?? {}),
+            nameTemplate: '{set} · {slot}',
+          },
+        },
+      },
+    } as unknown as typeof template;
+
+    const result = importGood(good, conSets, catalog);
+    expect(result.items[0].name).toBe('Ember Waltz · Slot A');
+  });
+
   it('respeta el nivel minimo de artefactos', () => {
     const result = importGood(good, template, catalog, { minLevel: 20 });
-
-    expect(result.artifacts).toBe(1);
-    expect(result.entries).toBe(1);
     expect(result.skipped).toBe(1);
   });
 

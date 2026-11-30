@@ -19,6 +19,10 @@ export interface UseInventoryResult {
   add: (item: Item) => Promise<void>;
   update: (item: Item) => Promise<void>;
   remove: (id: string) => Promise<void>;
+  /** Borra varias en una sola transaccion. */
+  removeMany: (ids: readonly string[]) => Promise<void>;
+  /** Pone o quita el candado. Una pieza bloqueada no se borra. */
+  setLocked: (ids: readonly string[], locked: boolean) => Promise<void>;
 }
 
 const messageOf = (cause: unknown): string =>
@@ -85,5 +89,31 @@ export function useInventory(gameId: string | undefined): UseInventoryResult {
     await reload();
   };
 
-  return { items, loadedFor, error, reload, add, update, remove };
+  const removeMany = async (ids: readonly string[]) => {
+    if (ids.length === 0) return;
+    await getInventoryRepository().removeMany(ids);
+    await reload();
+  };
+
+  /**
+   * Bloquear y desbloquear.
+   *
+   * El candado existe desde el primer dia en el contrato (`Item.lock`) y se
+   * importaba, pero nadie lo leia: no habia forma de marcar una pieza como "no
+   * la borres". Se escribe pieza por pieza porque cada una se relee del
+   * inventario cargado y se guarda entera; son acciones de decenas, no de miles.
+   */
+  const setLocked = async (ids: readonly string[], locked: boolean) => {
+    if (!gameId || ids.length === 0) return;
+    const porId = new Map((items ?? []).map((item) => [item.id, item]));
+    const repo = getInventoryRepository();
+    for (const id of ids) {
+      const actual = porId.get(id);
+      if (!actual) continue;
+      await repo.updateItem({ ...actual, lock: locked }, gameId);
+    }
+    await reload();
+  };
+
+  return { items, loadedFor, error, reload, add, update, remove, removeMany, setLocked };
 }
