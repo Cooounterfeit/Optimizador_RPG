@@ -114,6 +114,9 @@ por lo que las versiones reflejan hitos del plan (`F1` a `F7`).
 
 ### Changed
 
+- **Guardar en la cuenta pide una sola decisión.** El diálogo tenía dos opciones de radio y un
+  botón Save aparte. Ahora muestra dos botones que guardan directo, "Save for me" y "Make it
+  public", cada uno con un botón "?" que despliega qué implica.
 - El despliegue utiliza la integración de Git de Vercel en lugar de un workflow con la CLI. No se
   usan secrets de Vercel en GitHub Actions, y los previews de pull request hacen de staging.
 - `nx.json` apuntaba a la rama `master`; ahora apunta a `main`, que es la rama real.
