@@ -51,15 +51,12 @@ export function SaveButton({
     useSaveOptimizer(template);
   const navigate = useNavigate();
   const [paso, setPaso] = useState<Paso | null>(null);
-  const [shared, setShared] = useState(false);
 
   const copy = editorCopy.save;
 
   const abrir = useCallback(async () => {
     if (availability === 'unavailable') return setPaso({ kind: 'unavailable' });
     if (availability === 'needsSession') return setPaso({ kind: 'needAccount' });
-
-    setShared(link?.shared ?? false);
 
     const missing = missingRequired(template).map((block) => block.label);
     if (missing.length > 0) return setPaso({ kind: 'incomplete', missing });
@@ -72,7 +69,7 @@ export function SaveButton({
     const report = validateTemplate(template, items);
     const errores = report.issues.filter((issue) => issue.severity === 'error');
     setPaso(errores.length > 0 ? { kind: 'errors' } : { kind: 'choose' });
-  }, [availability, link, template, items]);
+  }, [availability, template, items]);
 
   const cerrar = useCallback(() => setPaso(null), []);
 
@@ -93,13 +90,11 @@ export function SaveButton({
         <Dialog titleId={TITULO} onClose={cerrar}>
           <Contenido
             paso={paso}
-            shared={shared}
-            setShared={setShared}
             phase={phase}
             link={link}
             error={error}
             detail={detail}
-            onSave={() => void save(shared).then(cerrar)}
+            onSave={(shared) => void save(shared).then(cerrar)}
             onClose={cerrar}
             onSignIn={goSignIn}
             onRegister={() =>
@@ -114,13 +109,11 @@ export function SaveButton({
 
 interface ContenidoProps {
   paso: Paso;
-  shared: boolean;
-  setShared: (value: boolean) => void;
   phase: ReturnType<typeof useSaveOptimizer>['phase'];
   link: ReturnType<typeof useSaveOptimizer>['link'];
   error: string | null;
   detail: string | null;
-  onSave: () => void;
+  onSave: (shared: boolean) => void;
   onClose: () => void;
   onSignIn: () => void;
   onRegister: () => void;
@@ -128,8 +121,6 @@ interface ContenidoProps {
 
 function Contenido({
   paso,
-  shared,
-  setShared,
   phase,
   link,
   error,
@@ -140,6 +131,8 @@ function Contenido({
   onRegister,
 }: ContenidoProps) {
   const copy = editorCopy.save;
+  // Que nota esta abierta: la del boton privado (false), la del publico (true) o ninguna.
+  const [ayuda, setAyuda] = useState<boolean | null>(null);
 
   const titulo = (texto: string) => (
     <h2 id={TITULO} className="m-0 mb-2 text-[15px] font-bold tracking-[-0.02em]">
@@ -223,29 +216,40 @@ function Contenido({
         {copy.visibility}
       </p>
 
-      {(
-        [
-          { value: false, label: copy.privateLabel, note: copy.privateNote },
-          { value: true, label: copy.sharedLabel, note: copy.sharedNote },
-        ] as const
-      ).map((option) => (
-        <label
-          key={String(option.value)}
-          className="mt-2 flex cursor-pointer items-start gap-2.5"
-        >
-          <input
-            type="radio"
-            name="visibility"
-            className="mt-[3px]"
-            checked={shared === option.value}
-            onChange={() => setShared(option.value)}
-          />
-          <span className="min-w-0">
-            <span className="block text-[13.5px] font-medium">{option.label}</span>
-            <span className="block text-[12px] text-muted-foreground">{option.note}</span>
-          </span>
-        </label>
-      ))}
+      {/* Dos botones que guardan directo: elegir y confirmar eran dos pasos para una sola decision. */}
+      <div className="flex flex-col gap-2">
+        {(
+          [
+            { value: false, label: copy.privateLabel, note: copy.privateNote },
+            { value: true, label: copy.sharedLabel, note: copy.sharedNote },
+          ] as const
+        ).map((option) => (
+          <div key={String(option.value)}>
+            <div className="flex items-center gap-2">
+              <Button
+                className="flex-1"
+                variant={option.value ? 'outline' : undefined}
+                disabled={phase === 'saving'}
+                onClick={() => onSave(option.value)}
+              >
+                {option.label}
+              </Button>
+              <button
+                type="button"
+                aria-label={copy.explain.replace('{label}', option.label)}
+                aria-expanded={ayuda === option.value}
+                onClick={() => setAyuda(ayuda === option.value ? null : option.value)}
+                className="flex size-7 shrink-0 items-center justify-center rounded-full border border-border-strong text-[13px] font-bold text-muted-foreground hover:text-foreground"
+              >
+                ?
+              </button>
+            </div>
+            {ayuda === option.value ? (
+              <p className="m-0 mt-1.5 text-[12px] text-muted-foreground">{option.note}</p>
+            ) : null}
+          </div>
+        ))}
+      </div>
 
       <p className="m-0 mt-3 border-l-2 border-l-border-strong pl-3 text-[12px] text-muted-foreground">
         {copy.whatTravels}
@@ -267,9 +271,11 @@ function Contenido({
       ) : null}
 
       <div className="mt-4 flex items-center gap-3">
-        <Button disabled={phase === 'saving'} onClick={onSave}>
-          {phase === 'saving' ? copy.saving : copy.confirm}
-        </Button>
+        {phase === 'saving' ? (
+          <span className="text-[13px] text-muted-foreground" role="status">
+            {copy.saving}
+          </span>
+        ) : null}
         {cerrarBoton}
       </div>
     </>
