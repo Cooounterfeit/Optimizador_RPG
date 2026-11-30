@@ -7,7 +7,7 @@
  * `demo/` queda fuera: es el prototipo archivado y no forma parte del build.
  */
 import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { join, relative, sep } from 'node:path';
 
 const root = join(import.meta.dirname, '..');
 
@@ -107,7 +107,16 @@ for (const target of targets) {
 const hits = [];
 
 for (const file of files) {
-  const relativePath = relative(root, file);
+  /**
+   * Ruta SIEMPRE con `/`, venga de Windows o de Linux.
+   *
+   * `relative()` devuelve `libs\ventory\...` en Windows y `libs/inventory/...`
+   * en Linux. Comparado contra un literal con `/`, en Windows nunca coincidia y
+   * las reglas de `ruleDeny` no se aplicaban a `libs/inventory`: la guardia
+   * pasaba en local y fallaba en CI, que es lo peor que puede hacer una
+   * guardia —decir que todo esta bien cuando no lo miro—.
+   */
+  const relativePath = relative(root, file).split(sep).join('/');
   const patterns = relativePath.startsWith('libs/inventory/src')
     ? [...deny, ...ruleDeny]
     : deny;

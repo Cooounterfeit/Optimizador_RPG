@@ -225,7 +225,7 @@ if (t.assets) {
 
 writeFileSync(zenithPath, `${JSON.stringify(pkg, null, 2)}\n`, 'utf8');
 
-console.log(`perfiles antes: ${existentes.size ? '' : ''}${(t.baseProfiles ?? []).length - nuevos.length}`);
+console.log(`perfiles antes: ${(t.baseProfiles ?? []).length - nuevos.length}`);
 console.log(`anadidos: ${nuevos.length}`);
 for (const n of nuevos) {
   console.log(`  ${n.nombre.padEnd(18)} ${n.arma.replace('wt_', '').padEnd(10)} ${n.elemento.replace('sel_', '').padEnd(8)} ${n.estrellas ?? '?'}★`);

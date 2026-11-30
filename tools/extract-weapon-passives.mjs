@@ -85,7 +85,12 @@ const arrayDe = (nombre, src, profundidad = 0) => {
   const cuerpo = decl[1];
   // Si la declaracion empieza por un corchete, los numeros estan ahi.
   if (cuerpo.trim().startsWith('[')) {
-    const nums = [...cuerpo.matchAll(/-?\d*\.\d+|-?\d+/g)].map((m) => Number(m[0]));
+    /**
+     * Decimales primero y enteros despues, pero sin `\d*` delante del punto:
+     * `\d*\.\d+` puede intentar el punto en cada posicion y Sonar lo marca
+     * como superlineal. `(?:\d+\.\d+|\.\d+)` cubre "1.5" y ".5" sin ambiguedad.
+     */
+    const nums = [...cuerpo.matchAll(/-?(?:\d+\.\d+|\.\d+|\d+)/g)].map((m) => Number(m[0]));
     if (nums.length >= 5) return nums.slice(-5);
   }
 
@@ -93,7 +98,12 @@ const arrayDe = (nombre, src, profundidad = 0) => {
   const otro = cuerpo.match(/subscript\s*\([^,]+,\s*([a-zA-Z_$][\w$]*)\s*\)/);
   if (otro) return arrayDe(otro[1], src, profundidad + 1);
 
-  const nums = [...cuerpo.matchAll(/-?\d*\.\d+|-?\d+/g)].map((m) => Number(m[0]));
+  /**
+   * Decimales primero y enteros despues, pero sin `\d*` delante del punto:
+   * `\d*\.\d+` puede intentar el punto en cada posicion y Sonar lo marca como
+   * superlineal. `(?:\d+\.\d+|\.\d+)` cubre "1.5" y ".5" sin retroceso ambiguo.
+   */
+  const nums = [...cuerpo.matchAll(/-?(?:\d+\.\d+|\.\d+|\d+)/g)].map((m) => Number(m[0]));
   return nums.length >= 5 ? nums.slice(-5) : [];
 };
 /**

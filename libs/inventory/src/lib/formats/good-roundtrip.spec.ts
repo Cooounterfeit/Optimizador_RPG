@@ -27,7 +27,7 @@ const plantilla: GameTemplate = {
   ],
   slots: [
     { id: 'weapon', name: 'Weapon' },
-    { id: 'flower', name: 'Flower' },
+    { id: 'slot-a', name: 'Slot A' },
   ],
   sets: [{ id: 'ember', name: 'Ember', tiers: [] }],
   derived: [],
@@ -41,13 +41,13 @@ const plantilla: GameTemplate = {
       rules: {
         format: 'good',
         weaponSlot: 'weapon',
-        slots: { flower: 'flower', weapon: 'weapon' },
+        slots: { 'slot-a': 'slot-a', weapon: 'weapon' },
         stats: { hp: 'hp', hp_: 'hp_', atk: 'atk', critRate_: 'critRate_' },
         rarities: [5],
         artifactLevelRange: { min: 0, max: 20 },
         itemLevelRange: { min: 1, max: 90 },
         ascensionLevels: [],
-        mainStats: { hp: { '5': [[0, 717], [20, 4780]] } },
+        mainStats: { hp: { '5': [[0, 100], [20, 900]] } },
         labels: {},
       },
     },
@@ -66,7 +66,7 @@ const goodDeEjemplo = {
   artifacts: [
     {
       setKey: 'ember',
-      slotKey: 'flower',
+      slotKey: 'slot-a',
       rarity: 5,
       level: 20,
       mainStatKey: 'hp',
@@ -100,7 +100,7 @@ describe('importGood: campos completos', () => {
       { key: 'critRate_', value: 7.8 },
     ]);
     // Y el total sigue plano para el motor.
-    expect(item.stats.hp).toBe(4780);
+    expect(item.stats.hp).toBe(900);
   });
 
   it('conserva location, lock, tiradas y subestadisticas sin activar', () => {
@@ -147,7 +147,7 @@ describe('exportGood', () => {
     const artifact = exported.file.artifacts?.[0];
     expect(artifact).toMatchObject({
       setKey: 'ember',
-      slotKey: 'flower',
+      slotKey: 'slot-a',
       rarity: 5,
       level: 20,
       mainStatKey: 'hp',
@@ -185,10 +185,10 @@ describe('exportGood', () => {
     // de un `stats` plano, y queda declarado como aproximacion.
     const hecho: Item = {
       id: 'm1',
-      slot: 'flower',
+      slot: 'slot-a',
       setId: 'ember',
       name: 'Hecha a mano',
-      stats: { hp: 4780, atk: 18 },
+      stats: { hp: 900, atk: 18 },
     };
     const r = exportGood([hecho], plantilla);
     const artifact = r.file.artifacts?.[0];

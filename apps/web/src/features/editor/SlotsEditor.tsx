@@ -117,6 +117,12 @@ export function SlotsEditor() {
           type="checkbox"
           className="mt-1"
           checked={draft.optional}
+          /**
+           * `aria-label` explicito ademas del texto visible: el texto esta en
+           * `span` anidados y el analisis no lo asocia al control. El lector de
+           * pantalla anuncia lo mismo que se ve.
+           */
+          aria-label={editorCopy.generic.optional}
           onChange={(event) => setDraft({ ...draft, optional: event.target.checked })}
         />
         <span>
@@ -194,6 +200,12 @@ export function SlotEditRow({ id, onDone }: { id: string; onDone: (message?: str
           type="checkbox"
           className="mt-1"
           checked={draft.optional}
+          /**
+           * `aria-label` explicito ademas del texto visible: el texto esta en
+           * `span` anidados y el analisis no lo asocia al control. El lector de
+           * pantalla anuncia lo mismo que se ve.
+           */
+          aria-label={editorCopy.generic.optional}
           onChange={(event) => setDraft({ ...draft, optional: event.target.checked })}
         />
         <span>

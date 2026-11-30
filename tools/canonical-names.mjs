@@ -292,7 +292,12 @@ for (const objective of template.objectives ?? []) {
 for (const objective of template.objectives ?? []) {
   if (!objective.id.startsWith('reaction_')) continue;
   if (objective.description?.includes('Scales with character level')) continue;
-  const base = objective.name.replace(/\s*\(per proc\)$/, '');
+  /**
+   * Sin `\s*` antes del grupo: `\s*\(...\)$` puede retroceder sobre cada
+   * espacio y Sonar lo marca como superlineal. Aqui sobra ademas, porque el
+   * nombre se genera con un solo espacio.
+   */
+  const base = objective.name.replace(/ \(per proc\)$/, '');
   objective.description = REACCION.replace('{name}', base);
 }
 

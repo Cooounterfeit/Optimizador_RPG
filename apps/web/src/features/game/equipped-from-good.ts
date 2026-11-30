@@ -118,7 +118,16 @@ export function equipPlan(
     if (Object.keys(build).length > 0) builds[id] = build;
   }
 
-  return { builds, desconocidos: desconocidos.sort(), sinRanura };
+  /**
+   * `localeCompare` y no el `sort()` a secas: sin comparador, `Array.sort`
+   * ordena por unidades UTF-16, no alfabeticamente. El mensaje se lee mejor y
+   * el resultado no depende del acento ni de la mayuscula de cada nombre.
+   */
+  return {
+    builds,
+    desconocidos: desconocidos.sort((a, b) => a.localeCompare(b)),
+    sinRanura,
+  };
 }
 
 /** Solo los aliados: el personaje que se optimiza tiene su propia hoja. */
