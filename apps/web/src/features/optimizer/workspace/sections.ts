@@ -7,6 +7,7 @@ import {
   IconCharacter,
   IconConfig,
   IconDamage,
+  IconGrid,
   IconInventory,
   IconOptimize,
   IconOverview,
@@ -18,12 +19,14 @@ import { InventoryPage } from '../../inventory/InventoryPage';
 import { OverviewPage } from '../../optimizer/OverviewPage';
 import { CharacterSheetPage } from '../../sheet/CharacterSheetPage';
 import { SkillTreePage } from '../../skills/SkillTreePage';
+import { TeamsPage } from '../../teams/TeamsPage';
 
 export type WorkspaceSectionId =
   | 'overview'
   | 'optimize'
   | 'character'
   | 'inventory'
+  | 'teams'
   | 'skills'
   | 'damage'
   | 'config';
@@ -74,6 +77,19 @@ export const WORKSPACE_SECTIONS: WorkspaceSection[] = [
     label: 'Inventory',
     Icon: IconInventory,
     Component: InventoryPage,
+  },
+  /**
+   * Teams solo si la plantilla declara aliados: sin ellos no hay equipo que
+   * guardar, y una entrada que siempre contesta que no hay es peor que no
+   * tenerla.
+   */
+  {
+    id: 'teams',
+    path: 'equipos',
+    label: 'Teams',
+    Icon: IconGrid,
+    Component: TeamsPage,
+    isAvailable: (template) => (template.allies?.length ?? 0) > 0,
   },
   {
     id: 'skills',

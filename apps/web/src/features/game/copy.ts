@@ -304,6 +304,24 @@ export const gameCopy = {
     items: (count: number) => `${count} item${count === 1 ? '' : 's'}`,
     templateNotes: 'Template notes and limitations',
   },
+  /**
+   * Equipos guardados. "Team" y no "Party": es la palabra que usa el jugador al
+   * elegir a quien lleva, y no implica que todos luchen a la vez.
+   *
+   * Vive al nivel de `gameCopy`, no dentro de `cockpit`: tiene pantalla propia
+   * en el rail, igual que `inventory`.
+   */
+  teams: {
+    title: 'Saved teams',
+    lede: 'A team remembers who you bring, not what they wear. Gear belongs to each character.',
+    create: 'New team',
+    empty: 'No saved teams yet. Create one and pick who comes along.',
+    needCharacter: 'Pick a character first: teams belong to the one you are optimizing.',
+    noAllies: 'This game does not declare allies, so there is no team to save.',
+    allies: '{n} of {max} allies',
+    nameLabel: 'Team name',
+    remove: 'Delete team',
+  },
   context: {
     opponent: 'Against',
     custom: 'Custom',

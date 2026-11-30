@@ -8,6 +8,7 @@ import {
   levelHistoryRepository,
   profileBaseRepository,
   skillsRepository,
+  teamRepository,
   type BuildRepository,
   type DatasetRepository,
   type EquipmentRepository,
@@ -17,6 +18,7 @@ import {
   type LevelHistoryRepository,
   type ProfileBaseRepository,
   type SkillsRepository,
+  type TeamRepository,
 } from '@zenith/data-access';
 
 let games: GameRepository = gameRepository;
@@ -28,6 +30,7 @@ let profileBase: ProfileBaseRepository = profileBaseRepository;
 let skills: SkillsRepository = skillsRepository;
 let builds: BuildRepository = buildRepository;
 let datasets: DatasetRepository = datasetRepository;
+let teams: TeamRepository = teamRepository;
 
 export function getGameRepository(): GameRepository {
   return games;
@@ -67,6 +70,14 @@ export function getBuildRepository(): BuildRepository {
 
 export function setBuildRepository(next: BuildRepository): void {
   builds = next;
+}
+
+export function getTeamRepository(): TeamRepository {
+  return teams;
+}
+
+export function setTeamRepository(next: TeamRepository): void {
+  teams = next;
 }
 
 export function getLevelHistoryRepository(): LevelHistoryRepository {

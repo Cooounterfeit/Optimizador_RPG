@@ -2,6 +2,7 @@ import type { Equipment, GameTemplate, Item, SkillSelection } from '@zenith/shar
 
 import type { GameRow } from './db.js';
 import type { NewSavedBuild, SavedBuild } from './saved-build.js';
+import type { NewTeam, Team } from './team.js';
 
 /** Datos que se guardan de un juego. Las marcas de nube son opcionales. */
 export interface GameInput {
@@ -104,6 +105,26 @@ export interface BuildRepository {
     patch: Partial<Omit<SavedBuild, 'id' | 'gameId' | 'createdAt'>>,
   ): Promise<SavedBuild>;
   duplicate(id: string): Promise<SavedBuild>;
+  remove(id: string): Promise<void>;
+  removeByGame(gameId: string): Promise<void>;
+}
+
+/**
+ * Equipos guardados con nombre.
+ *
+ * Guardan QUIEN va en el equipo, no que lleva puesto: eso vive en `equipment`.
+ * Copiar las builds aqui daria dos verdades sobre el mismo personaje.
+ */
+export interface TeamRepository {
+  /** Los de un personaje, mas recientes primero. */
+  list(gameId: string, profileId: string): Promise<Team[]>;
+  get(id: string): Promise<Team | undefined>;
+  create(team: NewTeam): Promise<Team>;
+  /** Cambia nombre o aliados. No toca `id`, `gameId` ni `createdAt`. */
+  update(
+    id: string,
+    patch: Partial<Omit<Team, 'id' | 'gameId' | 'createdAt'>>,
+  ): Promise<Team>;
   remove(id: string): Promise<void>;
   removeByGame(gameId: string): Promise<void>;
 }

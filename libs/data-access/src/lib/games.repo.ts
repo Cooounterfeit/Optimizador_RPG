@@ -124,10 +124,11 @@ export function createGameRepository(database: ZenithDatabase = db): GameReposit
          */
         await database.transaction(
           'rw',
-          [database.games, database.datasets, database.builds],
+          [database.games, database.datasets, database.builds, database.teams],
           async () => {
             await database.datasets.where('gameId').equals(id).delete();
             await database.builds.where('gameId').equals(id).delete();
+            await database.teams.where('gameId').equals(id).delete();
             await table.delete(id);
           },
         );
@@ -150,6 +151,7 @@ export function createGameRepository(database: ZenithDatabase = db): GameReposit
             database.images,
             database.datasets,
             database.builds,
+            database.teams,
           ],
           async () => {
             await database.local_inventory.where('gameId').equals(gameId).delete();
@@ -160,6 +162,7 @@ export function createGameRepository(database: ZenithDatabase = db): GameReposit
             await database.images.where('gameId').equals(gameId).delete();
             await database.datasets.where('gameId').equals(gameId).delete();
             await database.builds.where('gameId').equals(gameId).delete();
+            await database.teams.where('gameId').equals(gameId).delete();
           },
         );
         changes.emit(gameId);

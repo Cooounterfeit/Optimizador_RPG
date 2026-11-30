@@ -97,6 +97,27 @@ export interface BuildRow {
 }
 
 /**
+ * Un equipo guardado con nombre.
+ *
+ * `allyIds` son los aliados ELEGIDOS, no todos los que tienen build: estar en el
+ * juego no es estar en el equipo. El lider va aparte porque es el personaje que
+ * se optimiza; `allyIds` son los que aportan.
+ *
+ * Los aliados son OPCIONALES: un equipo con solo el lider es valido (y es lo que
+ * hay hoy la primera vez que se abre un personaje).
+ */
+export interface TeamRow {
+  id: string;
+  gameId: string;
+  /** El personaje que se optimiza. */
+  profileId: string;
+  name: string;
+  allyIds: string[];
+  createdAt: number;
+  updatedAt: number;
+}
+
+/**
  * Un dataset ya descargado y cacheado, para no volver a pedirlo sin red.
  *
  * `content` se guarda como OBJETO y no como string: IndexedDB lo estructura
@@ -125,6 +146,7 @@ export class ZenithDatabase extends Dexie {
   images!: Table<ImageRow, string>;
   builds!: Table<BuildRow, string>;
   datasets!: Table<DatasetRow, [string, string]>;
+  teams!: Table<TeamRow, string>;
 
   constructor(name = 'zenith') {
     super(name);
@@ -173,6 +195,19 @@ export class ZenithDatabase extends Dexie {
      */
     this.version(5).stores({
       games: 'id, updatedAt, remoteId',
+    });
+    /**
+     * v6: equipos con nombre.
+     *
+     * El plan original decia "v5 para teams", y era falso: la v5 ya es el indice
+     * por `remoteId`. Una version no se puede declarar dos veces con tiendas
+     * distintas, asi que los equipos van en la siguiente.
+     *
+     * Indice `[gameId+profileId]` para listar los equipos de un personaje sin
+     * recorrer la tabla; `gameId` suelto para borrar un juego entero.
+     */
+    this.version(6).stores({
+      teams: 'id, gameId, [gameId+profileId]',
     });
   }
 }
