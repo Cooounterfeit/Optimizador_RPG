@@ -232,6 +232,44 @@ export const editorCopy = {
     deleteOk: 'The template keeps working: there are other characters.',
     deleteLast:
       'After this the optimizer will not be able to run: there would be no character left to calculate from.',
+    /**
+     * Textos del formulario de alta y edicion.
+     *
+     * La otra rama declara estas claves bajo el mismo `profiles`; se conservan
+     * las dos tandas porque son de pantallas distintas: arriba, el editor
+     * generico de listas; aqui, los campos del personaje.
+     */
+    add: 'Add character',
+    name: 'Name',
+    nameHint: 'What players call this character or class.',
+    base: 'Base values',
+    baseHint: 'What the character has before any gear. Leave a field empty and it counts as 0.',
+    extra: 'Other base values',
+    extraHint:
+      'Values the engine reads but that are not attributes: level, weapon-type flags, curve inputs. They were kept from the imported template; edit them only if you know what they feed.',
+    noStats: 'Create attributes first, so this character has values to fill in.',
+    submit: 'Create character',
+    pending: 'Creating…',
+    cancel: 'Cancel',
+    created: 'Character created.',
+    updated: 'Character updated.',
+    editing: 'Editing',
+    save: 'Save changes',
+    deleted: 'Character deleted.',
+    deletedCascade: 'Character and its self tests deleted.',
+    deleteFailed: 'Could not delete the character.',
+    deletingNow: 'Deleting…',
+    deleteTitle: 'Delete {name}?',
+    deleteTests: '{n} self tests run with this character and will be deleted with it:',
+    deleteBreaks:
+      'This is the only character, so the optimizer will not be able to run until you add another.',
+    deleteConfirm: 'Delete it',
+    nameRequired: 'Give the character a name.',
+    nameTooLong: 'The name cannot be longer than 100 characters.',
+    nameTaken: 'There is already a character with that name.',
+    nameChars: 'The name has characters that are not allowed.',
+    notNumber: 'The base value of {name} is not a number.',
+    failed: 'Could not save the character.',
   },
   objectives: {
     noun: 'objective',

@@ -5,7 +5,9 @@ import { ContextDeleteRow, ContextEditRow, ContextEditor } from './ContextEditor
 import { DerivedDeleteRow, DerivedEditRow, DerivedEditor } from './DerivedEditor';
 import { EnemyDeleteRow, EnemyEditRow, EnemiesEditor } from './EnemiesEditor';
 import { ObjectiveDeleteRow, ObjectiveEditRow, ObjectivesEditor } from './ObjectivesEditor';
-import { ProfileDeleteRow, ProfileEditRow, ProfilesEditor } from './ProfilesEditor';
+import { ProfileDeleteRow } from './ProfileDeleteRow';
+import { ProfileEditRow } from './ProfileEditRow';
+import { ProfilesEditor } from './ProfilesEditor';
 import { SetDeleteRow, SetEditRow, SetsEditor } from './SetsEditor';
 import { SlotDeleteRow, SlotEditRow, SlotsEditor } from './SlotsEditor';
 import { StatDeleteRow } from './StatDeleteRow';
@@ -30,7 +32,8 @@ import { StatsEditor } from './StatsEditor';
 export type RowDone = (message?: string) => void;
 
 export interface BlockEditor {
-  Create?: ComponentType;
+  /** `onDone` al abrir (limpia el aviso) y al crear (con el mensaje). */
+  Create?: ComponentType<{ onDone: RowDone }>;
   Edit?: ComponentType<{ id: string; onDone: RowDone }>;
   Delete?: ComponentType<{ id: string; onDone: RowDone }>;
 }

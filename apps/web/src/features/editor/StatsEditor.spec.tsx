@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { GameTemplate } from '@zenith/shared-types';
@@ -187,12 +187,9 @@ describe('StatsEditor', () => {
     mockGame({ ...vacia, gameId: 'otro' });
     abrir();
 
-    /**
-     * El aviso sale una vez por bloque, porque cada uno lo dice en su propia
-     * seccion. Lo que el criterio protege es que NO haya botones de crear en
-     * ninguno: un boton que no persiste seria mentir.
-     */
-    expect((await screen.findAllByText(/cannot be edited here yet/i)).length).toBeGreaterThan(0);
+    // Cada bloque editable dice lo suyo; aqui se mira el de atributos.
+    const stats = await screen.findByRole('region', { name: 'Stats' });
+    expect(within(stats).getByText(/cannot be edited here yet/i)).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Add attribute' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Add slot' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Add objective' })).toBeNull();

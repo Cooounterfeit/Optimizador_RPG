@@ -165,8 +165,13 @@ describe('ProfilesEditor', () => {
     await waitFor(() => expect(guardados()).toHaveLength(1));
     const profile = guardados()[0].baseProfiles.at(-1);
     expect(profile).toMatchObject({ id: 'hero', name: 'Hero' });
-    // Nace con las claves, para que la hoja no salga vacia al editarlo.
-    expect(profile?.base).toEqual({ atk: 0, crit: 0 });
+    /**
+     * Nace sin claves de atributo: el formulario deja los campos vacios y
+     * `profileFrom` solo escribe los que tienen valor. El motor trata la
+     * ausencia como 0, asi que el resultado es el mismo y el autor no ve
+     * "0" escrito en campos que no toco.
+     */
+    expect(profile?.base).toEqual({});
   });
 
   it('avisa de que borrar el ultimo personaje deja el optimizador sin base', async () => {
@@ -178,7 +183,8 @@ describe('ProfilesEditor', () => {
     abrir();
     fireEvent.click(await screen.findByRole('button', { name: 'Delete Hero' }));
 
-    expect(await screen.findByText(/no character left/i)).toBeTruthy();
+    // Texto de `profiles.deleteBreaks`: el aviso de que quedaria sin personaje.
+    expect(await screen.findByText(/the optimizer will not be able to run/i)).toBeTruthy();
   });
 });
 
