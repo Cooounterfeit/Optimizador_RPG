@@ -105,8 +105,15 @@ describe('importar el inventario de un paquete de ejemplo', () => {
   );
 
   const importar = (pkg: { template: GameTemplate }) => {
+    /**
+     * Fixture DEL REPO, no un archivo de la maquina de nadie.
+     *
+     * Antes leia `../GOOD_solicitado.json`, que vivia fuera del repositorio: esos
+     * tests pasaban en local y fallaban en CI. El fixture trae solo las armas que
+     * estos casos necesitan, sacadas del catalogo embebido del ejemplo.
+     */
     const good = JSON.parse(
-      readFileSync(resolve(workspaceRoot, '../GOOD_solicitado.json'), 'utf8'),
+      readFileSync(resolve(workspaceRoot, 'libs/inventory/test-fixtures/good-small.json'), 'utf8'),
     );
     /**
      * `importGood` recibe el CATALOGO, no el puntero: el puntero es lo que la

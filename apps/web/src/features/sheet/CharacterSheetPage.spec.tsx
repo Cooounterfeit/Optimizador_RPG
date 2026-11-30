@@ -17,7 +17,13 @@ import {
 } from '../game/repositories';
 import { setOptimizerRepository } from '../optimizer/optimizer-repository';
 import type { WorkerIn, WorkerOut } from '../optimizer/optimizer.worker';
-import { fakeGameRepository, fakeOptimizerRepository } from '../game/testing';
+import {
+  fakeEquipmentRepository,
+  fakeGameRepository,
+  fakeInventoryRepository,
+  fakeOptimizerRepository,
+  fakeProfileBaseRepository,
+} from '../game/testing';
 import { renderWorkspace } from '../optimizer/workspace/testing';
 import { sheetCopy } from './copy';
 
@@ -69,27 +75,25 @@ const seed = JSON.parse(
 
 const GAME_ID = '22222222-2222-4222-8222-222222222222';
 
-const inventoryRepo = (items: Item[]): InventoryRepository => ({
-  addItem: async () => undefined,
-  addMany: async () => undefined,
-  getAll: async () => [...items],
-  getById: async (id: string) => items.find((item) => item.id === id),
-  updateItem: async () => undefined,
-  removeItem: async () => undefined,
-  searchItems: async () => [...items],
-  removeByGame: async () => undefined,
-});
+/**
+ * Los dobles vienen de `game/testing.ts` y no se declaran aqui.
+ *
+ * Estaban copiados en cada spec y se quedaban viejos: al crecer un puerto
+ * (`removeMany`, `list`, `setSharedByRemote`) cada copia dejaba de compilar por
+ * su cuenta. Un solo doble se arregla una vez.
+ */
+const inventoryRepo = (items: Item[]): InventoryRepository =>
+  fakeInventoryRepository(items);
 
 const saved: Equipment[] = [];
 
-const equipmentRepo = (initial: Equipment = {}): EquipmentRepository => ({
-  get: async () => ({ ...initial }),
-  save: async (_gameId: string, _profileId: string, slots: Equipment) => {
-    saved.push({ ...slots });
-  },
-  removeProfile: async () => undefined,
-  removeByGame: async () => undefined,
-});
+const equipmentRepo = (initial: Equipment = {}): EquipmentRepository =>
+  fakeEquipmentRepository({ p1: initial } as Record<string, Equipment>, {
+    get: async () => ({ ...initial }),
+    save: async (_gameId: string, _profileId: string, slots: Equipment) => {
+      saved.push({ ...slots });
+    },
+  });
 
 const useTemplate = (
   template: GameTemplate = seed.template,
@@ -118,12 +122,7 @@ const useTemplate = (
     removeLevel: async () => [],
     clear: async () => undefined,
   });
-  setProfileBaseRepository({
-    get: async () => undefined,
-    save: async () => undefined,
-    removeProfile: async () => undefined,
-    removeByGame: async () => undefined,
-  });
+  setProfileBaseRepository(fakeProfileBaseRepository());
   setEquipmentRepository(equipmentRepo(equipment));
 };
 
@@ -153,12 +152,7 @@ afterEach(() => {
     removeLevel: async () => [],
     clear: async () => undefined,
   });
-  setProfileBaseRepository({
-    get: async () => undefined,
-    save: async () => undefined,
-    removeProfile: async () => undefined,
-    removeByGame: async () => undefined,
-  });
+  setProfileBaseRepository(fakeProfileBaseRepository());
 });
 
 describe('CharacterSheetPage', () => {
@@ -175,12 +169,7 @@ describe('CharacterSheetPage', () => {
 
   it('muestra el nivel guardado y evalua con la base del jugador', async () => {
     useTemplate();
-    setProfileBaseRepository({
-      get: async () => ({ nivel: 90 }),
-      save: async () => undefined,
-      removeProfile: async () => undefined,
-      removeByGame: async () => undefined,
-    });
+    setProfileBaseRepository(fakeProfileBaseRepository({ nivel: 90 }));
 
     renderPage();
 

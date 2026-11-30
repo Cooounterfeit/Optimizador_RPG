@@ -160,6 +160,20 @@ export class ZenithDatabase extends Dexie {
     this.version(4).stores({
       datasets: '[gameId+datasetId], gameId',
     });
+    /**
+     * v5: indice por `remoteId` en `games`.
+     *
+     * Publicar desde "mis optimizadores" solo conoce la fila de la nube, asi
+     * que hay que encontrar el borrador local por su `remoteId`. Sin indice
+     * eso es un recorrido completo de la tabla en cada cambio de visibilidad.
+     *
+     * Es una version nueva y no una edicion de la v1 a proposito: la v1 ya pudo
+     * ejecutarse en navegadores reales, y Dexie no reaplica un esquema que ya
+     * se aplico.
+     */
+    this.version(5).stores({
+      games: 'id, updatedAt, remoteId',
+    });
   }
 }
 

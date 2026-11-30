@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 
+import { createBuildRepository } from './build.repo.js';
 import { createDatasetRepository } from './datasets.repo.js';
 import { createDb, type ZenithDatabase } from './db.js';
 import { createGameRepository } from './games.repo.js';
@@ -167,5 +168,87 @@ describe('database (esquema, persistencia y concurrencia)', () => {
     await games.remove('g1');
 
     await expect(datasets.list('g2')).resolves.toHaveLength(1);
+  });
+
+  /**
+   * La fuga de `builds`, la tercera tabla con `gameId` que nadie borraba.
+   *
+   * `buildRepository.removeByGame` existia y no se llamaba en produccion, asi
+   * que borrar un juego dejaba sus builds guardadas para siempre: invisibles
+   * (sin juego que las liste) y ocupando sitio. Misma puerta doble que los
+   * datasets: `remove` y `clearLocalData`.
+   */
+  const guardarBuild = (database: ReturnType<typeof open>, gameId: string) =>
+    createBuildRepository(database).create({
+      gameId,
+      profileId: 'p1',
+      name: 'Build de prueba',
+      description: '',
+      // Una build sin piezas no es valida; con una basta para el caso.
+      slots: { weapon: 'w1' },
+    });
+
+  it('remove deja cero builds de ese juego', async () => {
+    const database = open(`test-builds-${crypto.randomUUID()}`);
+    const games = createGameRepository(database);
+
+    await games.save({ id: 'g1', template: emptyTemplate('g1') });
+    await guardarBuild(database, 'g1');
+
+    await games.remove('g1');
+
+    await expect(database.builds.where('gameId').equals('g1').count()).resolves.toBe(0);
+  });
+
+  it('clearLocalData borra tambien las builds del juego', async () => {
+    const database = open(`test-builds-${crypto.randomUUID()}`);
+    const games = createGameRepository(database);
+
+    await games.save({ id: 'g1', template: emptyTemplate('g1') });
+    await guardarBuild(database, 'g1');
+
+    await games.clearLocalData('g1');
+
+    await expect(database.builds.where('gameId').equals('g1').count()).resolves.toBe(0);
+  });
+
+  it('borrar un juego NO toca las builds de otro', async () => {
+    const database = open(`test-builds-${crypto.randomUUID()}`);
+    const games = createGameRepository(database);
+
+    await games.save({ id: 'g1', template: emptyTemplate('g1') });
+    await games.save({ id: 'g2', template: emptyTemplate('g2') });
+    await guardarBuild(database, 'g2');
+
+    await games.remove('g1');
+
+    await expect(database.builds.where('gameId').equals('g2').count()).resolves.toBe(1);
+  });
+
+  /**
+   * `shared` del borrador, por `remoteId`.
+   *
+   * Lo usa "mis optimizadores", que solo conoce la fila de la nube. Sin esto,
+   * publicar ahi dejaba la cabecera del editor diciendo lo contrario hasta
+   * recargar la pagina.
+   */
+  it('setSharedByRemote encuentra el borrador por su fila remota', async () => {
+    const database = open(`test-shared-${crypto.randomUUID()}`);
+    const games = createGameRepository(database);
+
+    await games.save({ id: 'g1', template: emptyTemplate('g1'), remoteId: 'r1', shared: false });
+
+    await games.setSharedByRemote('r1', true);
+
+    await expect(games.get('g1')).resolves.toMatchObject({ shared: true });
+  });
+
+  it('setSharedByRemote sin borrador local no crea filas', async () => {
+    const database = open(`test-shared-${crypto.randomUUID()}`);
+    const games = createGameRepository(database);
+
+    await games.setSharedByRemote('no-existe', true);
+
+    await expect(games.list()).resolves.toEqual([]);
   });
 });

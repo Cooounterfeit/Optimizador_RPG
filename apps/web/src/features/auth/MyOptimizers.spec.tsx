@@ -5,7 +5,8 @@ import { render } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 
 import { setOptimizerRepository } from '../optimizer/optimizer-repository';
-import { fakeOptimizerRepository } from '../game/testing';
+import { setGameRepository } from '../game/repositories';
+import { fakeGameRepository, fakeOptimizerRepository } from '../game/testing';
 
 import { MyOptimizers } from './MyOptimizers';
 
@@ -16,6 +17,18 @@ import { MyOptimizers } from './MyOptimizers';
  * un autor no sabe que subio, y si el navegador se limpia no puede volver a
  * tocar `published` de su propia fila.
  */
+
+/**
+ * El repositorio de juegos se dobla siempre.
+ *
+ * `toggle` marca tambien el `shared` del borrador local despues de que la nube
+ * confirme. Sin este doble, la llamada iria a IndexedDB de verdad y el `toggle`
+ * se cortaria en el `catch`, que es justo lo que hacia fallar la recarga.
+ */
+const juegoRepo = () => fakeGameRepository();
+beforeEach(() => {
+  setGameRepository(juegoRepo().repo);
+});
 
 const renderLista = () =>
   render(

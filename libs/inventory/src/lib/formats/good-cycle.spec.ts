@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
-import { exportGood, importGood, type InventoryCatalog } from '@zenith/inventory';
+// Relativo, no `@zenith/inventory`: un proyecto no se importa a si mismo a
+// traves de su nombre de paquete (`@nx/enforce-module-boundaries`).
+import { exportGood, importGood } from './good.js';
+import type { InventoryCatalog } from '../catalog.js';
 import type { GameTemplate } from '@zenith/shared-types';
 
 /**

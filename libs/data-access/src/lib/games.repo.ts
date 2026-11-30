@@ -88,19 +88,49 @@ export function createGameRepository(database: ZenithDatabase = db): GameReposit
       }
     },
 
+    /**
+     * Marca el borrador local por `remoteId`, sin tocar la plantilla.
+     *
+     * Hace falta porque publicar o despublicar desde "mis optimizadores" solo
+     * conoce la fila de la nube: no tiene el borrador ni su `gameId`, pero la
+     * cabecera del editor lee `shared` de aqui. Sin esto, la nube decia una
+     * cosa y la cabecera local la contraria hasta recargar.
+     *
+     * Si no hay borrador local no se crea uno: la nube ya sabe su estado, y
+     * fabricar una fila local sin plantilla no serviria para abrir el editor.
+     */
+    async setSharedByRemote(remoteId, shared) {
+      try {
+        const row = await table.where('remoteId').equals(remoteId).first();
+        if (!row) return;
+        await table.put({ ...row, shared });
+        changes.emit(row.id);
+      } catch (error) {
+        throw toDataError(error, 'actualizar la visibilidad del borrador');
+      }
+    },
+
     async remove(id) {
       try {
         /**
-         * Los datasets se borran ANTES que el juego y en la misma transaccion.
-         * Si solo se borrara la fila del juego, sus datasets quedarian para
-         * siempre: sin `gameId` que los reclame nadie los volveria a leer, y
-         * tampoco habria forma de encontrarlos desde la interfaz. Es la misma
-         * fuga que evita `clearLocalData`, por la otra puerta.
+         * Los datasets y las builds se borran ANTES que el juego y en la misma
+         * transaccion.
+         *
+         * Si solo se borrara la fila del juego, sus datasets y sus builds
+         * quedarian para siempre: sin `gameId` que los reclame nadie los
+         * volveria a leer, y tampoco habria forma de encontrarlos desde la
+         * interfaz. `buildRepository.removeByGame` existia y nadie lo llamaba,
+         * asi que la fuga estaba abierta por esta puerta y por `clearLocalData`.
          */
-        await database.transaction('rw', [database.games, database.datasets], async () => {
-          await database.datasets.where('gameId').equals(id).delete();
-          await table.delete(id);
-        });
+        await database.transaction(
+          'rw',
+          [database.games, database.datasets, database.builds],
+          async () => {
+            await database.datasets.where('gameId').equals(id).delete();
+            await database.builds.where('gameId').equals(id).delete();
+            await table.delete(id);
+          },
+        );
         changes.emit(id);
       } catch (error) {
         throw toDataError(error, 'borrar el optimizador de la cache');
@@ -119,6 +149,7 @@ export function createGameRepository(database: ZenithDatabase = db): GameReposit
             database.skills,
             database.images,
             database.datasets,
+            database.builds,
           ],
           async () => {
             await database.local_inventory.where('gameId').equals(gameId).delete();
@@ -128,6 +159,7 @@ export function createGameRepository(database: ZenithDatabase = db): GameReposit
             await database.skills.delete(gameId);
             await database.images.where('gameId').equals(gameId).delete();
             await database.datasets.where('gameId').equals(gameId).delete();
+            await database.builds.where('gameId').equals(gameId).delete();
           },
         );
         changes.emit(gameId);

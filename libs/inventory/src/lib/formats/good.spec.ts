@@ -47,6 +47,31 @@ const template: GameTemplate = {
   },
 };
 
+/**
+ * La plantilla con otro `nameTemplate`.
+ *
+ * `extensions` es opcional en el contrato, asi que acceder a su interior desde
+ * el spec exige estrecharlo. Se hace aqui una vez en vez de repetir el cast en
+ * cada test: el fixture SI declara el inventario, y esta funcion es la que lo
+ * afirma.
+ */
+const conNombreDePieza = (nameTemplate: string): GameTemplate => {
+  const inventory = template.extensions?.inventory as Record<string, unknown>;
+  return {
+    ...template,
+    extensions: {
+      ...template.extensions,
+      inventory: {
+        ...inventory,
+        rules: {
+          ...((inventory.rules as Record<string, unknown>) ?? {}),
+          nameTemplate,
+        },
+      },
+    },
+  } as GameTemplate;
+};
+
 const catalog: InventoryCatalog = {
   kind: 'inventory',
   entries: [
@@ -129,19 +154,7 @@ describe('importGood', () => {
      * entre los tokens que `nameOf` sustituia. Con 2594 artefactos eso deja un
      * selector en el que todos se llaman igual.
      */
-    const conPatron = {
-      ...template,
-      extensions: {
-        ...template.extensions,
-        inventory: {
-          ...(template.extensions.inventory as Record<string, unknown>),
-          rules: {
-            ...((template.extensions.inventory as { rules: Record<string, unknown> }).rules ?? {}),
-            nameTemplate: '{set} · {slot}',
-          },
-        },
-      },
-    } as typeof template;
+    const conPatron = conNombreDePieza('{set} · {slot}');
 
     const result = importGood(good, conPatron, catalog);
     // `set-a` no esta en `template.sets` con ese nombre, asi que se usa el id.
@@ -150,20 +163,10 @@ describe('importGood', () => {
   });
 
   it('usa el nombre del conjunto cuando la plantilla lo declara', () => {
-    const conSets = {
-      ...template,
-      sets: [{ id: 'set-a', name: 'Ember Waltz', bonuses: [] }],
-      extensions: {
-        ...template.extensions,
-        inventory: {
-          ...(template.extensions.inventory as Record<string, unknown>),
-          rules: {
-            ...((template.extensions.inventory as { rules: Record<string, unknown> }).rules ?? {}),
-            nameTemplate: '{set} · {slot}',
-          },
-        },
-      },
-    } as unknown as typeof template;
+    const conSets: GameTemplate = {
+      ...conNombreDePieza('{set} · {slot}'),
+      sets: [{ id: 'set-a', name: 'Ember Waltz', tiers: [] }],
+    };
 
     const result = importGood(good, conSets, catalog);
     expect(result.items[0].name).toBe('Ember Waltz · Slot A');

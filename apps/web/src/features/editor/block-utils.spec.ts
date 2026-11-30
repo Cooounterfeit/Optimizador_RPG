@@ -61,7 +61,15 @@ describe('removeById / replaceById', () => {
   });
 
   it('reemplaza en el sitio, sin mover el orden', () => {
-    expect(replaceById(list, 'b', { id: 'b', extra: 1 })).toEqual([
+    /**
+     * `replaceById` es generico sobre `T extends { id: string }`, asi que el
+     * tipo del elemento lo fija la lista. Con una lista de solo `{ id }` no se
+     * puede pasar un campo extra; se declara la lista con ese campo para
+     * comprobar lo que el test quiere comprobar: que el reemplazo conserva los
+     * datos nuevos y no mueve el orden.
+     */
+    const conExtra: { id: string; extra?: number }[] = [{ id: 'a' }, { id: 'b' }];
+    expect(replaceById(conExtra, 'b', { id: 'b', extra: 1 })).toEqual([
       { id: 'a' },
       { id: 'b', extra: 1 },
     ]);

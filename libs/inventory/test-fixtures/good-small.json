@@ -1,0 +1,33 @@
+{
+  "format": "GOOD",
+  "version": 2,
+  "source": "fixture",
+  "weapons": [
+    {
+      "key": "Akuoumaru",
+      "level": 90,
+      "ascension": 6,
+      "refinement": 1,
+      "location": "",
+      "lock": false
+    },
+    {
+      "key": "AmosBow",
+      "level": 90,
+      "ascension": 6,
+      "refinement": 2,
+      "location": "",
+      "lock": false
+    },
+    {
+      "key": "ApprenticesNotes",
+      "level": 90,
+      "ascension": 6,
+      "refinement": 3,
+      "location": "",
+      "lock": false
+    }
+  ],
+  "artifacts": [],
+  "characters": []
+}

@@ -176,6 +176,7 @@ const inventoryRepo = (items: Item[]): InventoryRepository => ({
   updateItem: async () => undefined,
   removeItem: async () => undefined,
   searchItems: async () => [...items],
+  removeMany: async () => undefined,
   removeByGame: async () => undefined,
 });
 
@@ -238,7 +239,8 @@ const equipmentRepo = (
   save: EquipmentRepository['save'] = async () => undefined,
 ): EquipmentRepository => ({
   get: async () => ({ ...saved }),
-  list: async () => (Object.keys(saved).length ? { seed: { ...saved } } : {}),
+  list: async (): Promise<Record<string, Equipment>> =>
+    Object.keys(saved).length ? { seed: { ...saved } } : {},
   save,
   removeProfile: async () => undefined,
   removeByGame: async () => undefined,

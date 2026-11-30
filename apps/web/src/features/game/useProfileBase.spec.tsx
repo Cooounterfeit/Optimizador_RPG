@@ -15,6 +15,11 @@ const profile = {
 
 const repo = (saved?: Record<string, number>): ProfileBaseRepository => ({
   get: vi.fn(async () => saved),
+  // Tipo explicito: el ternario infiere `{ nova?: undefined }` y no encaja.
+  list: vi.fn(
+    async (): Promise<Record<string, Record<string, number>>> =>
+      saved ? { nova: saved } : {},
+  ),
   save: vi.fn(async () => undefined),
   removeProfile: vi.fn(async () => undefined),
   removeByGame: vi.fn(async () => undefined),

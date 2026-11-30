@@ -97,7 +97,8 @@ const pesada = (perSlot: number): { template: GameTemplate; items: Item[] } => {
           : o,
       ),
       context: {
-        values: base.template.context.values,
+        // `context` es opcional en el contrato; el fixture base no lo trae.
+        values: base.template.context?.values ?? {},
         conditionals: { one: { label: 'one', default: 0 }, two: { label: 'two', default: 0 } },
       },
     },

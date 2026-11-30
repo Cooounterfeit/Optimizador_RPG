@@ -96,6 +96,9 @@ const memoryInventory = (seed: Item[] = []) => {
     async searchItems(query) {
       return [...items.values()].filter((entry) => entry.name.includes(query));
     },
+    async removeMany(ids) {
+      for (const id of ids) items.delete(id);
+    },
     async removeByGame() {
       items.clear();
     },

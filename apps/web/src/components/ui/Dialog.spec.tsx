@@ -96,7 +96,7 @@ describe('ItemCard', () => {
   });
 
   it('es un boton y avisa si esta elegida cuando se puede pulsar', () => {
-    render(<ItemCard template={template} item={pieza} selected onClick={() => {}} />);
+    render(<ItemCard template={template} item={pieza} selected onClick={() => undefined} />);
     const boton = screen.getByRole('button');
     expect(boton.getAttribute('aria-pressed')).toBe('true');
   });

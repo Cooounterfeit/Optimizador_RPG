@@ -29,6 +29,16 @@ export interface GameRepository {
    * al guardar y justo lo contrario de lo que hace falta aqui.
    */
   unlinkRemote(id: string): Promise<void>;
+  /**
+   * Marca el borrador local que corresponde a una fila de la nube.
+   *
+   * Existe porque publicar desde "mis optimizadores" solo conoce la fila
+   * remota: sin esto, el `shared` del borrador se queda como estaba y la
+   * cabecera del editor muestra lo contrario de lo que dice la nube.
+   *
+   * No crea filas: si no hay borrador local, no hay nada que actualizar.
+   */
+  setSharedByRemote(remoteId: string, shared: boolean): Promise<void>;
   remove(id: string): Promise<void>;
   /** Borra el inventario, equipo, historial, habilidades e imágenes de un juego. */
   clearLocalData(gameId: string): Promise<void>;

@@ -76,6 +76,7 @@ const inventory = (items: Item[]): InventoryRepository => ({
   updateItem: async () => undefined,
   removeItem: async () => undefined,
   searchItems: async () => [...items],
+  removeMany: async () => undefined,
   removeByGame: async () => undefined,
 });
 

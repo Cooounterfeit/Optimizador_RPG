@@ -87,6 +87,7 @@ describe('useInventory', () => {
       updateItem: async () => undefined,
       removeItem: async () => undefined,
       searchItems: async () => [],
+      removeMany: async () => undefined,
       removeByGame: async () => undefined,
     });
 
@@ -117,6 +118,7 @@ describe('useInventory', () => {
       updateItem: async () => undefined,
       removeItem: async () => undefined,
       searchItems: async () => [],
+      removeMany: async () => undefined,
       removeByGame: async () => undefined,
     });
 

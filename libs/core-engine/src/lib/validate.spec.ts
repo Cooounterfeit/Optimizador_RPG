@@ -7,8 +7,11 @@ import { validateTemplate } from './validate.js';
  * Tres de estos ejemplos son symlinks en git, y un checkout de Windows sin modo
  * desarrollador los materializa como texto con la ruta destino dentro. El helper
  * resuelve el enlace; antes, esas tres plantillas fallaban por JSON invalido.
+ *
+ * `loadExample` ya devuelve el paquete validado: no hace falta castear, y el
+ * cast anterior (`items?: unknown[]`) era justo lo que rompia el typecheck.
  */
-const load = (file: string) => loadExample(file) as { template: unknown; items?: unknown[] };
+const load = (file: string) => loadExample(file);
 const errores = (r: ReturnType<typeof validateTemplate>) =>
   r.issues.filter((i) => i.severity === 'error').map((i) => i.message).join(' | ');
 

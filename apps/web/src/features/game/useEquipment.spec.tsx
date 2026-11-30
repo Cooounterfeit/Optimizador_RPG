@@ -12,7 +12,12 @@ const memoryRepo = (saved: Equipment = {}): EquipmentRepository => {
   let current: Equipment = { ...saved };
   return {
     get: vi.fn(async () => ({ ...current })),
-    list: vi.fn(async () => (Object.keys(current).length ? { nova: { ...current } } : {})),
+    // `Record<string, Equipment>` explicito: sin el, el ternario infiere una
+    // union con `nova?: undefined` que no encaja con el puerto.
+    list: vi.fn(
+      async (): Promise<Record<string, Equipment>> =>
+        Object.keys(current).length ? { nova: { ...current } } : {},
+    ),
     save: vi.fn(async (_gameId: string, _profileId: string, slots: Equipment) => {
       current = { ...slots };
     }),

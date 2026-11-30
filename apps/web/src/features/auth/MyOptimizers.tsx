@@ -5,6 +5,7 @@ import {
   getOptimizerRepository,
   type MineRecord,
 } from '../optimizer/optimizer-repository';
+import { getGameRepository } from '../game/repositories';
 
 import { copy } from '../catalog/copy';
 
@@ -47,6 +48,15 @@ export function MyOptimizers() {
     setError(null);
     try {
       await getOptimizerRepository().setPublished(row.id, !row.published);
+      /**
+       * El borrador local se marca DESPUES de que la nube confirme.
+       *
+       * La cabecera del editor lee `shared` del borrador, no de la nube: sin
+       * esto, publicar aqui dejaba la cabecera diciendo "draft" hasta recargar.
+       * Al contrario (marcar antes) un fallo de red dejaria la cabecera
+       * mintiendo, que es peor.
+       */
+      await getGameRepository().setSharedByRemote(row.id, !row.published);
       // Se relee del servidor en vez de invertir el estado local: si otra
       // pestaña cambio la visibilidad, invertir a mano mostraria lo contrario.
       await load();

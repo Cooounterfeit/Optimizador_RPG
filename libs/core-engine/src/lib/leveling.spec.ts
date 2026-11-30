@@ -1,8 +1,8 @@
-import { loadExample } from './example-fixture.js';
+import { loadExample, type ExamplePackage } from './example-fixture.js';
 
 import { describe, expect, it } from 'vitest';
 
-import type { BaseProfile, GameTemplate, Item, LevelingDef } from '@zenith/shared-types';
+import type { BaseProfile, LevelingDef } from '@zenith/shared-types';
 
 import { checkCurves, curveFormula, evalCurve } from './curves.js';
 import { scorer } from './evaluar.js';
@@ -18,9 +18,13 @@ const close = (a: number | undefined, b: number) => a !== undefined && Math.abs(
 /**
  * Un fixture que la prueba da por hecho. Falla con el nombre de lo que falta en
  * vez de con un `!`: cuando el ejemplo cambia, el mensaje dice cual se rompio.
+ *
+ * Quita `undefined` Y `null`: `scorer` devuelve `fn | null` y `Array.find`
+ * devuelve `T | undefined`. Con solo `undefined` el tipo de vuelta seguia
+ * incluyendo `null` y cada llamada pedia su propia guarda.
  */
-function needs<T>(value: T | undefined, what: string): T {
-  if (value === undefined) throw new Error(`falta en el fixture: ${what}`);
+function needs<T>(value: T | undefined | null, what: string): NonNullable<T> {
+  if (value === undefined || value === null) throw new Error(`falta en el fixture: ${what}`);
   return value;
 }
 
@@ -129,9 +133,9 @@ describe('4. validacion', () => {
 });
 
 describe('5. ejemplo publicado (RPG clasico)', () => {
-  const pkg = loadExample('rpg.zenith.json');
-  const tpl = pkg.template as GameTemplate;
-  const items = pkg.items as Item[];
+  const pkg: ExamplePackage = loadExample('rpg.zenith.json');
+  const tpl = pkg.template;
+  const items = pkg.items;
   const v = validateTemplate(tpl);
 
   it('la plantilla valida', () => {
@@ -259,9 +263,9 @@ describe('8. reparto automatico', () => {
 
 describe('9. ejemplo ARPG (niveles por puntos y curvas)', () => {
   it('valida sin avisos de curvas ni niveles, cumple el requisito y sube el dano', () => {
-    const arpg = loadExample('arpg.zenith.json');
-    const ts9 = arpg.template as GameTemplate;
-    const it9 = arpg.items as Item[];
+    const arpg: ExamplePackage = loadExample('arpg.zenith.json');
+    const ts9 = arpg.template;
+    const it9 = arpg.items;
     const v9 = validateTemplate(ts9, it9);
     expect(v9.ok && !v9.issues.some((i) => i.code === 'W_CURVA' || i.code === 'W_NIVELES')).toBe(true);
     const g9 = needs(ts9.baseProfiles.find((p) => p.id === 'guerrero'), 'perfil guerrero');
@@ -278,9 +282,8 @@ describe('9. ejemplo ARPG (niveles por puntos y curvas)', () => {
     expect(p9.ok && sc(p9.base) > sc(g9.base)).toBe(true);
     expect(r9.leftover).toBe(0);
     // Vida por Vigor: 27 -> 1000, 50 -> 1400.
-    const vida = (b: Record<string, number>) =>
-      needs(scorer(ts9, it9, {}, 'guerrero', {}, 'tanque'), 'scorer de tanque')(b);
-    expect(vida({ ...g9.base, vigor: 50 }) > vida(g9.base)).toBe(true);
+    const tanque = needs(scorer(ts9, it9, {}, 'guerrero', {}, 'tanque'), 'scorer de tanque');
+    expect(tanque({ ...g9.base, vigor: 50 }) > tanque(g9.base)).toBe(true);
     expect(ms < 3000, `${ms.toFixed(0)} ms`).toBe(true);
   });
 });
