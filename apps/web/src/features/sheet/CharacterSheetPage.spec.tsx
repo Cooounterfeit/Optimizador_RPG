@@ -193,6 +193,27 @@ describe('CharacterSheetPage', () => {
     expect(base?.nivel).toBe(90);
   });
 
+  it('tiene las cuatro pestanas y cambia entre ellas', async () => {
+    useTemplate();
+    renderPage();
+
+    const pestanas = await screen.findAllByRole('tab');
+    expect(pestanas.map((p) => p.textContent)).toEqual([
+      sheetCopy.tabs.equipment,
+      sheetCopy.tabs.levels,
+      sheetCopy.tabs.talents,
+      sheetCopy.tabs.constellations,
+    ]);
+
+    // La de equipo arranca seleccionada y es la unica con su panel visible.
+    expect(pestanas[0].getAttribute('aria-selected')).toBe('true');
+    expect(screen.getByRole('tabpanel', { name: sheetCopy.tabs.equipment })).toBeTruthy();
+
+    fireEvent.click(pestanas[3]);
+    expect(pestanas[3].getAttribute('aria-selected')).toBe('true');
+    expect(screen.getByRole('tabpanel', { name: sheetCopy.tabs.constellations })).toBeTruthy();
+  });
+
   it('elegir una pieza en una ranura la guarda y vuelve a evaluar', async () => {
     useTemplate();
 
