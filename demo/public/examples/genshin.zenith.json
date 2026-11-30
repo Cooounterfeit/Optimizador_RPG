@@ -9,17 +9,17 @@
     "stats": [
       {
         "id": "hp",
-        "name": "Vida",
+        "name": "HP",
         "unit": "flat"
       },
       {
         "id": "atk",
-        "name": "ATQ",
+        "name": "ATK",
         "unit": "flat"
       },
       {
         "id": "weaponAtk",
-        "name": "ATQ base del arma",
+        "name": "Base Weapon ATK",
         "unit": "flat"
       },
       {
@@ -29,149 +29,149 @@
       },
       {
         "id": "eleMas",
-        "name": "Maestria Elemental",
+        "name": "Elemental Mastery",
         "unit": "flat"
       },
       {
         "id": "hp_",
-        "name": "Vida %",
+        "name": "HP",
         "unit": "percent"
       },
       {
         "id": "atk_",
-        "name": "ATQ %",
+        "name": "ATK",
         "unit": "percent"
       },
       {
         "id": "def_",
-        "name": "DEF %",
+        "name": "DEF",
         "unit": "percent"
       },
       {
         "id": "critRate_",
-        "name": "Prob. Critico",
+        "name": "CRIT Rate",
         "unit": "percent"
       },
       {
         "id": "critDMG_",
-        "name": "Dano Critico",
+        "name": "CRIT DMG",
         "unit": "percent"
       },
       {
         "id": "enerRech_",
-        "name": "Recarga de Energia",
+        "name": "Energy Recharge",
         "unit": "percent"
       },
       {
         "id": "heal_",
-        "name": "Bono de Curacion",
+        "name": "Healing Bonus",
         "unit": "percent"
       },
       {
         "id": "allDmg_",
-        "name": "Bono de Dano (general)",
+        "name": "DMG Bonus",
         "unit": "percent"
       },
       {
         "id": "physical_dmg_",
-        "name": "Bono de Dano Fisico",
+        "name": "Physical DMG Bonus",
         "unit": "percent"
       },
       {
         "id": "pyro_dmg_",
-        "name": "Bono de Dano Pyro",
+        "name": "Pyro DMG Bonus",
         "unit": "percent"
       },
       {
         "id": "hydro_dmg_",
-        "name": "Bono de Dano Hydro",
+        "name": "Hydro DMG Bonus",
         "unit": "percent"
       },
       {
         "id": "electro_dmg_",
-        "name": "Bono de Dano Electro",
+        "name": "Electro DMG Bonus",
         "unit": "percent"
       },
       {
         "id": "cryo_dmg_",
-        "name": "Bono de Dano Cryo",
+        "name": "Cryo DMG Bonus",
         "unit": "percent"
       },
       {
         "id": "anemo_dmg_",
-        "name": "Bono de Dano Anemo",
+        "name": "Anemo DMG Bonus",
         "unit": "percent"
       },
       {
         "id": "geo_dmg_",
-        "name": "Bono de Dano Geo",
+        "name": "Geo DMG Bonus",
         "unit": "percent"
       },
       {
         "id": "dendro_dmg_",
-        "name": "Bono de Dano Dendro",
+        "name": "Dendro DMG Bonus",
         "unit": "percent"
       },
       {
         "id": "dmg_normal_",
-        "name": "Bono Dano Ataque Normal",
+        "name": "Normal Attack DMG Bonus",
         "unit": "percent"
       },
       {
         "id": "dmg_charged_",
-        "name": "Bono Dano Ataque Cargado",
+        "name": "Charged Attack DMG Bonus",
         "unit": "percent"
       },
       {
         "id": "dmg_plunge_",
-        "name": "Bono Dano Ataque en Caida",
+        "name": "Plunge Attack DMG Bonus",
         "unit": "percent"
       },
       {
         "id": "dmg_skill_",
-        "name": "Bono Dano Habilidad Elemental",
+        "name": "Elemental Skill DMG Bonus",
         "unit": "percent"
       },
       {
         "id": "dmg_burst_",
-        "name": "Bono Dano Definitiva",
+        "name": "Elemental Burst DMG Bonus",
         "unit": "percent"
       }
     ],
     "slots": [
       {
         "id": "weapon",
-        "name": "Arma"
+        "name": "Weapon"
       },
       {
         "id": "flower",
-        "name": "Flor"
+        "name": "Flower of Life"
       },
       {
         "id": "plume",
-        "name": "Pluma"
+        "name": "Plume of Death"
       },
       {
         "id": "sands",
-        "name": "Arena"
+        "name": "Sands of Eon"
       },
       {
         "id": "goblet",
-        "name": "Caliz"
+        "name": "Goblet of Eonothem"
       },
       {
         "id": "circlet",
-        "name": "Corona"
+        "name": "Circlet of Logos"
       }
     ],
     "sets": [
       {
         "id": "GladiatorsFinale",
-        "name": "Fin del Gladiador",
+        "name": "Gladiator's Finale",
         "tiers": [
           {
             "pieces": 2,
-            "label": "2 piezas",
+            "label": "2-Piece",
             "effects": {
               "atk_": 18
             }
@@ -180,11 +180,11 @@
       },
       {
         "id": "WanderersTroupe",
-        "name": "Compania del Errante",
+        "name": "Wanderer's Troupe",
         "tiers": [
           {
             "pieces": 2,
-            "label": "2 piezas",
+            "label": "2-Piece",
             "effects": {
               "eleMas": 80
             }
@@ -193,11 +193,11 @@
       },
       {
         "id": "NoblesseOblige",
-        "name": "Nobleza Obliga",
+        "name": "Noblesse Oblige",
         "tiers": [
           {
             "pieces": 2,
-            "label": "2 piezas",
+            "label": "2-Piece",
             "effects": {
               "allDmg_": 20
             }
@@ -206,11 +206,11 @@
       },
       {
         "id": "BloodstainedChivalry",
-        "name": "Caballero Ensangrentado",
+        "name": "Bloodstained Chivalry",
         "tiers": [
           {
             "pieces": 2,
-            "label": "2 piezas",
+            "label": "2-Piece",
             "effects": {
               "physical_dmg_": 25
             }
@@ -219,11 +219,11 @@
       },
       {
         "id": "MaidenBeloved",
-        "name": "Doncella Amada",
+        "name": "Maiden Beloved",
         "tiers": [
           {
             "pieces": 2,
-            "label": "2 piezas",
+            "label": "2-Piece",
             "effects": {
               "heal_": 15
             }
@@ -232,11 +232,11 @@
       },
       {
         "id": "ViridescentVenerer",
-        "name": "Cazador Esmeralda",
+        "name": "Viridescent Venerer",
         "tiers": [
           {
             "pieces": 2,
-            "label": "2 piezas",
+            "label": "2-Piece",
             "effects": {
               "anemo_dmg_": 15
             }
@@ -245,11 +245,11 @@
       },
       {
         "id": "ArchaicPetra",
-        "name": "Petra Arcaica",
+        "name": "Archaic Petra",
         "tiers": [
           {
             "pieces": 2,
-            "label": "2 piezas",
+            "label": "2-Piece",
             "effects": {
               "geo_dmg_": 15
             }
@@ -258,30 +258,30 @@
       },
       {
         "id": "RetracingBolide",
-        "name": "Bolido Reincidente",
+        "name": "Retracing Bolide",
         "tiers": [],
         "notes": "Sin bono incondicional al dano: su 2pc es escudo y su 4pc solo sube dano CON escudo activo."
       },
       {
         "id": "Lavawalker",
-        "name": "Caminante de Lava",
+        "name": "Lavawalker",
         "tiers": [],
         "notes": "Sin bono incondicional al dano: su 2pc es RES y su 4pc depende de que el enemigo este afectado por Pyro."
       },
       {
         "id": "CrimsonWitchOfFlames",
-        "name": "Bruja Carmesi",
+        "name": "Crimson Witch of Flames",
         "tiers": [
           {
             "pieces": 2,
-            "label": "2 piezas",
+            "label": "2-Piece",
             "effects": {
               "pyro_dmg_": 15
             }
           },
           {
             "pieces": 4,
-            "label": "4 piezas (aprox.)",
+            "label": "4-Piece",
             "effects": {
               "pyro_dmg_": 22.5
             }
@@ -290,18 +290,18 @@
       },
       {
         "id": "BlizzardStrayer",
-        "name": "Errante de Ventisca",
+        "name": "Blizzard Strayer",
         "tiers": [
           {
             "pieces": 2,
-            "label": "2 piezas",
+            "label": "2-Piece",
             "effects": {
               "cryo_dmg_": 15
             }
           },
           {
             "pieces": 4,
-            "label": "4 piezas (aprox.)",
+            "label": "4-Piece",
             "effects": {
               "critRate_": 20
             }
@@ -310,11 +310,11 @@
       },
       {
         "id": "HeartOfDepth",
-        "name": "Corazon de las Profundidades",
+        "name": "Heart of Depth",
         "tiers": [
           {
             "pieces": 2,
-            "label": "2 piezas",
+            "label": "2-Piece",
             "effects": {
               "hydro_dmg_": 15
             }
@@ -323,11 +323,11 @@
       },
       {
         "id": "TenacityOfTheMillelith",
-        "name": "Tenacidad del Millelith",
+        "name": "Tenacity of the Millelith",
         "tiers": [
           {
             "pieces": 2,
-            "label": "2 piezas",
+            "label": "2-Piece",
             "effects": {
               "hp_": 20
             }
@@ -336,18 +336,18 @@
       },
       {
         "id": "PaleFlame",
-        "name": "Llama Palida",
+        "name": "Pale Flame",
         "tiers": [
           {
             "pieces": 2,
-            "label": "2 piezas",
+            "label": "2-Piece",
             "effects": {
               "physical_dmg_": 25
             }
           },
           {
             "pieces": 4,
-            "label": "4 piezas (aprox.)",
+            "label": "4-Piece",
             "effects": {
               "atk_": 18,
               "physical_dmg_": 25
@@ -357,18 +357,18 @@
       },
       {
         "id": "ShimenawasReminiscence",
-        "name": "Reminiscencia de Shimenawa",
+        "name": "Shimenawa's Reminiscence",
         "tiers": [
           {
             "pieces": 2,
-            "label": "2 piezas",
+            "label": "2-Piece",
             "effects": {
               "atk_": 18
             }
           },
           {
             "pieces": 4,
-            "label": "4 piezas",
+            "label": "4-Piece",
             "effects": {
               "allDmg_": 50
             }
@@ -377,18 +377,18 @@
       },
       {
         "id": "EmblemOfSeveredFate",
-        "name": "Emblema del Destino Truncado",
+        "name": "Emblem of Severed Fate",
         "tiers": [
           {
             "pieces": 2,
-            "label": "2 piezas",
+            "label": "2-Piece",
             "effects": {
               "enerRech_": 20
             }
           },
           {
             "pieces": 4,
-            "label": "4 piezas (aprox.)",
+            "label": "4-Piece",
             "effects": {
               "allDmg_": 25
             }
@@ -397,11 +397,11 @@
       },
       {
         "id": "HuskOfOpulentDreams",
-        "name": "Caparazon de Suenos",
+        "name": "Husk of Opulent Dreams",
         "tiers": [
           {
             "pieces": 2,
-            "label": "2 piezas",
+            "label": "2-Piece",
             "effects": {
               "def_": 30
             }
@@ -410,11 +410,11 @@
       },
       {
         "id": "OceanHuedClam",
-        "name": "Almeja Oceanica",
+        "name": "Ocean-Hued Clam",
         "tiers": [
           {
             "pieces": 2,
-            "label": "2 piezas",
+            "label": "2-Piece",
             "effects": {
               "heal_": 15
             }
@@ -423,11 +423,11 @@
       },
       {
         "id": "VermillionHereafter",
-        "name": "Bermellon del Mas Alla",
+        "name": "Vermillion Hereafter",
         "tiers": [
           {
             "pieces": 2,
-            "label": "2 piezas",
+            "label": "2-Piece",
             "effects": {
               "atk_": 18
             }
@@ -436,11 +436,11 @@
       },
       {
         "id": "EchoesOfAnOffering",
-        "name": "Ecos de una Ofrenda",
+        "name": "Echoes of an Offering",
         "tiers": [
           {
             "pieces": 2,
-            "label": "2 piezas",
+            "label": "2-Piece",
             "effects": {
               "atk_": 18
             }
@@ -449,11 +449,11 @@
       },
       {
         "id": "DeepwoodMemories",
-        "name": "Memorias del Bosque",
+        "name": "Deepwood Memories",
         "tiers": [
           {
             "pieces": 2,
-            "label": "2 piezas",
+            "label": "2-Piece",
             "effects": {
               "dendro_dmg_": 15
             }
@@ -462,11 +462,11 @@
       },
       {
         "id": "GildedDreams",
-        "name": "Suenos Dorados",
+        "name": "Gilded Dreams",
         "tiers": [
           {
             "pieces": 2,
-            "label": "2 piezas",
+            "label": "2-Piece",
             "effects": {
               "eleMas": 80
             }
@@ -475,11 +475,11 @@
       },
       {
         "id": "FlowerOfParadiseLost",
-        "name": "Flor del Paraiso Perdido",
+        "name": "Flower of Paradise Lost",
         "tiers": [
           {
             "pieces": 2,
-            "label": "2 piezas",
+            "label": "2-Piece",
             "effects": {
               "eleMas": 80
             }
@@ -488,18 +488,18 @@
       },
       {
         "id": "DesertPavilionChronicle",
-        "name": "Cronica del Pabellon",
+        "name": "Desert Pavilion Chronicle",
         "tiers": [
           {
             "pieces": 2,
-            "label": "2 piezas",
+            "label": "2-Piece",
             "effects": {
               "anemo_dmg_": 15
             }
           },
           {
             "pieces": 4,
-            "label": "4 piezas (aprox.)",
+            "label": "4-Piece",
             "effects": {
               "allDmg_": 20
             }
@@ -508,11 +508,11 @@
       },
       {
         "id": "NymphsDream",
-        "name": "Sueno de la Ninfa",
+        "name": "Nymph's Dream",
         "tiers": [
           {
             "pieces": 2,
-            "label": "2 piezas",
+            "label": "2-Piece",
             "effects": {
               "hydro_dmg_": 15
             }
@@ -521,11 +521,11 @@
       },
       {
         "id": "VourukashasGlow",
-        "name": "Resplandor de Vourukasha",
+        "name": "Vourukasha's Glow",
         "tiers": [
           {
             "pieces": 2,
-            "label": "2 piezas",
+            "label": "2-Piece",
             "effects": {
               "hp_": 20
             }
@@ -534,18 +534,18 @@
       },
       {
         "id": "MarechausseeHunter",
-        "name": "Cazador Marechaussee",
+        "name": "Marechaussee Hunter",
         "tiers": [
           {
             "pieces": 2,
-            "label": "2 piezas",
+            "label": "2-Piece",
             "effects": {
               "allDmg_": 15
             }
           },
           {
             "pieces": 4,
-            "label": "4 piezas (aprox. 3 cargas)",
+            "label": "4-Piece",
             "effects": {
               "critRate_": 36
             }
@@ -554,11 +554,11 @@
       },
       {
         "id": "GoldenTroupe",
-        "name": "Compania Dorada",
+        "name": "Golden Troupe",
         "tiers": [
           {
             "pieces": 2,
-            "label": "2 piezas",
+            "label": "2-Piece",
             "effects": {
               "allDmg_": 20
             }
@@ -567,11 +567,11 @@
       },
       {
         "id": "SongOfDaysPast",
-        "name": "Cancion de Dias Pasados",
+        "name": "Song of Days Past",
         "tiers": [
           {
             "pieces": 2,
-            "label": "2 piezas",
+            "label": "2-Piece",
             "effects": {
               "heal_": 15
             }
@@ -580,11 +580,11 @@
       },
       {
         "id": "NighttimeWhispersInTheEchoingWoods",
-        "name": "Susurros Nocturnos",
+        "name": "Nighttime Whispers in the Echoing Woods",
         "tiers": [
           {
             "pieces": 2,
-            "label": "2 piezas",
+            "label": "2-Piece",
             "effects": {
               "atk_": 18
             }
@@ -593,11 +593,11 @@
       },
       {
         "id": "FragmentOfHarmonicWhimsy",
-        "name": "Fragmento de Capricho",
+        "name": "Fragment of Harmonic Whimsy",
         "tiers": [
           {
             "pieces": 2,
-            "label": "2 piezas",
+            "label": "2-Piece",
             "effects": {
               "atk_": 18
             }
@@ -606,11 +606,11 @@
       },
       {
         "id": "UnfinishedReverie",
-        "name": "Ensueno Inacabado",
+        "name": "Unfinished Reverie",
         "tiers": [
           {
             "pieces": 2,
-            "label": "2 piezas",
+            "label": "2-Piece",
             "effects": {
               "atk_": 18
             }
@@ -619,11 +619,11 @@
       },
       {
         "id": "ObsidianCodex",
-        "name": "Codice de Obsidiana",
+        "name": "Obsidian Codex",
         "tiers": [
           {
             "pieces": 2,
-            "label": "2 piezas",
+            "label": "2-Piece",
             "effects": {
               "allDmg_": 15
             }
@@ -632,11 +632,11 @@
       },
       {
         "id": "ScrollOfTheHeroOfCinderCity",
-        "name": "Pergamino del Heroe",
+        "name": "Scroll of the Hero of Cinder City",
         "tiers": [
           {
             "pieces": 2,
-            "label": "2 piezas",
+            "label": "2-Piece",
             "effects": {
               "allDmg_": 12
             }
@@ -645,11 +645,11 @@
       },
       {
         "id": "LongNightsOath",
-        "name": "Juramento de Noche Larga",
+        "name": "Long Night's Oath",
         "tiers": [
           {
             "pieces": 2,
-            "label": "2 piezas",
+            "label": "2-Piece",
             "effects": {
               "allDmg_": 25
             }
@@ -658,11 +658,11 @@
       },
       {
         "id": "FinaleOfTheDeepGalleries",
-        "name": "Final de las Galerias",
+        "name": "Finale of the Deep Galleries",
         "tiers": [
           {
             "pieces": 2,
-            "label": "2 piezas",
+            "label": "2-Piece",
             "effects": {
               "cryo_dmg_": 15
             }
@@ -671,11 +671,11 @@
       },
       {
         "id": "NightOfTheSkysUnveiling",
-        "name": "Noche del Cielo Revelado",
+        "name": "Night of the Sky's Unveiling",
         "tiers": [
           {
             "pieces": 2,
-            "label": "2 piezas",
+            "label": "2-Piece",
             "effects": {
               "allDmg_": 12
             }
@@ -684,11 +684,11 @@
       },
       {
         "id": "SilkenMoonsSerenade",
-        "name": "Serenata de Lunas de Seda",
+        "name": "Silken Moon's Serenade",
         "tiers": [
           {
             "pieces": 2,
-            "label": "2 piezas",
+            "label": "2-Piece",
             "effects": {
               "hp_": 20
             }
@@ -697,11 +697,11 @@
       },
       {
         "id": "Scholar",
-        "name": "Erudito",
+        "name": "Scholar",
         "tiers": [
           {
             "pieces": 2,
-            "label": "2 piezas",
+            "label": "2-Piece",
             "effects": {
               "enerRech_": 20
             }
@@ -714,7 +714,7 @@
         "tiers": [
           {
             "pieces": 2,
-            "label": "2 piezas",
+            "label": "2-Piece",
             "effects": {
               "eleMas": 80
             }
@@ -727,7 +727,7 @@
         "tiers": [
           {
             "pieces": 2,
-            "label": "2 piezas",
+            "label": "2-Piece",
             "effects": {
               "critRate_": 12
             }
@@ -736,17 +736,17 @@
       },
       {
         "id": "TinyMiracle",
-        "name": "Pequeno Milagro",
+        "name": "Tiny Miracle",
         "tiers": [],
         "notes": "Sin bono al dano: los dos tiers son resistencia elemental."
       },
       {
         "id": "TheExile",
-        "name": "El Exiliado",
+        "name": "The Exile",
         "tiers": [
           {
             "pieces": 2,
-            "label": "2 piezas",
+            "label": "2-Piece",
             "effects": {
               "enerRech_": 20
             }
@@ -755,7 +755,7 @@
       },
       {
         "id": "PrayersToSpringtime",
-        "name": "Plegarias a la Primavera",
+        "name": "Prayers to Springtime",
         "tiers": [],
         "notes": "Sin bono al dano: reduce la duracion de efectos de Cryo."
       },
@@ -765,7 +765,7 @@
         "tiers": [
           {
             "pieces": 2,
-            "label": "2 piezas",
+            "label": "2-Piece",
             "effects": {
               "def_": 18
             }
@@ -778,7 +778,7 @@
         "tiers": [
           {
             "pieces": 2,
-            "label": "2 piezas",
+            "label": "2-Piece",
             "effects": {
               "hydro_dmg_": 80
             }
@@ -791,7 +791,7 @@
         "tiers": [
           {
             "pieces": 2,
-            "label": "2 piezas",
+            "label": "2-Piece",
             "effects": {
               "heal_": 20
             }
@@ -804,7 +804,7 @@
         "tiers": [
           {
             "pieces": 2,
-            "label": "2 piezas",
+            "label": "2-Piece",
             "effects": {
               "def_": 18
             }
@@ -817,7 +817,7 @@
         "tiers": [
           {
             "pieces": 2,
-            "label": "2 piezas",
+            "label": "2-Piece",
             "effects": {
               "def_": 18
             }
@@ -830,7 +830,7 @@
         "tiers": [
           {
             "pieces": 2,
-            "label": "2 piezas",
+            "label": "2-Piece",
             "effects": {
               "def_": 18
             }
@@ -841,37 +841,37 @@
     "derived": [
       {
         "id": "totalAtk",
-        "name": "ATQ total",
+        "name": "Total ATK",
         "formula": "(base_atk + weaponAtk) * (1 + atk_/100) + atk"
       },
       {
         "id": "totalHp",
-        "name": "Vida total",
+        "name": "Total HP",
         "formula": "base_hp * (1 + hp_/100) + hp"
       },
       {
         "id": "totalDef",
-        "name": "DEF total",
+        "name": "Total DEF",
         "formula": "base_def * (1 + def_/100) + def"
       },
       {
         "id": "emTotal",
-        "name": "Maestria total",
+        "name": "Total Elemental Mastery",
         "formula": "base_eleMas + eleMas"
       },
       {
         "id": "erEff",
-        "name": "Recarga efectiva",
+        "name": "Effective Energy Recharge",
         "formula": "base_enerRech_ + enerRech_"
       },
       {
         "id": "critRateEff",
-        "name": "Prob. Critico efectiva",
+        "name": "Effective CRIT Rate",
         "formula": "min(base_critRate_ + critRate_, 100)"
       },
       {
         "id": "critDmgEff",
-        "name": "Dano Critico efectivo",
+        "name": "Effective CRIT DMG",
         "formula": "base_critDMG_ + critDMG_"
       },
       {
@@ -886,12 +886,12 @@
       },
       {
         "id": "reactionMult",
-        "name": "Multiplicador de reaccion",
+        "name": "Reaction multiplier",
         "formula": "1 + 2.78 * emTotal / (emTotal + 1400)"
       },
       {
         "id": "physicalBonus",
-        "name": "Bono de dano fisico",
+        "name": "Physical DMG bonus",
         "formula": "physical_dmg_ * base_sel_physical",
         "unit": "%"
       },
@@ -954,53 +954,53 @@
     "objectives": [
       {
         "id": "maxHp",
-        "name": "Vida maxima",
+        "name": "Max HP",
         "kind": "linear",
         "monotonic": true,
         "decimals": 0,
-        "description": "HU01 - Suma lineal pura. El optimo es simplemente la mejor pieza por ranura... salvo que los bonos de conjunto cambien el calculo.",
+        "description": "HU01 - Pure linear sum. The optimum is simply the best piece per slot... unless set bonuses change the calculation.",
         "formula": "totalHp"
       },
       {
         "id": "maxDef",
-        "name": "Defensa maxima",
+        "name": "Max DEF",
         "kind": "linear",
         "monotonic": true,
         "decimals": 0,
-        "description": "HU01 - Estadistica lineal fija. El caso mas simple del motor.",
+        "description": "HU01 - Fixed linear stat. The simplest case for the engine.",
         "formula": "totalDef"
       },
       {
         "id": "maxAtk",
-        "name": "Ataque maximo",
+        "name": "Max ATK",
         "kind": "linear",
         "monotonic": true,
         "decimals": 0,
-        "description": "HU01 - Lineal sobre ATQ base + ATQ% + ATQ plano.",
+        "description": "HU01 - Linear over base ATK + ATK% + flat ATK.",
         "formula": "totalAtk"
       },
       {
         "id": "dps",
-        "name": "DPS (dano por golpe)",
+        "name": "DPS (damage per hit)",
         "kind": "nonlinear",
         "monotonic": true,
         "decimals": 0,
-        "description": "HU03 - No lineal: el producto Prob.Critico x Dano Critico hace que el optimo NO sea la suma de los mejores individuales.",
+        "description": "HU03 - Nonlinear: the CRIT Rate x CRIT DMG product means the optimum is NOT the sum of the best individual pieces.",
         "formula": "totalAtk * critMult * (1 + dmgBonus/100)"
       },
       {
         "id": "dpsReaction",
-        "name": "DPS con reaccion amplificadora",
+        "name": "DPS with amplifying reaction",
         "kind": "nonlinear",
         "monotonic": true,
         "decimals": 0,
-        "description": "HU03 - Anade la curva real de Maestria Elemental, con rendimientos decrecientes. Doblemente no lineal.",
+        "description": "HU03 - Adds the real Elemental Mastery curve, with diminishing returns. Doubly nonlinear.",
         "formula": "totalAtk * critMult * (1 + dmgBonus/100) * reactionMult"
       },
       {
         "id": "hitPhysical",
-        "name": "Golpe fisico",
-        "description": "Dano de un golpe fisico: ataque total por critico esperado, con el bono fisico del personaje.",
+        "name": "Physical hit",
+        "description": "Damage of one physical hit: total ATK times expected crit, with the character physical bonus.",
         "kind": "nonlinear",
         "formula": "totalAtk * critMult * (1 + physicalBonus/100)"
       },
@@ -1010,7 +1010,7 @@
         "kind": "nonlinear",
         "monotonic": true,
         "decimals": 0,
-        "description": "La explosion del ataque cargado (el Bloom), contra un enemigo con nivel y resistencia. Multiplicador del talento como contexto.",
+        "description": "The charged attack explosion (the Bloom), against an enemy with level and resistance. Talent multiplier as context.",
         "formula": "totalAtk * (1 + dmgBonusCharged/100) * critMult * ((if(skill_tal_bloom == 0, 391.68, if(skill_tal_bloom == 1, 391.68, 0) + if(skill_tal_bloom == 2, 421.06, 0) + if(skill_tal_bloom == 3, 450.43, 0) + if(skill_tal_bloom == 4, 489.6, 0) + if(skill_tal_bloom == 5, 518.98, 0) + if(skill_tal_bloom == 6, 548.35, 0) + if(skill_tal_bloom == 7, 587.52, 0) + if(skill_tal_bloom == 8, 616.9, 0) + if(skill_tal_bloom == 9, 646.27, 0) + if(skill_tal_bloom == 10, 685.44, 0))) / 100) * enemyDefMult * enemyResMult * reactionBonus"
       },
       {
@@ -1019,7 +1019,7 @@
         "kind": "nonlinear",
         "monotonic": true,
         "decimals": 0,
-        "description": "La flecha cargada y su explosion sumadas. El juego las muestra por separado, asi que este numero no aparece tal cual en su interfaz.",
+        "description": "The charged arrow and its explosion added together. The game shows them separately, so this number does not appear as such in its interface.",
         "formula": "totalAtk * (1 + dmgBonusCharged/100) * critMult * (((if(skill_tal_charged == 0, 230.4, if(skill_tal_charged == 1, 230.4, 0) + if(skill_tal_charged == 2, 247.68, 0) + if(skill_tal_charged == 3, 264.96, 0) + if(skill_tal_charged == 4, 288, 0) + if(skill_tal_charged == 5, 305.28, 0) + if(skill_tal_charged == 6, 322.56, 0) + if(skill_tal_charged == 7, 345.6, 0) + if(skill_tal_charged == 8, 362.88, 0) + if(skill_tal_charged == 9, 380.16, 0) + if(skill_tal_charged == 10, 403.2, 0))) + (if(skill_tal_bloom == 0, 391.68, if(skill_tal_bloom == 1, 391.68, 0) + if(skill_tal_bloom == 2, 421.06, 0) + if(skill_tal_bloom == 3, 450.43, 0) + if(skill_tal_bloom == 4, 489.6, 0) + if(skill_tal_bloom == 5, 518.98, 0) + if(skill_tal_bloom == 6, 548.35, 0) + if(skill_tal_bloom == 7, 587.52, 0) + if(skill_tal_bloom == 8, 616.9, 0) + if(skill_tal_bloom == 9, 646.27, 0) + if(skill_tal_bloom == 10, 685.44, 0)))) / 100) * enemyDefMult * enemyResMult * reactionBonus"
       },
       {
@@ -1103,7 +1103,7 @@
     "baseProfiles": [
       {
         "id": "Aino",
-        "name": "Aino · Mandoble",
+        "name": "Aino · Claymore",
         "assetKey": "Aino",
         "base": {
           "hp": 939.1447,
@@ -1129,12 +1129,16 @@
           "curve_hp": 10.92681,
           "curve_atk": 10.926928,
           "curve_def": 10.918261,
-          "level": 1
+          "level": 1,
+          "constellation": 0,
+          "talent_auto": 1,
+          "talent_skill": 1,
+          "talent_burst": 1
         }
       },
       {
         "id": "Albedo",
-        "name": "Albedo · Espada",
+        "name": "Albedo · Sword",
         "assetKey": "Albedo",
         "base": {
           "hp": 1029.5856,
@@ -1161,12 +1165,16 @@
           "curve_hp": 11.845945,
           "curve_atk": 11.845379,
           "curve_def": 11.843407,
-          "level": 1
+          "level": 1,
+          "constellation": 0,
+          "talent_auto": 1,
+          "talent_skill": 1,
+          "talent_burst": 1
         }
       },
       {
         "id": "Alhaitham",
-        "name": "Alhaitham · Espada",
+        "name": "Alhaitham · Sword",
         "assetKey": "Alhaitham",
         "base": {
           "hp": 1039.1188,
@@ -1193,12 +1201,16 @@
           "curve_hp": 11.845499,
           "curve_atk": 11.84509,
           "curve_def": 11.851884,
-          "level": 1
+          "level": 1,
+          "constellation": 0,
+          "talent_auto": 1,
+          "talent_skill": 1,
+          "talent_burst": 1
         }
       },
       {
         "id": "Aloy",
-        "name": "Aloy · Arco",
+        "name": "Aloy · Bow",
         "assetKey": "Aloy",
         "base": {
           "hp": 848.4548,
@@ -1225,12 +1237,16 @@
           "curve_hp": 11.845705,
           "curve_atk": 11.845435,
           "curve_def": 11.839409,
-          "level": 1
+          "level": 1,
+          "constellation": 0,
+          "talent_auto": 1,
+          "talent_skill": 1,
+          "talent_burst": 1
         }
       },
       {
         "id": "Alyosha",
-        "name": "Alyosha · Lanza",
+        "name": "Alyosha · Polearm",
         "assetKey": "Alyosha",
         "base": {
           "hp": 1002.9701,
@@ -1256,12 +1272,16 @@
           "curve_hp": 10.926577,
           "curve_atk": 10.927224,
           "curve_def": 10.92703,
-          "level": 1
+          "level": 1,
+          "constellation": 0,
+          "talent_auto": 1,
+          "talent_skill": 1,
+          "talent_burst": 1
         }
       },
       {
         "id": "Amber",
-        "name": "Amber · Arco",
+        "name": "Amber · Bow",
         "assetKey": "Amber",
         "base": {
           "hp": 793.2582,
@@ -1288,12 +1308,16 @@
           "curve_hp": 10.92676,
           "curve_atk": 10.927224,
           "curve_def": 10.934549,
-          "level": 1
+          "level": 1,
+          "constellation": 0,
+          "talent_auto": 1,
+          "talent_skill": 1,
+          "talent_burst": 1
         }
       },
       {
         "id": "AratakiItto",
-        "name": "Arataki Itto · Mandoble",
+        "name": "Arataki Itto · Claymore",
         "assetKey": "AratakiItto",
         "base": {
           "hp": 1000.986,
@@ -1319,12 +1343,16 @@
           "curve_hp": 11.845335,
           "curve_atk": 11.845271,
           "curve_def": 11.843548,
-          "level": 1
+          "level": 1,
+          "constellation": 0,
+          "talent_auto": 1,
+          "talent_skill": 1,
+          "talent_burst": 1
         }
       },
       {
         "id": "Arlecchino",
-        "name": "Arlecchino · Lanza",
+        "name": "Arlecchino · Polearm",
         "assetKey": "Arlecchino",
         "base": {
           "hp": 1020.0524,
@@ -1350,12 +1378,16 @@
           "curve_hp": 11.845419,
           "curve_atk": 11.845425,
           "curve_def": 11.85048,
-          "level": 1
+          "level": 1,
+          "constellation": 0,
+          "talent_auto": 1,
+          "talent_skill": 1,
+          "talent_burst": 1
         }
       },
       {
         "id": "Baizhu",
-        "name": "Baizhu · Catalizador",
+        "name": "Baizhu · Catalyst",
         "assetKey": "Baizhu",
         "base": {
           "hp": 1039.1188,
@@ -1382,12 +1414,16 @@
           "curve_hp": 11.845499,
           "curve_atk": 11.845334,
           "curve_def": 11.856941,
-          "level": 1
+          "level": 1,
+          "constellation": 0,
+          "talent_auto": 1,
+          "talent_skill": 1,
+          "talent_burst": 1
         }
       },
       {
         "id": "Barbara",
-        "name": "Barbara · Catalizador",
+        "name": "Barbara · Catalyst",
         "assetKey": "Barbara",
         "base": {
           "hp": 820.6119,
@@ -1414,12 +1450,16 @@
           "curve_hp": 10.926466,
           "curve_atk": 10.927224,
           "curve_def": 10.92928,
-          "level": 1
+          "level": 1,
+          "constellation": 0,
+          "talent_auto": 1,
+          "talent_skill": 1,
+          "talent_burst": 1
         }
       },
       {
         "id": "Beidou",
-        "name": "Beidou · Mandoble",
+        "name": "Beidou · Claymore",
         "assetKey": "Beidou",
         "base": {
           "hp": 1094.1492,
@@ -1446,12 +1486,16 @@
           "curve_hp": 10.927075,
           "curve_atk": 10.927012,
           "curve_def": 10.919708,
-          "level": 1
+          "level": 1,
+          "constellation": 0,
+          "talent_auto": 1,
+          "talent_skill": 1,
+          "talent_burst": 1
         }
       },
       {
         "id": "Bennett",
-        "name": "Bennett · Espada",
+        "name": "Bennett · Sword",
         "assetKey": "Bennett",
         "base": {
           "hp": 1039.4418,
@@ -1477,12 +1521,16 @@
           "curve_hp": 10.926594,
           "curve_atk": 10.927224,
           "curve_def": 10.923126,
-          "level": 1
+          "level": 1,
+          "constellation": 0,
+          "talent_auto": 1,
+          "talent_skill": 1,
+          "talent_burst": 1
         }
       },
       {
         "id": "Candace",
-        "name": "Candace · Lanza",
+        "name": "Candace · Polearm",
         "assetKey": "Candace",
         "base": {
           "hp": 911.791,
@@ -1509,12 +1557,16 @@
           "curve_hp": 10.927075,
           "curve_atk": 10.927224,
           "curve_def": 10.935343,
-          "level": 1
+          "level": 1,
+          "constellation": 0,
+          "talent_auto": 1,
+          "talent_skill": 1,
+          "talent_burst": 1
         }
       },
       {
         "id": "Charlotte",
-        "name": "Charlotte · Catalizador",
+        "name": "Charlotte · Catalyst",
         "assetKey": "Charlotte",
         "base": {
           "hp": 902.6731,
@@ -1541,12 +1593,16 @@
           "curve_hp": 10.926798,
           "curve_atk": 10.92681,
           "curve_def": 10.926606,
-          "level": 1
+          "level": 1,
+          "constellation": 0,
+          "talent_auto": 1,
+          "talent_skill": 1,
+          "talent_burst": 1
         }
       },
       {
         "id": "Chasca",
-        "name": "Chasca · Arco",
+        "name": "Chasca · Bow",
         "assetKey": "Chasca",
         "base": {
           "hp": 762.656,
@@ -1572,12 +1628,16 @@
           "curve_hp": 11.845896,
           "curve_atk": 11.845291,
           "curve_def": 11.848905,
-          "level": 1
+          "level": 1,
+          "constellation": 0,
+          "talent_auto": 1,
+          "talent_skill": 1,
+          "talent_burst": 1
         }
       },
       {
         "id": "Chevreuse",
-        "name": "Chevreuse · Lanza",
+        "name": "Chevreuse · Polearm",
         "assetKey": "Chevreuse",
         "base": {
           "hp": 1002.9701,
@@ -1604,12 +1664,16 @@
           "curve_hp": 10.926577,
           "curve_atk": 10.926977,
           "curve_def": 10.932621,
-          "level": 1
+          "level": 1,
+          "constellation": 0,
+          "talent_auto": 1,
+          "talent_skill": 1,
+          "talent_burst": 1
         }
       },
       {
         "id": "Chiori",
-        "name": "Chiori · Espada",
+        "name": "Chiori · Sword",
         "assetKey": "Chiori",
         "base": {
           "hp": 890.4009,
@@ -1635,12 +1699,16 @@
           "curve_hp": 11.845899,
           "curve_atk": 11.845208,
           "curve_def": 11.845535,
-          "level": 1
+          "level": 1,
+          "constellation": 0,
+          "talent_auto": 1,
+          "talent_skill": 1,
+          "talent_burst": 1
         }
       },
       {
         "id": "Chongyun",
-        "name": "Chongyun · Mandoble",
+        "name": "Chongyun · Claymore",
         "assetKey": "Chongyun",
         "base": {
           "hp": 920.9089,
@@ -1667,12 +1735,16 @@
           "curve_hp": 10.927346,
           "curve_atk": 10.927224,
           "curve_def": 10.919708,
-          "level": 1
+          "level": 1,
+          "constellation": 0,
+          "talent_auto": 1,
+          "talent_skill": 1,
+          "talent_burst": 1
         }
       },
       {
         "id": "Citlali",
-        "name": "Citlali · Catalizador",
+        "name": "Citlali · Catalyst",
         "assetKey": "Citlali",
         "base": {
           "hp": 905.654,
@@ -1698,12 +1770,16 @@
           "curve_hp": 11.845965,
           "curve_atk": 11.84478,
           "curve_def": 11.842698,
-          "level": 1
+          "level": 1,
+          "constellation": 0,
+          "talent_auto": 1,
+          "talent_skill": 1,
+          "talent_burst": 1
         }
       },
       {
         "id": "Clorinde",
-        "name": "Clorinde · Espada",
+        "name": "Clorinde · Sword",
         "assetKey": "Clorinde",
         "base": {
           "hp": 1008.6126,
@@ -1729,12 +1805,16 @@
           "curve_hp": 11.845369,
           "curve_atk": 11.845183,
           "curve_def": 11.846857,
-          "level": 1
+          "level": 1,
+          "constellation": 0,
+          "talent_auto": 1,
+          "talent_skill": 1,
+          "talent_burst": 1
         }
       },
       {
         "id": "Collei",
-        "name": "Collei · Arco",
+        "name": "Collei · Bow",
         "assetKey": "Collei",
         "base": {
           "hp": 820.6119,
@@ -1761,12 +1841,16 @@
           "curve_hp": 10.926466,
           "curve_atk": 10.926865,
           "curve_def": 10.934549,
-          "level": 1
+          "level": 1,
+          "constellation": 0,
+          "talent_auto": 1,
+          "talent_skill": 1,
+          "talent_burst": 1
         }
       },
       {
         "id": "Columbina",
-        "name": "Columbina · Catalizador",
+        "name": "Columbina · Catalyst",
         "assetKey": "Columbina",
         "base": {
           "hp": 1143.984,
@@ -1792,12 +1876,16 @@
           "curve_hp": 11.845459,
           "curve_atk": 11.845059,
           "curve_def": 11.847346,
-          "level": 1
+          "level": 1,
+          "constellation": 0,
+          "talent_auto": 1,
+          "talent_skill": 1,
+          "talent_burst": 1
         }
       },
       {
         "id": "Cyno",
-        "name": "Cyno · Lanza",
+        "name": "Cyno · Polearm",
         "assetKey": "Cyno",
         "base": {
           "hp": 972.3864,
@@ -1823,12 +1911,16 @@
           "curve_hp": 11.845716,
           "curve_atk": 11.845352,
           "curve_def": 11.841991,
-          "level": 1
+          "level": 1,
+          "constellation": 0,
+          "talent_auto": 1,
+          "talent_skill": 1,
+          "talent_burst": 1
         }
       },
       {
         "id": "Dahlia",
-        "name": "Dahlia · Espada",
+        "name": "Dahlia · Sword",
         "assetKey": "Dahlia",
         "base": {
           "hp": 1048.5597,
@@ -1855,12 +1947,16 @@
           "curve_hp": 10.926836,
           "curve_atk": 10.926845,
           "curve_def": 10.934064,
-          "level": 1
+          "level": 1,
+          "constellation": 0,
+          "talent_auto": 1,
+          "talent_skill": 1,
+          "talent_burst": 1
         }
       },
       {
         "id": "Dehya",
-        "name": "Dehya · Mandoble",
+        "name": "Dehya · Claymore",
         "assetKey": "Dehya",
         "base": {
           "hp": 1220.2496,
@@ -1887,12 +1983,16 @@
           "curve_hp": 11.845733,
           "curve_atk": 11.845337,
           "curve_def": 11.847499,
-          "level": 1
+          "level": 1,
+          "constellation": 0,
+          "talent_auto": 1,
+          "talent_skill": 1,
+          "talent_burst": 1
         }
       },
       {
         "id": "Diluc",
-        "name": "Diluc · Mandoble",
+        "name": "Diluc · Claymore",
         "assetKey": "Diluc",
         "base": {
           "hp": 1010.5192,
@@ -1918,12 +2018,16 @@
           "curve_hp": 11.845872,
           "curve_atk": 11.845251,
           "curve_def": 11.846857,
-          "level": 1
+          "level": 1,
+          "constellation": 0,
+          "talent_auto": 1,
+          "talent_skill": 1,
+          "talent_burst": 1
         }
       },
       {
         "id": "Diona",
-        "name": "Diona · Arco",
+        "name": "Diona · Bow",
         "assetKey": "Diona",
         "base": {
           "hp": 802.3761,
@@ -1950,12 +2054,16 @@
           "curve_hp": 10.927075,
           "curve_atk": 10.927224,
           "curve_def": 10.934549,
-          "level": 1
+          "level": 1,
+          "constellation": 0,
+          "talent_auto": 1,
+          "talent_skill": 1,
+          "talent_burst": 1
         }
       },
       {
         "id": "Dori",
-        "name": "Dori · Mandoble",
+        "name": "Dori · Claymore",
         "assetKey": "Dori",
         "base": {
           "hp": 1039.4418,
@@ -1982,12 +2090,16 @@
           "curve_hp": 10.926594,
           "curve_atk": 10.927224,
           "curve_def": 10.919187,
-          "level": 1
+          "level": 1,
+          "constellation": 0,
+          "talent_auto": 1,
+          "talent_skill": 1,
+          "talent_burst": 1
         }
       },
       {
         "id": "Durin",
-        "name": "Durin · Espada",
+        "name": "Durin · Sword",
         "assetKey": "Durin",
         "base": {
           "hp": 967.6198,
@@ -2013,12 +2125,16 @@
           "curve_hp": 11.845955,
           "curve_atk": 11.845291,
           "curve_def": 11.840119,
-          "level": 1
+          "level": 1,
+          "constellation": 0,
+          "talent_auto": 1,
+          "talent_skill": 1,
+          "talent_burst": 1
         }
       },
       {
         "id": "Emilie",
-        "name": "Emilie · Lanza",
+        "name": "Emilie · Polearm",
         "assetKey": "Emilie",
         "base": {
           "hp": 1056.2786,
@@ -2044,12 +2160,16 @@
           "curve_hp": 11.845096,
           "curve_atk": 11.845251,
           "curve_def": 11.843407,
-          "level": 1
+          "level": 1,
+          "constellation": 0,
+          "talent_auto": 1,
+          "talent_skill": 1,
+          "talent_burst": 1
         }
       },
       {
         "id": "Escoffier",
-        "name": "Escoffier · Lanza",
+        "name": "Escoffier · Polearm",
         "assetKey": "Escoffier",
         "base": {
           "hp": 1039.1188,
@@ -2075,12 +2195,16 @@
           "curve_hp": 11.845499,
           "curve_atk": 11.845291,
           "curve_def": 11.851539,
-          "level": 1
+          "level": 1,
+          "constellation": 0,
+          "talent_auto": 1,
+          "talent_skill": 1,
+          "talent_burst": 1
         }
       },
       {
         "id": "Eula",
-        "name": "Eula · Mandoble",
+        "name": "Eula · Claymore",
         "assetKey": "Eula",
         "base": {
           "hp": 1029.5856,
@@ -2106,12 +2230,16 @@
           "curve_hp": 11.845945,
           "curve_atk": 11.845425,
           "curve_def": 11.847729,
-          "level": 1
+          "level": 1,
+          "constellation": 0,
+          "talent_auto": 1,
+          "talent_skill": 1,
+          "talent_burst": 1
         }
       },
       {
         "id": "Faruzan",
-        "name": "Faruzan · Arco",
+        "name": "Faruzan · Bow",
         "assetKey": "Faruzan",
         "base": {
           "hp": 802.3761,
@@ -2138,12 +2266,16 @@
           "curve_hp": 10.927075,
           "curve_atk": 10.927224,
           "curve_def": 10.928505,
-          "level": 1
+          "level": 1,
+          "constellation": 0,
+          "talent_auto": 1,
+          "talent_skill": 1,
+          "talent_burst": 1
         }
       },
       {
         "id": "Fischl",
-        "name": "Fischl · Arco",
+        "name": "Fischl · Bow",
         "assetKey": "Fischl",
         "base": {
           "hp": 770.4634,
@@ -2170,12 +2302,16 @@
           "curve_hp": 10.926589,
           "curve_atk": 10.927224,
           "curve_def": 10.931125,
-          "level": 1
+          "level": 1,
+          "constellation": 0,
+          "talent_auto": 1,
+          "talent_skill": 1,
+          "talent_burst": 1
         }
       },
       {
         "id": "Flins",
-        "name": "Flins · Lanza",
+        "name": "Flins · Polearm",
         "assetKey": "Flins",
         "base": {
           "hp": 972.3864,
@@ -2201,12 +2337,16 @@
           "curve_hp": 11.845716,
           "curve_atk": 11.84516,
           "curve_def": 11.853274,
-          "level": 1
+          "level": 1,
+          "constellation": 0,
+          "talent_auto": 1,
+          "talent_skill": 1,
+          "talent_burst": 1
         }
       },
       {
         "id": "Freminet",
-        "name": "Freminet · Mandoble",
+        "name": "Freminet · Claymore",
         "assetKey": "Freminet",
         "base": {
           "hp": 1012.088,
@@ -2233,12 +2373,16 @@
           "curve_hp": 10.926828,
           "curve_atk": 10.927224,
           "curve_def": 10.919282,
-          "level": 1
+          "level": 1,
+          "constellation": 0,
+          "talent_auto": 1,
+          "talent_skill": 1,
+          "talent_burst": 1
         }
       },
       {
         "id": "Furina",
-        "name": "Furina · Espada",
+        "name": "Furina · Sword",
         "assetKey": "Furina",
         "base": {
           "hp": 1191.65,
@@ -2264,12 +2408,16 @@
           "curve_hp": 11.845215,
           "curve_atk": 11.845138,
           "curve_def": 11.8541,
-          "level": 1
+          "level": 1,
+          "constellation": 0,
+          "talent_auto": 1,
+          "talent_skill": 1,
+          "talent_burst": 1
         }
       },
       {
         "id": "Gaming",
-        "name": "Gaming · Mandoble",
+        "name": "Gaming · Claymore",
         "assetKey": "Gaming",
         "base": {
           "hp": 957.3805,
@@ -2296,12 +2444,16 @@
           "curve_hp": 10.927337,
           "curve_atk": 10.926907,
           "curve_def": 10.92703,
-          "level": 1
+          "level": 1,
+          "constellation": 0,
+          "talent_auto": 1,
+          "talent_skill": 1,
+          "talent_burst": 1
         }
       },
       {
         "id": "Ganyu",
-        "name": "Ganyu · Arco",
+        "name": "Ganyu · Bow",
         "assetKey": "Ganyu",
         "base": {
           "hp": 762.656,
@@ -2327,12 +2479,16 @@
           "curve_hp": 11.845896,
           "curve_atk": 11.845251,
           "curve_def": 11.841262,
-          "level": 1
+          "level": 1,
+          "constellation": 0,
+          "talent_auto": 1,
+          "talent_skill": 1,
+          "talent_burst": 1
         }
       },
       {
         "id": "Gorou",
-        "name": "Gorou · Arco",
+        "name": "Gorou · Bow",
         "assetKey": "Gorou",
         "base": {
           "hp": 802.3761,
@@ -2359,12 +2515,16 @@
           "curve_hp": 10.927075,
           "curve_atk": 10.926963,
           "curve_def": 10.919708,
-          "level": 1
+          "level": 1,
+          "constellation": 0,
+          "talent_auto": 1,
+          "talent_skill": 1,
+          "talent_burst": 1
         }
       },
       {
         "id": "HuTao",
-        "name": "Hu Tao · Lanza",
+        "name": "Hu Tao · Polearm",
         "assetKey": "HuTao",
         "base": {
           "hp": 1210.7164,
@@ -2390,12 +2550,16 @@
           "curve_hp": 11.845287,
           "curve_atk": 11.844712,
           "curve_def": 11.843407,
-          "level": 1
+          "level": 1,
+          "constellation": 0,
+          "talent_auto": 1,
+          "talent_skill": 1,
+          "talent_burst": 1
         }
       },
       {
         "id": "Iansan",
-        "name": "Iansan · Lanza",
+        "name": "Iansan · Polearm",
         "assetKey": "Iansan",
         "base": {
           "hp": 893.5552,
@@ -2422,12 +2586,16 @@
           "curve_hp": 10.926516,
           "curve_atk": 10.927038,
           "curve_def": 10.924036,
-          "level": 1
+          "level": 1,
+          "constellation": 0,
+          "talent_auto": 1,
+          "talent_skill": 1,
+          "talent_burst": 1
         }
       },
       {
         "id": "Ifa",
-        "name": "Ifa · Catalizador",
+        "name": "Ifa · Catalyst",
         "assetKey": "Ifa",
         "base": {
           "hp": 845.2303,
@@ -2453,12 +2621,16 @@
           "curve_hp": 10.926927,
           "curve_atk": 10.926823,
           "curve_def": 10.919168,
-          "level": 1
+          "level": 1,
+          "constellation": 0,
+          "talent_auto": 1,
+          "talent_skill": 1,
+          "talent_burst": 1
         }
       },
       {
         "id": "Illuga",
-        "name": "Illuga · Lanza",
+        "name": "Illuga · Polearm",
         "assetKey": "Illuga",
         "base": {
           "hp": 1002.9701,
@@ -2484,12 +2656,16 @@
           "curve_hp": 10.926577,
           "curve_atk": 10.927224,
           "curve_def": 10.933349,
-          "level": 1
+          "level": 1,
+          "constellation": 0,
+          "talent_auto": 1,
+          "talent_skill": 1,
+          "talent_burst": 1
         }
       },
       {
         "id": "Ineffa",
-        "name": "Ineffa · Lanza",
+        "name": "Ineffa · Polearm",
         "assetKey": "Ineffa",
         "base": {
           "hp": 981.9196,
@@ -2515,12 +2691,16 @@
           "curve_hp": 11.845247,
           "curve_atk": 11.84539,
           "curve_def": 11.849778,
-          "level": 1
+          "level": 1,
+          "constellation": 0,
+          "talent_auto": 1,
+          "talent_skill": 1,
+          "talent_burst": 1
         }
       },
       {
         "id": "Jahoda",
-        "name": "Jahoda · Arco",
+        "name": "Jahoda · Bow",
         "assetKey": "Jahoda",
         "base": {
           "hp": 808.7586,
@@ -2547,12 +2727,16 @@
           "curve_hp": 10.926921,
           "curve_atk": 10.927224,
           "curve_def": 10.924036,
-          "level": 1
+          "level": 1,
+          "constellation": 0,
+          "talent_auto": 1,
+          "talent_skill": 1,
+          "talent_burst": 1
         }
       },
       {
         "id": "Jean",
-        "name": "Jean · Espada",
+        "name": "Jean · Sword",
         "assetKey": "Jean",
         "base": {
           "hp": 1143.984,
@@ -2579,12 +2763,16 @@
           "curve_hp": 11.845459,
           "curve_atk": 11.845328,
           "curve_def": 11.853084,
-          "level": 1
+          "level": 1,
+          "constellation": 0,
+          "talent_auto": 1,
+          "talent_skill": 1,
+          "talent_burst": 1
         }
       },
       {
         "id": "Kachina",
-        "name": "Kachina · Lanza",
+        "name": "Kachina · Polearm",
         "assetKey": "Kachina",
         "base": {
           "hp": 989.2932,
@@ -2611,12 +2799,16 @@
           "curve_hp": 10.926697,
           "curve_atk": 10.927334,
           "curve_def": 10.920848,
-          "level": 1
+          "level": 1,
+          "constellation": 0,
+          "talent_auto": 1,
+          "talent_skill": 1,
+          "talent_burst": 1
         }
       },
       {
         "id": "KaedeharaKazuha",
-        "name": "Kaedehara Kazuha · Espada",
+        "name": "Kaedehara Kazuha · Sword",
         "assetKey": "KaedeharaKazuha",
         "base": {
           "hp": 1039.1188,
@@ -2642,12 +2834,16 @@
           "curve_hp": 11.845499,
           "curve_atk": 11.845189,
           "curve_def": 11.845921,
-          "level": 1
+          "level": 1,
+          "constellation": 0,
+          "talent_auto": 1,
+          "talent_skill": 1,
+          "talent_burst": 1
         }
       },
       {
         "id": "Kaeya",
-        "name": "Kaeya · Espada",
+        "name": "Kaeya · Sword",
         "assetKey": "Kaeya",
         "base": {
           "hp": 975.6164,
@@ -2673,12 +2869,16 @@
           "curve_hp": 10.926819,
           "curve_atk": 10.927224,
           "curve_def": 10.931125,
-          "level": 1
+          "level": 1,
+          "constellation": 0,
+          "talent_auto": 1,
+          "talent_skill": 1,
+          "talent_burst": 1
         }
       },
       {
         "id": "KamisatoAyaka",
-        "name": "Kamisato Ayaka · Espada",
+        "name": "Kamisato Ayaka · Sword",
         "assetKey": "KamisatoAyaka",
         "base": {
           "hp": 1000.986,
@@ -2704,12 +2904,16 @@
           "curve_hp": 11.845335,
           "curve_atk": 11.845425,
           "curve_def": 11.846857,
-          "level": 1
+          "level": 1,
+          "constellation": 0,
+          "talent_auto": 1,
+          "talent_skill": 1,
+          "talent_burst": 1
         }
       },
       {
         "id": "KamisatoAyato",
-        "name": "Kamisato Ayato · Espada",
+        "name": "Kamisato Ayato · Sword",
         "assetKey": "KamisatoAyato",
         "base": {
           "hp": 1067.7184,
@@ -2735,12 +2939,16 @@
           "curve_hp": 11.845147,
           "curve_atk": 11.845113,
           "curve_def": 11.853084,
-          "level": 1
+          "level": 1,
+          "constellation": 0,
+          "talent_auto": 1,
+          "talent_skill": 1,
+          "talent_burst": 1
         }
       },
       {
         "id": "Kaveh",
-        "name": "Kaveh · Mandoble",
+        "name": "Kaveh · Claymore",
         "assetKey": "Kaveh",
         "base": {
           "hp": 1002.9701,
@@ -2766,12 +2974,16 @@
           "curve_hp": 10.926577,
           "curve_atk": 10.927224,
           "curve_def": 10.930577,
-          "level": 1
+          "level": 1,
+          "constellation": 0,
+          "talent_auto": 1,
+          "talent_skill": 1,
+          "talent_burst": 1
         }
       },
       {
         "id": "Keqing",
-        "name": "Keqing · Espada",
+        "name": "Keqing · Sword",
         "assetKey": "Keqing",
         "base": {
           "hp": 1020.0524,
@@ -2797,12 +3009,16 @@
           "curve_hp": 11.845419,
           "curve_atk": 11.845208,
           "curve_def": 11.84087,
-          "level": 1
+          "level": 1,
+          "constellation": 0,
+          "talent_auto": 1,
+          "talent_skill": 1,
+          "talent_burst": 1
         }
       },
       {
         "id": "Kinich",
-        "name": "Kinich · Mandoble",
+        "name": "Kinich · Claymore",
         "assetKey": "Kinich",
         "base": {
           "hp": 1000.986,
@@ -2828,12 +3044,16 @@
           "curve_hp": 11.845335,
           "curve_atk": 11.84532,
           "curve_def": 11.85201,
-          "level": 1
+          "level": 1,
+          "constellation": 0,
+          "talent_auto": 1,
+          "talent_skill": 1,
+          "talent_burst": 1
         }
       },
       {
         "id": "Kirara",
-        "name": "Kirara · Espada",
+        "name": "Kirara · Sword",
         "assetKey": "Kirara",
         "base": {
           "hp": 1021.2059,
@@ -2860,12 +3080,16 @@
           "curve_hp": 10.927075,
           "curve_atk": 10.927224,
           "curve_def": 10.926606,
-          "level": 1
+          "level": 1,
+          "constellation": 0,
+          "talent_auto": 1,
+          "talent_skill": 1,
+          "talent_burst": 1
         }
       },
       {
         "id": "Klee",
-        "name": "Klee · Catalizador",
+        "name": "Klee · Catalyst",
         "assetKey": "Klee",
         "base": {
           "hp": 800.7888,
@@ -2892,12 +3116,16 @@
           "curve_hp": 11.846084,
           "curve_atk": 11.845162,
           "curve_def": 11.848905,
-          "level": 1
+          "level": 1,
+          "constellation": 0,
+          "talent_auto": 1,
+          "talent_skill": 1,
+          "talent_burst": 1
         }
       },
       {
         "id": "KujouSara",
-        "name": "Kujou Sara · Arco",
+        "name": "Kujou Sara · Bow",
         "assetKey": "KujouSara",
         "base": {
           "hp": 802.3761,
@@ -2924,12 +3152,16 @@
           "curve_hp": 10.927075,
           "curve_atk": 10.927346,
           "curve_def": 10.928505,
-          "level": 1
+          "level": 1,
+          "constellation": 0,
+          "talent_auto": 1,
+          "talent_skill": 1,
+          "talent_burst": 1
         }
       },
       {
         "id": "KukiShinobu",
-        "name": "Kuki Shinobu · Espada",
+        "name": "Kuki Shinobu · Sword",
         "assetKey": "KukiShinobu",
         "base": {
           "hp": 1030.3239,
@@ -2956,12 +3188,16 @@
           "curve_hp": 10.927317,
           "curve_atk": 10.927224,
           "curve_def": 10.930577,
-          "level": 1
+          "level": 1,
+          "constellation": 0,
+          "talent_auto": 1,
+          "talent_skill": 1,
+          "talent_burst": 1
         }
       },
       {
         "id": "LanYan",
-        "name": "Lan Yan · Catalizador",
+        "name": "Lan Yan · Catalyst",
         "assetKey": "LanYan",
         "base": {
           "hp": 775.0223,
@@ -2988,12 +3224,16 @@
           "curve_hp": 10.927398,
           "curve_atk": 10.927129,
           "curve_def": 10.924036,
-          "level": 1
+          "level": 1,
+          "constellation": 0,
+          "talent_auto": 1,
+          "talent_skill": 1,
+          "talent_burst": 1
         }
       },
       {
         "id": "Lauma",
-        "name": "Lauma · Catalizador",
+        "name": "Lauma · Catalyst",
         "assetKey": "Lauma",
         "base": {
           "hp": 829.3884,
@@ -3019,12 +3259,16 @@
           "curve_hp": 11.84561,
           "curve_atk": 11.845031,
           "curve_def": 11.852507,
-          "level": 1
+          "level": 1,
+          "constellation": 0,
+          "talent_auto": 1,
+          "talent_skill": 1,
+          "talent_burst": 1
         }
       },
       {
         "id": "Layla",
-        "name": "Layla · Espada",
+        "name": "Layla · Sword",
         "assetKey": "Layla",
         "base": {
           "hp": 930.0268,
@@ -3051,12 +3295,16 @@
           "curve_hp": 10.926538,
           "curve_atk": 10.927334,
           "curve_def": 10.922965,
-          "level": 1
+          "level": 1,
+          "constellation": 0,
+          "talent_auto": 1,
+          "talent_skill": 1,
+          "talent_burst": 1
         }
       },
       {
         "id": "Linnea",
-        "name": "Linnea · Arco",
+        "name": "Linnea · Bow",
         "assetKey": "Linnea",
         "base": {
           "hp": 770.2825,
@@ -3082,12 +3330,16 @@
           "curve_hp": 11.845936,
           "curve_atk": 11.845507,
           "curve_def": 11.847135,
-          "level": 1
+          "level": 1,
+          "constellation": 0,
+          "talent_auto": 1,
+          "talent_skill": 1,
+          "talent_burst": 1
         }
       },
       {
         "id": "Lisa",
-        "name": "Lisa · Catalizador",
+        "name": "Lisa · Catalyst",
         "assetKey": "Lisa",
         "base": {
           "hp": 802.3761,
@@ -3113,12 +3365,16 @@
           "curve_hp": 10.927075,
           "curve_atk": 10.926915,
           "curve_def": 10.920364,
-          "level": 1
+          "level": 1,
+          "constellation": 0,
+          "talent_auto": 1,
+          "talent_skill": 1,
+          "talent_burst": 1
         }
       },
       {
         "id": "Lohen",
-        "name": "Lohen · Lanza",
+        "name": "Lohen · Polearm",
         "assetKey": "Lohen",
         "base": {
           "hp": 1000.986,
@@ -3144,12 +3400,16 @@
           "curve_hp": 11.845335,
           "curve_atk": 11.845357,
           "curve_def": 11.846857,
-          "level": 1
+          "level": 1,
+          "constellation": 0,
+          "talent_auto": 1,
+          "talent_skill": 1,
+          "talent_burst": 1
         }
       },
       {
         "id": "Lynette",
-        "name": "Lynette · Espada",
+        "name": "Lynette · Sword",
         "assetKey": "Lynette",
         "base": {
           "hp": 1039.4418,
@@ -3176,12 +3436,16 @@
           "curve_hp": 10.926594,
           "curve_atk": 10.926915,
           "curve_def": 10.92916,
-          "level": 1
+          "level": 1,
+          "constellation": 0,
+          "talent_auto": 1,
+          "talent_skill": 1,
+          "talent_burst": 1
         }
       },
       {
         "id": "Lyney",
-        "name": "Lyney · Arco",
+        "name": "Lyney · Bow",
         "assetKey": "Lyney",
         "base": {
           "hp": 857.988,
@@ -3207,12 +3471,16 @@
           "curve_hp": 11.845168,
           "curve_atk": 11.845352,
           "curve_def": 11.845921,
-          "level": 1
+          "level": 1,
+          "constellation": 0,
+          "talent_auto": 1,
+          "talent_skill": 1,
+          "talent_burst": 1
         }
       },
       {
         "id": "Mavuika",
-        "name": "Mavuika · Mandoble",
+        "name": "Mavuika · Claymore",
         "assetKey": "Mavuika",
         "base": {
           "hp": 977.153,
@@ -3238,12 +3506,16 @@
           "curve_hp": 11.845481,
           "curve_atk": 11.845328,
           "curve_def": 11.851948,
-          "level": 1
+          "level": 1,
+          "constellation": 0,
+          "talent_auto": 1,
+          "talent_skill": 1,
+          "talent_burst": 1
         }
       },
       {
         "id": "Mika",
-        "name": "Mika · Lanza",
+        "name": "Mika · Polearm",
         "assetKey": "Mika",
         "base": {
           "hp": 1048.5597,
@@ -3270,12 +3542,16 @@
           "curve_hp": 10.926836,
           "curve_atk": 10.927224,
           "curve_def": 10.923052,
-          "level": 1
+          "level": 1,
+          "constellation": 0,
+          "talent_auto": 1,
+          "talent_skill": 1,
+          "talent_burst": 1
         }
       },
       {
         "id": "Mona",
-        "name": "Mona · Catalizador",
+        "name": "Mona · Catalyst",
         "assetKey": "Mona",
         "base": {
           "hp": 810.322,
@@ -3301,12 +3577,16 @@
           "curve_hp": 11.845511,
           "curve_atk": 11.845059,
           "curve_def": 11.840302,
-          "level": 1
+          "level": 1,
+          "constellation": 0,
+          "talent_auto": 1,
+          "talent_skill": 1,
+          "talent_burst": 1
         }
       },
       {
         "id": "Mualani",
-        "name": "Mualani · Catalizador",
+        "name": "Mualani · Catalyst",
         "assetKey": "Mualani",
         "base": {
           "hp": 1182.1168,
@@ -3332,12 +3612,16 @@
           "curve_hp": 11.8456,
           "curve_atk": 11.845554,
           "curve_def": 11.839613,
-          "level": 1
+          "level": 1,
+          "constellation": 0,
+          "talent_auto": 1,
+          "talent_skill": 1,
+          "talent_burst": 1
         }
       },
       {
         "id": "Nahida",
-        "name": "Nahida · Catalizador",
+        "name": "Nahida · Catalyst",
         "assetKey": "Nahida",
         "base": {
           "hp": 806.5087,
@@ -3363,12 +3647,16 @@
           "curve_hp": 11.845491,
           "curve_atk": 11.845113,
           "curve_def": 11.841262,
-          "level": 1
+          "level": 1,
+          "constellation": 0,
+          "talent_auto": 1,
+          "talent_skill": 1,
+          "talent_burst": 1
         }
       },
       {
         "id": "Navia",
-        "name": "Navia · Mandoble",
+        "name": "Navia · Claymore",
         "assetKey": "Navia",
         "base": {
           "hp": 984.7795,
@@ -3394,12 +3682,16 @@
           "curve_hp": 11.845515,
           "curve_atk": 11.84516,
           "curve_def": 11.843237,
-          "level": 1
+          "level": 1,
+          "constellation": 0,
+          "talent_auto": 1,
+          "talent_skill": 1,
+          "talent_burst": 1
         }
       },
       {
         "id": "Nefer",
-        "name": "Nefer · Catalizador",
+        "name": "Nefer · Catalyst",
         "assetKey": "Nefer",
         "base": {
           "hp": 988.9742,
@@ -3425,12 +3717,16 @@
           "curve_hp": 11.845633,
           "curve_atk": 11.845357,
           "curve_def": 11.84087,
-          "level": 1
+          "level": 1,
+          "constellation": 0,
+          "talent_auto": 1,
+          "talent_skill": 1,
+          "talent_burst": 1
         }
       },
       {
         "id": "Neuvillette",
-        "name": "Neuvillette · Catalizador",
+        "name": "Neuvillette · Catalyst",
         "assetKey": "Neuvillette",
         "base": {
           "hp": 1143.984,
@@ -3456,12 +3752,16 @@
           "curve_hp": 11.845459,
           "curve_atk": 11.844971,
           "curve_def": 11.83637,
-          "level": 1
+          "level": 1,
+          "constellation": 0,
+          "talent_auto": 1,
+          "talent_skill": 1,
+          "talent_burst": 1
         }
       },
       {
         "id": "Nicole",
-        "name": "Nicole · Catalizador",
+        "name": "Nicole · Catalyst",
         "assetKey": "Nicole",
         "base": {
           "hp": 810.322,
@@ -3488,12 +3788,16 @@
           "curve_hp": 11.845511,
           "curve_atk": 11.845425,
           "curve_def": 11.855184,
-          "level": 1
+          "level": 1,
+          "constellation": 0,
+          "talent_auto": 1,
+          "talent_skill": 1,
+          "talent_burst": 1
         }
       },
       {
         "id": "Nilou",
-        "name": "Nilou · Espada",
+        "name": "Nilou · Sword",
         "assetKey": "Nilou",
         "base": {
           "hp": 1182.1168,
@@ -3520,12 +3824,16 @@
           "curve_hp": 11.8456,
           "curve_atk": 11.845171,
           "curve_def": 11.852872,
-          "level": 1
+          "level": 1,
+          "constellation": 0,
+          "talent_auto": 1,
+          "talent_skill": 1,
+          "talent_burst": 1
         }
       },
       {
         "id": "Ningguang",
-        "name": "Ningguang · Catalizador",
+        "name": "Ningguang · Catalyst",
         "assetKey": "Ningguang",
         "base": {
           "hp": 820.6119,
@@ -3552,12 +3860,16 @@
           "curve_hp": 10.926466,
           "curve_atk": 10.927224,
           "curve_def": 10.920364,
-          "level": 1
+          "level": 1,
+          "constellation": 0,
+          "talent_auto": 1,
+          "talent_skill": 1,
+          "talent_burst": 1
         }
       },
       {
         "id": "Noelle",
-        "name": "Noelle · Mandoble",
+        "name": "Noelle · Claymore",
         "assetKey": "Noelle",
         "base": {
           "hp": 1012.088,
@@ -3584,12 +3896,16 @@
           "curve_hp": 10.926828,
           "curve_atk": 10.927224,
           "curve_def": 10.9337,
-          "level": 1
+          "level": 1,
+          "constellation": 0,
+          "talent_auto": 1,
+          "talent_skill": 1,
+          "talent_burst": 1
         }
       },
       {
         "id": "Odette",
-        "name": "Odette · Espada",
+        "name": "Odette · Sword",
         "assetKey": "Odette",
         "base": {
           "hp": 1010.5192,
@@ -3615,12 +3931,16 @@
           "curve_hp": 11.845872,
           "curve_atk": 11.845251,
           "curve_def": 11.845641,
-          "level": 1
+          "level": 1,
+          "constellation": 0,
+          "talent_auto": 1,
+          "talent_skill": 1,
+          "talent_burst": 1
         }
       },
       {
         "id": "Ororon",
-        "name": "Ororon · Arco",
+        "name": "Ororon · Bow",
         "assetKey": "Ororon",
         "base": {
           "hp": 775.0223,
@@ -3647,12 +3967,16 @@
           "curve_hp": 10.927398,
           "curve_atk": 10.927224,
           "curve_def": 10.927621,
-          "level": 1
+          "level": 1,
+          "constellation": 0,
+          "talent_auto": 1,
+          "talent_skill": 1,
+          "talent_burst": 1
         }
       },
       {
         "id": "Prune",
-        "name": "Prune · Catalizador",
+        "name": "Prune · Catalyst",
         "assetKey": "Prune",
         "base": {
           "hp": 811.494,
@@ -3679,12 +4003,16 @@
           "curve_hp": 10.927383,
           "curve_atk": 10.9269,
           "curve_def": 10.924036,
-          "level": 1
+          "level": 1,
+          "constellation": 0,
+          "talent_auto": 1,
+          "talent_skill": 1,
+          "talent_burst": 1
         }
       },
       {
         "id": "Qiqi",
-        "name": "Qiqi · Espada",
+        "name": "Qiqi · Sword",
         "assetKey": "Qiqi",
         "base": {
           "hp": 962.8532,
@@ -3711,12 +4039,16 @@
           "curve_hp": 11.845156,
           "curve_atk": 11.845059,
           "curve_def": 11.841941,
-          "level": 1
+          "level": 1,
+          "constellation": 0,
+          "talent_auto": 1,
+          "talent_skill": 1,
+          "talent_burst": 1
         }
       },
       {
         "id": "RaidenShogun",
-        "name": "Raiden Shogun · Lanza",
+        "name": "Raiden Shogun · Polearm",
         "assetKey": "RaidenShogun",
         "base": {
           "hp": 1004.7993,
@@ -3742,12 +4074,16 @@
           "curve_hp": 11.845352,
           "curve_atk": 11.845183,
           "curve_def": 11.840666,
-          "level": 1
+          "level": 1,
+          "constellation": 0,
+          "talent_auto": 1,
+          "talent_skill": 1,
+          "talent_burst": 1
         }
       },
       {
         "id": "Razor",
-        "name": "Razor · Mandoble",
+        "name": "Razor · Claymore",
         "assetKey": "Razor",
         "base": {
           "hp": 1002.9701,
@@ -3774,12 +4110,16 @@
           "curve_hp": 10.926577,
           "curve_atk": 10.927224,
           "curve_def": 10.930577,
-          "level": 1
+          "level": 1,
+          "constellation": 0,
+          "talent_auto": 1,
+          "talent_skill": 1,
+          "talent_burst": 1
         }
       },
       {
         "id": "Rosaria",
-        "name": "Rosaria · Lanza",
+        "name": "Rosaria · Polearm",
         "assetKey": "Rosaria",
         "base": {
           "hp": 1030.3239,
@@ -3806,12 +4146,16 @@
           "curve_hp": 10.927317,
           "curve_atk": 10.927124,
           "curve_def": 10.929966,
-          "level": 1
+          "level": 1,
+          "constellation": 0,
+          "talent_auto": 1,
+          "talent_skill": 1,
+          "talent_burst": 1
         }
       },
       {
         "id": "Sandrone",
-        "name": "Sandrone · Mandoble",
+        "name": "Sandrone · Claymore",
         "assetKey": "Sandrone",
         "base": {
           "hp": 1029.5856,
@@ -3837,12 +4181,16 @@
           "curve_hp": 11.845945,
           "curve_atk": 11.845425,
           "curve_def": 11.838555,
-          "level": 1
+          "level": 1,
+          "constellation": 0,
+          "talent_auto": 1,
+          "talent_skill": 1,
+          "talent_burst": 1
         }
       },
       {
         "id": "SangonomiyaKokomi",
-        "name": "Sangonomiya Kokomi · Catalizador",
+        "name": "Sangonomiya Kokomi · Catalyst",
         "assetKey": "SangonomiyaKokomi",
         "base": {
           "hp": 1048.652,
@@ -3869,12 +4217,16 @@
           "curve_hp": 11.846016,
           "curve_atk": 11.844977,
           "curve_def": 11.843407,
-          "level": 1
+          "level": 1,
+          "constellation": 0,
+          "talent_auto": 1,
+          "talent_skill": 1,
+          "talent_burst": 1
         }
       },
       {
         "id": "Sayu",
-        "name": "Sayu · Mandoble",
+        "name": "Sayu · Claymore",
         "assetKey": "Sayu",
         "base": {
           "hp": 993.8522,
@@ -3900,12 +4252,16 @@
           "curve_hp": 10.927327,
           "curve_atk": 10.927224,
           "curve_def": 10.932892,
-          "level": 1
+          "level": 1,
+          "constellation": 0,
+          "talent_auto": 1,
+          "talent_skill": 1,
+          "talent_burst": 1
         }
       },
       {
         "id": "Sethos",
-        "name": "Sethos · Arco",
+        "name": "Sethos · Bow",
         "assetKey": "Sethos",
         "base": {
           "hp": 820.6119,
@@ -3931,12 +4287,16 @@
           "curve_hp": 10.926466,
           "curve_atk": 10.926804,
           "curve_def": 10.934064,
-          "level": 1
+          "level": 1,
+          "constellation": 0,
+          "talent_auto": 1,
+          "talent_skill": 1,
+          "talent_burst": 1
         }
       },
       {
         "id": "Shenhe",
-        "name": "Shenhe · Lanza",
+        "name": "Shenhe · Polearm",
         "assetKey": "Shenhe",
         "base": {
           "hp": 1011.4725,
@@ -3963,12 +4323,16 @@
           "curve_hp": 11.845628,
           "curve_atk": 11.845387,
           "curve_def": 11.845036,
-          "level": 1
+          "level": 1,
+          "constellation": 0,
+          "talent_auto": 1,
+          "talent_skill": 1,
+          "talent_burst": 1
         }
       },
       {
         "id": "ShikanoinHeizou",
-        "name": "Shikanoin Heizou · Catalizador",
+        "name": "Shikanoin Heizou · Catalyst",
         "assetKey": "ShikanoinHeizou",
         "base": {
           "hp": 893.5552,
@@ -3995,12 +4359,16 @@
           "curve_hp": 10.926516,
           "curve_atk": 10.927012,
           "curve_def": 10.92896,
-          "level": 1
+          "level": 1,
+          "constellation": 0,
+          "talent_auto": 1,
+          "talent_skill": 1,
+          "talent_burst": 1
         }
       },
       {
         "id": "Sigewinne",
-        "name": "Sigewinne · Arco",
+        "name": "Sigewinne · Bow",
         "assetKey": "Sigewinne",
         "base": {
           "hp": 1039.1188,
@@ -4027,12 +4395,16 @@
           "curve_hp": 11.845499,
           "curve_atk": 11.845334,
           "curve_def": 11.856941,
-          "level": 1
+          "level": 1,
+          "constellation": 0,
+          "talent_auto": 1,
+          "talent_skill": 1,
+          "talent_burst": 1
         }
       },
       {
         "id": "Skirk",
-        "name": "Skirk · Espada",
+        "name": "Skirk · Sword",
         "assetKey": "Skirk",
         "base": {
           "hp": 966.6665,
@@ -4058,12 +4430,16 @@
           "curve_hp": 11.845175,
           "curve_atk": 11.845328,
           "curve_def": 11.842233,
-          "level": 1
+          "level": 1,
+          "constellation": 0,
+          "talent_auto": 1,
+          "talent_skill": 1,
+          "talent_burst": 1
         }
       },
       {
         "id": "Sucrose",
-        "name": "Sucrose · Catalizador",
+        "name": "Sucrose · Catalyst",
         "assetKey": "Sucrose",
         "base": {
           "hp": 775.0223,
@@ -4090,12 +4466,16 @@
           "curve_hp": 10.927398,
           "curve_atk": 10.927224,
           "curve_def": 10.92703,
-          "level": 1
+          "level": 1,
+          "constellation": 0,
+          "talent_auto": 1,
+          "talent_skill": 1,
+          "talent_burst": 1
         }
       },
       {
         "id": "Tartaglia",
-        "name": "Tartaglia · Arco",
+        "name": "Tartaglia · Bow",
         "assetKey": "Tartaglia",
         "base": {
           "hp": 1020.0524,
@@ -4122,12 +4502,16 @@
           "curve_hp": 11.845419,
           "curve_atk": 11.845038,
           "curve_def": 11.850876,
-          "level": 1
+          "level": 1,
+          "constellation": 0,
+          "talent_auto": 1,
+          "talent_skill": 1,
+          "talent_burst": 1
         }
       },
       {
         "id": "Thoma",
-        "name": "Thoma · Lanza",
+        "name": "Thoma · Polearm",
         "assetKey": "Thoma",
         "base": {
           "hp": 866.2015,
@@ -4154,12 +4538,16 @@
           "curve_hp": 10.926786,
           "curve_atk": 10.927224,
           "curve_def": 10.930577,
-          "level": 1
+          "level": 1,
+          "constellation": 0,
+          "talent_auto": 1,
+          "talent_skill": 1,
+          "talent_burst": 1
         }
       },
       {
         "id": "Tighnari",
-        "name": "Tighnari · Arco",
+        "name": "Tighnari · Bow",
         "assetKey": "Tighnari",
         "base": {
           "hp": 844.6415,
@@ -4186,12 +4574,16 @@
           "curve_hp": 11.845686,
           "curve_atk": 11.845251,
           "curve_def": 11.841262,
-          "level": 1
+          "level": 1,
+          "constellation": 0,
+          "talent_auto": 1,
+          "talent_skill": 1,
+          "talent_burst": 1
         }
       },
       {
         "id": "Traveler",
-        "name": "Traveler · Espada",
+        "name": "Traveler · Sword",
         "assetKey": "Traveler",
         "base": {
           "hp": 911.791,
@@ -4218,12 +4610,16 @@
           "curve_hp": 10.927075,
           "curve_atk": 10.927224,
           "curve_def": 10.935343,
-          "level": 1
+          "level": 1,
+          "constellation": 0,
+          "talent_auto": 1,
+          "talent_skill": 1,
+          "talent_burst": 1
         }
       },
       {
         "id": "Varesa",
-        "name": "Varesa · Catalizador",
+        "name": "Varesa · Catalyst",
         "assetKey": "Varesa",
         "base": {
           "hp": 988.5928,
@@ -4249,12 +4645,16 @@
           "curve_hp": 11.845531,
           "curve_atk": 11.845392,
           "curve_def": 11.851884,
-          "level": 1
+          "level": 1,
+          "constellation": 0,
+          "talent_auto": 1,
+          "talent_skill": 1,
+          "talent_burst": 1
         }
       },
       {
         "id": "Varka",
-        "name": "Varka · Mandoble",
+        "name": "Varka · Claymore",
         "assetKey": "Varka",
         "base": {
           "hp": 981.9196,
@@ -4280,12 +4680,16 @@
           "curve_hp": 11.845247,
           "curve_atk": 11.845309,
           "curve_def": 11.838308,
-          "level": 1
+          "level": 1,
+          "constellation": 0,
+          "talent_auto": 1,
+          "talent_skill": 1,
+          "talent_burst": 1
         }
       },
       {
         "id": "Venti",
-        "name": "Venti · Arco",
+        "name": "Venti · Bow",
         "assetKey": "Venti",
         "base": {
           "hp": 819.8552,
@@ -4311,12 +4715,16 @@
           "curve_hp": 11.844951,
           "curve_atk": 11.845425,
           "curve_def": 11.852507,
-          "level": 1
+          "level": 1,
+          "constellation": 0,
+          "talent_auto": 1,
+          "talent_skill": 1,
+          "talent_burst": 1
         }
       },
       {
         "id": "Wanderer",
-        "name": "Wanderer · Catalizador",
+        "name": "Wanderer · Catalyst",
         "assetKey": "Wanderer",
         "base": {
           "hp": 791.2556,
@@ -4342,12 +4750,16 @@
           "curve_hp": 11.845407,
           "curve_atk": 11.845069,
           "curve_def": 11.842294,
-          "level": 1
+          "level": 1,
+          "constellation": 0,
+          "talent_auto": 1,
+          "talent_skill": 1,
+          "talent_burst": 1
         }
       },
       {
         "id": "Wriothesley",
-        "name": "Wriothesley · Catalizador",
+        "name": "Wriothesley · Catalyst",
         "assetKey": "Wriothesley",
         "base": {
           "hp": 1058.1852,
@@ -4373,12 +4785,16 @@
           "curve_hp": 11.845578,
           "curve_atk": 11.845162,
           "curve_def": 11.842698,
-          "level": 1
+          "level": 1,
+          "constellation": 0,
+          "talent_auto": 1,
+          "talent_skill": 1,
+          "talent_burst": 1
         }
       },
       {
         "id": "Xiangling",
-        "name": "Xiangling · Lanza",
+        "name": "Xiangling · Polearm",
         "assetKey": "Xiangling",
         "base": {
           "hp": 911.791,
@@ -4404,12 +4820,16 @@
           "curve_hp": 10.927075,
           "curve_atk": 10.927012,
           "curve_def": 10.92928,
-          "level": 1
+          "level": 1,
+          "constellation": 0,
+          "talent_auto": 1,
+          "talent_skill": 1,
+          "talent_burst": 1
         }
       },
       {
         "id": "Xianyun",
-        "name": "Xianyun · Catalizador",
+        "name": "Xianyun · Catalyst",
         "assetKey": "Xianyun",
         "base": {
           "hp": 810.322,
@@ -4436,12 +4856,16 @@
           "curve_hp": 11.845511,
           "curve_atk": 11.845251,
           "curve_def": 11.855215,
-          "level": 1
+          "level": 1,
+          "constellation": 0,
+          "talent_auto": 1,
+          "talent_skill": 1,
+          "talent_burst": 1
         }
       },
       {
         "id": "Xiao",
-        "name": "Xiao · Lanza",
+        "name": "Xiao · Polearm",
         "assetKey": "Xiao",
         "base": {
           "hp": 991.4528,
@@ -4467,12 +4891,16 @@
           "curve_hp": 11.845796,
           "curve_atk": 11.845225,
           "curve_def": 11.84087,
-          "level": 1
+          "level": 1,
+          "constellation": 0,
+          "talent_auto": 1,
+          "talent_skill": 1,
+          "talent_burst": 1
         }
       },
       {
         "id": "Xilonen",
-        "name": "Xilonen · Espada",
+        "name": "Xilonen · Sword",
         "assetKey": "Xilonen",
         "base": {
           "hp": 965.7131,
@@ -4499,12 +4927,16 @@
           "curve_hp": 11.84543,
           "curve_atk": 11.845468,
           "curve_def": 11.846315,
-          "level": 1
+          "level": 1,
+          "constellation": 0,
+          "talent_auto": 1,
+          "talent_skill": 1,
+          "talent_burst": 1
         }
       },
       {
         "id": "Xingqiu",
-        "name": "Xingqiu · Espada",
+        "name": "Xingqiu · Sword",
         "assetKey": "Xingqiu",
         "base": {
           "hp": 857.0836,
@@ -4531,12 +4963,16 @@
           "curve_hp": 10.926492,
           "curve_atk": 10.927224,
           "curve_def": 10.933296,
-          "level": 1
+          "level": 1,
+          "constellation": 0,
+          "talent_auto": 1,
+          "talent_skill": 1,
+          "talent_burst": 1
         }
       },
       {
         "id": "Xinyan",
-        "name": "Xinyan · Mandoble",
+        "name": "Xinyan · Claymore",
         "assetKey": "Xinyan",
         "base": {
           "hp": 939.1447,
@@ -4563,12 +4999,16 @@
           "curve_hp": 10.92681,
           "curve_atk": 10.92684,
           "curve_def": 10.9337,
-          "level": 1
+          "level": 1,
+          "constellation": 0,
+          "talent_auto": 1,
+          "talent_skill": 1,
+          "talent_burst": 1
         }
       },
       {
         "id": "YaeMiko",
-        "name": "Yae Miko · Catalizador",
+        "name": "Yae Miko · Catalyst",
         "assetKey": "YaeMiko",
         "base": {
           "hp": 807.462,
@@ -4594,12 +5034,16 @@
           "curve_hp": 11.845186,
           "curve_atk": 11.845116,
           "curve_def": 11.851729,
-          "level": 1
+          "level": 1,
+          "constellation": 0,
+          "talent_auto": 1,
+          "talent_skill": 1,
+          "talent_burst": 1
         }
       },
       {
         "id": "Yanfei",
-        "name": "Yanfei · Catalizador",
+        "name": "Yanfei · Catalyst",
         "assetKey": "Yanfei",
         "base": {
           "hp": 784.1403,
@@ -4626,12 +5070,16 @@
           "curve_hp": 10.926438,
           "curve_atk": 10.927124,
           "curve_def": 10.927621,
-          "level": 1
+          "level": 1,
+          "constellation": 0,
+          "talent_auto": 1,
+          "talent_skill": 1,
+          "talent_burst": 1
         }
       },
       {
         "id": "Yaoyao",
-        "name": "Yaoyao · Lanza",
+        "name": "Yaoyao · Polearm",
         "assetKey": "Yaoyao",
         "base": {
           "hp": 1030.3239,
@@ -4658,12 +5106,16 @@
           "curve_hp": 10.927317,
           "curve_atk": 10.927224,
           "curve_def": 10.930577,
-          "level": 1
+          "level": 1,
+          "constellation": 0,
+          "talent_auto": 1,
+          "talent_skill": 1,
+          "talent_burst": 1
         }
       },
       {
         "id": "Yelan",
-        "name": "Yelan · Arco",
+        "name": "Yelan · Bow",
         "assetKey": "Yelan",
         "base": {
           "hp": 1124.9176,
@@ -4689,12 +5141,16 @@
           "curve_hp": 11.845385,
           "curve_atk": 11.845138,
           "curve_def": 11.846122,
-          "level": 1
+          "level": 1,
+          "constellation": 0,
+          "talent_auto": 1,
+          "talent_skill": 1,
+          "talent_burst": 1
         }
       },
       {
         "id": "Yoimiya",
-        "name": "Yoimiya · Arco",
+        "name": "Yoimiya · Bow",
         "assetKey": "Yoimiya",
         "base": {
           "hp": 791.2556,
@@ -4720,12 +5176,16 @@
           "curve_hp": 11.845407,
           "curve_atk": 11.845208,
           "curve_def": 11.848905,
-          "level": 1
+          "level": 1,
+          "constellation": 0,
+          "talent_auto": 1,
+          "talent_skill": 1,
+          "talent_burst": 1
         }
       },
       {
         "id": "YumemizukiMizuki",
-        "name": "Yumemizuki Mizuki · Catalizador",
+        "name": "Yumemizuki Mizuki · Catalyst",
         "assetKey": "YumemizukiMizuki",
         "base": {
           "hp": 991.4528,
@@ -4751,12 +5211,16 @@
           "curve_hp": 11.845796,
           "curve_atk": 11.845208,
           "curve_def": 11.845193,
-          "level": 1
+          "level": 1,
+          "constellation": 0,
+          "talent_auto": 1,
+          "talent_skill": 1,
+          "talent_burst": 1
         }
       },
       {
         "id": "YunJin",
-        "name": "Yun Jin · Lanza",
+        "name": "Yun Jin · Polearm",
         "assetKey": "YunJin",
         "base": {
           "hp": 893.5552,
@@ -4782,12 +5246,16 @@
           "curve_hp": 10.926516,
           "curve_atk": 10.927224,
           "curve_def": 10.920596,
-          "level": 1
+          "level": 1,
+          "constellation": 0,
+          "talent_auto": 1,
+          "talent_skill": 1,
+          "talent_burst": 1
         }
       },
       {
         "id": "Zhongli",
-        "name": "Zhongli · Lanza",
+        "name": "Zhongli · Polearm",
         "assetKey": "Zhongli",
         "base": {
           "hp": 1143.984,
@@ -4814,12 +5282,16 @@
           "curve_hp": 11.845459,
           "curve_atk": 11.845379,
           "curve_def": 11.848905,
-          "level": 1
+          "level": 1,
+          "constellation": 0,
+          "talent_auto": 1,
+          "talent_skill": 1,
+          "talent_burst": 1
         }
       },
       {
         "id": "Zibai",
-        "name": "Zibai · Espada",
+        "name": "Zibai · Sword",
         "assetKey": "Zibai",
         "base": {
           "hp": 1005.7526,
@@ -4845,12 +5317,16 @@
           "curve_hp": 11.845107,
           "curve_atk": 11.845373,
           "curve_def": 11.847647,
-          "level": 1
+          "level": 1,
+          "constellation": 0,
+          "talent_auto": 1,
+          "talent_skill": 1,
+          "talent_burst": 1
         }
       },
       {
         "id": "Mitya",
-        "name": "Mitya · Catalizador",
+        "name": "Mitya · Catalyst",
         "assetKey": "Mitya",
         "base": {
           "hp": 905.654,
@@ -4876,12 +5352,16 @@
           "curve_hp": 11.845186,
           "curve_atk": 11.845059,
           "curve_def": 11.840666,
-          "level": 1
+          "level": 1,
+          "constellation": 0,
+          "talent_auto": 1,
+          "talent_skill": 1,
+          "talent_burst": 1
         }
       },
       {
         "id": "Valeriy",
-        "name": "Valeriy · Espada",
+        "name": "Valeriy · Sword",
         "assetKey": "Valeriy",
         "base": {
           "hp": 838.8477,
@@ -4907,12 +5387,16 @@
           "curve_hp": 11.845186,
           "curve_atk": 11.845059,
           "curve_def": 11.840666,
-          "level": 1
+          "level": 1,
+          "constellation": 0,
+          "talent_auto": 1,
+          "talent_skill": 1,
+          "talent_burst": 1
         }
       },
       {
         "id": "Vodyanitsa",
-        "name": "Vodyanitsa · Catalizador",
+        "name": "Vodyanitsa · Catalyst",
         "assetKey": "Vodyanitsa",
         "base": {
           "hp": 1153.5172,
@@ -4938,12 +5422,16 @@
           "curve_hp": 11.845186,
           "curve_atk": 11.845059,
           "curve_def": 11.840666,
-          "level": 1
+          "level": 1,
+          "constellation": 0,
+          "talent_auto": 1,
+          "talent_skill": 1,
+          "talent_burst": 1
         }
       },
       {
         "id": "Vesna",
-        "name": "Vesna · Espada",
+        "name": "Vesna · Sword",
         "assetKey": "Vesna",
         "base": {
           "hp": 1032.4456,
@@ -4969,7 +5457,11 @@
           "curve_hp": 11.845186,
           "curve_atk": 11.845059,
           "curve_def": 11.840666,
-          "level": 1
+          "level": 1,
+          "constellation": 0,
+          "talent_auto": 1,
+          "talent_skill": 1,
+          "talent_burst": 1
         }
       }
     ],
