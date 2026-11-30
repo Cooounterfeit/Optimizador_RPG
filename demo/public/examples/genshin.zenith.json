@@ -11402,7 +11402,15 @@
           }
         ]
       }
-    ]
+    ],
+    "datasets": {
+      "codex": {
+        "kind": "codex",
+        "url": "/datasets/genshin/codex.en.json",
+        "version": "3a5abe456f37",
+        "sha256": "ab84ca81df53c9f35b043faef7497f4e27d8648f35b6ed6eefbbf954c2063af0"
+      }
+    }
   },
   "items": []
 }
