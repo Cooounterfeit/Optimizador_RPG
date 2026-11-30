@@ -6,7 +6,6 @@ import type { GameTemplate, Item } from '@zenith/shared-types';
 
 import { Dialog } from '../../components/ui/Dialog';
 import { Button } from '../../components/ui/Button';
-import { fieldClass } from '../../components/ui/form';
 
 import { missingRequired } from './blocks';
 import { editorCopy } from './copy';
@@ -52,11 +51,12 @@ export function SaveButton({
     useSaveOptimizer(template);
   const navigate = useNavigate();
   const [paso, setPaso] = useState<Paso | null>(null);
-  const [shared, setShared] = useState(false);
   /**
-   * El titulo del optimizador. Arranca con el nombre del juego porque es lo que
-   * habia y el autor puede dejarlo: cambiarlo por vacio obligaria a escribir
-   * algo para guardar, que es friccion sin motivo.
+   * Titulo del optimizador, para la fila de la nube.
+   *
+   * Sin el, todas las builds de un juego salen en el hub con el nombre del
+   * juego. Arranca con el nombre de la plantilla porque es lo que el autor ya
+   * escribio, y se puede cambiar sin volver al editor.
    */
   const [title, setTitle] = useState(template.name);
 
@@ -65,8 +65,6 @@ export function SaveButton({
   const abrir = useCallback(async () => {
     if (availability === 'unavailable') return setPaso({ kind: 'unavailable' });
     if (availability === 'needsSession') return setPaso({ kind: 'needAccount' });
-
-    setShared(link?.shared ?? false);
 
     const missing = missingRequired(template).map((block) => block.label);
     if (missing.length > 0) return setPaso({ kind: 'incomplete', missing });
@@ -79,7 +77,7 @@ export function SaveButton({
     const report = validateTemplate(template, items);
     const errores = report.issues.filter((issue) => issue.severity === 'error');
     setPaso(errores.length > 0 ? { kind: 'errors' } : { kind: 'choose' });
-  }, [availability, link, template, items]);
+  }, [availability, template, items]);
 
   const cerrar = useCallback(() => setPaso(null), []);
 
@@ -100,18 +98,15 @@ export function SaveButton({
         <Dialog titleId={TITULO} onClose={cerrar}>
           <Contenido
             paso={paso}
-            shared={shared}
-            setShared={setShared}
-            title={title}
-            setTitle={setTitle}
-            templateName={template.name}
             phase={phase}
             link={link}
             error={error}
             detail={detail}
-            onSave={() => void save(shared, title).then(cerrar)}
+            onSave={(shared) => void save(shared, title).then(cerrar)}
             onClose={cerrar}
             onSignIn={goSignIn}
+            title={title}
+            setTitle={setTitle}
             onRegister={() =>
               navigate(`/registro?next=${encodeURIComponent(window.location.pathname)}`)
             }
@@ -124,29 +119,20 @@ export function SaveButton({
 
 interface ContenidoProps {
   paso: Paso;
-  shared: boolean;
-  setShared: (value: boolean) => void;
-  title: string;
-  setTitle: (value: string) => void;
-  /** El nombre del JUEGO, que es el respaldo del titulo. */
-  templateName: string;
   phase: ReturnType<typeof useSaveOptimizer>['phase'];
   link: ReturnType<typeof useSaveOptimizer>['link'];
   error: string | null;
   detail: string | null;
-  onSave: () => void;
+  onSave: (shared: boolean) => void;
   onClose: () => void;
   onSignIn: () => void;
   onRegister: () => void;
+  title: string;
+  setTitle: (value: string) => void;
 }
 
 function Contenido({
   paso,
-  shared,
-  setShared,
-  title,
-  setTitle,
-  templateName,
   phase,
   link,
   error,
@@ -155,8 +141,12 @@ function Contenido({
   onClose,
   onSignIn,
   onRegister,
+  title,
+  setTitle,
 }: ContenidoProps) {
   const copy = editorCopy.save;
+  // Que nota esta abierta: la del boton privado (false), la del publico (true) o ninguna.
+  const [ayuda, setAyuda] = useState<boolean | null>(null);
 
   const titulo = (texto: string) => (
     <h2 id={TITULO} className="m-0 mb-2 text-[15px] font-bold tracking-[-0.02em]">
@@ -236,53 +226,61 @@ function Contenido({
   return (
     <>
       {titulo(copy.dialogTitle)}
-
-      {/*
-        El titulo del optimizador, separado del nombre del JUEGO.
-        `template.name` es el juego, y usarlo como titulo
-        hacia que el hub mostrara el mismo nombre en las veinte builds de ese
-        juego. Es opcional: vacio cae al nombre del juego, que es lo que habia.
-      */}
-      <label className="mb-3 block">
-        <span className="mb-1.5 block font-mono text-[10px] uppercase tracking-[0.12em] text-muted-foreground">
-          {copy.titleLabel}
-        </span>
-        <input
-          className={fieldClass}
-          value={title}
-          placeholder={templateName}
-          onChange={(event) => setTitle(event.target.value)}
-        />
-        <span className="mt-1 block text-[12px] text-muted-foreground">{copy.titleHint}</span>
-      </label>
-
       <p className="m-0 mb-3 font-mono text-[10px] uppercase tracking-[0.15em] text-muted-foreground">
         {copy.visibility}
       </p>
 
-      {(
-        [
-          { value: false, label: copy.privateLabel, note: copy.privateNote },
-          { value: true, label: copy.sharedLabel, note: copy.sharedNote },
-        ] as const
-      ).map((option) => (
-        <label
-          key={String(option.value)}
-          className="mt-2 flex cursor-pointer items-start gap-2.5"
-        >
-          <input
-            type="radio"
-            name="visibility"
-            className="mt-[3px]"
-            checked={shared === option.value}
-            onChange={() => setShared(option.value)}
-          />
-          <span className="min-w-0">
-            <span className="block text-[13.5px] font-medium">{option.label}</span>
-            <span className="block text-[12px] text-muted-foreground">{option.note}</span>
-          </span>
-        </label>
-      ))}
+      {/*
+        Titulo arriba de los dos botones: es el dato que ambos guardan, asi que
+        se elige una vez y vale para las dos salidas.
+      */}
+      <label className="mb-3 block text-[13px]" htmlFor="save-title">
+        {copy.titleLabel}
+      </label>
+      <input
+        id="save-title"
+        className="mb-1 w-full rounded-[2px] border border-line bg-surface px-2 py-1.5 text-[13px] text-foreground outline-none focus:border-line-strong"
+        type="text"
+        value={title}
+        disabled={phase === 'saving'}
+        onChange={(event) => setTitle(event.target.value)}
+      />
+      <p className="m-0 mb-3 text-[12px] text-muted-foreground">{copy.titleHint}</p>
+
+      {/* Dos botones que guardan directo: elegir y confirmar eran dos pasos para una sola decision. */}
+      <div className="flex flex-col gap-2">
+        {(
+          [
+            { value: false, label: copy.privateLabel, note: copy.privateNote },
+            { value: true, label: copy.sharedLabel, note: copy.sharedNote },
+          ] as const
+        ).map((option) => (
+          <div key={String(option.value)}>
+            <div className="flex items-center gap-2">
+              <Button
+                className="flex-1"
+                variant={option.value ? 'outline' : undefined}
+                disabled={phase === 'saving'}
+                onClick={() => onSave(option.value)}
+              >
+                {option.label}
+              </Button>
+              <button
+                type="button"
+                aria-label={copy.explain.replace('{label}', option.label)}
+                aria-expanded={ayuda === option.value}
+                onClick={() => setAyuda(ayuda === option.value ? null : option.value)}
+                className="flex size-7 shrink-0 items-center justify-center rounded-full border border-border-strong text-[13px] font-bold text-muted-foreground hover:text-foreground"
+              >
+                ?
+              </button>
+            </div>
+            {ayuda === option.value ? (
+              <p className="m-0 mt-1.5 text-[12px] text-muted-foreground">{option.note}</p>
+            ) : null}
+          </div>
+        ))}
+      </div>
 
       <p className="m-0 mt-3 border-l-2 border-l-border-strong pl-3 text-[12px] text-muted-foreground">
         {copy.whatTravels}
@@ -304,9 +302,11 @@ function Contenido({
       ) : null}
 
       <div className="mt-4 flex items-center gap-3">
-        <Button disabled={phase === 'saving'} onClick={onSave}>
-          {phase === 'saving' ? copy.saving : copy.confirm}
-        </Button>
+        {phase === 'saving' ? (
+          <span className="text-[13px] text-muted-foreground" role="status">
+            {copy.saving}
+          </span>
+        ) : null}
         {cerrarBoton}
       </div>
     </>

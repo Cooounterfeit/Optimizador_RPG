@@ -110,6 +110,11 @@ export const copy = {
     open: 'Open',
     score: 'Score',
     top: 'Top',
+    vote: 'Vote for {name}',
+    unvote: 'Remove your vote from {name}',
+    signInToVote: 'Sign in to vote',
+    ownVote: 'You cannot vote for your own optimizer',
+    voteFailed: 'Your vote could not be saved. Try again.',
   },
   footer: {
     privacy: 'inventory stays in this browser',

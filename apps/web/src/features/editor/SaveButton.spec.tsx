@@ -208,12 +208,33 @@ describe('la plantilla tiene que estar completa', () => {
 });
 
 describe('con sesion y la plantilla lista', () => {
-  it('pregunta quien lo puede ver antes de guardar', async () => {
+  const privado = () => screen.findByRole('button', { name: 'Save for me' });
+  const publico = () => screen.findByRole('button', { name: 'Make it public' });
+
+  it('ofrece las dos formas de guardar y no guarda hasta elegir una', async () => {
     abrir(conSesion);
     fireEvent.click(await botonGuardar());
 
-    expect(await screen.findByRole('radio', { name: /Only me/ })).toBeTruthy();
-    expect(screen.getByRole('radio', { name: /The community/ })).toBeTruthy();
+    expect(await privado()).toBeTruthy();
+    expect(await publico()).toBeTruthy();
+    expect(enviados).toEqual([]);
+  });
+
+  it('cada opcion tiene un "?" que muestra y oculta su explicacion', async () => {
+    abrir(conSesion);
+    fireEvent.click(await botonGuardar());
+
+    const ayuda = await screen.findByRole('button', { name: /What does .Make it public. do/ });
+    expect(ayuda.getAttribute('aria-expanded')).toBe('false');
+    expect(screen.queryByText(/shows up in the catalog/)).toBeNull();
+
+    fireEvent.click(ayuda);
+    expect(ayuda.getAttribute('aria-expanded')).toBe('true');
+    expect(screen.getByText(/shows up in the catalog/)).toBeTruthy();
+    expect(screen.queryByText(/nobody else can open it/)).toBeNull();
+
+    fireEvent.click(ayuda);
+    expect(screen.queryByText(/shows up in the catalog/)).toBeNull();
     expect(enviados).toEqual([]);
   });
 
@@ -225,28 +246,41 @@ describe('con sesion y la plantilla lista', () => {
     expect(nota.textContent).toMatch(/import them by JSON or add them by hand/i);
   });
 
-  it('privado es lo que sale elegido', async () => {
+  /**
+   * El titulo del optimizador.
+   *
+   * Sin el campo, todos los optimizadores de un juego salen en el catalogo con
+   * el nombre del juego. Va arriba de los dos botones porque es un dato comun:
+   * se elige una vez y sirve para las dos salidas.
+   */
+  it('manda el titulo escrito con las dos formas de guardar', async () => {
     abrir(conSesion);
     fireEvent.click(await botonGuardar());
 
-    const privado = await screen.findByRole('radio', { name: /Only me/ });
-    expect((privado as HTMLInputElement).checked).toBe(true);
+    const campo = (await screen.findByLabelText(/Name in the catalog/i)) as HTMLInputElement;
+    // Arranca con el nombre de la plantilla, que es lo que el autor ya escribio.
+    expect(campo.value).not.toBe('');
+
+    fireEvent.change(campo, { target: { value: 'Furina heal build' } });
+    fireEvent.click(await publico());
+
+    await waitFor(() => expect(enviados).toHaveLength(1));
+    expect((enviados[0].draft as { title?: string }).title).toBe('Furina heal build');
   });
 
-  it('guardar privado deja el optimizador fuera del catalogo', async () => {
+  it('guardar para mi deja el optimizador fuera del catalogo', async () => {
     abrir(conSesion);
     fireEvent.click(await botonGuardar());
-    fireEvent.click(await screen.findByRole('button', { name: 'Save' }));
+    fireEvent.click(await privado());
 
     await waitFor(() => expect(enviados).toHaveLength(1));
     expect(enviados[0].draft.shared).toBe(false);
   });
 
-  it('compartir con la comunidad sube `shared`', async () => {
+  it('dejarlo publico sube `shared`', async () => {
     abrir(conSesion);
     fireEvent.click(await botonGuardar());
-    fireEvent.click(await screen.findByRole('radio', { name: /The community/ }));
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    fireEvent.click(await publico());
 
     await waitFor(() => expect(enviados).toHaveLength(1));
     expect(enviados[0].draft.shared).toBe(true);
@@ -255,25 +289,22 @@ describe('con sesion y la plantilla lista', () => {
   it('despues de guardar el boton pasa a decir que son cambios', async () => {
     abrir(conSesion);
     fireEvent.click(await botonGuardar());
-    fireEvent.click(await screen.findByRole('button', { name: 'Save' }));
+    fireEvent.click(await privado());
 
     expect(await botonGuardar('Save changes')).toBeTruthy();
   });
 
-  it('el segundo guardado actualiza la misma fila y recuerda lo elegido', async () => {
+  it('el segundo guardado actualiza la misma fila y dice como quedo', async () => {
     abrir(conSesion);
     fireEvent.click(await botonGuardar());
-    fireEvent.click(await screen.findByRole('radio', { name: /The community/ }));
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    fireEvent.click(await publico());
 
     fireEvent.click(await botonGuardar('Save changes'));
-    // Lo elegido la vez anterior sale ya marcado.
-    const comunidad = await screen.findByRole('radio', { name: /The community/ });
-    expect((comunidad as HTMLInputElement).checked).toBe(true);
+    expect(await screen.findByText('Saved and shared with the community.')).toBeTruthy();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    fireEvent.click(await privado());
     await waitFor(() => expect(enviados).toHaveLength(2));
-    expect(enviados[1].id).toBe('uuid-nuevo');
+    expect(enviados[1]).toMatchObject({ id: 'uuid-nuevo', draft: { shared: false } });
   });
 });
 

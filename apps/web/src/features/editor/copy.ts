@@ -37,15 +37,21 @@ export const editorCopy = {
     unavailable: 'This install has no accounts set up, so there is nowhere to save.',
     whatTravels:
       'Only the optimizer travels: the attributes, the formulas and the rules. Your items stay in this browser, and you import them by JSON or add them by hand.',
-    visibility: 'Who can see it',
+    visibility: 'Choose how to save it',
+    /**
+     * Titulo del optimizador, para la fila de la nube.
+     *
+     * Se conserva de la otra rama: sin el, todos los optimizadores de un juego
+     * salen en el catalogo con el nombre del juego.
+     */
     titleLabel: 'Name in the catalog',
     titleHint:
       'What this optimizer is called. The game name is the fallback, which is fine when a game has only one.',
-    privateLabel: 'Only me',
+    privateLabel: 'Save for me',
     privateNote: 'It stays in your account and nobody else can open it.',
-    sharedLabel: 'The community',
+    sharedLabel: 'Make it public',
     sharedNote: 'It shows up in the catalog. Anyone can open it, and only you and the admins can change it.',
-    confirm: 'Save',
+    explain: 'What does “{label}” do?',
     cancel: 'Cancel',
     savedPrivate: 'Saved in your account, visible only to you.',
     savedShared: 'Saved and shared with the community.',
