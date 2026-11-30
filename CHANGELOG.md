@@ -11,6 +11,10 @@ por lo que las versiones reflejan hitos del plan (`F1` a `F7`).
 
 ### Added
 
+- **Votar optimizadores del catálogo (HUB-02).** La estrella de cada tarjeta vota y, pulsada de
+  nuevo, quita el voto; el contador cambia al instante y vuelve atrás si el servidor lo rechaza.
+  Sin sesión lleva a iniciar sesión. El autor no puede votar el suyo: la estrella aparece apagada
+  y dice por qué, y la base lo rechaza igual.
 - **Overview como portada del optimizador (`6.3.2`).** Sección nueva en el rail
   (`/optimizer/:id`) con portada, nombre, descripción, categoría, los cinco contadores y las notas
   de la plantilla. Cierra con el botón que conduce a Optimize, que pasa a `/optimizer/:id/optimize`

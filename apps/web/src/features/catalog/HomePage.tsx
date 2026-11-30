@@ -20,6 +20,7 @@ import {
 } from './filters';
 import type { CatalogOptimizer } from './types';
 import { useDrafts } from './useDrafts';
+import { useVotes } from './useVotes';
 
 export function HomePage() {
   const [params, setParams] = useSearchParams();
@@ -30,6 +31,7 @@ export function HomePage() {
   const [attempt, setAttempt] = useState(0);
   const [state, setState] = useState<CatalogFilterState>(initialFilterState);
   const drafts = useDrafts();
+  const votes = useVotes(setOptimizers);
 
   useEffect(() => {
     let alive = true;
@@ -122,7 +124,14 @@ export function HomePage() {
               </Link>
             </EmptyState>
           ) : visible.length > 0 ? (
-            <CatalogGrid optimizers={visible} ranks={ranks} />
+            <>
+              {votes.failed ? (
+                <p className="mb-4 text-[13px] text-[oklch(0.78_0.16_25)]" role="alert">
+                  {copy.card.voteFailed}
+                </p>
+              ) : null}
+              <CatalogGrid optimizers={visible} ranks={ranks} voteFor={votes.controlFor} />
+            </>
           ) : (
             <EmptyState title={copy.catalog.emptyTitle} body={copy.catalog.emptyBody}>
               <Button variant="outline" onClick={clear}>
