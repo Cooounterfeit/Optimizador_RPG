@@ -1,0 +1,2975 @@
+{
+  "armas": {
+    "Absolution": {
+      "bonuses": [
+        {
+          "cond": "w_Absolution",
+          "porCarga": true,
+          "statId": "allDmg_",
+          "values": [
+            16,
+            20,
+            24,
+            28,
+            32
+          ]
+        }
+      ]
+    },
+    "Akuoumaru": {
+      "bonuses": [
+        {
+          "cond": "w_Akuoumaru",
+          "statId": "dmg_burst_",
+          "values": [
+            0.1,
+            0.2,
+            0.2,
+            0.2,
+            0.2
+          ]
+        }
+      ]
+    },
+    "AlleyHunter": {
+      "bonuses": [
+        {
+          "cond": "w_AlleyHunter",
+          "porCarga": true,
+          "statId": "allDmg_",
+          "values": [
+            2,
+            2.5,
+            3,
+            3.5,
+            4
+          ]
+        }
+      ]
+    },
+    "AmenomaKageuchi": {
+      "notModeled": "no se encontro un bono fijo a un stat de la plantilla"
+    },
+    "AmosBow": {
+      "bonuses": [
+        {
+          "statId": "dmg_normal_",
+          "values": [
+            12,
+            15,
+            18,
+            21,
+            24
+          ]
+        },
+        {
+          "statId": "dmg_charged_",
+          "values": [
+            12,
+            15,
+            18,
+            21,
+            24
+          ]
+        }
+      ],
+      "notModeled": "dmg_normal_: no se pudo leer un array de 5 valores; dmg_charged_: no se pudo leer un array de 5 valores"
+    },
+    "AngelosHeptades": {
+      "notModeled": "no se encontro un bono fijo a un stat de la plantilla"
+    },
+    "ApprenticesNotes": {
+      "notModeled": "no se encontro un bono fijo a un stat de la plantilla"
+    },
+    "AquaSimulacra": {
+      "bonuses": [
+        {
+          "statId": "allDmg_",
+          "values": [
+            20,
+            25,
+            30,
+            35,
+            40
+          ]
+        }
+      ],
+      "notModeled": "allDmg_: condicion generica no modelada"
+    },
+    "AquilaFavonia": {
+      "notModeled": "no se encontro un bono fijo a un stat de la plantilla"
+    },
+    "AshGravenDrinkingHorn": {
+      "notModeled": "no se encontro un bono fijo a un stat de la plantilla"
+    },
+    "AstralVulturesCrimsonPlumage": {
+      "bonuses": [
+        {
+          "statId": "atk_",
+          "values": [
+            24,
+            30,
+            36,
+            42,
+            48
+          ]
+        }
+      ],
+      "notModeled": "dmg_charged_: el bono depende del equipo o del estado; dmg_burst_: el bono depende del equipo o del estado"
+    },
+    "ATeaspoonOfTranscendence": {
+      "bonuses": [
+        {
+          "statId": "atk_",
+          "values": [
+            28,
+            35,
+            42,
+            49,
+            56
+          ]
+        }
+      ]
+    },
+    "AthameArtis": {
+      "notModeled": "atk_: el bono depende del equipo o del estado"
+    },
+    "AThousandBlazingSuns": {
+      "bonuses": [
+        {
+          "statId": "atk_",
+          "values": [
+            28,
+            35,
+            42,
+            49,
+            56
+          ]
+        },
+        {
+          "statId": "critDMG_",
+          "values": [
+            20,
+            25,
+            30,
+            35,
+            40
+          ]
+        }
+      ]
+    },
+    "AThousandFloatingDreams": {
+      "bonuses": [
+        {
+          "statId": "eleMas",
+          "values": [
+            32,
+            40,
+            48,
+            56,
+            64
+          ]
+        }
+      ]
+    },
+    "Azurelight": {
+      "bonuses": [
+        {
+          "statId": "atk_",
+          "values": [
+            24,
+            30,
+            36,
+            42,
+            48
+          ]
+        },
+        {
+          "statId": "critDMG_",
+          "values": [
+            40,
+            50,
+            60,
+            70,
+            80
+          ]
+        }
+      ]
+    },
+    "BalladOfTheBoundlessBlue": {
+      "bonuses": [
+        {
+          "cond": "w_BalladOfTheBoundlessBlue",
+          "porCarga": true,
+          "statId": "dmg_normal_",
+          "values": [
+            8,
+            10,
+            12,
+            14,
+            16
+          ]
+        },
+        {
+          "cond": "w_BalladOfTheBoundlessBlue",
+          "porCarga": true,
+          "statId": "dmg_charged_",
+          "values": [
+            6,
+            7.5,
+            9,
+            10.5,
+            12
+          ]
+        }
+      ]
+    },
+    "BalladOfTheFjords": {
+      "notModeled": "eleMas: el bono depende del equipo o del estado"
+    },
+    "BeaconOfTheReedSea": {
+      "bonuses": [
+        {
+          "statId": "atk_",
+          "values": [
+            20,
+            25,
+            30,
+            35,
+            40
+          ]
+        },
+        {
+          "statId": "hp_",
+          "values": [
+            32,
+            40,
+            48,
+            56,
+            64
+          ]
+        }
+      ]
+    },
+    "BeginnersProtector": {
+      "notModeled": "no se encontro un bono fijo a un stat de la plantilla"
+    },
+    "BeyondTheChrysalis": {
+      "bonuses": [
+        {
+          "statId": "critDMG_",
+          "values": [
+            56,
+            72,
+            88,
+            104,
+            120
+          ]
+        }
+      ]
+    },
+    "BlackcliffAgate": {
+      "bonuses": [
+        {
+          "cond": "w_BlackcliffAgate",
+          "porCarga": true,
+          "statId": "atk_",
+          "values": [
+            12,
+            15,
+            18,
+            21,
+            24
+          ]
+        }
+      ]
+    },
+    "BlackcliffLongsword": {
+      "bonuses": [
+        {
+          "cond": "w_BlackcliffLongsword",
+          "porCarga": true,
+          "statId": "atk_",
+          "values": [
+            12,
+            15,
+            18,
+            21,
+            24
+          ]
+        }
+      ]
+    },
+    "BlackcliffPole": {
+      "bonuses": [
+        {
+          "cond": "w_BlackcliffPole",
+          "porCarga": true,
+          "statId": "atk_",
+          "values": [
+            12,
+            15,
+            18,
+            21,
+            24
+          ]
+        }
+      ]
+    },
+    "BlackcliffSlasher": {
+      "bonuses": [
+        {
+          "cond": "w_BlackcliffSlasher",
+          "porCarga": true,
+          "statId": "atk_",
+          "values": [
+            12,
+            15,
+            18,
+            21,
+            24
+          ]
+        }
+      ]
+    },
+    "BlackcliffWarbow": {
+      "bonuses": [
+        {
+          "cond": "w_BlackcliffWarbow",
+          "porCarga": true,
+          "statId": "atk_",
+          "values": [
+            12,
+            15,
+            18,
+            21,
+            24
+          ]
+        }
+      ]
+    },
+    "BlackmarrowLantern": {
+      "notModeled": "no se encontro un bono fijo a un stat de la plantilla"
+    },
+    "BlackTassel": {
+      "bonuses": [
+        {
+          "cond": "w_BlackTassel",
+          "statId": "allDmg_",
+          "values": [
+            40,
+            50,
+            60,
+            70,
+            80
+          ]
+        }
+      ]
+    },
+    "BladeOfAtonement": {
+      "bonuses": [
+        {
+          "cond": "w_BladeOfAtonement",
+          "statId": "atk_",
+          "values": [
+            16,
+            20,
+            24,
+            28,
+            32
+          ]
+        },
+        {
+          "cond": "w_BladeOfAtonement",
+          "statId": "eleMas",
+          "values": [
+            64,
+            80,
+            96,
+            112,
+            128
+          ]
+        }
+      ]
+    },
+    "BloodsoakedRuins": {
+      "bonuses": [
+        {
+          "statId": "critDMG_",
+          "values": [
+            28,
+            35,
+            42,
+            49,
+            56
+          ]
+        }
+      ]
+    },
+    "BloodtaintedGreatsword": {
+      "bonuses": [
+        {
+          "cond": "w_BloodtaintedGreatsword",
+          "statId": "allDmg_",
+          "values": [
+            12,
+            15,
+            18,
+            21,
+            24
+          ]
+        }
+      ]
+    },
+    "BreezeborneRefrain": {
+      "notModeled": "no se encontro un bono fijo a un stat de la plantilla"
+    },
+    "CalamityOfEshu": {
+      "bonuses": [
+        {
+          "statId": "dmg_normal_",
+          "values": [
+            20,
+            25,
+            30,
+            35,
+            40
+          ]
+        },
+        {
+          "statId": "dmg_charged_",
+          "values": [
+            20,
+            25,
+            30,
+            35,
+            40
+          ]
+        }
+      ]
+    },
+    "CalamityQueller": {
+      "bonuses": [
+        {
+          "statId": "atk_",
+          "values": [
+            3.2,
+            4,
+            4.8,
+            5.6,
+            6.4
+          ]
+        }
+      ]
+    },
+    "CashflowSupervision": {
+      "bonuses": [
+        {
+          "cond": "w_CashflowSupervision",
+          "porCarga": true,
+          "statId": "dmg_normal_",
+          "values": [
+            16,
+            20,
+            24,
+            28,
+            32
+          ]
+        },
+        {
+          "cond": "w_CashflowSupervision",
+          "porCarga": true,
+          "statId": "dmg_charged_",
+          "values": [
+            14,
+            17.5,
+            21,
+            24.5,
+            28
+          ]
+        }
+      ]
+    },
+    "ChainBreaker": {
+      "bonuses": [
+        {
+          "cond": "w_ChainBreaker",
+          "porCarga": true,
+          "statId": "atk_",
+          "values": [
+            4.8,
+            6,
+            7.2,
+            8.4,
+            9.6
+          ]
+        }
+      ],
+      "notModeled": "eleMas: el bono depende del equipo o del estado"
+    },
+    "CinnabarSpindle": {
+      "notModeled": "no se encontro un bono fijo a un stat de la plantilla"
+    },
+    "ClashOfKings": {
+      "bonuses": [
+        {
+          "cond": "w_ClashOfKings",
+          "statId": "atk_",
+          "values": [
+            20,
+            25,
+            30,
+            35,
+            40
+          ]
+        },
+        {
+          "cond": "w_ClashOfKings",
+          "statId": "eleMas",
+          "values": [
+            100,
+            125,
+            150,
+            175,
+            200
+          ]
+        }
+      ]
+    },
+    "Cloudforged": {
+      "bonuses": [
+        {
+          "cond": "w_Cloudforged",
+          "porCarga": true,
+          "statId": "eleMas",
+          "values": [
+            40,
+            50,
+            60,
+            70,
+            80
+          ]
+        }
+      ]
+    },
+    "CompoundBow": {
+      "bonuses": [
+        {
+          "cond": "w_CompoundBow",
+          "porCarga": true,
+          "statId": "atk_",
+          "values": [
+            4,
+            5,
+            6,
+            7,
+            8
+          ]
+        }
+      ]
+    },
+    "CoolSteel": {
+      "bonuses": [
+        {
+          "cond": "w_CoolSteel",
+          "statId": "allDmg_",
+          "values": [
+            12,
+            15,
+            18,
+            21,
+            24
+          ]
+        }
+      ]
+    },
+    "CovenantOfFrostAndSnow": {
+      "bonuses": [
+        {
+          "statId": "eleMas",
+          "values": [
+            120,
+            150,
+            180,
+            210,
+            240
+          ]
+        }
+      ],
+      "notModeled": "eleMas: condicion generica no modelada"
+    },
+    "CranesEchoingCall": {
+      "notModeled": "no se encontro un bono fijo a un stat de la plantilla"
+    },
+    "CrescentPike": {
+      "notModeled": "no se encontro un bono fijo a un stat de la plantilla"
+    },
+    "CrimsonMoonsSemblance": {
+      "notModeled": "allDmg_: el bono depende del equipo o del estado"
+    },
+    "DarkIronSword": {
+      "bonuses": [
+        {
+          "cond": "w_DarkIronSword",
+          "statId": "atk_",
+          "values": [
+            20,
+            25,
+            30,
+            35,
+            50
+          ]
+        }
+      ]
+    },
+    "DawningFrost": {
+      "bonuses": [
+        {
+          "statId": "eleMas",
+          "values": [
+            72,
+            90,
+            108,
+            126,
+            144
+          ]
+        },
+        {
+          "statId": "eleMas",
+          "values": [
+            48,
+            60,
+            72,
+            84,
+            96
+          ]
+        }
+      ]
+    },
+    "Deathmatch": {
+      "notModeled": "atk_: el bono depende del equipo o del estado"
+    },
+    "DebateClub": {
+      "notModeled": "no se encontro un bono fijo a un stat de la plantilla"
+    },
+    "DialoguesOfTheDesertSages": {
+      "notModeled": "no se encontro un bono fijo a un stat de la plantilla"
+    },
+    "DisasterAndRemorse": {
+      "notModeled": "dmg_normal_: no se pudo leer un array de 5 valores"
+    },
+    "DodocoTales": {
+      "bonuses": [
+        {
+          "statId": "dmg_charged_",
+          "values": [
+            16,
+            20,
+            24,
+            28,
+            32
+          ]
+        },
+        {
+          "statId": "atk_",
+          "values": [
+            8,
+            10,
+            12,
+            14,
+            16
+          ]
+        }
+      ]
+    },
+    "DragonsBane": {
+      "bonuses": [
+        {
+          "cond": "w_DragonsBane",
+          "statId": "allDmg_",
+          "values": [
+            20,
+            24,
+            28,
+            32,
+            36
+          ]
+        }
+      ]
+    },
+    "DragonspineSpear": {
+      "notModeled": "no se encontro un bono fijo a un stat de la plantilla"
+    },
+    "DullBlade": {
+      "notModeled": "no se encontro un bono fijo a un stat de la plantilla"
+    },
+    "EarthShaker": {
+      "bonuses": [
+        {
+          "cond": "w_EarthShaker",
+          "statId": "dmg_skill_",
+          "values": [
+            16,
+            20,
+            24,
+            28,
+            32
+          ]
+        }
+      ]
+    },
+    "EchoesOfTheHeart": {
+      "bonuses": [
+        {
+          "statId": "eleMas",
+          "values": [
+            60,
+            75,
+            90,
+            105,
+            120
+          ]
+        }
+      ]
+    },
+    "ElegyForTheEnd": {
+      "notModeled": "no se encontro un bono fijo a un stat de la plantilla"
+    },
+    "Emberwell": {
+      "bonuses": [
+        {
+          "statId": "atk_",
+          "values": [
+            16,
+            20,
+            24,
+            28,
+            32
+          ]
+        }
+      ]
+    },
+    "EmeraldOrb": {
+      "bonuses": [
+        {
+          "cond": "w_EmeraldOrb",
+          "statId": "atk_",
+          "values": [
+            20,
+            25,
+            30,
+            35,
+            40
+          ]
+        }
+      ]
+    },
+    "EndOfTheLine": {
+      "notModeled": "no se encontro un bono fijo a un stat de la plantilla"
+    },
+    "EngulfingLightning": {
+      "bonuses": [
+        {
+          "cond": "w_EngulfingLightning",
+          "statId": "enerRech_",
+          "values": [
+            35,
+            40,
+            45,
+            50,
+            55
+          ]
+        }
+      ],
+      "notModeled": "atk_: el bono depende del equipo o del estado"
+    },
+    "EtherlightSpindlelute": {
+      "bonuses": [
+        {
+          "cond": "w_EtherlightSpindlelute",
+          "statId": "eleMas",
+          "values": [
+            100,
+            125,
+            150,
+            175,
+            200
+          ]
+        }
+      ]
+    },
+    "EverlastingMoonglow": {
+      "notModeled": "no se encontro un bono fijo a un stat de la plantilla"
+    },
+    "ExaiphanesBlade": {
+      "bonuses": [
+        {
+          "statId": "atk_",
+          "values": [
+            16,
+            20,
+            24,
+            32,
+            40
+          ]
+        },
+        {
+          "statId": "critDMG_",
+          "values": [
+            0,
+            6,
+            6,
+            6,
+            6
+          ]
+        }
+      ],
+      "notModeled": "atk_: condicion generica no modelada; critDMG_: condicion generica no modelada"
+    },
+    "EyeOfPerception": {
+      "notModeled": "no se encontro un bono fijo a un stat de la plantilla"
+    },
+    "FadingTwilight": {
+      "notModeled": "allDmg_: el bono depende del equipo o del estado"
+    },
+    "FangOfTheMountainKing": {
+      "notModeled": "dmg_skill_: no se pudo leer un array de 5 valores"
+    },
+    "FavoniusCodex": {
+      "notModeled": "no se encontro un bono fijo a un stat de la plantilla"
+    },
+    "FavoniusGreatsword": {
+      "notModeled": "no se encontro un bono fijo a un stat de la plantilla"
+    },
+    "FavoniusLance": {
+      "notModeled": "no se encontro un bono fijo a un stat de la plantilla"
+    },
+    "FavoniusSword": {
+      "notModeled": "no se encontro un bono fijo a un stat de la plantilla"
+    },
+    "FavoniusWarbow": {
+      "notModeled": "no se encontro un bono fijo a un stat de la plantilla"
+    },
+    "FerrousShadow": {
+      "bonuses": [
+        {
+          "cond": "w_FerrousShadow",
+          "statId": "dmg_charged_",
+          "values": [
+            30,
+            35,
+            40,
+            45,
+            50
+          ]
+        }
+      ]
+    },
+    "FesteringDesire": {
+      "bonuses": [
+        {
+          "statId": "dmg_skill_",
+          "values": [
+            16,
+            20,
+            24,
+            28,
+            32
+          ]
+        }
+      ]
+    },
+    "FilletBlade": {
+      "notModeled": "no se encontro un bono fijo a un stat de la plantilla"
+    },
+    "FinaleOfTheDeep": {
+      "bonuses": [
+        {
+          "statId": "atk_",
+          "values": [
+            12,
+            15,
+            18,
+            21,
+            24
+          ]
+        }
+      ]
+    },
+    "FlameForgedInsight": {
+      "bonuses": [
+        {
+          "statId": "eleMas",
+          "values": [
+            60,
+            75,
+            90,
+            105,
+            120
+          ]
+        }
+      ],
+      "notModeled": "eleMas: condicion generica no modelada"
+    },
+    "FleuveCendreFerryman": {
+      "bonuses": [
+        {
+          "cond": "w_FleuveCendreFerryman",
+          "statId": "enerRech_",
+          "values": [
+            16,
+            20,
+            24,
+            28,
+            32
+          ]
+        }
+      ]
+    },
+    "FlowerWreathedFeathers": {
+      "bonuses": [
+        {
+          "statId": "dmg_charged_",
+          "values": [
+            6,
+            7.5,
+            9,
+            10.5,
+            12
+          ]
+        }
+      ],
+      "notModeled": "dmg_charged_: condicion generica no modelada"
+    },
+    "FlowingPurity": {
+      "notModeled": "no se encontro un bono fijo a un stat de la plantilla"
+    },
+    "FluteOfEzpitzal": {
+      "bonuses": [
+        {
+          "cond": "w_FluteOfEzpitzal",
+          "statId": "def_",
+          "values": [
+            16,
+            20,
+            24,
+            28,
+            32
+          ]
+        }
+      ]
+    },
+    "FootprintOfTheRainbow": {
+      "bonuses": [
+        {
+          "cond": "w_FootprintOfTheRainbow",
+          "statId": "def_",
+          "values": [
+            16,
+            20,
+            24,
+            28,
+            32
+          ]
+        }
+      ]
+    },
+    "ForestRegalia": {
+      "notModeled": "no se encontro un bono fijo a un stat de la plantilla"
+    },
+    "ForgedByTheGoldenMelody": {
+      "notModeled": "atk_: el bono depende del equipo o del estado"
+    },
+    "FracturedHalo": {
+      "bonuses": [
+        {
+          "statId": "atk_",
+          "values": [
+            24,
+            30,
+            36,
+            42,
+            48
+          ]
+        }
+      ]
+    },
+    "FreedomSworn": {
+      "notModeled": "no se encontro un bono fijo a un stat de la plantilla"
+    },
+    "Frostbearer": {
+      "notModeled": "no se encontro un bono fijo a un stat de la plantilla"
+    },
+    "Frostbreath": {
+      "bonuses": [
+        {
+          "cond": "w_Frostbreath",
+          "statId": "atk_",
+          "values": [
+            20,
+            25,
+            30,
+            35,
+            40
+          ]
+        }
+      ]
+    },
+    "FruitfulHook": {
+      "bonuses": [
+        {
+          "statId": "dmg_normal_",
+          "values": [
+            16,
+            20,
+            24,
+            28,
+            32
+          ]
+        },
+        {
+          "statId": "dmg_charged_",
+          "values": [
+            16,
+            20,
+            24,
+            28,
+            32
+          ]
+        },
+        {
+          "statId": "dmg_plunge_",
+          "values": [
+            16,
+            20,
+            24,
+            28,
+            32
+          ]
+        }
+      ]
+    },
+    "FruitOfFulfillment": {
+      "bonuses": [
+        {
+          "cond": "w_FruitOfFulfillment",
+          "porCarga": true,
+          "statId": "eleMas",
+          "values": [
+            24,
+            27,
+            30,
+            33,
+            36
+          ]
+        }
+      ],
+      "notModeled": "atk_: no se pudo leer un array de 5 valores"
+    },
+    "GestOfTheMightyWolf": {
+      "bonuses": [
+        {
+          "cond": "w_GestOfTheMightyWolf",
+          "porCarga": true,
+          "statId": "allDmg_",
+          "values": [
+            7.5,
+            9.5,
+            11.5,
+            13.5,
+            15.5
+          ]
+        }
+      ],
+      "notModeled": "critDMG_: el bono depende del equipo o del estado"
+    },
+    "GoldenFrostboundOath": {
+      "notModeled": "no se encontro un bono fijo a un stat de la plantilla"
+    },
+    "HakushinRing": {
+      "notModeled": "no se encontro un bono fijo a un stat de la plantilla"
+    },
+    "Halberd": {
+      "notModeled": "no se encontro un bono fijo a un stat de la plantilla"
+    },
+    "Hamayumi": {
+      "bonuses": [
+        {
+          "statId": "dmg_normal_",
+          "values": [
+            16,
+            20,
+            24,
+            28,
+            32
+          ]
+        },
+        {
+          "cond": "w_Hamayumi",
+          "statId": "dmg_normal_",
+          "values": [
+            16,
+            20,
+            24,
+            28,
+            32
+          ]
+        },
+        {
+          "statId": "dmg_charged_",
+          "values": [
+            12,
+            15,
+            18,
+            21,
+            24
+          ]
+        },
+        {
+          "cond": "w_Hamayumi",
+          "statId": "dmg_charged_",
+          "values": [
+            12,
+            15,
+            18,
+            21,
+            24
+          ]
+        }
+      ]
+    },
+    "HaranGeppakuFutsu": {
+      "bonuses": [
+        {
+          "cond": "w_HaranGeppakuFutsu",
+          "porCarga": true,
+          "statId": "dmg_normal_",
+          "values": [
+            20,
+            25,
+            30,
+            35,
+            40
+          ]
+        }
+      ]
+    },
+    "HarbingerOfDawn": {
+      "bonuses": [
+        {
+          "cond": "w_HarbingerOfDawn",
+          "statId": "critRate_",
+          "values": [
+            14,
+            17.5,
+            21,
+            24.5,
+            28
+          ]
+        }
+      ]
+    },
+    "HereticsMoltenBlade": {
+      "notModeled": "atk_: el bono depende del equipo o del estado"
+    },
+    "HuntersBow": {
+      "notModeled": "no se encontro un bono fijo a un stat de la plantilla"
+    },
+    "HuntersPath": {
+      "notModeled": "no se encontro un bono fijo a un stat de la plantilla"
+    },
+    "HymnOfTheMaelstrom": {
+      "notModeled": "hp_: el bono depende del equipo o del estado"
+    },
+    "IbisPiercer": {
+      "bonuses": [
+        {
+          "cond": "w_IbisPiercer",
+          "porCarga": true,
+          "statId": "eleMas",
+          "values": [
+            40,
+            50,
+            60,
+            70,
+            80
+          ]
+        }
+      ]
+    },
+    "IronPoint": {
+      "notModeled": "no se encontro un bono fijo a un stat de la plantilla"
+    },
+    "IronSting": {
+      "bonuses": [
+        {
+          "cond": "w_IronSting",
+          "porCarga": true,
+          "statId": "allDmg_",
+          "values": [
+            6,
+            7.5,
+            9,
+            10.5,
+            12
+          ]
+        }
+      ]
+    },
+    "JadefallsSplendor": {
+      "notModeled": "no se encontro un bono fijo a un stat de la plantilla"
+    },
+    "JadeVista": {
+      "bonuses": [
+        {
+          "statId": "atk_",
+          "values": [
+            12,
+            15,
+            18,
+            21,
+            24
+          ]
+        },
+        {
+          "statId": "eleMas",
+          "values": [
+            64,
+            80,
+            96,
+            112,
+            128
+          ]
+        }
+      ]
+    },
+    "KagotsurubeIsshin": {
+      "notModeled": "atk_: no se pudo leer un array de 5 valores"
+    },
+    "KagurasVerity": {
+      "notModeled": "dmg_skill_: no se pudo leer un array de 5 valores"
+    },
+    "KatsuragikiriNagamasa": {
+      "bonuses": [
+        {
+          "statId": "dmg_skill_",
+          "values": [
+            6,
+            7.5,
+            9,
+            10.5,
+            12
+          ]
+        }
+      ]
+    },
+    "KeyOfKhajNisut": {
+      "notModeled": "no se encontro un bono fijo a un stat de la plantilla"
+    },
+    "KingsSquire": {
+      "bonuses": [
+        {
+          "statId": "eleMas",
+          "values": [
+            60,
+            80,
+            100,
+            120,
+            140
+          ]
+        }
+      ],
+      "notModeled": "eleMas: condicion generica no modelada"
+    },
+    "KitainCrossSpear": {
+      "bonuses": [
+        {
+          "statId": "dmg_skill_",
+          "values": [
+            6,
+            7.5,
+            9,
+            10.5,
+            12
+          ]
+        }
+      ]
+    },
+    "LightbearingMoonshard": {
+      "notModeled": "no se encontro un bono fijo a un stat de la plantilla"
+    },
+    "LightOfFoliarIncision": {
+      "notModeled": "no se encontro un bono fijo a un stat de la plantilla"
+    },
+    "LionsRoar": {
+      "bonuses": [
+        {
+          "cond": "w_LionsRoar",
+          "statId": "allDmg_",
+          "values": [
+            20,
+            24,
+            28,
+            32,
+            36
+          ]
+        }
+      ]
+    },
+    "LithicBlade": {
+      "notModeled": "atk_: el bono depende del equipo o del estado"
+    },
+    "LithicSpear": {
+      "notModeled": "atk_: el bono depende del equipo o del estado"
+    },
+    "LostPrayerToTheSacredWinds": {
+      "notModeled": "no se encontro un bono fijo a un stat de la plantilla"
+    },
+    "LumidouceElegy": {
+      "bonuses": [
+        {
+          "cond": "w_LumidouceElegy",
+          "porCarga": true,
+          "statId": "allDmg_",
+          "values": [
+            18,
+            23,
+            28,
+            33,
+            38
+          ]
+        }
+      ]
+    },
+    "LuxuriousSeaLord": {
+      "bonuses": [
+        {
+          "statId": "dmg_burst_",
+          "values": [
+            12,
+            15,
+            18,
+            21,
+            24
+          ]
+        }
+      ]
+    },
+    "MagicGuide": {
+      "bonuses": [
+        {
+          "cond": "w_MagicGuide",
+          "statId": "allDmg_",
+          "values": [
+            12,
+            15,
+            18,
+            21,
+            24
+          ]
+        }
+      ]
+    },
+    "MailedFlower": {
+      "bonuses": [
+        {
+          "statId": "atk_",
+          "values": [
+            12,
+            15,
+            18,
+            21,
+            24
+          ]
+        },
+        {
+          "statId": "eleMas",
+          "values": [
+            48,
+            60,
+            72,
+            84,
+            96
+          ]
+        }
+      ],
+      "notModeled": "atk_: condicion generica no modelada; eleMas: condicion generica no modelada"
+    },
+    "MakhairaAquamarine": {
+      "notModeled": "no se encontro un bono fijo a un stat de la plantilla"
+    },
+    "MappaMare": {
+      "notModeled": "no se encontro un bono fijo a un stat de la plantilla"
+    },
+    "MasterKey": {
+      "bonuses": [
+        {
+          "statId": "eleMas",
+          "values": [
+            60,
+            75,
+            90,
+            105,
+            120
+          ]
+        }
+      ],
+      "notModeled": "eleMas: el bono depende del equipo o del estado"
+    },
+    "MemoryOfDust": {
+      "notModeled": "atk_: el bono depende del equipo o del estado"
+    },
+    "Messenger": {
+      "notModeled": "no se encontro un bono fijo a un stat de la plantilla"
+    },
+    "MissiveWindspear": {
+      "bonuses": [
+        {
+          "statId": "atk_",
+          "values": [
+            12,
+            15,
+            18,
+            21,
+            24
+          ]
+        },
+        {
+          "statId": "eleMas",
+          "values": [
+            48,
+            60,
+            72,
+            84,
+            96
+          ]
+        }
+      ],
+      "notModeled": "atk_: condicion generica no modelada; eleMas: condicion generica no modelada"
+    },
+    "MistsplitterReforged": {
+      "notModeled": "no se encontro un bono fijo a un stat de la plantilla"
+    },
+    "MitternachtsWaltz": {
+      "bonuses": [
+        {
+          "statId": "dmg_normal_",
+          "values": [
+            20,
+            25,
+            30,
+            35,
+            40
+          ]
+        },
+        {
+          "statId": "dmg_skill_",
+          "values": [
+            20,
+            25,
+            30,
+            35,
+            40
+          ]
+        }
+      ]
+    },
+    "Moonpiercer": {
+      "notModeled": "no se encontro un bono fijo a un stat de la plantilla"
+    },
+    "MoonweaversDawn": {
+      "bonuses": [
+        {
+          "statId": "dmg_burst_",
+          "values": [
+            20,
+            25,
+            30,
+            35,
+            40
+          ]
+        }
+      ],
+      "notModeled": "dmg_burst_: el bono depende del equipo o del estado"
+    },
+    "MountainBracingBolt": {
+      "bonuses": [
+        {
+          "statId": "dmg_skill_",
+          "values": [
+            12,
+            15,
+            18,
+            21,
+            24
+          ]
+        },
+        {
+          "cond": "w_MountainBracingBolt",
+          "statId": "dmg_skill_",
+          "values": [
+            12,
+            15,
+            18,
+            21,
+            24
+          ]
+        }
+      ]
+    },
+    "MouunsMoon": {
+      "notModeled": "dmg_burst_: el bono depende del equipo o del estado"
+    },
+    "NewBough": {
+      "bonuses": [
+        {
+          "statId": "atk_",
+          "values": [
+            4,
+            5,
+            6,
+            7,
+            8
+          ]
+        },
+        {
+          "statId": "eleMas",
+          "values": [
+            20,
+            25,
+            30,
+            35,
+            40
+          ]
+        }
+      ],
+      "notModeled": "atk_: no se pudo leer un array de 5 valores"
+    },
+    "NightweaversLookingGlass": {
+      "bonuses": [
+        {
+          "statId": "eleMas",
+          "values": [
+            60,
+            75,
+            90,
+            105,
+            120
+          ]
+        }
+      ]
+    },
+    "NocturnesCurtainCall": {
+      "bonuses": [
+        {
+          "statId": "hp_",
+          "values": [
+            14,
+            16,
+            18,
+            20,
+            22
+          ]
+        }
+      ],
+      "notModeled": "hp_: condicion generica no modelada"
+    },
+    "OathswornEye": {
+      "notModeled": "enerRech_: el bono depende del equipo o del estado"
+    },
+    "OldMercsPal": {
+      "notModeled": "no se encontro un bono fijo a un stat de la plantilla"
+    },
+    "OtherworldlyStory": {
+      "notModeled": "no se encontro un bono fijo a un stat de la plantilla"
+    },
+    "PeakPatrolSong": {
+      "bonuses": [
+        {
+          "cond": "w_PeakPatrolSong",
+          "porCarga": true,
+          "statId": "def_",
+          "values": [
+            8,
+            10,
+            12,
+            14,
+            16
+          ]
+        }
+      ]
+    },
+    "PocketGrimoire": {
+      "notModeled": "no se encontro un bono fijo a un stat de la plantilla"
+    },
+    "PolarStar": {
+      "bonuses": [
+        {
+          "statId": "dmg_skill_",
+          "values": [
+            12,
+            15,
+            18,
+            21,
+            24
+          ]
+        },
+        {
+          "statId": "dmg_burst_",
+          "values": [
+            12,
+            15,
+            18,
+            21,
+            24
+          ]
+        }
+      ],
+      "notModeled": "atk_: el bono depende del equipo o del estado"
+    },
+    "PortablePowerSaw": {
+      "bonuses": [
+        {
+          "cond": "w_PortablePowerSaw",
+          "porCarga": true,
+          "statId": "eleMas",
+          "values": [
+            40,
+            50,
+            60,
+            70,
+            80
+          ]
+        }
+      ]
+    },
+    "Predator": {
+      "notModeled": "dmg_normal_: no se pudo leer un array de 5 valores"
+    },
+    "PrimordialJadeCutter": {
+      "notModeled": "no se encontro un bono fijo a un stat de la plantilla"
+    },
+    "PrimordialJadeWingedSpear": {
+      "bonuses": [
+        {
+          "cond": "w_PrimordialJadeWingedSpear",
+          "porCarga": true,
+          "statId": "atk_",
+          "values": [
+            3.2,
+            3.9,
+            4.6,
+            5.3,
+            6
+          ]
+        }
+      ],
+      "notModeled": "allDmg_: el bono depende del equipo o del estado"
+    },
+    "ProspectorsDrill": {
+      "bonuses": [
+        {
+          "cond": "w_ProspectorsDrill",
+          "porCarga": true,
+          "statId": "atk_",
+          "values": [
+            3,
+            4,
+            5,
+            6,
+            7
+          ]
+        }
+      ]
+    },
+    "ProspectorsShovel": {
+      "notModeled": "no se encontro un bono fijo a un stat de la plantilla"
+    },
+    "PrototypeAmber": {
+      "notModeled": "no se encontro un bono fijo a un stat de la plantilla"
+    },
+    "PrototypeArchaic": {
+      "notModeled": "no se encontro un bono fijo a un stat de la plantilla"
+    },
+    "PrototypeCrescent": {
+      "bonuses": [
+        {
+          "cond": "w_PrototypeCrescent",
+          "statId": "atk_",
+          "values": [
+            36,
+            45,
+            54,
+            63,
+            72
+          ]
+        }
+      ]
+    },
+    "PrototypeRancour": {
+      "bonuses": [
+        {
+          "statId": "atk_",
+          "values": [
+            4,
+            5,
+            6,
+            7,
+            8
+          ]
+        },
+        {
+          "statId": "def_",
+          "values": [
+            4,
+            5,
+            6,
+            7,
+            8
+          ]
+        }
+      ]
+    },
+    "PrototypeStarglitter": {
+      "bonuses": [
+        {
+          "cond": "w_PrototypeStarglitter",
+          "statId": "dmg_normal_",
+          "values": [
+            8,
+            10,
+            12,
+            14,
+            16
+          ]
+        },
+        {
+          "cond": "w_PrototypeStarglitter",
+          "statId": "dmg_charged_",
+          "values": [
+            8,
+            10,
+            12,
+            14,
+            16
+          ]
+        }
+      ]
+    },
+    "RainbowSerpentsRainBow": {
+      "bonuses": [
+        {
+          "statId": "atk_",
+          "values": [
+            28,
+            35,
+            42,
+            49,
+            56
+          ]
+        }
+      ],
+      "notModeled": "atk_: condicion generica no modelada"
+    },
+    "Rainslasher": {
+      "bonuses": [
+        {
+          "cond": "w_Rainslasher",
+          "statId": "allDmg_",
+          "values": [
+            20,
+            24,
+            28,
+            32,
+            36
+          ]
+        }
+      ]
+    },
+    "RangeGauge": {
+      "bonuses": [
+        {
+          "statId": "atk_",
+          "values": [
+            3,
+            4,
+            5,
+            6,
+            7
+          ]
+        }
+      ]
+    },
+    "RavenBow": {
+      "bonuses": [
+        {
+          "cond": "w_RavenBow",
+          "statId": "allDmg_",
+          "values": [
+            12,
+            15,
+            18,
+            21,
+            24
+          ]
+        }
+      ]
+    },
+    "RecurveBow": {
+      "notModeled": "no se encontro un bono fijo a un stat de la plantilla"
+    },
+    "RedhornStonethresher": {
+      "notModeled": "no se encontro un bono fijo a un stat de la plantilla"
+    },
+    "ReliquaryOfTruth": {
+      "bonuses": [
+        {
+          "statId": "critDMG_",
+          "values": [
+            24,
+            30,
+            36,
+            42,
+            48
+          ]
+        },
+        {
+          "statId": "eleMas",
+          "values": [
+            80,
+            100,
+            120,
+            140,
+            160
+          ]
+        }
+      ]
+    },
+    "RightfulReward": {
+      "notModeled": "no se encontro un bono fijo a un stat de la plantilla"
+    },
+    "RingOfYaxche": {
+      "bonuses": [
+        {
+          "cond": "w_RingOfYaxche",
+          "statId": "dmg_normal_",
+          "values": [
+            0.6,
+            0.7,
+            0.8,
+            0.9,
+            1
+          ]
+        }
+      ]
+    },
+    "RoyalBow": {
+      "bonuses": [
+        {
+          "cond": "w_RoyalBow",
+          "porCarga": true,
+          "statId": "critRate_",
+          "values": [
+            8,
+            10,
+            12,
+            14,
+            16
+          ]
+        }
+      ]
+    },
+    "RoyalGreatsword": {
+      "bonuses": [
+        {
+          "cond": "w_RoyalGreatsword",
+          "porCarga": true,
+          "statId": "critRate_",
+          "values": [
+            8,
+            10,
+            12,
+            14,
+            16
+          ]
+        }
+      ]
+    },
+    "RoyalGrimoire": {
+      "bonuses": [
+        {
+          "cond": "w_RoyalGrimoire",
+          "porCarga": true,
+          "statId": "critRate_",
+          "values": [
+            8,
+            10,
+            12,
+            14,
+            16
+          ]
+        }
+      ]
+    },
+    "RoyalLongsword": {
+      "bonuses": [
+        {
+          "cond": "w_RoyalLongsword",
+          "porCarga": true,
+          "statId": "critRate_",
+          "values": [
+            8,
+            10,
+            12,
+            14,
+            16
+          ]
+        }
+      ]
+    },
+    "RoyalSpear": {
+      "bonuses": [
+        {
+          "cond": "w_RoyalSpear",
+          "porCarga": true,
+          "statId": "critRate_",
+          "values": [
+            8,
+            10,
+            12,
+            14,
+            16
+          ]
+        }
+      ]
+    },
+    "Rust": {
+      "bonuses": [
+        {
+          "statId": "dmg_normal_",
+          "values": [
+            40,
+            50,
+            60,
+            70,
+            80
+          ]
+        }
+      ],
+      "notModeled": "dmg_charged_: no se pudo leer un array de 5 valores"
+    },
+    "SacrificersStaff": {
+      "bonuses": [
+        {
+          "statId": "atk_",
+          "values": [
+            8,
+            10,
+            12,
+            14,
+            16
+          ]
+        },
+        {
+          "statId": "enerRech_",
+          "values": [
+            6,
+            7.5,
+            9,
+            10.5,
+            12
+          ]
+        }
+      ],
+      "notModeled": "atk_: condicion generica no modelada; enerRech_: condicion generica no modelada"
+    },
+    "SacrificialBow": {
+      "notModeled": "no se encontro un bono fijo a un stat de la plantilla"
+    },
+    "SacrificialFragments": {
+      "notModeled": "no se encontro un bono fijo a un stat de la plantilla"
+    },
+    "SacrificialGreatsword": {
+      "notModeled": "no se encontro un bono fijo a un stat de la plantilla"
+    },
+    "SacrificialJade": {
+      "bonuses": [
+        {
+          "cond": "w_SacrificialJade",
+          "statId": "hp_",
+          "values": [
+            32,
+            40,
+            48,
+            56,
+            64
+          ]
+        },
+        {
+          "cond": "w_SacrificialJade",
+          "statId": "eleMas",
+          "values": [
+            40,
+            50,
+            60,
+            70,
+            80
+          ]
+        }
+      ]
+    },
+    "SacrificialSword": {
+      "notModeled": "no se encontro un bono fijo a un stat de la plantilla"
+    },
+    "SapwoodBlade": {
+      "notModeled": "no se encontro un bono fijo a un stat de la plantilla"
+    },
+    "ScionOfTheBlazingSun": {
+      "bonuses": [
+        {
+          "cond": "w_ScionOfTheBlazingSun",
+          "statId": "dmg_charged_",
+          "values": [
+            28,
+            35,
+            42,
+            49,
+            56
+          ]
+        }
+      ]
+    },
+    "SeasonedHuntersBow": {
+      "notModeled": "no se encontro un bono fijo a un stat de la plantilla"
+    },
+    "SequenceOfSolitude": {
+      "notModeled": "no se encontro un bono fijo a un stat de la plantilla"
+    },
+    "SerenitysCall": {
+      "bonuses": [
+        {
+          "statId": "hp_",
+          "values": [
+            16,
+            20,
+            24,
+            28,
+            32
+          ]
+        }
+      ],
+      "notModeled": "hp_: el bono depende del equipo o del estado"
+    },
+    "SerpentSpine": {
+      "bonuses": [
+        {
+          "cond": "w_SerpentSpine",
+          "porCarga": true,
+          "statId": "allDmg_",
+          "values": [
+            6,
+            7,
+            8,
+            9,
+            10
+          ]
+        }
+      ]
+    },
+    "SharpshootersOath": {
+      "notModeled": "no se encontro un bono fijo a un stat de la plantilla"
+    },
+    "SilverLight": {
+      "bonuses": [
+        {
+          "statId": "eleMas",
+          "values": [
+            52,
+            65,
+            78,
+            91,
+            104
+          ]
+        }
+      ],
+      "notModeled": "eleMas: condicion generica no modelada"
+    },
+    "SilvershowerHeartstrings": {
+      "notModeled": "hp_: el bono depende del equipo o del estado"
+    },
+    "SilverSword": {
+      "notModeled": "no se encontro un bono fijo a un stat de la plantilla"
+    },
+    "SkyriderGreatsword": {
+      "bonuses": [
+        {
+          "cond": "w_SkyriderGreatsword",
+          "porCarga": true,
+          "statId": "atk_",
+          "values": [
+            6,
+            7,
+            8,
+            9,
+            10
+          ]
+        }
+      ]
+    },
+    "SkyriderSword": {
+      "bonuses": [
+        {
+          "statId": "atk_",
+          "values": [
+            12,
+            15,
+            18,
+            21,
+            24
+          ]
+        }
+      ]
+    },
+    "SkywardAtlas": {
+      "notModeled": "no se encontro un bono fijo a un stat de la plantilla"
+    },
+    "SkywardBlade": {
+      "notModeled": "no se encontro un bono fijo a un stat de la plantilla"
+    },
+    "SkywardHarp": {
+      "notModeled": "no se encontro un bono fijo a un stat de la plantilla"
+    },
+    "SkywardPride": {
+      "notModeled": "no se encontro un bono fijo a un stat de la plantilla"
+    },
+    "SkywardSpine": {
+      "notModeled": "no se encontro un bono fijo a un stat de la plantilla"
+    },
+    "Slingshot": {
+      "notModeled": "dmg_normal_: no se pudo leer un array de 5 valores"
+    },
+    "SnareHook": {
+      "bonuses": [
+        {
+          "statId": "eleMas",
+          "values": [
+            60,
+            75,
+            90,
+            105,
+            120
+          ]
+        }
+      ],
+      "notModeled": "eleMas: el bono depende del equipo o del estado"
+    },
+    "SnowTombedStarsilver": {
+      "notModeled": "no se encontro un bono fijo a un stat de la plantilla"
+    },
+    "SolarPearl": {
+      "notModeled": "dmg_normal_: el bono depende del equipo o del estado"
+    },
+    "SongOfBrokenPines": {
+      "notModeled": "no se encontro un bono fijo a un stat de la plantilla"
+    },
+    "SongOfStillness": {
+      "bonuses": [
+        {
+          "cond": "w_SongOfStillness",
+          "statId": "allDmg_",
+          "values": [
+            16,
+            20,
+            24,
+            28,
+            32
+          ]
+        }
+      ]
+    },
+    "SongOfTheVigil": {
+      "bonuses": [
+        {
+          "cond": "w_SongOfTheVigil",
+          "statId": "atk_",
+          "values": [
+            20,
+            25,
+            30,
+            35,
+            40
+          ]
+        }
+      ]
+    },
+    "SplendorOfTranquilWaters": {
+      "bonuses": [
+        {
+          "cond": "w_SplendorOfTranquilWaters",
+          "porCarga": true,
+          "statId": "dmg_skill_",
+          "values": [
+            8,
+            10,
+            12,
+            14,
+            16
+          ]
+        },
+        {
+          "statId": "hp_",
+          "values": [
+            14,
+            17.5,
+            21,
+            24.5,
+            28
+          ]
+        }
+      ]
+    },
+    "StaffOfHoma": {
+      "notModeled": "no se encontro un bono fijo a un stat de la plantilla"
+    },
+    "StaffOfTheScarletSands": {
+      "notModeled": "no se encontro un bono fijo a un stat de la plantilla"
+    },
+    "StarcallersWatch": {
+      "notModeled": "no se encontro un bono fijo a un stat de la plantilla"
+    },
+    "StarsealedEdict": {
+      "bonuses": [
+        {
+          "statId": "eleMas",
+          "values": [
+            48,
+            60,
+            72,
+            84,
+            96
+          ]
+        },
+        {
+          "statId": "eleMas",
+          "values": [
+            24,
+            30,
+            36,
+            42,
+            48
+          ]
+        }
+      ],
+      "notModeled": "critDMG_: no se pudo leer un array de 5 valores"
+    },
+    "SturdyBone": {
+      "notModeled": "no se encontro un bono fijo a un stat de la plantilla"
+    },
+    "SummitShaper": {
+      "notModeled": "atk_: el bono depende del equipo o del estado"
+    },
+    "SunnyMorningSleepIn": {
+      "bonuses": [
+        {
+          "statId": "eleMas",
+          "values": [
+            120,
+            150,
+            180,
+            210,
+            240
+          ]
+        },
+        {
+          "statId": "eleMas",
+          "values": [
+            96,
+            120,
+            144,
+            168,
+            192
+          ]
+        },
+        {
+          "statId": "eleMas",
+          "values": [
+            32,
+            40,
+            48,
+            56,
+            64
+          ]
+        }
+      ]
+    },
+    "SurfsUp": {
+      "bonuses": [
+        {
+          "cond": "w_SurfsUp",
+          "porCarga": true,
+          "statId": "dmg_normal_",
+          "values": [
+            12,
+            15,
+            18,
+            21,
+            24
+          ]
+        }
+      ]
+    },
+    "SwordOfDescension": {
+      "notModeled": "no se encontro un bono fijo a un stat de la plantilla"
+    },
+    "SwordOfNarzissenkreuz": {
+      "notModeled": "no se encontro un bono fijo a un stat de la plantilla"
+    },
+    "SymphonistOfScents": {
+      "bonuses": [
+        {
+          "statId": "atk_",
+          "values": [
+            12,
+            15,
+            18,
+            21,
+            24
+          ]
+        }
+      ]
+    },
+    "TalkingStick": {
+      "bonuses": [
+        {
+          "statId": "atk_",
+          "values": [
+            16,
+            20,
+            24,
+            28,
+            32
+          ]
+        }
+      ]
+    },
+    "TamayurateiNoOhanashi": {
+      "bonuses": [
+        {
+          "cond": "w_TamayurateiNoOhanashi",
+          "statId": "atk_",
+          "values": [
+            20,
+            25,
+            30,
+            35,
+            40
+          ]
+        }
+      ]
+    },
+    "TheAlleyFlash": {
+      "bonuses": [
+        {
+          "cond": "w_TheAlleyFlash",
+          "statId": "allDmg_",
+          "values": [
+            12,
+            15,
+            18,
+            21,
+            24
+          ]
+        }
+      ]
+    },
+    "TheBell": {
+      "bonuses": [
+        {
+          "statId": "allDmg_",
+          "values": [
+            12,
+            15,
+            18,
+            21,
+            24
+          ]
+        }
+      ]
+    },
+    "TheBlackSword": {
+      "bonuses": [
+        {
+          "statId": "dmg_normal_",
+          "values": [
+            20,
+            25,
+            30,
+            35,
+            40
+          ]
+        },
+        {
+          "statId": "dmg_charged_",
+          "values": [
+            20,
+            25,
+            30,
+            35,
+            40
+          ]
+        }
+      ]
+    },
+    "TheCatch": {
+      "bonuses": [
+        {
+          "statId": "dmg_burst_",
+          "values": [
+            16,
+            20,
+            24,
+            28,
+            32
+          ]
+        }
+      ]
+    },
+    "TheDaybreakChronicles": {
+      "bonuses": [
+        {
+          "statId": "dmg_normal_",
+          "values": [
+            10,
+            12.5,
+            15,
+            17.5,
+            20
+          ]
+        },
+        {
+          "statId": "dmg_skill_",
+          "values": [
+            10,
+            12.5,
+            15,
+            17.5,
+            20
+          ]
+        },
+        {
+          "statId": "dmg_burst_",
+          "values": [
+            10,
+            12.5,
+            15,
+            17.5,
+            20
+          ]
+        }
+      ]
+    },
+    "TheDockhandsAssistant": {
+      "bonuses": [
+        {
+          "cond": "w_TheDockhandsAssistant",
+          "porCarga": true,
+          "statId": "eleMas",
+          "values": [
+            40,
+            50,
+            60,
+            70,
+            80
+          ]
+        }
+      ]
+    },
+    "TheFirstGreatMagic": {
+      "bonuses": [
+        {
+          "statId": "dmg_charged_",
+          "values": [
+            16,
+            20,
+            24,
+            28,
+            32
+          ]
+        }
+      ],
+      "notModeled": "atk_: no se pudo leer un array de 5 valores"
+    },
+    "TheFlute": {
+      "notModeled": "no se encontro un bono fijo a un stat de la plantilla"
+    },
+    "TheStringless": {
+      "bonuses": [
+        {
+          "statId": "dmg_skill_",
+          "values": [
+            24,
+            30,
+            36,
+            42,
+            48
+          ]
+        },
+        {
+          "statId": "dmg_burst_",
+          "values": [
+            24,
+            30,
+            36,
+            42,
+            48
+          ]
+        }
+      ]
+    },
+    "TheUnforged": {
+      "notModeled": "atk_: el bono depende del equipo o del estado"
+    },
+    "TheViridescentHunt": {
+      "notModeled": "no se encontro un bono fijo a un stat de la plantilla"
+    },
+    "TheWidsith": {
+      "bonuses": [
+        {
+          "cond": "w_TheWidsith",
+          "porCarga": true,
+          "statId": "atk_",
+          "values": [
+            60,
+            75,
+            90,
+            105,
+            120
+          ]
+        },
+        {
+          "cond": "w_TheWidsith",
+          "porCarga": true,
+          "statId": "eleMas",
+          "values": [
+            240,
+            300,
+            360,
+            420,
+            480
+          ]
+        }
+      ]
+    },
+    "ThrillingTalesOfDragonSlayers": {
+      "notModeled": "no se encontro un bono fijo a un stat de la plantilla"
+    },
+    "ThunderingPulse": {
+      "notModeled": "dmg_normal_: el bono depende del equipo o del estado"
+    },
+    "TidalShadow": {
+      "bonuses": [
+        {
+          "cond": "w_TidalShadow",
+          "statId": "atk_",
+          "values": [
+            24,
+            30,
+            36,
+            42,
+            48
+          ]
+        }
+      ]
+    },
+    "TomeOfTheEternalFlow": {
+      "bonuses": [
+        {
+          "cond": "w_TomeOfTheEternalFlow",
+          "porCarga": true,
+          "statId": "dmg_charged_",
+          "values": [
+            14,
+            18,
+            22,
+            26,
+            30
+          ]
+        }
+      ]
+    },
+    "ToukabouShigure": {
+      "bonuses": [
+        {
+          "statId": "allDmg_",
+          "values": [
+            16,
+            20,
+            24,
+            28,
+            32
+          ]
+        }
+      ],
+      "notModeled": "allDmg_: condicion generica no modelada"
+    },
+    "TravelersHandySword": {
+      "notModeled": "no se encontro un bono fijo a un stat de la plantilla"
+    },
+    "TulaytullahsRemembrance": {
+      "notModeled": "dmg_normal_: no se pudo leer un array de 5 valores"
+    },
+    "TwinNephrite": {
+      "bonuses": [
+        {
+          "statId": "atk_",
+          "values": [
+            12,
+            14,
+            16,
+            18,
+            20
+          ]
+        }
+      ]
+    },
+    "UltimateOverlordsMegaMagicSword": {
+      "bonuses": [
+        {
+          "cond": "w_UltimateOverlordsMegaMagicSword",
+          "porCarga": true,
+          "statId": "atk_",
+          "values": [
+            1,
+            1.3,
+            1.5,
+            1.8,
+            2
+          ]
+        }
+      ]
+    },
+    "UrakuMisugiri": {
+      "bonuses": [
+        {
+          "statId": "dmg_normal_",
+          "values": [
+            16,
+            20,
+            24,
+            28,
+            32
+          ]
+        },
+        {
+          "cond": "w_UrakuMisugiri",
+          "statId": "dmg_normal_",
+          "values": [
+            16,
+            20,
+            24,
+            28,
+            32
+          ]
+        },
+        {
+          "statId": "dmg_skill_",
+          "values": [
+            24,
+            30,
+            36,
+            42,
+            48
+          ]
+        },
+        {
+          "cond": "w_UrakuMisugiri",
+          "statId": "dmg_skill_",
+          "values": [
+            24,
+            30,
+            36,
+            42,
+            48
+          ]
+        }
+      ]
+    },
+    "Verdict": {
+      "bonuses": [
+        {
+          "cond": "w_Verdict",
+          "porCarga": true,
+          "statId": "dmg_skill_",
+          "values": [
+            18,
+            22.5,
+            27,
+            31.5,
+            36
+          ]
+        }
+      ]
+    },
+    "VividNotions": {
+      "notModeled": "no se encontro un bono fijo a un stat de la plantilla"
+    },
+    "VortexVanquisher": {
+      "notModeled": "atk_: el bono depende del equipo o del estado"
+    },
+    "WanderingEvenstar": {
+      "notModeled": "no se encontro un bono fijo a un stat de la plantilla"
+    },
+    "WasterGreatsword": {
+      "notModeled": "no se encontro un bono fijo a un stat de la plantilla"
+    },
+    "WavebreakersFin": {
+      "bonuses": [
+        {
+          "statId": "dmg_burst_",
+          "values": [
+            0.1,
+            0.2,
+            0.2,
+            0.2,
+            0.2
+          ]
+        }
+      ]
+    },
+    "WaveridingWhirl": {
+      "notModeled": "hp_: el bono depende del equipo o del estado"
+    },
+    "Whiteblind": {
+      "bonuses": [
+        {
+          "statId": "atk_",
+          "values": [
+            6,
+            7.5,
+            9,
+            10.5,
+            12
+          ]
+        },
+        {
+          "statId": "def_",
+          "values": [
+            6,
+            7.5,
+            9,
+            10.5,
+            12
+          ]
+        }
+      ]
+    },
+    "WhiteIronGreatsword": {
+      "notModeled": "no se encontro un bono fijo a un stat de la plantilla"
+    },
+    "WhitelakeFrostfeather": {
+      "bonuses": [
+        {
+          "statId": "atk_",
+          "values": [
+            8,
+            10,
+            12,
+            14,
+            16
+          ]
+        }
+      ],
+      "notModeled": "atk_: condicion generica no modelada"
+    },
+    "WhiteTassel": {
+      "bonuses": [
+        {
+          "statId": "dmg_normal_",
+          "values": [
+            24,
+            30,
+            36,
+            42,
+            48
+          ]
+        }
+      ]
+    },
+    "WindblumeOde": {
+      "bonuses": [
+        {
+          "cond": "w_WindblumeOde",
+          "statId": "atk_",
+          "values": [
+            16,
+            20,
+            24,
+            28,
+            32
+          ]
+        }
+      ]
+    },
+    "WineAndSong": {
+      "bonuses": [
+        {
+          "cond": "w_WineAndSong",
+          "statId": "atk_",
+          "values": [
+            20,
+            25,
+            30,
+            35,
+            40
+          ]
+        }
+      ]
+    },
+    "WintersHeavyHeart": {
+      "notModeled": "atk_: no se pudo leer un array de 5 valores"
+    },
+    "WolfFang": {
+      "bonuses": [
+        {
+          "statId": "dmg_skill_",
+          "values": [
+            16,
+            20,
+            24,
+            28,
+            32
+          ]
+        },
+        {
+          "statId": "dmg_burst_",
+          "values": [
+            16,
+            20,
+            24,
+            28,
+            32
+          ]
+        }
+      ]
+    },
+    "WolfsGravestone": {
+      "notModeled": "no se encontro un bono fijo a un stat de la plantilla"
+    },
+    "XiphosMoonlight": {
+      "notModeled": "no se encontro un bono fijo a un stat de la plantilla"
+    }
+  },
+  "condicionales": [
+    "w_Absolution",
+    "w_Akuoumaru",
+    "w_AlleyHunter",
+    "w_BalladOfTheBoundlessBlue",
+    "w_BlackcliffAgate",
+    "w_BlackcliffLongsword",
+    "w_BlackcliffPole",
+    "w_BlackcliffSlasher",
+    "w_BlackcliffWarbow",
+    "w_BlackTassel",
+    "w_BladeOfAtonement",
+    "w_BloodtaintedGreatsword",
+    "w_CashflowSupervision",
+    "w_ChainBreaker",
+    "w_ClashOfKings",
+    "w_Cloudforged",
+    "w_CompoundBow",
+    "w_CoolSteel",
+    "w_DarkIronSword",
+    "w_DragonsBane",
+    "w_EarthShaker",
+    "w_EmeraldOrb",
+    "w_EngulfingLightning",
+    "w_EtherlightSpindlelute",
+    "w_FerrousShadow",
+    "w_FleuveCendreFerryman",
+    "w_FluteOfEzpitzal",
+    "w_FootprintOfTheRainbow",
+    "w_Frostbreath",
+    "w_FruitOfFulfillment",
+    "w_GestOfTheMightyWolf",
+    "w_Hamayumi",
+    "w_HaranGeppakuFutsu",
+    "w_HarbingerOfDawn",
+    "w_IbisPiercer",
+    "w_IronSting",
+    "w_LionsRoar",
+    "w_LumidouceElegy",
+    "w_MagicGuide",
+    "w_MountainBracingBolt",
+    "w_PeakPatrolSong",
+    "w_PortablePowerSaw",
+    "w_PrimordialJadeWingedSpear",
+    "w_ProspectorsDrill",
+    "w_PrototypeCrescent",
+    "w_PrototypeStarglitter",
+    "w_Rainslasher",
+    "w_RavenBow",
+    "w_RingOfYaxche",
+    "w_RoyalBow",
+    "w_RoyalGreatsword",
+    "w_RoyalGrimoire",
+    "w_RoyalLongsword",
+    "w_RoyalSpear",
+    "w_SacrificialJade",
+    "w_ScionOfTheBlazingSun",
+    "w_SerpentSpine",
+    "w_SkyriderGreatsword",
+    "w_SongOfStillness",
+    "w_SongOfTheVigil",
+    "w_SplendorOfTranquilWaters",
+    "w_SurfsUp",
+    "w_TamayurateiNoOhanashi",
+    "w_TheAlleyFlash",
+    "w_TheDockhandsAssistant",
+    "w_TheWidsith",
+    "w_TidalShadow",
+    "w_TomeOfTheEternalFlow",
+    "w_UltimateOverlordsMegaMagicSword",
+    "w_UrakuMisugiri",
+    "w_Verdict",
+    "w_WindblumeOde",
+    "w_WineAndSong"
+  ],
+  "porCarga": [
+    "w_Absolution",
+    "w_AlleyHunter",
+    "w_BalladOfTheBoundlessBlue",
+    "w_BlackcliffAgate",
+    "w_BlackcliffLongsword",
+    "w_BlackcliffPole",
+    "w_BlackcliffSlasher",
+    "w_BlackcliffWarbow",
+    "w_CashflowSupervision",
+    "w_ChainBreaker",
+    "w_Cloudforged",
+    "w_CompoundBow",
+    "w_FruitOfFulfillment",
+    "w_GestOfTheMightyWolf",
+    "w_HaranGeppakuFutsu",
+    "w_IbisPiercer",
+    "w_IronSting",
+    "w_LumidouceElegy",
+    "w_PeakPatrolSong",
+    "w_PortablePowerSaw",
+    "w_PrimordialJadeWingedSpear",
+    "w_ProspectorsDrill",
+    "w_RoyalBow",
+    "w_RoyalGreatsword",
+    "w_RoyalGrimoire",
+    "w_RoyalLongsword",
+    "w_RoyalSpear",
+    "w_SerpentSpine",
+    "w_SkyriderGreatsword",
+    "w_SplendorOfTranquilWaters",
+    "w_SurfsUp",
+    "w_TheDockhandsAssistant",
+    "w_TheWidsith",
+    "w_TomeOfTheEternalFlow",
+    "w_UltimateOverlordsMegaMagicSword",
+    "w_Verdict"
+  ]
+}
