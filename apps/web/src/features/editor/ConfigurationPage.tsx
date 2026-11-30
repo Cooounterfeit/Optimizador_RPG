@@ -11,6 +11,8 @@ import { Button } from '../../components/ui/Button';
 import { useOptimizerWorkspace } from '../optimizer/workspace/OptimizerWorkspaceProvider';
 
 import { BlockSection } from './BlockSection';
+import { particionesDe } from '@zenith/shared-types';
+
 import { CONFIG_BLOCKS, missingRequired } from './blocks';
 import { editorCopy } from './copy';
 import { FormulaGraphSection } from './FormulaGraphSection';
@@ -202,6 +204,20 @@ export function ConfigurationPage() {
               {[
                 [editorCopy.config.searchSpace, report.summary.searchSpace],
                 [editorCopy.config.monotonic, report.summary.monotonicOk],
+                /**
+                 * Coste de particiones EN VIVO, no solo al guardar.
+                 *
+                 * `game-template.ts` promete que "el numero que ve el Maestro sea
+                 * el que va a pagar", pero el editor no lo mostraba: el aviso de
+                 * `LIMITE_PARTICIONES` solo aparecia en la validacion, y esta
+                 * corre al guardar. Un Maestro podia disenar veinte conjuntos con
+                 * contexto y enterarse del coste al final.
+                 *
+                 * Es lectura de lo que ya calcula `particionesDe`: la misma
+                 * funcion que usa el validador, asi que los dos numeros no
+                 * pueden divergir.
+                 */
+                [editorCopy.config.partitions, particionesDe(template)],
               ].map(([label, value]) => (
                 <div key={String(label)} className="min-w-0">
                   <dt className="font-mono text-[9px] uppercase tracking-[0.12em] text-muted-foreground">

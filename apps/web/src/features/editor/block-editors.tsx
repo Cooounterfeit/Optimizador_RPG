@@ -2,8 +2,10 @@ import type { ComponentType } from 'react';
 
 import { ConstrainableDeleteRow, ConstrainableEditor } from './ConstrainableEditor';
 import { ContextDeleteRow, ContextEditRow, ContextEditor } from './ContextEditor';
+import { DatasetsEditor } from './DatasetsEditor';
 import { DerivedDeleteRow, DerivedEditRow, DerivedEditor } from './DerivedEditor';
 import { EnemyDeleteRow, EnemyEditRow, EnemiesEditor } from './EnemiesEditor';
+import { InventoryEditor } from './InventoryEditor';
 import { ObjectiveDeleteRow, ObjectiveEditRow, ObjectivesEditor } from './ObjectivesEditor';
 import { ProfileDeleteRow } from './ProfileDeleteRow';
 import { ProfileEditRow } from './ProfileEditRow';
@@ -53,4 +55,13 @@ export const BLOCK_EDITORS: Record<string, BlockEditor> = {
   constrainable: { Create: ConstrainableEditor, Delete: ConstrainableDeleteRow },
   context: { Create: ContextEditor, Edit: ContextEditRow, Delete: ContextDeleteRow },
   enemies: { Create: EnemiesEditor, Edit: EnemyEditRow, Delete: EnemyDeleteRow },
+  /**
+   * `inventory` y `datasets` solo tienen `Create`: su dato no es una lista de
+   * filas, es UN puntero por juego. `Create` es el boton de apertura, y el
+   * formulario guarda el objeto entero, asi que no hay "editar la fila tres" ni
+   * "borrar la fila tres". Borrarlos tampoco es una operacion con sentido: un
+   * juego sin puntero de inventario simplemente no importa archivos.
+   */
+  inventory: { Create: InventoryEditor },
+  datasets: { Create: DatasetsEditor },
 };

@@ -99,6 +99,7 @@ export const editorCopy = {
     pass: '[pass]',
     fail: '[fail]',
     searchSpace: 'Search space',
+    partitions: 'Set partitions to run',
     monotonic: 'Monotonic stats',
     unknown: 'n/a',
     required: 'required',
@@ -351,5 +352,45 @@ export const editorCopy = {
     namePlaceholder: 'Warden',
     noContext: 'Declare some context values first: an enemy fills them in, it does not invent them.',
     deleteOk: 'Nothing breaks: players just stop seeing it in the list.',
+  },
+  /**
+   * Puntero de inventario y datasets. El Maestro no tiene por que saber que el
+   * puntero vive en `template.extensions.inventory`; el texto habla de "where
+   * the gear comes from".
+   */
+  inventory: {
+    add: 'Declare where gear comes from',
+    edit: 'Edit where gear comes from',
+    saved: 'Inventory rules saved.',
+    none: 'no inventory declared',
+    embedded: 'catalog travels with the file',
+    needSource: 'Add a catalog URL, or import a catalog first: without one nothing can be read.',
+    catalogUrl: 'Catalog URL',
+    format: 'File format',
+    weaponSlot: 'Weapon slot',
+    rarities: 'Rarities',
+    artifactMin: 'Artifact level min',
+    artifactMax: 'Artifact level max',
+    itemMin: 'Item level min',
+    itemMax: 'Item level max',
+    slots: 'Slots (key = id)',
+    statsMap: 'Stats (key = id)',
+  },
+  datasets: {
+    add: 'Declare a dataset',
+    empty: 'No datasets declared. The template does not download anything.',
+    kind: 'Kind',
+    version: 'Version',
+    url: 'URL',
+    sha: 'sha256 (optional)',
+    required: 'The game does not work without it',
+    kindRequired: 'A dataset needs a kind: it decides how it is validated.',
+    urlRequired: 'A dataset needs a URL.',
+    preview: 'Preview coverage',
+    previewOk: '{n} ids found in the dataset.',
+    previewMissing: '{n} of them are not in this template and would not apply: {ids}',
+    previewShape: 'That file does not look like a dataset: no ids found.',
+    previewFailed: 'Could not download it (status {n}).',
+    saved: 'Dataset saved.',
   },
 } as const;

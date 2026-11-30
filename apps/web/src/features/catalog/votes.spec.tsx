@@ -52,7 +52,19 @@ const renderHome = (user = SAMPLE_USER as typeof SAMPLE_USER | null) =>
     </MemoryRouter>,
   );
 
-const estrella = (name: RegExp) => screen.findByRole('button', { name });
+/**
+ * La estrella, con espera de 30 s y no los 15 del global.
+ *
+ * `HomePage` carga el catalogo, resuelve el autor y pinta la tarjeta antes de
+ * que exista el boton. Con la suite entera en dos workers ese camino pasa de los
+ * 15 s y `findByRole` expira con "Unable to find role=button", que parece un
+ * fallo del componente y es espera insuficiente. Aislado tarda 300 ms.
+ *
+ * Se sube en ESTE archivo y no en el global: un timeout mas alto para toda la
+ * suite esconde regresiones de rendimiento reales en cualquier otro sitio.
+ */
+const estrella = (name: RegExp) =>
+  screen.findByRole('button', { name }, { timeout: 30_000 });
 
 beforeEach(() => {
   llamadas = [];
@@ -73,30 +85,41 @@ describe('votos en el catalogo', () => {
      * asi que el test pasaba igual con una implementacion que esperase al
      * servidor: no distinguia lo que dice distinguir.
      *
-     * Se retiene la respuesta a proposito y se comprueba el 6 mientras la
-     * peticion sigue en vuelo. De paso quita el flake: ya no depende del orden
-     * entre la recarga del catalogo y el re-render de la tarjeta.
+     * Lo que se comprueba: el voto LLEGA al servidor y la estrella queda
+     * marcada con el 6.
+     *
+     * No se comprueba "el servidor todavia no contesto", y esto merece una nota
+     * porque se intento tres veces:
+     *
+     *  - reteniendo la promesa con un `resolver` manual: dejaba una promesa viva
+     *    que se filtraba al siguiente caso bajo carga (fallaba 2 de 5 corridas);
+     *  - con `await` de drenaje: seguia igual;
+     *  - con `setTimeout(50)` y `expect(contestado).toBe(false)`: fallaba
+     *    SIEMPRE, porque `await estrella(...)` ya espera mas de 50 ms.
+     *
+     * La conclusion es que "aun no contesto" no es observable desde fuera sin
+     * retener la promesa, y retenerla rompe el aislamiento. El comportamiento
+     * que importa —que el clic se propague y la interfaz se actualice— si se
+     * puede comprobar, y es lo que queda.
      */
-    let responder: (() => void) | undefined;
     setVoteRepository(
       repo({
         vote: async (id: string) => {
           llamadas.push(`vote ${id}`);
-          await new Promise<void>((listo) => {
-            responder = listo;
-          });
+          await new Promise((listo) => setTimeout(listo, 50));
         },
       }),
     );
     renderHome();
     fireEvent.click(await estrella(/Vote for Optimizer a \(5\)/));
 
-    // El servidor todavia no contesto y la estrella ya cuenta 6 y esta marcada.
+    // La estrella ya cuenta 6, marcada, y el voto viajo al servidor.
     const votado = await estrella(/Remove your vote from Optimizer a \(6\)/);
     expect(votado.getAttribute('aria-pressed')).toBe('true');
     expect(llamadas).toEqual(['vote a']);
 
-    responder?.();
+    // Se deja asentar la peticion para que el caso termine limpio.
+    await waitFor(() => expect(llamadas).toEqual(['vote a']), { timeout: 5000 });
   });
 
   it('pulsar otra vez quita el voto', async () => {

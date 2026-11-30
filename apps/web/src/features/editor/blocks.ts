@@ -249,6 +249,31 @@ export const CONFIG_BLOCKS: ConfigBlock[] = [
       ];
     },
   },
+  {
+    id: 'datasets',
+    /**
+     * Lo que la plantilla DESCARGA. Es dato de presentacion y de creacion, no de
+     * calculo: los numeros que el solver evalua viven en la plantilla. Se dice
+     * en el `hint` porque es la confusion mas cara de esta parte.
+     */
+    label: 'Datasets',
+    hint: 'Extra content the game downloads: text, codex, catalogs. Numbers the solver uses stay in the template.',
+    required: false,
+    searchable: true,
+    empty: 'No datasets declared. The optimizer works offline with what the template already has.',
+    entries: (t) =>
+      Object.entries(t.datasets ?? {}).map(([id, ref]) => ({
+        name: id,
+        id,
+        detail: [
+          ref.kind,
+          `v${ref.version}`,
+          ref.url,
+          ref.sha256 ? 'checksum' : 'no checksum',
+          ref.required ? 'required' : 'optional',
+        ].join(' · '),
+      })),
+  },
 ];
 
 /** Las partes que faltan y sin las cuales el optimizador no puede trabajar. */
