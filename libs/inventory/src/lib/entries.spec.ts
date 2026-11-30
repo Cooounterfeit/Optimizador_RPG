@@ -92,6 +92,16 @@ describe('entryItem', () => {
     expect(entryItem(catalog, rules, 'star-blade', 10, 'slot-b')?.slot).toBe('slot-b');
   });
 
+  /**
+   * La pieza guarda la clave, no solo el nombre.
+   *
+   * `name` es texto visible y se traduce; el icono y la ficha del catalogo se
+   * resuelven por `key`. Una pieza sin clave depende del nombre para siempre.
+   */
+  it('guarda la clave del catalogo en la pieza', () => {
+    expect(entryItem(catalog, rules, 'star-blade', 10)?.key).toBe('star-blade');
+  });
+
   it('devuelve null si la entrada no existe', () => {
     expect(entryItem(catalog, rules, 'nope', 10)).toBeNull();
   });
