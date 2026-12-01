@@ -11,6 +11,11 @@ por lo que las versiones reflejan hitos del plan (`F1` a `F7`).
 
 ### Added
 
+- **Panel de administración (`/admin`).** Para cuentas con `profiles.role = 'admin'`: cifras de la
+  comunidad (usuarios, optimizadores públicos y privados, votos, reportes abiertos), la cola de
+  reportes para marcarlos revisados o descartarlos, y los últimos optimizadores con publicar,
+  despublicar y borrar. El enlace aparece en el menú de la cuenta solo para administradores; quien no
+  lo es vuelve al hub. Los permisos los sigue imponiendo la RLS (`is_admin()`).
 - **Votar optimizadores del catálogo (HUB-02).** La estrella de cada tarjeta vota y, pulsada de
   nuevo, quita el voto; el contador cambia al instante y vuelve atrás si el servidor lo rechaza.
   Sin sesión lleva a iniciar sesión. El autor no puede votar el suyo: la estrella aparece apagada
