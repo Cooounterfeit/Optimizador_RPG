@@ -7,6 +7,22 @@ costó tiempo o credibilidad.
 Regla: una entrada solo entra aquí si se puede señalar el archivo, el commit o el comando que la
 demuestra. Si no hay evidencia, no es un error documentado, es una impresión.
 
+## El patrón de fondo
+
+Casi todos los fallos de esta lista tienen la misma forma: **actuar sobre una hipótesis en vez de
+sobre una observación**. Se asume que un test prueba algo, que un archivo no existe, que una regla
+de configuración funciona, que un campo está vacío. La comprobación que lo habría desmentido
+costaba entre diez segundos y un minuto.
+
+Los cuatro hábitos que sí han funcionado, en orden de rendimiento:
+
+1. **Reproducir antes de arreglar.** Los 6 E2E se "diagnosticaron" dos veces mal por no abrir el
+   log. Al reproducirlos en local, los 6 se cerraron en una pasada y cada causa era evidente.
+2. **Romper el código para validar el test.** Reintroducir el bug y ver el rojo. Es lo único que
+   distingue un test de una ilusión (véase el 1 y el 14).
+3. **Usar la herramienta que aplica el gate.** El número de Sonar no es el de mi script (véase el 12).
+4. **Buscar antes de crear, y abrir antes de afirmar que falta** (véanse el 11 y el 15).
+
 ---
 
 ## 1. Un test que pasa con el bug reintroducido
@@ -147,3 +163,109 @@ plano. El trabajo quedaba a medias y el usuario tenía que escribir para que con
 
 **Regla.** Si hay un proceso en marcha del que depende la respuesta, se espera **dentro del
 turno** (`shell_output` con `wait`). Terminar el turno es una decisión, no un accidente.
+
+---
+
+## 11. Crear un archivo que ya existía con otra extensión
+
+**Qué pasó.** Se creó `apps/web/src/features/optimizer/workspace/testing.ts` con un doble del
+workspace, cuando ya existía `testing.tsx` con `renderWorkspace`. Al importar `../workspace/testing`
+sin extensión, **20 archivos de test** pasaron a resolver el archivo nuevo en lugar del real y
+fallaron con `renderWorkspace is not a function`. El que avisó fue la suite completa, no un test
+suelto.
+
+**Cómo se detectó.** `Tests 827 passed | 2 failed` por *suites* que ni se cargaban: el error era
+`fakeWorkspace is not a function` el día que se borró el mío y tres specs seguían importándolo.
+
+**Regla.** Antes de crear un archivo, `glob` sobre el nombre sin extensión. Y si el repo ya tiene
+un helper de pruebas, **se usa**, no se escribe otro: un doble propio y uno compartido divergen y
+el segundo acaba rompiendo a quien no lo escribió.
+
+---
+
+## 12. Medir el gate con mi propia métrica
+
+**Qué pasó.** Se reportó "cobertura de código nuevo: 81.26 %" y después "82.99 %" como si fueran
+el número del gate. Sonar leía **79.4 %** y el gate estaba en rojo. Mi script
+(`tools/new-code-coverage.mjs`) aproxima el diff, pero Sonar aplica su propia definición de código
+nuevo y sus exclusiones; la última vez la diferencia fue de **1,9 puntos**.
+
+**Regla.** El gate lo define la herramienta que lo aplica. Mi script sirve para no subir a ciegas,
+no para declarar el resultado. Cuando los dos números no coinciden, el equivocado es el mío, siempre.
+
+---
+
+## 13. `String.Replace` de PowerShell metiendo `\n` literal en el código
+
+**Qué pasó.** Varias ediciones con `$c.Replace("...", "...\n  await ...")` escribieron un `\n` de
+dos caracteres dentro de archivos `.ts`/`.tsx`, dejando una línea de comentario con `\n` pegado al
+código. Pasó **tres veces** en la misma sesión (selectores de E2E).
+
+**Regla.** Para editar código se usa `edit_file`, no `Replace` de PowerShell: el segundo no
+interpreta escapes de JavaScript y escribe literal lo que le des. `Replace` solo para renombrados
+mecánicos sin saltos de línea.
+
+---
+
+## 14. Declarar un flake "arreglado" sin la observación que lo contradiga
+
+**Qué pasó.** `votes.spec.tsx` fallaba de forma intermitente con la suite completa. Se afirmó dos
+veces que estaba resuelto: la primera reteniendo la promesa (empeoró: se filtraba al siguiente
+caso), la segunda con `await` de drenaje (seguía igual), y la tercera con `expect(contestado)
+.toBe(false)`, que falló **siempre** porque `await findByRole` ya espera más que el `setTimeout`.
+
+**Cómo se detectó.** Corriendo la carpeta seis veces seguidas en vez de una. La primera corrida en
+verde no dice nada sobre un flake.
+
+**Regla.** No se dice "arreglado" hasta tener la serie: N corridas seguidas en verde, y N > 3 para
+algo que fallaba 1 de cada 5. Y si una aserción nueva falla siempre, el test está mal, no el código.
+
+---
+
+## 15. Verificar con un `grep` demasiado estrecho y afirmar que algo falta
+
+**Qué pasó.** Tres datos falsos en un solo informe: "objetivos por personaje a medias" (estaba
+hecho: busqué `objectivesFor` en `OptimizerPage`, que importa `resolveObjective`), "faltan cartas"
+(estaban hechas sobre el `Dialog` existente) y "pestañas pendientes" (había cuatro). Los tres se
+dieron por buenos sin abrir el archivo.
+
+**Regla.** Para saber si algo está *usado*, se buscan **todos** los símbolos que exporta su módulo,
+no el que uno recuerda. Y antes de decir que falta algo, abrir el componente que lo contendría.
+
+---
+
+## 16. `useState` después de un `return` temprano
+
+**Qué pasó, dos veces.** En `TeamsPage` y en `InventoryEditor`, un `useState` quedó debajo de
+`if (!template) return null`. React lanza *"rendered more hooks than during the previous render"*
+en cuanto el componente se monta sin plantilla.
+
+**Regla.** Los hooks van **siempre** arriba, antes de cualquier retorno condicional. Es mecánico y
+no depende de entender el componente: si hay un `return` arriba, ningún hook puede ir debajo.
+
+---
+
+## 17. Pelear con el patrón de una herramienta en vez de comprobar que funciona
+
+**Qué pasó.** `sonar.issue.ignore.multicriteria` con `resourceKey=tools/*.mjs` no excluía nada:
+el análisis seguía marcando 20+ S2083 en `tools/`. Se probaron tres variantes del patrón
+(`tools/*.mjs`, `tools/**/*.mjs`, `**/tools/*.mjs`) sin poder ejecutar el escáner en local. Cada
+intento era a ciegas.
+
+**Regla.** Si no se puede ejecutar la herramienta, no se adivina su sintaxis: se elige la vía que
+no dependa de acertar el patrón (`sonar.exclusions`) y se documenta lo que se pierde. Además:
+**una clave repetida en el mismo `.properties` se pisa, no se suma** — se llegó a escribir
+`sonar.exclusions` dos veces antes de notarlo.
+
+---
+
+## 18. Dar por no aplicado un dato por mirar el campo equivocado
+
+**Qué pasó.** Se declaró que los stats reales de arma "no estaban aplicados" mirando
+`entries[].base`, que estaba vacío. El dato vivía en `entries[].stats.weaponAtk`, y las 122 armas
+ya lo tenían. Se escribió `tools/weapon-stats-from-json.mjs`, se comprobó que no cambiaba nada y se
+borró.
+
+**Regla.** Antes de escribir un script que arregle datos, comprobar **con el consumidor real** qué
+campo lee (`images.ts`, el motor, el validador). Y si el script no produce cambios, se borra: un
+script que no hace nada es deuda disfrazada de herramienta.
