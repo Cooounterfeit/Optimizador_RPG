@@ -122,7 +122,6 @@ export function StatEditRow({ id, onDone }: StatEditRowProps) {
         }}
         advanced={advanced}
         onToggleAdvanced={() => setAdvanced((value) => !value)}
-        autoFocus
       />
 
       {confirming === null ? null : (

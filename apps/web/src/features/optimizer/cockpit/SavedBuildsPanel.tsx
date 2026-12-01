@@ -86,7 +86,6 @@ export function SavedBuildsPanel({
                 <span className="min-w-0 flex-1">
                   {enEdicion ? (
                     <input
-                      autoFocus
                       value={borrador}
                       aria-label={gameCopy.cockpit.saved.nameLabel}
                       onChange={(e) => setBorrador(e.target.value)}

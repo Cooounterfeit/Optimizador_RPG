@@ -103,7 +103,6 @@ function ObjectiveFields({
           id={`${idPrefix}-name`}
           className={fieldClass}
           value={draft.name}
-          autoFocus
           onChange={(event) => onChange({ ...draft, name: event.target.value })}
         />
       </div>

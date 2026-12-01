@@ -178,7 +178,6 @@ export function ContextEditor() {
           id="ctx-label"
           className={fieldClass}
           value={draft.label}
-          autoFocus
           onChange={(event) => setDraft({ ...draft, label: event.target.value })}
         />
       </div>
@@ -338,7 +337,6 @@ export function ContextEditRow({ id, onDone }: { id: string; onDone: (message?: 
           id={`ctx-label-${id}`}
           className={fieldClass}
           value={label}
-          autoFocus
           onChange={(event) => setLabel(event.target.value)}
         />
       </div>

@@ -125,7 +125,6 @@ export function StatsEditor({ onDone }: { onDone: RowDone }) {
         onChange={setDraft}
         advanced={advanced}
         onToggleAdvanced={() => setAdvanced((value) => !value)}
-        autoFocus
       />
 
       <div className="mt-6 flex items-center gap-3">

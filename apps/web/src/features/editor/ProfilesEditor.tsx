@@ -105,7 +105,6 @@ export function ProfilesEditor({ onDone }: { onDone: RowDone }) {
         template={template}
         draft={draft}
         onChange={setDraft}
-        autoFocus
       />
 
       <div className="mt-6 flex items-center gap-3">

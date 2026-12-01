@@ -1,4 +1,4 @@
-import { useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 
 import type { GameTemplate } from '@zenith/shared-types';
 
@@ -59,8 +59,38 @@ export function BlockForm({
     void onSubmit();
   }
 
+  /**
+   * El foco del primer campo, puesto desde el MARCO y no desde cada editor.
+   *
+   * Antes cada formulario llevaba `autoFocus` en su primer `<input>`. Sonar lo
+   * marca (S6847, "puede reducir la usabilidad y la accesibilidad") por una
+   * razon concreta: `autoFocus` mueve el foco en cuanto el nodo aparece en el
+   * DOM, incluso si el componente se monto por un re-render que el usuario no
+   * pidio, y ademas se salta el orden que espera quien navega con teclado.
+   *
+   * Aqui se hace una sola vez, al montar el formulario —que es justo cuando el
+   * usuario acaba de pulsar "Add" o "Edit"— y solo si el foco no esta ya dentro
+   * del formulario. Asi se conserva lo que se queria (escribir sin hacer clic) y
+   * se evita lo que molestaba (robar el foco a mitad de una edicion).
+   */
+  const form = useRef<HTMLFormElement | null>(null);
+  useEffect(() => {
+    const nodo = form.current;
+    if (!nodo) return;
+    if (nodo.contains(document.activeElement)) return;
+    const primero = nodo.querySelector<HTMLElement>(
+      'input:not([type="hidden"]):not([disabled]), select:not([disabled]), textarea:not([disabled])',
+    );
+    primero?.focus();
+  }, []);
+
   return (
-    <form onSubmit={handle} noValidate className="border border-border bg-card px-4 py-4">
+    <form
+      ref={form}
+      onSubmit={handle}
+      noValidate
+      className="border border-border bg-card px-4 py-4"
+    >
       {error ? (
         <p className={errorClass} role="alert">
           {error}

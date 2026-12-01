@@ -104,7 +104,6 @@ export function SlotsEditor() {
           id="slot-name"
           className={fieldClass}
           value={draft.name}
-          autoFocus
           onChange={(event) => setDraft({ ...draft, name: event.target.value })}
         />
         <p className="mt-1.5 text-[12px] text-muted-foreground">
@@ -189,7 +188,6 @@ export function SlotEditRow({ id, onDone }: { id: string; onDone: (message?: str
           id={`slot-name-${id}`}
           className={fieldClass}
           value={draft.name}
-          autoFocus
           onChange={(event) => setDraft({ ...draft, name: event.target.value })}
         />
         <p className="mt-1.5 text-[12px] text-muted-foreground">{editorCopy.generic.idHint}</p>

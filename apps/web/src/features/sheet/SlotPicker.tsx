@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { useId, useLayoutEffect, useRef, useState } from 'react';
 
 import type { GameTemplate, Item, SlotDef } from '@zenith/shared-types';
 
@@ -34,6 +34,11 @@ export function SlotPicker({
   onClose,
 }: SlotPickerProps) {
   const [query, setQuery] = useState('');
+  /** Enfoca el buscador al abrir: es para lo que el jugador abrio el dialogo. */
+  const busqueda = useRef<HTMLInputElement | null>(null);
+  useLayoutEffect(() => {
+    busqueda.current?.focus();
+  }, []);
   const headingId = useId();
   const visible = items
     .filter((item) => item.name.toLowerCase().includes(query.trim().toLowerCase()))
@@ -67,9 +72,15 @@ export function SlotPicker({
 
       <label className="mt-2 block">
         <span className="sr-only">{sheetCopy.picker.search}</span>
+        {/*
+          El foco va al buscador por `ref` y no con `autoFocus`.
+          Es el unico sitio donde enfocar al abrir es el PROPOSITO del dialogo
+          —el jugador lo abre para escribir—, pero `autoFocus` mueve el foco en
+          cuanto el nodo entra al DOM, aunque el dialogo se remonte por algo que
+          el usuario no pidio. Con `ref` el foco se pone una vez, al montar.
+        */}
         <input
-          // eslint-disable-next-line jsx-a11y/no-autofocus -- el dialogo se abre por una accion del jugador
-          autoFocus
+          ref={busqueda}
           type="search"
           value={query}
           placeholder={sheetCopy.picker.search}

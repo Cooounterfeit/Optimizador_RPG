@@ -8,18 +8,24 @@ const runSearch = (page: Page) => page.getByRole('button', { name: 'Run search',
  *
  * Antes esto era `getByRole('button', { name: 'Show setup' }).click()` a secas.
  * El boton solo existe cuando la hoja esta CERRADA, y `OptimizerPage` arranca
- * con `useState(true)` ("al volver a entrar se abre otra vez, que es lo correcto
- * para quien llega por primera vez"), asi que en una visita nueva el boton no
- * esta y el test esperaba 30 s para expirar. Verificado que fallaba igual sin
- * ningun cambio mio: es un supuesto viejo del test, no una regresion.
+ * con `useState(true)`, asi que en una visita nueva no esta y el test esperaba
+ * 30 s para expirar.
  *
- * Ahora se mira el estado real: si ya esta abierta no se toca, y si esta cerrada
- * se pulsa.
+ * La primera version de este arreglo consultaba `hide.count()` y, si daba 0,
+ * pulsaba `show`. Fallaba 1 de 27: justo despues de `page.goto` la pagina aun
+ * no ha montado la barra, asi que **los dos** botones dan 0 y se pulsaba uno
+ * inexistente. Ahora se espera a que la barra exista antes de decidir: es la
+ * unica forma de que la eleccion no dependa del instante en que se mire.
  */
 const openSetup = async (page: Page) => {
   const cerrar = page.getByRole('button', { name: 'Hide setup' });
+  const abrir = page.getByRole('button', { name: 'Show setup' });
+
+  // La barra (y con ella uno de los dos botones) aparece al cargar la seccion.
+  await expect(cerrar.or(abrir)).toBeVisible({ timeout: 15_000 });
+
   if (await cerrar.count()) return;
-  await page.getByRole('button', { name: 'Show setup' }).click();
+  await abrir.click();
 };
 const buildRow = (page: Page, rank: number) =>
   page.getByRole('button', { name: `#${rank}`, exact: true });
@@ -203,6 +209,8 @@ test('muestra las stats de una pieza al pasar el cursor', async ({ page }) => {
 
 test('elige personaje desde la rejilla y lo muestra en la tarjeta', async ({ page }) => {
   await page.goto('/optimizer/gacha-demo/optimize');
+  // `openSetup` ya espera a la barra; esto ademas confirma que la seccion pinto.
+  await expect(page.getByRole('heading', { name: 'Astral Forge', level: 1 })).toBeVisible();
   await openSetup(page);
 
   /**

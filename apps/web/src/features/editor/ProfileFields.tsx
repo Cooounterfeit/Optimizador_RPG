@@ -122,7 +122,6 @@ interface ProfileFieldsProps {
   template: GameTemplate;
   draft: ProfileDraft;
   onChange: (next: ProfileDraft) => void;
-  autoFocus?: boolean;
 }
 
 export function ProfileFields({
@@ -130,7 +129,6 @@ export function ProfileFields({
   template,
   draft,
   onChange,
-  autoFocus = false,
 }: ProfileFieldsProps) {
   return (
     <>
@@ -141,7 +139,6 @@ export function ProfileFields({
         id={`${idPrefix}-name`}
         className={fieldClass}
         type="text"
-        autoFocus={autoFocus}
         value={draft.name}
         onChange={(event) => onChange({ ...draft, name: event.target.value })}
         aria-describedby={`${idPrefix}-name-hint`}

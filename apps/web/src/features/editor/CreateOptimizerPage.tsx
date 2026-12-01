@@ -133,7 +133,6 @@ export function CreateOptimizerPage() {
           id="create-name"
           className={fieldClass}
           type="text"
-          autoFocus
           value={name}
           onChange={(event) => setName(event.target.value)}
           aria-describedby="create-name-hint"

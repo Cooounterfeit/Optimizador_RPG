@@ -356,7 +356,6 @@ export function SetsEditor() {
           id="set-name"
           className={fieldClass}
           value={draft.name}
-          autoFocus
           onChange={(event) => setDraft({ ...draft, name: event.target.value })}
         />
       </div>
@@ -419,7 +418,6 @@ export function SetEditRow({ id, onDone }: { id: string; onDone: (message?: stri
           id={`set-name-${id}`}
           className={fieldClass}
           value={draft.name}
-          autoFocus
           onChange={(event) => setDraft({ ...draft, name: event.target.value })}
         />
       </div>

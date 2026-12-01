@@ -173,7 +173,6 @@ export function EnemiesEditor() {
           className={fieldClass}
           value={draft.name}
           placeholder={editorCopy.enemies.namePlaceholder}
-          autoFocus
           onChange={(event) => setDraft({ ...draft, name: event.target.value })}
         />
       </div>
@@ -248,7 +247,6 @@ export function EnemyEditRow({ id, onDone }: { id: string; onDone: (message?: st
           id={`enemy-name-${id}`}
           className={fieldClass}
           value={draft.name}
-          autoFocus
           onChange={(event) => setDraft({ ...draft, name: event.target.value })}
         />
       </div>

@@ -207,7 +207,6 @@ export function DraftsRail({ drafts }: { drafts: Draft[] }) {
                     id={`rename-${draft.id}`}
                     className={fieldClass}
                     type="text"
-                    autoFocus
                     value={draftName}
                     onChange={(event) => setDraftName(event.target.value)}
                   />
