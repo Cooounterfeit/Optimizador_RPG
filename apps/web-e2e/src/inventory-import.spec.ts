@@ -64,14 +64,25 @@ test('importa un GOOD, exporta el inventario y lo restaura', async ({ page }) =>
   await expect(inventory.getByText('Starlight Blade · Lv. 90')).toBeVisible();
 
   const downloadPromise = page.waitForEvent('download');
-  await page.getByRole('button', { name: 'Export' }).click();
+  /**
+   * `exact: true` porque en la misma pantalla conviven DOS exportaciones
+   * distintas a proposito: `Export` (el paquete de Zenith, para duplicar el
+   * optimizador) y `Export as GOOD` (para volver a otra herramienta). El
+   * selector por subcadena casaba con las dos y Playwright abortaba.
+   */
+  await page.getByRole('button', { name: 'Export', exact: true }).click();
   const download = await downloadPromise;
   const packageFile = test.info().outputPath('inventory.json');
   await download.saveAs(packageFile);
   expect(download.suggestedFilename()).toMatch(/^gacha-demo-inventory-\d{4}-\d{2}-\d{2}\.json$/);
 
+  /**
+   * `exact: true` y acotado a la seccion: `Delete` (la fila) convive con
+   * `Delete 1` (borrado masivo de la seleccion). Con `.first()` el orden depende
+   * del DOM y a veces pulsaba el masivo, que abre un dialogo distinto.
+   */
   for (let index = 0; index < 2; index++) {
-    await page.getByRole('button', { name: 'Delete' }).first().click();
+    await inventory.getByRole('button', { name: 'Delete', exact: true }).first().click();
     await page.getByRole('button', { name: 'Confirm delete' }).click();
   }
   await expect(inventory.getByText('Your inventory is empty')).toBeVisible();

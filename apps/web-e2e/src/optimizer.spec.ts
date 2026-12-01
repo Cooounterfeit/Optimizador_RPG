@@ -3,8 +3,24 @@ import { expect, test, type Page } from '@playwright/test';
 import { railLink, section } from './nav';
 
 const runSearch = (page: Page) => page.getByRole('button', { name: 'Run search', exact: true });
-const openSetup = (page: Page) =>
-  page.getByRole('button', { name: 'Show setup' }).click();
+/**
+ * Abre la hoja de setup, que la pagina muestra ABIERTA la primera vez.
+ *
+ * Antes esto era `getByRole('button', { name: 'Show setup' }).click()` a secas.
+ * El boton solo existe cuando la hoja esta CERRADA, y `OptimizerPage` arranca
+ * con `useState(true)` ("al volver a entrar se abre otra vez, que es lo correcto
+ * para quien llega por primera vez"), asi que en una visita nueva el boton no
+ * esta y el test esperaba 30 s para expirar. Verificado que fallaba igual sin
+ * ningun cambio mio: es un supuesto viejo del test, no una regresion.
+ *
+ * Ahora se mira el estado real: si ya esta abierta no se toca, y si esta cerrada
+ * se pulsa.
+ */
+const openSetup = async (page: Page) => {
+  const cerrar = page.getByRole('button', { name: 'Hide setup' });
+  if (await cerrar.count()) return;
+  await page.getByRole('button', { name: 'Show setup' }).click();
+};
 const buildRow = (page: Page, rank: number) =>
   page.getByRole('button', { name: `#${rank}`, exact: true });
 
@@ -73,15 +89,21 @@ test('calcula la mejor build con el inventario del juego sintético', async ({ p
   await expect(page.getByText('Equipment', { exact: true })).toBeVisible();
   await expect(page.getByText(/pieces? differ/).first()).toBeVisible();
 
-  // La barra abre y cierra la hoja tambien desde el espacio no interactivo.
+  /**
+   * La hoja sigue ABIERTA despues de buscar, que es lo que se decidio.
+   *
+   * `OptimizerPage.start()` lo dice: "La hoja NO se cierra al buscar. Antes se
+   * cerraba, y dejaba al jugador sin ver al personaje ni al equipo justo cuando
+   * sale el resultado". Este bloque seguia comprobando el comportamiento viejo
+   * (cerrada tras correr) y esperaba 30 s a un boton que ya no aparece.
+   */
+  await expect(page.getByRole('button', { name: 'Hide setup' })).toBeVisible();
+
+  // Y se puede cerrar desde el espacio no interactivo, pulsando el personaje.
+  await page.getByText('Nova', { exact: true }).first().click();
   await expect(page.getByRole('button', { name: 'Show setup' })).toBeVisible();
   await page.getByText('Nova', { exact: true }).first().click();
   await expect(page.getByRole('button', { name: 'Hide setup' })).toBeVisible();
-  await page.getByText('Nova', { exact: true }).first().click();
-  await expect(page.getByRole('button', { name: 'Show setup' })).toBeVisible();
-
-  // Correr cierra la hoja: se vuelve a abrir para editar las condiciones.
-  await openSetup(page);
   await page.getByRole('button', { name: 'Add constraint' }).click();
   await page.locator('#setup-sheet').getByLabel('Value', { exact: true }).fill('999999');
   await runSearch(page).click();
@@ -93,7 +115,15 @@ test('crea y edita una condicion desde la barra', async ({ page }) => {
   await page.goto('/optimizer/gacha-demo/optimize');
   await loadSamples(page);
 
-  const values = page.getByLabel('Value', { exact: true });
+  /**
+   * Acotado a la hoja de setup, no a la pagina entera.
+   *
+   * El workspace mantiene las secciones visitadas MONTADAS y ocultas para no
+   * perder su estado (ver `nav.ts`), asi que contar `Value` en toda la pagina
+   * incluye campos de otras secciones: el test esperaba 2 y encontraba 4. La
+   * linea 86 de este mismo archivo ya acota a `#setup-sheet`; esta no lo hacia.
+   */
+  const values = page.locator('#setup-sheet').getByLabel('Value', { exact: true });
   await expect(values).toHaveCount(0);
 
   const add = page.getByRole('button', { name: 'Add condition' });
@@ -175,7 +205,12 @@ test('elige personaje desde la rejilla y lo muestra en la tarjeta', async ({ pag
   await page.goto('/optimizer/gacha-demo/optimize');
   await openSetup(page);
 
-  await page.getByRole('button', { name: /Change/ }).click();
+  /**
+   * Acotado a la hoja: `Change` existe dos veces — el de la tarjeta del
+   * personaje y el del panel de setup. La prueba es la rejilla, que es la que
+   * abre el dialogo de eleccion.
+   */
+  await page.locator('#setup-sheet').getByRole('button', { name: 'Change' }).first().click();
 
   const dialog = page.getByRole('dialog');
   await expect(dialog.getByRole('heading', { name: 'Astral Forge' })).toBeVisible();

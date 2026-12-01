@@ -32,7 +32,12 @@ test('agrega, recarga, edita y borra un objeto del inventario', async ({ page })
   await page.getByRole('button', { name: 'Save item' }).click();
   await expect(inventory.getByText('Edited sword')).toBeVisible();
 
-  await page.getByRole('button', { name: 'Delete' }).click();
+  /**
+   * `exact: true` porque coinciden dos: la barra de seleccion ofrece "Delete 1"
+   * (borrado masivo de lo marcado) y la fila ofrece "Delete" (esa pieza). El
+   * selector por subcadena casaba con las dos.
+   */
+  await page.getByRole('button', { name: 'Delete', exact: true }).click();
   await page.getByRole('button', { name: 'Confirm delete' }).click();
   await expect(inventory.getByText('Your inventory is empty')).toBeVisible();
 });
