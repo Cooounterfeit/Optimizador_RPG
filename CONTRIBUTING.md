@@ -3,6 +3,14 @@
 Convenciones reales del repositorio. Si algún punto no coincide con el historial de Git, prevalece
 el historial y este documento se corrige.
 
+> **Antes de tocar código, lea [`docs/errores-cometidos.md`](./docs/errores-cometidos.md).**
+>
+> No es una lista de buenas prácticas: son 20 fallos reales de este repositorio, cada uno con el
+> commit o el comando que lo demuestra, y con la comprobación que lo habría evitado. El documento
+> abre con una lista de verificación por momento (antes de escribir código, antes de escribir un
+> test, antes de decir "está arreglado") y con la pregunta que resume todas: **¿esto lo estoy
+> comprobando o lo estoy suponiendo?**
+
 ## Puesta en marcha
 
 ```bash

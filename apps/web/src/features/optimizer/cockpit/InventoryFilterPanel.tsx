@@ -46,7 +46,18 @@ export function mainStatsOf(items: readonly Item[], slotId: string): string[] {
     if (item.slot !== slotId && !(item.slots ?? []).includes(slotId)) continue;
     if (item.mainStatKey) vistos.add(item.mainStatKey);
   }
-  return [...vistos].sort();
+  /**
+   * `localeCompare`, no `.sort()` a secas.
+   *
+   * Sin comparador, `Array.prototype.sort` ordena por code units UTF-16: todas
+   * las mayusculas van antes que cualquier minuscula y los acentos caen donde
+   * no toca. Con ids como `critRate` y `critDMG` eso da un orden que no es el
+   * alfabetico que el autor espera al abrir el desplegable.
+   *
+   * Se descarto esto antes diciendo que "son strings, asi que el sort por
+   * defecto vale". Vale para no romper nada, no para ordenar bien.
+   */
+  return [...vistos].sort((a, b) => a.localeCompare(b));
 }
 
 export function InventoryFilterPanel({

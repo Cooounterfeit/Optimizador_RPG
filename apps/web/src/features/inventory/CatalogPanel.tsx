@@ -39,8 +39,22 @@ export function CatalogPanel({ template, onAdd }: CatalogPanelProps) {
     () => (inventory.status === 'ready' ? listEntries(inventory.catalog) : []),
     [inventory.status, inventory.catalog],
   );
+  /**
+   * `localeCompare` y no `.sort()`: sin comparador se ordena por code units, y
+   * las mayusculas quedan antes que cualquier minuscula.
+   *
+   * El `filter` va tipado (`is string`) para que el comparador reciba `string` y
+   * no `string | null`: `Boolean` como predicado no estrecha el tipo.
+   */
   const types = useMemo(
-    () => [...new Set(entries.map((entry) => entry.type).filter(Boolean))].sort() as string[],
+    () =>
+      [
+        ...new Set(
+          entries
+            .map((entry) => entry.type)
+            .filter((type): type is string => Boolean(type)),
+        ),
+      ].sort((a, b) => a.localeCompare(b)),
     [entries],
   );
   const weaponSlot = rules?.weaponSlot;

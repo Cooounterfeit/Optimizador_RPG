@@ -185,7 +185,17 @@ function ObjectiveFields({
           />
         </div>
 
-        <label className="mt-4 flex items-start gap-2 text-[13px]">
+        {/*
+          `aria-label` explicito ademas del texto visible.
+          La regla de Sonar (S6853) no ve texto accesible cuando va dentro de
+          `<span>` anidados: aqui el nombre y la ayuda estan en dos spans, asi
+          que lo marcaba como "unlabeled". El texto se queda porque es lo que
+          lee el jugador; el atributo solo hace explicito el nombre accesible.
+        */}
+        <label
+          className="mt-4 flex items-start gap-2 text-[13px]"
+          aria-label={editorCopy.objectives.monotonic}
+        >
           <input
             type="checkbox"
             className="mt-1"

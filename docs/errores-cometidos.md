@@ -7,6 +7,46 @@ costó tiempo o credibilidad.
 Regla: una entrada solo entra aquí si se puede señalar el archivo, el commit o el comando que la
 demuestra. Si no hay evidencia, no es un error documentado, es una impresión.
 
+## Obligatorio: consultar esto ANTES de tocar código
+
+No es un archivo para leer una vez. Antes de cualquier cambio, recorrer estas listas:
+
+**Antes de escribir código**
+
+```
+[ ] ¿El archivo ya existe con otra extension?          -> glob sin extension   (error 11)
+[ ] ¿Ya hay un helper de pruebas para esto?            -> usar el del repo     (error 11)
+[ ] ¿Estoy afirmando que algo falta?                   -> abrir el archivo     (error 15)
+[ ] ¿Que campo lee de verdad el consumidor?            -> mirar quien lo usa   (error 18)
+```
+
+**Antes de escribir un test**
+
+```
+[ ] ¿Falla con el bug reintroducido?                   -> romperlo a proposito (errores 1, 14)
+[ ] ¿La asercion distingue el caso bueno del malo?
+[ ] ¿El fixture hace obvia la conclusion?                                      (error 4)
+```
+
+**Antes de decir "esta arreglado"**
+
+```
+[ ] ¿Cuantas veces seguidas lo he visto en verde?      -> serie, no una      (error 14)
+[ ] ¿Lo he verificado como lo ejecuta el CI?           -> mismo comando      (errores 8, 10)
+[ ] ¿Es el numero de la herramienta o el mio?          -> el suyo            (error 12)
+```
+
+**Antes de tocar una configuracion o un linter**
+
+```
+[ ] ¿Puedo ejecutar la herramienta?                    -> si no, no adivino   (error 17)
+[ ] ¿Hay una clave repetida en el archivo?             -> se pisa            (error 17)
+[ ] ¿La regla que desactivo la he visto aplicarse?                            (error 2)
+```
+
+Y la pregunta que resume todas: **¿esto lo estoy comprobando o lo estoy suponiendo?** Si la
+respuesta no es la primera, el cambio no está listo.
+
 ## El patrón de fondo
 
 Casi todos los fallos de esta lista tienen la misma forma: **actuar sobre una hipótesis en vez de
@@ -269,3 +309,35 @@ borró.
 **Regla.** Antes de escribir un script que arregle datos, comprobar **con el consumidor real** qué
 campo lee (`images.ts`, el motor, el validador). Y si el script no produce cambios, se borra: un
 script que no hace nada es deuda disfrazada de herramienta.
+
+---
+
+## 19. Descartar un aviso del linter razonando en vez de comprobando
+
+**Qué pasó.** Sonar marcó `.sort()` sin comparador en `mainStatsOf`. Se descartó con el argumento
+"son strings, así que el `sort` por defecto vale". **Es falso**: sin comparador, `Array.prototype.sort`
+ordena por code units UTF-16, así que toda mayúscula va antes que cualquier minúscula y los acentos
+caen donde no toca. Con `critRate` y `critDMG` el desplegable no sale en orden alfabético.
+
+Al arreglar uno aparecieron **tres más** con la misma regla (`SkillCatalog` x2, `CatalogPanel`): el
+aviso no se había mirado a fondo, solo en el archivo que Sonar señaló.
+
+**Regla.** Un aviso del linter no se cierra con un razonamiento, se cierra **comprobando el
+comportamiento**. Y cuando una regla salta en un sitio, se busca en todo el proyecto antes de
+decir que está resuelto: la regla no es de ese archivo, es del código.
+
+---
+
+## 20. "Arreglar" un aviso introduciendo un error de tipos
+
+**Qué pasó.** Al poner `localeCompare` en `CatalogPanel`, el comparador recibía `string | null`
+porque `Boolean` como predicado no estrecha el tipo. `tsc` falló con `TS18047: 'a' is possibly
+'null'`. El `as string[]` que ya había en la línea ocultaba el problema en el `Set`, pero no en el
+comparador nuevo.
+
+**Cómo se detectó.** El typecheck, antes de commitear. No llegó a producción.
+
+**Regla.** Un tipo que se fuerza con `as` deja de proteger justo donde se añade código nuevo.
+Cuando un filtro tiene que estrechar el tipo, se usa un predicado de tipo
+(`(x): x is string => Boolean(x)`), no un `as` en el resultado. Y el typecheck se corre **después
+de cada arreglo**, no al final de la tanda.
