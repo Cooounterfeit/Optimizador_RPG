@@ -24,6 +24,8 @@ export interface SessionUser {
   displayName: string;
   avatarUrl?: string;
   bio?: string;
+  /** `profiles.role = 'admin'`. Solo decide que se MUESTRA: la RLS es la que protege. */
+  isAdmin?: boolean;
 }
 
 export interface SignUpInput {

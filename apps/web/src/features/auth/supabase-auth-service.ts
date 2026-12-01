@@ -53,6 +53,7 @@ export function createSupabaseAuthService(client: SupabaseClient): AuthService {
       displayName: profile?.display_name || fromMetadata || fallback,
       avatarUrl: profile?.avatar_url ?? undefined,
       bio: profile?.bio ?? '',
+      isAdmin: profile?.role === 'admin',
     };
   }
 
