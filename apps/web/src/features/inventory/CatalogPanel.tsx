@@ -39,12 +39,31 @@ export function CatalogPanel({ template, onAdd }: CatalogPanelProps) {
     () => (inventory.status === 'ready' ? listEntries(inventory.catalog) : []),
     [inventory.status, inventory.catalog],
   );
+  /**
+   * `localeCompare` y no `.sort()`: sin comparador se ordena por code units, y
+   * las mayusculas quedan antes que cualquier minuscula.
+   *
+   * El `filter` va tipado (`is string`) para que el comparador reciba `string` y
+   * no `string | null`: `Boolean` como predicado no estrecha el tipo.
+   */
   const types = useMemo(
-    () => [...new Set(entries.map((entry) => entry.type).filter(Boolean))].sort() as string[],
+    () =>
+      [
+        ...new Set(
+          entries
+            .map((entry) => entry.type)
+            .filter((type): type is string => Boolean(type)),
+        ),
+      ].sort((a, b) => a.localeCompare(b)),
     [entries],
   );
   const weaponSlot = rules?.weaponSlot;
-  const setIconSlot = rules?.setIconSlot ?? template.slots[0]?.id;
+  /**
+   * Ranura que representa al set. NO se cae en `slots[0]`: con armas esa es la
+   * ranura del arma y un set no tiene icono de arma. Sin declarar, `setIconUrls`
+   * usa la primera ranura que el set tenga.
+   */
+  const setIconSlot = rules?.setIconSlot;
   const rarities = useMemo(() => [...(rules?.rarities ?? [])].sort((a, b) => b - a), [rules]);
 
   const needle = query.trim().toLowerCase();
@@ -192,7 +211,7 @@ export function CatalogPanel({ template, onAdd }: CatalogPanelProps) {
                 <ItemGlyph
                   name={entry.name}
                   rarity={entry.rarity}
-                  sources={entryIconUrls(template.assets, entry.name)}
+                  sources={entryIconUrls(template.assets, entry.name, entry.key)}
                   className="h-9 w-9 text-[10px]"
                 />
                 <div className="min-w-0">

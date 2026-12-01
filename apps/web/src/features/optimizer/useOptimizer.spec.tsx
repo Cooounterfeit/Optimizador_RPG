@@ -16,6 +16,8 @@ class FakeWorker {
   onmessage: ((event: MessageEvent<WorkerOut>) => void) | null = null;
   onerror: ((event: ErrorEvent) => void) | null = null;
   sent: WorkerIn | null = null;
+  /** Todos los mensajes, en orden: `cancel` manda `stop` ademas del `solve`. */
+  all: WorkerIn[] = [];
   terminated = false;
 
   constructor() {
@@ -24,6 +26,7 @@ class FakeWorker {
 
   postMessage(message: WorkerIn) {
     this.sent = message;
+    this.all.push(message);
   }
 
   terminate() {
@@ -136,7 +139,9 @@ describe('useOptimizer', () => {
     expect(screen.getByTestId('phase').textContent).toBe('done');
     expect(screen.getByTestId('result').textContent).toBe('1');
     expect(screen.getByTestId('optimal').textContent).toBe('true');
-    expect(worker?.terminated).toBe(true);
+    // El mensaje de parada se manda siempre; el `terminate` llega un tick
+    // despues, para dar tiempo al coordinador a cerrar sus workers hijos.
+    expect(worker?.all.some((m) => m.type === 'stop')).toBe(true);
   });
 
   it('cancelar conserva la mejor build parcial', () => {
@@ -162,7 +167,8 @@ describe('useOptimizer', () => {
     expect(screen.getByTestId('phase').textContent).toBe('done');
     expect(screen.getByTestId('result').textContent).toBe('1');
     expect(screen.getByTestId('optimal').textContent).toBe('false');
-    expect(worker.terminated).toBe(true);
+    // Cancelar avisa al coordinador para que cierre sus workers hijos.
+    expect(worker.all.some((m) => m.type === 'stop')).toBe(true);
   });
 
   it('cancelar antes del primer progreso deja la busqueda cancelada', () => {

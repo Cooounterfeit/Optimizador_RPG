@@ -20,6 +20,7 @@ en [`Fase 2/Evidencias/`](../Fase%202/Evidencias/README.md), fuera de esta carpe
 | [`entornos.md`](./entornos.md) | variables, ambientes y qué es público frente a qué es secreto |
 | [`configurar-despliegue.md`](./configurar-despliegue.md) | procedimiento paso a paso de Vercel y Supabase |
 | [`estrategia-de-pruebas.md`](./estrategia-de-pruebas.md) | qué se prueba, con qué instrumento y qué falta |
+| [`errores-cometidos.md`](./errores-cometidos.md) | fallos reales de este repositorio y la regla que evita repetirlos |
 | [`traspaso-category-a-generos.md`](./traspaso-category-a-generos.md) | migración pendiente del filtro de categorías a géneros |
 | [`erd.html`](./erd.html) | diagrama entidad-relación interactivo |
 | [`decisiones/`](./decisiones/) | ADR: por qué se eligió NX, el cálculo en el cliente, Supabase, Docker y Vercel |

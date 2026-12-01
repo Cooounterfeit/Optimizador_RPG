@@ -26,6 +26,7 @@ const profiles = template.baseProfiles as unknown as BaseProfile[];
 const useBases = (bases: Record<string, Record<string, number>> = {}) =>
   setProfileBaseRepository({
     get: vi.fn(async (_gameId: string, profileId: string) => bases[profileId]),
+    list: vi.fn(async () => bases),
     save: vi.fn(async () => undefined),
     removeProfile: vi.fn(async () => undefined),
     removeByGame: vi.fn(async () => undefined),
@@ -89,6 +90,7 @@ describe('CharacterPickerDialog', () => {
       get: vi.fn(async () => {
         throw new Error('offline');
       }),
+      list: vi.fn(async () => ({})),
       save: vi.fn(async () => undefined),
       removeProfile: vi.fn(async () => undefined),
       removeByGame: vi.fn(async () => undefined),

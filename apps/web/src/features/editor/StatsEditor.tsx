@@ -4,6 +4,7 @@ import { Button } from '../../components/ui/Button';
 import { errorClass } from '../../components/ui/form';
 import { useOptimizerWorkspace } from '../optimizer/workspace/OptimizerWorkspaceProvider';
 
+import type { RowDone } from './block-editors';
 import { editorCopy } from './copy';
 import { nameProblem, type NameProblem } from './name-rules';
 import { StatFields, emptyDraft, statFrom, type StatDraft } from './StatFields';
@@ -44,14 +45,13 @@ const NAME_MESSAGE: Record<NameProblem, string> = {
   taken: editorCopy.stats.nameTaken,
 };
 
-export function StatsEditor() {
+export function StatsEditor({ onDone }: { onDone: RowDone }) {
   const { template, saveTemplate } = useOptimizerWorkspace();
 
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState<StatDraft>(emptyDraft);
   const [advanced, setAdvanced] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [done, setDone] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
   if (!template) return null;
@@ -66,7 +66,6 @@ export function StatsEditor() {
     event.preventDefault();
     if (!template) return;
     setError(null);
-    setDone(null);
 
     const problem = nameProblem(draft.name, { taken: template.stats.map((stat) => stat.name) });
     if (problem) {
@@ -85,7 +84,7 @@ export function StatsEditor() {
     setPending(true);
     try {
       await saveTemplate({ ...template, stats: [...template.stats, stat] });
-      setDone(editorCopy.stats.created);
+      onDone(editorCopy.stats.created);
       reset();
       setOpen(false);
     } catch (cause) {
@@ -102,17 +101,12 @@ export function StatsEditor() {
           type="button"
           variant="outline"
           onClick={() => {
-            setDone(null);
+            onDone();
             setOpen(true);
           }}
         >
           {editorCopy.stats.add}
         </Button>
-        {done ? (
-          <p className="m-0 text-[13px] text-muted-foreground" role="status">
-            {done}
-          </p>
-        ) : null}
       </div>
     );
   }
@@ -131,7 +125,6 @@ export function StatsEditor() {
         onChange={setDraft}
         advanced={advanced}
         onToggleAdvanced={() => setAdvanced((value) => !value)}
-        autoFocus
       />
 
       <div className="mt-6 flex items-center gap-3">

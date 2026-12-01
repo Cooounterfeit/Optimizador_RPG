@@ -20,8 +20,17 @@ export async function addItems(
   if (mode === 'replace') await deps.inventory.removeByGame(gameId);
 
   const used = new Set((await deps.inventory.getAll()).map((item) => item.id));
-  let added = 0;
+  const listos: Item[] = [];
 
+  /**
+   * Se resuelven los ids aqui, en memoria, y se guarda en UNA transaccion.
+   *
+   * Antes cada pieza era su propio `await` contra IndexedDB. Con el inventario
+   * de prueba (2594 artefactos) eso tardaba casi tres minutos y el navegador
+   * parecia colgado; en lote son segundos. El renombrado de ids repetidos no
+   * cambia: `used` ya lleva los que se van a usar, asi que dos piezas no pueden
+   * quedar con el mismo.
+   */
   for (const item of items) {
     const parsed = ItemSchema.safeParse(item);
     if (!parsed.success) {
@@ -35,12 +44,11 @@ export async function addItems(
       ? freeId(`${parsed.data.id}-2`, used)
       : parsed.data.id;
     used.add(id);
-
-    await deps.inventory.addItem({ ...parsed.data, id }, gameId);
-    added++;
+    listos.push({ ...parsed.data, id });
   }
 
-  return { added };
+  await deps.inventory.addMany(listos, gameId);
+  return { added: listos.length };
 }
 
 /**

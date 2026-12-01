@@ -39,7 +39,9 @@ export function useInventoryCatalog(template: GameTemplate) {
     let alive = true;
     setState({ status: 'loading', catalog: null, error: null });
 
-    loadInventoryCatalog(pointer)
+    // La clave incluye el juego: un catalogo embebido vive dentro de la
+    // plantilla, asi que sin esto dos juegos distintos compartirian entrada.
+    loadInventoryCatalog(pointer, fetch, template.gameId)
       .then((catalog) => {
         if (alive) setState({ status: 'ready', catalog, error: null });
       })
@@ -50,7 +52,7 @@ export function useInventoryCatalog(template: GameTemplate) {
     return () => {
       alive = false;
     };
-  }, [pointer, attempt]);
+  }, [pointer, attempt, template.gameId]);
 
   const retry = useCallback(() => setAttempt((value) => value + 1), []);
 

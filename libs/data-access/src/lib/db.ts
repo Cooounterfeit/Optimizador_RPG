@@ -80,6 +80,60 @@ export interface ImageRow {
   updatedAt: number;
 }
 
+/** Una build guardada con nombre. Ver `saved-build.ts` para el modelo. */
+export interface BuildRow {
+  id: string;
+  gameId: string;
+  profileId: string;
+  name: string;
+  description: string;
+  slots: Equipment;
+  objectiveId?: string;
+  context?: Record<string, number>;
+  skills?: SkillSelection;
+  score?: number;
+  createdAt: number;
+  updatedAt: number;
+}
+
+/**
+ * Un equipo guardado con nombre.
+ *
+ * `allyIds` son los aliados ELEGIDOS, no todos los que tienen build: estar en el
+ * juego no es estar en el equipo. El lider va aparte porque es el personaje que
+ * se optimiza; `allyIds` son los que aportan.
+ *
+ * Los aliados son OPCIONALES: un equipo con solo el lider es valido (y es lo que
+ * hay hoy la primera vez que se abre un personaje).
+ */
+export interface TeamRow {
+  id: string;
+  gameId: string;
+  /** El personaje que se optimiza. */
+  profileId: string;
+  name: string;
+  allyIds: string[];
+  createdAt: number;
+  updatedAt: number;
+}
+
+/**
+ * Un dataset ya descargado y cacheado, para no volver a pedirlo sin red.
+ *
+ * `content` se guarda como OBJETO y no como string: IndexedDB lo estructura
+ * igual, y asi la lectura no tiene que parsear cada vez que una pantalla pide
+ * el dataset. El coste de espacio es el mismo.
+ */
+export interface DatasetRow {
+  gameId: string;
+  datasetId: string;
+  kind: string;
+  version: string;
+  sha256?: string;
+  content: unknown;
+  fetchedAt: number;
+}
+
 /** Base local del navegador. Una sola instancia por nombre. */
 export class ZenithDatabase extends Dexie {
   local_inventory!: Table<InventoryRow, string>;
@@ -90,6 +144,9 @@ export class ZenithDatabase extends Dexie {
   level_history!: Table<LevelRow, [string, string, number]>;
   skills!: Table<SkillsRow, string>;
   images!: Table<ImageRow, string>;
+  builds!: Table<BuildRow, string>;
+  datasets!: Table<DatasetRow, [string, string]>;
+  teams!: Table<TeamRow, string>;
 
   constructor(name = 'zenith') {
     super(name);
@@ -104,6 +161,53 @@ export class ZenithDatabase extends Dexie {
     });
     this.version(2).stores({
       profile_base: '[gameId+profileId], gameId',
+    });
+    /**
+     * v3: builds con nombre.
+     *
+     * Indice por `[gameId+profileId]` para listar las de un personaje sin
+     * recorrer la tabla: es la consulta que hace la pantalla cada vez que se
+     * abre. El indice por `gameId` suelto sirve para borrar un juego entero.
+     */
+    this.version(3).stores({
+      builds: 'id, gameId, [gameId+profileId]',
+    });
+    /**
+     * v4: datasets descargados.
+     *
+     * Clave compuesta `[gameId+datasetId]` porque el id del dataset lo elige el
+     * autor de la plantilla ("codex", "strings") y no es unico entre juegos.
+     * El indice por `gameId` suelto sirve para borrar un juego entero.
+     */
+    this.version(4).stores({
+      datasets: '[gameId+datasetId], gameId',
+    });
+    /**
+     * v5: indice por `remoteId` en `games`.
+     *
+     * Publicar desde "mis optimizadores" solo conoce la fila de la nube, asi
+     * que hay que encontrar el borrador local por su `remoteId`. Sin indice
+     * eso es un recorrido completo de la tabla en cada cambio de visibilidad.
+     *
+     * Es una version nueva y no una edicion de la v1 a proposito: la v1 ya pudo
+     * ejecutarse en navegadores reales, y Dexie no reaplica un esquema que ya
+     * se aplico.
+     */
+    this.version(5).stores({
+      games: 'id, updatedAt, remoteId',
+    });
+    /**
+     * v6: equipos con nombre.
+     *
+     * El plan original decia "v5 para teams", y era falso: la v5 ya es el indice
+     * por `remoteId`. Una version no se puede declarar dos veces con tiendas
+     * distintas, asi que los equipos van en la siguiente.
+     *
+     * Indice `[gameId+profileId]` para listar los equipos de un personaje sin
+     * recorrer la tabla; `gameId` suelto para borrar un juego entero.
+     */
+    this.version(6).stores({
+      teams: 'id, gameId, [gameId+profileId]',
     });
   }
 }

@@ -44,9 +44,15 @@ export function BlockSection({ block, template, editable }: BlockSectionProps) {
   const canEdit = editable && Edit !== undefined;
   const canDelete = editable && Delete !== undefined;
 
+  // Un solo aviso por seccion, y cualquier accion nueva lo reemplaza: con dos
+  // estados distintos, "creado" se quedaba en pantalla junto a "borrado".
   const done = (message?: string) => {
     setAction(null);
-    if (message) setNotice(message);
+    setNotice(message ?? null);
+  };
+  const start = (next: { id: string; kind: 'edit' | 'delete' }) => {
+    setNotice(null);
+    setAction(next);
   };
 
   /**
@@ -167,7 +173,7 @@ export function BlockSection({ block, template, editable }: BlockSectionProps) {
                     <button
                       type="button"
                       aria-label={`${editorCopy.stats.edit} ${entry.name}`}
-                      onClick={() => setAction({ id: entry.id, kind: 'edit' })}
+                      onClick={() => start({ id: entry.id, kind: 'edit' })}
                       className="font-mono text-[10px] uppercase tracking-[0.1em] text-muted-foreground underline underline-offset-4 hover:text-foreground"
                     >
                       {editorCopy.stats.edit}
@@ -177,7 +183,7 @@ export function BlockSection({ block, template, editable }: BlockSectionProps) {
                     <button
                       type="button"
                       aria-label={`${editorCopy.stats.delete} ${entry.name}`}
-                      onClick={() => setAction({ id: entry.id, kind: 'delete' })}
+                      onClick={() => start({ id: entry.id, kind: 'delete' })}
                       className="font-mono text-[10px] uppercase tracking-[0.1em] text-muted-foreground underline underline-offset-4 hover:text-foreground"
                     >
                       {editorCopy.stats.delete}
@@ -199,7 +205,7 @@ export function BlockSection({ block, template, editable }: BlockSectionProps) {
         </p>
       ) : null}
 
-      {Create && editable ? <Create /> : null}
+      {Create && editable ? <Create onDone={done} /> : null}
       {Create && !editable ? (
         <p className="mt-3 text-[12px] text-muted-foreground">{editorCopy.config.readOnly}</p>
       ) : null}

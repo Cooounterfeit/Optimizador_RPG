@@ -1,4 +1,5 @@
 import { statReferences } from '@zenith/core-engine';
+import { inventoryPointer } from '@zenith/inventory';
 import type { GameTemplate } from '@zenith/shared-types';
 
 /**
@@ -57,6 +58,13 @@ export interface ConfigBlock {
 const noName = (value: string | undefined, fallback: string): string =>
   value && value.trim() ? value : fallback;
 
+/**
+ * Lo que el bloque de inventario necesita leer, a traves del lector del
+ * importador y no de un `parse` propio: si cambia el esquema del puntero, este
+ * bloque lo sigue sin tocar nada.
+ */
+const inventoryPointerOf = inventoryPointer;
+
 export const CONFIG_BLOCKS: ConfigBlock[] = [
   {
     id: 'stats',
@@ -87,6 +95,7 @@ export const CONFIG_BLOCKS: ConfigBlock[] = [
     label: 'Slots',
     hint: 'Where gear goes. One piece per slot.',
     required: true,
+    searchable: true,
     entries: (t) =>
       t.slots.map((slot) => ({
         name: slot.name,
@@ -99,6 +108,7 @@ export const CONFIG_BLOCKS: ConfigBlock[] = [
     label: 'Objectives',
     hint: 'What the solver maximizes. Without one it has nothing to aim at.',
     required: true,
+    searchable: true,
     entries: (t) =>
       t.objectives.map((objective) => ({
         name: objective.name,
@@ -111,6 +121,7 @@ export const CONFIG_BLOCKS: ConfigBlock[] = [
     label: 'Characters',
     hint: 'The base a build is calculated from.',
     required: true,
+    searchable: true,
     entries: (t) =>
       t.baseProfiles.map((profile) => ({
         name: profile.name,
@@ -123,6 +134,7 @@ export const CONFIG_BLOCKS: ConfigBlock[] = [
     label: 'Derived values',
     hint: 'Numbers computed from other numbers.',
     required: false,
+    searchable: true,
     entries: (t) =>
       t.derived.map((derived) => ({
         name: derived.name,
@@ -135,6 +147,7 @@ export const CONFIG_BLOCKS: ConfigBlock[] = [
     label: 'Set bonuses',
     hint: 'Extra stats for wearing several pieces of the same set.',
     required: false,
+    searchable: true,
     entries: (t) =>
       t.sets.map((set) => ({
         name: set.name,
@@ -155,6 +168,110 @@ export const CONFIG_BLOCKS: ConfigBlock[] = [
         detail: t.stats.some((stat) => stat.id === id)
           ? ''
           : 'no stat with this id',
+      })),
+  },
+  {
+    id: 'context',
+    label: 'Context',
+    hint: 'Numbers that stay fixed for a whole search but belong to the world, not the character: enemy defence, crit mode, talent level.',
+    required: false,
+    searchable: true,
+    empty: 'No context values. Without them the formulas can only use stats and the character.',
+    entries: (t) => [
+      ...Object.entries(t.context?.values ?? {}).map(([id, value]) => {
+        const range =
+          value.min !== undefined || value.max !== undefined
+            ? `[${value.min ?? '−∞'}, ${value.max ?? '∞'}]`
+            : 'no range';
+        const options = value.options?.length
+          ? ` · ${value.options.map((o) => o.label).join('/')}`
+          : '';
+        return {
+          name: value.label,
+          id: `ctx_${id}`,
+          detail: `default ${value.default} · ${range}${options}`,
+        };
+      }),
+      ...Object.entries(t.context?.conditionals ?? {}).map(([id, cond]) => ({
+        name: cond.label,
+        id: `cond_${id}`,
+        detail: `switch · ${cond.default === 1 ? 'on' : 'off'} by default`,
+      })),
+    ],
+  },
+  {
+    id: 'enemies',
+    label: 'Enemies',
+    hint: 'Named opponents, so the player picks one instead of typing numbers.',
+    required: false,
+    searchable: true,
+    empty: 'No enemies yet. The player will have to type the context by hand.',
+    entries: (t) =>
+      (t.enemies?.presets ?? []).map((enemy) => ({
+        name: enemy.name,
+        id: enemy.id,
+        detail: Object.entries(enemy.stats ?? {})
+          .map(([key, value]) => `${key} ${value}`)
+          .join(' · '),
+      })),
+  },
+  {
+    id: 'inventory',
+    /**
+     * Un solo bloque y no siete. Lo que se declara aqui es donde vive el
+     * inventario del juego: que archivo lo trae, como se llaman sus ranuras y
+     * sus estadisticas, que valores puede tener un stat principal. Sin esto el
+     * importador no puede leer nada —lanza "the game does not declare inventory
+     * rules"— y el optimizador solo sirve con las piezas que se teclean a mano.
+     */
+    label: 'Inventory',
+    hint: 'Where the player’s gear is imported from. Without it, files cannot be read and pieces must be typed one by one.',
+    required: false,
+    empty: 'No inventory declared. Players can still add pieces by hand, but they cannot import a file.',
+    entries: (t) => {
+      const pointer = inventoryPointerOf(t);
+      if (!pointer) return [];
+      const rules = pointer.rules;
+      return [
+        {
+          name: 'Import from',
+          id: pointer.catalog ? 'embedded catalog' : (pointer.catalogUrl ?? ''),
+          detail: [
+            rules.format,
+            // El autor necesita ver si su catalogo VIAJA con el juego o si
+            // depende de una URL que puede desaparecer.
+            pointer.catalog ? 'catalog travels with the file' : 'catalog loaded from a URL',
+            `${Object.keys(rules.slots).length} slots`,
+            `${Object.keys(rules.stats).length} stats`,
+            `${Object.keys(rules.mainStats).length} main stats`,
+          ].join(' · '),
+        },
+      ];
+    },
+  },
+  {
+    id: 'datasets',
+    /**
+     * Lo que la plantilla DESCARGA. Es dato de presentacion y de creacion, no de
+     * calculo: los numeros que el solver evalua viven en la plantilla. Se dice
+     * en el `hint` porque es la confusion mas cara de esta parte.
+     */
+    label: 'Datasets',
+    hint: 'Extra content the game downloads: text, codex, catalogs. Numbers the solver uses stay in the template.',
+    required: false,
+    searchable: true,
+    empty: 'No datasets declared. The optimizer works offline with what the template already has.',
+    entries: (t) =>
+      Object.entries(t.datasets ?? {}).map(([id, ref]) => ({
+        name: id,
+        id,
+        detail: [
+          ref.kind,
+          `v${ref.version}`,
+          ref.url,
+          ref.sha256 ? 'checksum' : 'no checksum',
+          ref.required ? 'required' : 'optional',
+        ].join(' · '),
       })),
   },
 ];

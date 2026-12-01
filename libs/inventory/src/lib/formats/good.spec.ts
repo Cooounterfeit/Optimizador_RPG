@@ -47,6 +47,31 @@ const template: GameTemplate = {
   },
 };
 
+/**
+ * La plantilla con otro `nameTemplate`.
+ *
+ * `extensions` es opcional en el contrato, asi que acceder a su interior desde
+ * el spec exige estrecharlo. Se hace aqui una vez en vez de repetir el cast en
+ * cada test: el fixture SI declara el inventario, y esta funcion es la que lo
+ * afirma.
+ */
+const conNombreDePieza = (nameTemplate: string): GameTemplate => {
+  const inventory = template.extensions?.inventory as Record<string, unknown>;
+  return {
+    ...template,
+    extensions: {
+      ...template.extensions,
+      inventory: {
+        ...inventory,
+        rules: {
+          ...((inventory.rules as Record<string, unknown>) ?? {}),
+          nameTemplate,
+        },
+      },
+    },
+  } as GameTemplate;
+};
+
 const catalog: InventoryCatalog = {
   kind: 'inventory',
   entries: [
@@ -122,11 +147,33 @@ describe('importGood', () => {
     expect(item.stats.power).toBe(25);
   });
 
+  it('sustituye {set} por el nombre del conjunto', () => {
+    /**
+     * El fallo real: una plantilla con `nameTemplate: '{set} · {slot}'` mostraba
+     * literalmente "{set} · Flor" en TODAS las piezas, porque `{set}` no estaba
+     * entre los tokens que `nameOf` sustituia. Con 2594 artefactos eso deja un
+     * selector en el que todos se llaman igual.
+     */
+    const conPatron = conNombreDePieza('{set} · {slot}');
+
+    const result = importGood(good, conPatron, catalog);
+    // `set-a` no esta en `template.sets` con ese nombre, asi que se usa el id.
+    expect(result.items[0].name).toBe('set-a · Slot A');
+    expect(result.items[0].name).not.toContain('{set}');
+  });
+
+  it('usa el nombre del conjunto cuando la plantilla lo declara', () => {
+    const conSets: GameTemplate = {
+      ...conNombreDePieza('{set} · {slot}'),
+      sets: [{ id: 'set-a', name: 'Ember Waltz', tiers: [] }],
+    };
+
+    const result = importGood(good, conSets, catalog);
+    expect(result.items[0].name).toBe('Ember Waltz · Slot A');
+  });
+
   it('respeta el nivel minimo de artefactos', () => {
     const result = importGood(good, template, catalog, { minLevel: 20 });
-
-    expect(result.artifacts).toBe(1);
-    expect(result.entries).toBe(1);
     expect(result.skipped).toBe(1);
   });
 

@@ -46,6 +46,16 @@ export interface OptimizerDraft {
    * uuid: un id local no existe en Postgres y la clave foranea lo rechazaria.
    */
   forkedFrom?: string;
+  /**
+   * Como se llama ESTE optimizador en el catalogo.
+   *
+   * Existe porque `template.name` es el nombre del JUEGO: usarlo como titulo
+   * hacia que el hub mostrara el mismo nombre en las veinte builds de ese
+   * juego, sin forma de distinguirlas. Si no se indica, se cae al nombre del
+   * juego, que sigue siendo mejor que nada para un optimizador que solo tiene
+   * uno.
+   */
+  title?: string;
 }
 
 export interface OptimizerRepository {
@@ -59,6 +69,28 @@ export interface OptimizerRepository {
    * guardados distintos y quitar uno no tiene por que llevarse el otro.
    */
   deleteOptimizer(id: string): Promise<void>;
+  /**
+   * Los optimizadores del autor con sesion, publicados o no.
+   *
+   * Faltaba por completo: sin esto no habia forma de saber que tiene uno en la
+   * nube. El `select` de `getOptimizer` pide por id, y el catalogo solo devuelve
+   * lo publicado ajeno, asi que los borradores propios eran invisibles.
+   */
+  listMine(): Promise<MineRecord[]>;
+  /**
+   * Cambia la visibilidad de una fila ya subida, sin necesitar el borrador
+   * local. Es lo que permite despublicar un optimizador desde otro navegador.
+   */
+  setPublished(id: string, published: boolean): Promise<void>;
+}
+
+/** Un optimizador propio en la nube, para la lista de "mis optimizadores". */
+export interface MineRecord {
+  id: string;
+  name: string;
+  gameName: string;
+  published: boolean;
+  updatedAt: string;
 }
 
 /**
@@ -68,9 +100,9 @@ export interface OptimizerRepository {
  * resuelve es `resolveGameId`, porque puede implicar crearlo.
  */
 export function toOptimizerWrite(draft: OptimizerDraft, gameId: string): OptimizerWrite {
-  const { template, shared, forkedFrom } = draft;
+  const { template, shared, forkedFrom, title } = draft;
   return {
-    name: template.name,
+    name: title?.trim() || template.name,
     game_id: gameId,
     description: template.description,
     template,
@@ -182,11 +214,13 @@ export function createSupabaseOptimizerRepository(client: SupabaseClient): Optim
       // Ni `forked_from` ni `game_id` se reescriben. De donde salio algo no
       // cambia porque se vuelva a guardar, y renombrar tu optimizador no
       // deberia moverlo a otro juego ni dejar uno huerfano en el catalogo.
-      const {
-        forked_from: _origen,
-        game_id: _juego,
-        ...columns
-      } = toOptimizerWrite(draft, '');
+      //
+      // Se borran del objeto en vez de desestructurarlos: dos variables `_x`
+      // que no se usan es una forma de decir "lo se" que el linter tiene que
+      // silenciar, y aqui no hace falta decirlo dos veces.
+      const columns: Record<string, unknown> = { ...toOptimizerWrite(draft, '') };
+      delete columns['forked_from'];
+      delete columns['game_id'];
       const { error } = await client.from('optimizers').update(columns).eq('id', id);
 
       if (error) throw new DataAccessError(error.message, { cause: error });
@@ -194,6 +228,59 @@ export function createSupabaseOptimizerRepository(client: SupabaseClient): Optim
 
     async deleteOptimizer(id: string): Promise<void> {
       const { error } = await client.from('optimizers').delete().eq('id', id);
+      if (error) throw new DataAccessError(error.message, { cause: error });
+    },
+
+    async listMine(): Promise<MineRecord[]> {
+      /**
+       * Se filtra por autor aqui ademas de por la RLS. La politica
+       * `optimizers_select` deja ver las publicadas de CUALQUIERA, asi que sin
+       * el `eq` esta lista mezclaria los borradores propios con todo el catalogo.
+       * El id sale de la sesion, no de un parametro: un `author_id` que llegara
+       * de fuera dejaria pedir la lista de otro.
+       */
+      const { data: auth } = await client.auth.getUser();
+      const me = auth.user?.id;
+      if (!me) return [];
+
+      const { data, error } = await client
+        .from('optimizers')
+        .select('id, name, published, updated_at, author_id, game:game_id(name)')
+        .eq('author_id', me)
+        .order('updated_at', { ascending: false });
+
+      if (error) throw new DataAccessError(error.message, { cause: error });
+
+      return (data ?? []).map((row) => {
+        const typed = row as unknown as {
+          id: string;
+          name: string;
+          published: boolean;
+          updated_at: string;
+          game: { name: string } | null;
+        };
+        return {
+          id: typed.id,
+          name: typed.name,
+          gameName: typed.game?.name ?? '',
+          published: typed.published === true,
+          updatedAt: typed.updated_at,
+        };
+      });
+    },
+
+    async setPublished(id: string, published: boolean): Promise<void> {
+      /**
+       * Solo la columna `published`. Es deliberado: si esto reescribiera la
+       * plantilla, despublicar desde otro navegador pisaria una version mas
+       * nueva con una vieja. `grant update (published)` lo permite sin tocar
+       * nada mas.
+       */
+      const { error } = await client
+        .from('optimizers')
+        .update({ published })
+        .eq('id', id);
+
       if (error) throw new DataAccessError(error.message, { cause: error });
     },
   };
@@ -214,6 +301,13 @@ export const defaultOptimizerRepository: OptimizerRepository = {
     throw sinNube();
   },
   async deleteOptimizer() {
+    throw sinNube();
+  },
+  /** Sin cuentas no hay "mis optimizadores": lista vacia, no error. */
+  async listMine() {
+    return [];
+  },
+  async setPublished() {
     throw sinNube();
   },
 };

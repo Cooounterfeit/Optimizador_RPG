@@ -28,11 +28,11 @@ export function SkillCatalog({ template, selection }: SkillCatalogProps) {
   );
 
   const categories = useMemo(
-    () => [...new Set(rows.map(({ node }) => node.category).filter(Boolean) as string[])].sort(),
+    () => [...new Set(rows.map(({ node }) => node.category).filter(Boolean) as string[])].sort((a, b) => a.localeCompare(b)),
     [rows],
   );
   const types = useMemo(
-    () => [...new Set(rows.map(({ node }) => node.type).filter(Boolean) as string[])].sort(),
+    () => [...new Set(rows.map(({ node }) => node.type).filter(Boolean) as string[])].sort((a, b) => a.localeCompare(b)),
     [rows],
   );
 

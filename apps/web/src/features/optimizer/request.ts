@@ -17,6 +17,39 @@ interface BuildSolveRequestInput {
   constraints: Constraint[];
   skills: SkillSelection;
   topN?: number;
+  /**
+   * Valores del contexto elegidos por el jugador: enemigo, modo de critico,
+   * nivel de talento, interruptores. Las claves son ids sin prefijo.
+   *
+   * Se pasa tal cual y el motor aplica los valores por defecto de lo que falte:
+   * aqui no se completa nada, porque hacerlo en dos sitios acabaria en dos
+   * opiniones distintas sobre cual es el defecto.
+   */
+  context?: Record<string, number>;
+  /**
+   * Piezas permitidas en UNA ranura. Es como el jugador fija su arma, o elige
+   * entre un puñado de ellas, sin tocar el inventario.
+   *
+   * Viaja como `slotRestriction`, el mismo mecanismo que usa el reparto entre
+   * hilos: es exacto, ya esta probado, y no anade un concepto nuevo al motor.
+   */
+  slotRestriction?: { slotId: string; ids: string[] };
+  /**
+   * Principal fijado por ranura: `{ slotId: statId }`.
+   *
+   * Es lo que el jugador elige en el panel ("corona de critico") y lo que el
+   * motor usa para descartar piezas antes de buscar. No toca el inventario: solo
+   * limita lo que esta busqueda considera.
+   */
+  mainStatPin?: Record<string, string>;
+  /**
+   * Buffs del equipo ya resueltos, con prefijo (`ctx_party_all_*`...).
+   *
+   * Se calculan fuera, con `teamContext`, porque necesitan la build de cada
+   * aliado y este modulo no sabe de inventarios. Llegan como constantes: el
+   * motor no distingue un buff de equipo de un valor del contexto.
+   */
+  partyContext?: Record<string, number>;
 }
 
 /**
@@ -33,6 +66,10 @@ export function buildSolveRequest({
   constraints,
   skills,
   topN = 3,
+  context,
+  slotRestriction,
+  mainStatPin,
+  partyContext,
 }: BuildSolveRequestInput): SolveRequest | null {
   const objective =
     template.objectives.find((entry) => entry.id === objectiveId) ?? template.objectives[0];
@@ -48,6 +85,18 @@ export function buildSolveRequest({
     profile ? currentLevel(effectiveTemplate, profile) : null,
   );
 
+  /**
+   * Contexto del jugador + buffs del equipo.
+   *
+   * Los buffs se resuelven ANTES y llegan como constantes: el motor no sabe que
+   * hay aliados, solo ve `ctx_party_*`. Eso mantiene la busqueda igual de rapida
+   * y evita ciclos entre personajes.
+   *
+   * El jugador manda: si fijo a mano un valor de equipo, su eleccion gana sobre
+   * el calculado. Es la misma regla que ya usa el contexto de la particion.
+   */
+  const merged = { ...(partyContext ?? {}), ...(context ?? {}) };
+
   return {
     template: withBudget,
     items,
@@ -56,5 +105,8 @@ export function buildSolveRequest({
     constraints,
     topN,
     skills: sanitizeSelection(withBudget, skills),
+    ...(Object.keys(merged).length ? { context: merged } : {}),
+    ...(slotRestriction && slotRestriction.ids.length ? { slotRestriction } : {}),
+    ...(mainStatPin && Object.keys(mainStatPin).length ? { mainStatPin } : {}),
   };
 }

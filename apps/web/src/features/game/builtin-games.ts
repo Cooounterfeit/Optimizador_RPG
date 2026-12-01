@@ -5,6 +5,12 @@ import type { CatalogOptimizer } from '../catalog/types';
 /**
  * Juegos integrados SOLO para mocks y e2e. Con Supabase configurado la
  * plantilla viene de `optimizers`; en produccion esta lista queda vacia.
+ *
+ * Un juego de ejemplo es CONTENIDO, no codigo: para anadir uno se suelta un
+ * paquete en `/seeds` y se registra aqui. Lo que no puede pasar es que el
+ * codigo del producto decida que juegos existen — el principio es que conoce
+ * generos. Por eso esta lista vive detras de `VITE_USE_MOCKS` y no se usa con
+ * Supabase configurado.
  */
 export interface BuiltinGame {
   id: string;
@@ -14,23 +20,35 @@ export interface BuiltinGame {
 
 const SEED_URL = '/seeds/gacha-demo.zenith.json';
 
-let demoPackage: Promise<GamePackage> | undefined;
+/**
+ * Cache por URL.
+ *
+ * El paquete se pide una vez y se reutiliza; si falla, se olvida para que un
+ * fallo de red no deje el juego roto hasta recargar la pagina.
+ */
+const seedCache = new Map<string, Promise<GamePackage>>();
 
-const loadDemo = (): Promise<GamePackage> => {
-  demoPackage ??= fetch(SEED_URL)
+const loadSeed = (url: string): Promise<GamePackage> => {
+  const cached = seedCache.get(url);
+  if (cached) return cached;
+
+  const pkg = fetch(url)
     .then(async (response) => {
       if (!response.ok) {
-        throw new Error(`The demo seed is not available (${response.status}).`);
+        throw new Error(`The seed is not available (${response.status}): ${url}`);
       }
       return parsePackage(await response.json());
     })
     .catch((cause) => {
-      demoPackage = undefined;
+      seedCache.delete(url);
       throw cause;
     });
 
-  return demoPackage;
+  seedCache.set(url, pkg);
+  return pkg;
 };
+
+const loadDemo = (): Promise<GamePackage> => loadSeed(SEED_URL);
 
 const demoCard: CatalogOptimizer = {
   id: 'gacha-demo',

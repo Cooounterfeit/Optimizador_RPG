@@ -75,6 +75,26 @@ export const localSource: GameSource = {
   async load(id) {
     const row = await getGameRepository().get(id);
     if (!row) return undefined;
+    /**
+     * Las muestras NO se guardan en la fila local, asi que hay que recuperarlas
+     * del paquete cuando la plantilla es un juego integrado.
+     *
+     * Sin esto pasaba algo sutil y molesto: `useGame` cachea en local todo lo
+     * que carga, y esta fuente corre ANTES que la de los seeds. En la primera
+     * visita se veian las muestras; en la segunda, la copia local ganaba y
+     * devolvia `sampleItems: []`, con lo que el boton "cargar muestras"
+     * desaparecia sin explicacion. Se veia al pasar por el editor y volver.
+     */
+    const builtin = findBuiltinGame(id);
+    if (builtin) {
+      try {
+        const pkg = await builtin.load();
+        return { template: row.template, sampleItems: pkg.items, published: false };
+      } catch {
+        // Si el paquete no carga, la plantilla local sigue sirviendo: se abre
+        // sin muestras en vez de no abrirse.
+      }
+    }
     return { template: row.template, sampleItems: [], published: false };
   },
 };

@@ -1,5 +1,10 @@
-import type { GameRepository, InventoryRepository } from '@zenith/data-access';
-import type { GameTemplate, Item } from '@zenith/shared-types';
+import type {
+  EquipmentRepository,
+  GameRepository,
+  InventoryRepository,
+  ProfileBaseRepository,
+} from '@zenith/data-access';
+import type { Equipment, GameTemplate, Item } from '@zenith/shared-types';
 
 import type { OptimizerRepository } from '../optimizer/optimizer-repository';
 
@@ -22,10 +27,12 @@ export function fakeInventoryRepository(
 ): InventoryRepository {
   return {
     addItem: async () => undefined,
+  addMany: async () => undefined,
     getAll: async () => [...items],
     getById: async (id: string) => items.find((item) => item.id === id),
     updateItem: async () => undefined,
     removeItem: async () => undefined,
+    removeMany: async () => undefined,
     searchItems: async () => [...items],
     removeByGame: async () => undefined,
   } as unknown as InventoryRepository;
@@ -67,9 +74,48 @@ export function fakeGameRepository(
     remove: async () => undefined,
     clearLocalData: async () => undefined,
     unlinkRemote: async () => undefined,
+    setSharedByRemote: async () => undefined,
     ...partial,
   } as unknown as GameRepository;
   return { repo, saved };
+}
+
+/**
+ * Equipo puesto en memoria.
+ *
+ * El doble tiene que devolver `Record<string, Equipment>` y no un objeto con una
+ * clave concreta ("seed"): eso fue justo lo que el typecheck marco. Cada prueba
+ * pasa lo que necesita y el resto queda vacio.
+ */
+export function fakeEquipmentRepository(
+  equipment: Record<string, Equipment> = {},
+  partial: Partial<EquipmentRepository> = {},
+): EquipmentRepository {
+  return {
+    get: async (_gameId: string, profileId: string) => equipment[profileId] ?? {},
+    list: async () => equipment,
+    save: async () => undefined,
+    removeProfile: async () => undefined,
+    removeByGame: async () => undefined,
+    ...partial,
+  };
+}
+
+/** Bases de perfil en memoria (nivel, talentos, constelacion). */
+export function fakeProfileBaseRepository(
+  base: Record<string, number> | undefined = undefined,
+  partial: Partial<ProfileBaseRepository> = {},
+): ProfileBaseRepository {
+  return {
+    get: async () => base,
+    // Tipo explicito: el ternario infiere `{ profile?: undefined }` y no encaja.
+    list: async (): Promise<Record<string, Record<string, number>>> =>
+      base ? { profile: base } : {},
+    save: async () => undefined,
+    removeProfile: async () => undefined,
+    removeByGame: async () => undefined,
+    ...partial,
+  };
 }
 
 /**
@@ -88,6 +134,8 @@ export function fakeOptimizerRepository(
     createOptimizer: async () => 'uuid-de-prueba',
     updateOptimizer: async () => undefined,
     deleteOptimizer: async () => undefined,
+    listMine: async () => [],
+    setPublished: async () => undefined,
     ...partial,
   };
 }

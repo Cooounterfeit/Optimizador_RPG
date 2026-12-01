@@ -17,6 +17,25 @@ export const EntryStatSchema = z
     message: 'An entry stat needs value or base.',
   });
 
+/**
+ * Una pasiva del arma, con su valor por refinamiento.
+ *
+ * `values` va de R1 a R5 porque el refinamiento vive en la PIEZA, no en el
+ * catalogo: la misma entrada sirve para las cinco variantes de la misma arma.
+ */
+export const EntryPassiveSchema = z.object({
+  /** Condicional del contexto que la enciende. Sin el, siempre activa. */
+  cond: z.string().optional(),
+  /** El condicional vale por CARGAS (Kagura: +12 % por carga). */
+  porCarga: z.boolean().optional(),
+  statId: z.string(),
+  /** R1..R5. Se elige con el `refinement` de la pieza. */
+  values: z.array(z.number()),
+  label: z.string().optional(),
+});
+
+export type EntryPassive = z.infer<typeof EntryPassiveSchema>;
+
 export const InventoryEntrySchema = z.object({
   key: z.string(),
   name: z.string(),
@@ -25,6 +44,8 @@ export const InventoryEntrySchema = z.object({
   slot: z.string().optional(),
   maxLevel: z.number(),
   stats: z.record(z.string(), EntryStatSchema).default({}),
+  /** Pasivas del arma. Se resuelven a numero al crear la pieza. */
+  passives: z.array(EntryPassiveSchema).optional(),
   requires: z.record(z.string(), z.number()).optional(),
   iconKey: z.string().optional(),
 });
@@ -101,6 +122,32 @@ export function entryStatsByKey(
   return entry ? entryStats(entry, catalog.curves, level, ascension, rules) : {};
 }
 
+/**
+ * Resuelve las pasivas de una entrada al refinamiento de la pieza.
+ *
+ * El refinamiento se recorta a 1..5 y al rango de `values`: una pieza con
+ * `refinement: 0` (o sin el) usa R1, que es el valor mas bajo y el que no
+ * inventa nada.
+ */
+export function entryPassives(
+  entry: InventoryEntry,
+  refinement: number | undefined,
+): Item['passives'] {
+  if (!entry.passives?.length) return undefined;
+  const r = Math.max(1, Math.min(Math.floor(refinement ?? 1), 5));
+
+  return entry.passives.map((pasiva) => {
+    const value = pasiva.values[Math.min(r - 1, pasiva.values.length - 1)] ?? 0;
+    return {
+      ...(pasiva.cond ? { cond: pasiva.cond } : {}),
+      ...(pasiva.porCarga ? { porCarga: true } : {}),
+      statId: pasiva.statId,
+      value,
+      ...(pasiva.label ? { label: pasiva.label } : {}),
+    };
+  });
+}
+
 /** Convierte una entrada del catalogo en una pieza del inventario. */
 export function entryItem(
   catalog: InventoryCatalog,
@@ -109,21 +156,26 @@ export function entryItem(
   level: number,
   slot?: string,
   ascension?: number,
+  refinement?: number,
 ): Item | null {
   const entry = catalog.entries.find((candidate) => candidate.key === key);
   if (!entry) return null;
 
   const lvl = Math.max(1, Math.min(level || 1, entry.maxLevel));
   const stats = entryStats(entry, catalog.curves, lvl, ascension, rules);
+  const passives = entryPassives(entry, refinement);
 
   return {
     id: `entry-${key}-${lvl}`,
     slot: slot ?? entry.slot ?? rules.weaponSlot ?? 'item',
     setId: null,
     name: `${entry.name} · Lv. ${lvl}`,
+    key: entry.key,
     rarity: entry.rarity,
     level: lvl,
     stats,
+    ...(passives ? { passives } : {}),
+    ...(refinement === undefined ? {} : { refinement }),
     requires: entry.requires,
   };
 }

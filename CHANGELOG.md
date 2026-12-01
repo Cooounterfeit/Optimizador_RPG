@@ -11,6 +11,10 @@ por lo que las versiones reflejan hitos del plan (`F1` a `F7`).
 
 ### Added
 
+- **Votar optimizadores del catálogo (HUB-02).** La estrella de cada tarjeta vota y, pulsada de
+  nuevo, quita el voto; el contador cambia al instante y vuelve atrás si el servidor lo rechaza.
+  Sin sesión lleva a iniciar sesión. El autor no puede votar el suyo: la estrella aparece apagada
+  y dice por qué, y la base lo rechaza igual.
 - **Overview como portada del optimizador (`6.3.2`).** Sección nueva en el rail
   (`/optimizer/:id`) con portada, nombre, descripción, categoría, los cinco contadores y las notas
   de la plantilla. Cierra con el botón que conduce a Optimize, que pasa a `/optimizer/:id/optimize`
@@ -59,11 +63,17 @@ por lo que las versiones reflejan hitos del plan (`F1` a `F7`).
 - **Eliminar un atributo** (CFG-04). Si nadie lo usa, se borra directo. Si algo lo usa, se muestra
   qué desaparece por completo y qué solo pierde ese valor, y se exige confirmación. El borrado
   encadena: si cae un valor derivado, también cae el objetivo que lo usaba.
+- **Crear, editar y borrar personajes.** El bloque Characters de la configuración deja de ser de
+  solo lectura. Cada personaje tiene un nombre y un valor base por atributo, que admite decimales
+  y negativos (una base de crítico de -100, por ejemplo). Borrar pide confirmación si el
+  personaje tiene pruebas de la plantilla, que se van con él, o si es el último.
 - Editor de nodos y compilador de grafo a funciones ejecutables (planificado).
 - Umbral de cobertura en `libs/` y pruebas de accesibilidad en e2e (planificado).
 
 ### Fixed
 
+- **Dos avisos a la vez en la configuración.** Tras crear un atributo y borrar otro quedaban en
+  pantalla "creado" y "borrado" juntos. Ahora cada sección muestra un solo aviso.
 - **El catálogo no mostraba nada.** La vista dejó de exponer `category` al normalizar los géneros,
   pero la consulta del hub seguía pidiéndola. PostgREST rechaza la consulta entera cuando una
   columna no existe. El hub pasa a leer `genres`, que es un arreglo porque un juego puede tener
@@ -114,6 +124,9 @@ por lo que las versiones reflejan hitos del plan (`F1` a `F7`).
 
 ### Changed
 
+- **Guardar en la cuenta pide una sola decisión.** El diálogo tenía dos opciones de radio y un
+  botón Save aparte. Ahora muestra dos botones que guardan directo, "Save for me" y "Make it
+  public", cada uno con un botón "?" que despliega qué implica.
 - El despliegue utiliza la integración de Git de Vercel en lugar de un workflow con la CLI. No se
   usan secrets de Vercel en GitHub Actions, y los previews de pull request hacen de staging.
 - `nx.json` apuntaba a la rama `master`; ahora apunta a `main`, que es la rama real.

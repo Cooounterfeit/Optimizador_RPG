@@ -7,12 +7,16 @@ export {
   SKILL_SLOT,
 } from './lib/optimizer.js';
 export type { SolveHooks } from './lib/optimizer.js';
+export { solveParallel } from './lib/parallel.js';
+export type { ParallelOptions, ParallelResult } from './lib/parallel.js';
 
 export { validateTemplate } from './lib/validate.js';
 export type { Issue, Severity, SelfTestResult, ValidationReport } from './lib/validate.js';
 
 export { evaluar, scorer, conBase, conDelta } from './lib/evaluar.js';
 export type { Evaluacion } from './lib/evaluar.js';
+export { teamContext, compileSimple } from './lib/team.js';
+export type { TeamContext } from './lib/team.js';
 
 export { evaluateCalculator, clampCalculatorValue } from './lib/calculator.js';
 export type { CalculatorResult, CalculatorValue } from './lib/calculator.js';
@@ -59,3 +63,18 @@ export { statIdProblem, IDENT_RE } from './lib/ids.js';
 export type { IdProblem } from './lib/ids.js';
 
 export { removeStat, cascadeOf } from './lib/remove-stat.js';
+
+export { parseFormula, formulaVariables, FormulaError } from './lib/formula.js';
+export type { FormulaNode, CompiledFormula, IntervalFormula, IntervalOut } from './lib/formula.js';
+
+export { OBJ, buildGraph, evalGraph, varsOf } from './lib/graph.js';
+export type { Graph, GraphNode, NodeKind } from './lib/graph.js';
+
+export {
+  curveInputExpr,
+  cleanPoints,
+  curveFormula,
+  evalCurve,
+  syncCurve,
+  checkCurves,
+} from './lib/curves.js';

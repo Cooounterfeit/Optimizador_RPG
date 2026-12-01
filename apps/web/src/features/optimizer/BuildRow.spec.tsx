@@ -56,9 +56,29 @@ describe('BuildRow', () => {
     renderRow();
 
     expect(screen.getByText('01')).toBeTruthy();
-    expect(screen.getByText('120')).toBeTruthy();
+    // El puntaje puede aparecer tambien en el desglose si el objetivo declara
+    // una variable con el mismo valor, asi que se exige «al menos uno».
+    expect(screen.getAllByText('120').length).toBeGreaterThan(0);
     expect(screen.getByText('+20')).toBeTruthy();
     expect(screen.getByRole('button', { name: '#1' }).getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('muestra el desglose en vez del aviso de pendiente', () => {
+    /**
+     * Antes decia "The breakdown by stat is not wired yet" porque el dato no se
+     * leia. Ahora se leen `finalStats` y `derivedStats` con la formula del
+     * objetivo.
+     *
+     * La formula usa `atk` dos veces: `scoreBreakdown` deduplica por variable,
+     * asi que hay UNA fila y el desglose no se considera util (hacen falta dos).
+     * Por eso aqui se comprueba con dos variables de verdad.
+     */
+    renderRow({
+      open: true,
+      objectiveFormula: 'atk + skill',
+      build: { ...build(120), finalStats: { atk: 100, skill: 20 } },
+    });
+    expect(screen.queryByText(/not wired yet/i)).toBeNull();
   });
 
   it('abre el detalle con piezas, stats y condiciones cumplidas', () => {

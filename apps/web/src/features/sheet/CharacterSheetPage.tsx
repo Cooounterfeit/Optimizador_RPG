@@ -2,18 +2,22 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 
 import { currentLevel } from '@zenith/core-engine';
+import type { Codex } from '@zenith/datasets';
 import type { Equipment, Item } from '@zenith/shared-types';
 
 import { buttonVariants } from '../../components/ui/Button';
 import { cn } from '../../lib/cn';
 import { EmptyState } from '../catalog/components/EmptyState';
+import { useDataset } from '../datasets/useDataset';
 import { CharacterPickerDialog } from '../game/CharacterPicker';
 import { useEquipment } from '../game/useEquipment';
 import { useProfileBase } from '../game/useProfileBase';
 import { LevelHistoryPanel } from '../optimizer/LevelHistoryPanel';
+import { TalentPanel, talentTrees } from '../optimizer/cockpit/TalentPanel';
 import { buildSolveRequest } from '../optimizer/request';
 import { useOptimizer } from '../optimizer/useOptimizer';
 import { useOptimizerWorkspace } from '../optimizer/workspace/OptimizerWorkspaceProvider';
+import { ConstellationsPanel } from './ConstellationsPanel';
 import { EquipmentDoll } from './EquipmentDoll';
 import { SheetStats } from './SheetStats';
 import { SlotPicker } from './SlotPicker';
@@ -22,7 +26,7 @@ import { sheetCopy } from './copy';
 /** Lista vacia estable: `inventory.items ?? []` crearia un array nuevo en cada render. */
 const NO_ITEMS: Item[] = [];
 
-type Tab = 'equipment' | 'levels';
+type Tab = 'equipment' | 'levels' | 'talents' | 'constellations';
 
 /**
  * Hoja de personaje: vestir por ranura y ver como rinde. Es la version nueva de
@@ -65,6 +69,23 @@ export function CharacterSheetPage() {
    * mostrara la de la plantilla, el nivel y los numeros se contradirian.
    */
   const profile = templateProfile ? { ...templateProfile, base: profileBase } : undefined;
+
+  /**
+   * El codex solo se descarga cuando hace falta: la pestana de constelaciones.
+   *
+   * `useDataset` lee primero la base local, asi que abrir la hoja con el
+   * dataset ya cacheado no gasta red.
+   */
+  const codexRef = template?.datasets?.codex ?? null;
+  const codex = useDataset(template?.gameId ?? '', codexRef ? 'codex' : null, codexRef);
+
+  /**
+   * El contenido llega como `unknown` porque se valida en tiempo de ejecucion
+   * con el esquema del `kind`. Aqui se estrecha al tipo del codex: si el
+   * dataset no paso el esquema, `useDataset` ya esta en estado `error` y no
+   * llega hasta aqui.
+   */
+  const codexContent = codex.status === 'ready' ? (codex.content as Codex) : undefined;
 
   const items = inventory.items ?? NO_ITEMS;
   const itemsById = useMemo(
@@ -151,6 +172,8 @@ export function CharacterSheetPage() {
           [
             ['equipment', sheetCopy.tabs.equipment],
             ['levels', sheetCopy.tabs.levels],
+            ['talents', sheetCopy.tabs.talents],
+            ['constellations', sheetCopy.tabs.constellations],
           ] as const
         ).map(([key, label]) => (
           <button
@@ -236,7 +259,9 @@ export function CharacterSheetPage() {
             ) : null}
           </div>
         </div>
-      ) : (
+      ) : null}
+
+      {tab === 'levels' ? (
         <div
           id="sheet-panel-levels"
           role="tabpanel"
@@ -251,7 +276,48 @@ export function CharacterSheetPage() {
             }}
           />
         </div>
-      )}
+      ) : null}
+
+      {tab === 'talents' ? (
+        <div
+          id="sheet-panel-talents"
+          role="tabpanel"
+          aria-label={sheetCopy.tabs.talents}
+          className="mt-4"
+        >
+          {talentTrees(template).length === 0 ? (
+            <p className="text-[11.5px] text-muted-foreground">{sheetCopy.noTalents}</p>
+          ) : (
+            <TalentPanel
+              template={template}
+              selection={skillSelection}
+              onChange={(next) => skills.save(next)}
+            />
+          )}
+        </div>
+      ) : null}
+
+      {tab === 'constellations' ? (
+        <div
+          id="sheet-panel-constellations"
+          role="tabpanel"
+          aria-label={sheetCopy.tabs.constellations}
+          className="mt-4"
+        >
+          {/*
+            Escribe en la base del perfil, que es lo que lee el motor como
+            `base_constellation`. Solo si la plantilla la declara: si no, el
+            control no tendria donde guardar.
+          */}
+          <ConstellationsPanel
+            codex={codexContent}
+            profileKey={templateProfile?.assetKey ?? templateProfile?.id}
+            constellation={profileBase.constellation ?? 0}
+            disabled={!profileBaseReady}
+            onChange={(next) => void saveProfileBase({ ...profileBase, constellation: next })}
+          />
+        </div>
+      ) : null}
 
       <CharacterPickerDialog
         template={template}

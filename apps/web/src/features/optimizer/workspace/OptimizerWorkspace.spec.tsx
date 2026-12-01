@@ -70,11 +70,13 @@ const games: GameRepository = fakeGameRepository().repo;
 
 const inventory = (items: Item[]): InventoryRepository => ({
   addItem: async () => undefined,
+  addMany: async () => undefined,
   getAll: async () => [...items],
   getById: async (id: string) => items.find((item) => item.id === id),
   updateItem: async () => undefined,
   removeItem: async () => undefined,
   searchItems: async () => [...items],
+  removeMany: async () => undefined,
   removeByGame: async () => undefined,
 });
 
@@ -92,6 +94,7 @@ const levels: LevelHistoryRepository = {
 
 const bases: ProfileBaseRepository = {
   get: async () => undefined,
+  list: async () => ({}),
   save: async () => undefined,
   removeProfile: async () => undefined,
   removeByGame: async () => undefined,
@@ -99,6 +102,7 @@ const bases: ProfileBaseRepository = {
 
 const equipment: EquipmentRepository = {
   get: async () => ({}),
+  list: async () => ({}),
   save: async () => undefined,
   removeProfile: async () => undefined,
   removeByGame: async () => undefined,

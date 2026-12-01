@@ -23,12 +23,37 @@ export const gameCopy = {
     character: 'Character',
     characterHint: 'The build is calculated for this profile.',
     changeCharacter: 'Change',
+    /** Números del personaje que no son estadísticas pero cambian el cálculo. */
+    constellation: 'Constellation',
+    talentAuto: 'Normal attack',
+    talentSkill: 'Skill',
+    talentBurst: 'Burst',
     chooseCharacter: 'Characters',
     chooseCharacterHint: 'Pick who the build is calculated for. Only the choice is stored; the numbers are recalculated.',
     characterLevelsError: 'Saved character levels could not be loaded.',
+    /**
+     * Filtros del selector. Los nombres de los grupos son los del juego que los
+     * declara; si un juego no tiene elementos, esas cadenas no se usan.
+     */
+    filter: {
+      search: 'Search by name',
+      element: 'Element',
+      weapon: 'Weapon',
+      rarity: 'Rarity',
+      clear: 'Clear filters',
+      showing: '{n} of {total}',
+      none: 'No character matches these filters.',
+    },
     close: 'Close',
     objective: 'Objective',
     objectiveHint: 'What the solver will maximize.',
+    /**
+     * Marca de un objetivo limitado a un personaje.
+     *
+     * Existe para que se entienda por que un objetivo aparece con un personaje
+     * y no con otro: sin la marca parece que la lista cambia sola.
+     */
+    forCharacter: 'for this character',
     currentStats: 'Current stats',
     statsHint: 'Base values for the selected character.',
     noStats: 'This game has no stats for this profile.',
@@ -165,7 +190,74 @@ export const gameCopy = {
     timeLimit: 'Time limit',
     timeLimitHint:
       'Seconds the search may spend. 0 means no limit: it stops only when it proves the best build.',
+    threads: 'Threads',
+    threadsHint:
+      'How many parts of the search run at once. More threads finish sooner on a machine with more cores. Starting a thread costs about a quarter of a second, so a very short search can be slower with more of them.',
+    threadsAll: 'All ({n})',
     timeUnit: 'seconds',
+    weapons: {
+      title: 'Weapons to choose from',
+      /** Sin nada marcado se usan todas: el estado vacio NO es "ninguna". */
+      all: 'All {n} in use',
+      chosen: '{n} selected',
+      hintAll: 'Tick one to build around that weapon, or several to find which of them wins.',
+      hintSome: 'The search only tries the weapons ticked here. Untick all to use every one again.',
+      search: 'Search weapons',
+      clear: 'Use all',
+      rarity: '{n}-star',
+      empty: 'You have no weapons in this slot yet.',
+      noMatches: 'No weapon matches that search.',
+      /** Para la barra, donde no cabe una frase. */
+      allShort: 'Any',
+      chosenShort: '{n} fixed',
+    },
+    /**
+     * El equipo del jugador. "Gear" y no "Build" a proposito: la build del
+     * personaje que se optimiza saldra de la busqueda; al aliado hay que
+     * vestirlo a mano porque solo importa lo que su buff aporta.
+     */
+    team: {
+      title: 'Team',
+      hint: 'Pick who comes with you. Their buffs count only if they are on the team, and the buff value comes from the gear you give them here.',
+      noBuild: 'no gear yet',
+      pieces: '{n} pieces',
+      gear: 'Gear',
+      hide: 'Hide',
+      noBuffs: 'no buffs declared',
+    },
+    /**
+     * Que piezas entran en la busqueda. "Pool" y no "filters" a proposito: no
+     * filtra lo que se ve, decide sobre que se calcula.
+     */
+    pool: {
+      title: 'Items in the search',
+      usable: '{n} of {total} usable',
+      useEquipped: 'Also use gear equipped on other characters',
+      leavingOut: '({n} left out)',
+      excluded: '{n} excluded by hand',
+      clearExcluded: 'Include again',
+      pinMain: 'Pin a main stat',
+      anyMain: 'Any',
+    },
+    /**
+     * Builds guardadas. "Saved" y no "Builds" porque es lo que las distingue de
+     * la build puesta: unas se guardan, la otra se lleva.
+     */
+    saved: {
+      title: 'Saved builds',
+      empty: 'No saved build yet. Run a search and save one from the results.',
+      nameLabel: 'Build name',
+      renameHint: 'Click to rename',
+      pieces: '{n} pieces',
+      missing: '{n} missing',
+      compare: 'Compare',
+      comparing: "Comparing two. Their stats are shown side by side in the sheet.",
+      equip: 'Equip',
+      duplicate: 'Duplicate',
+      remove: 'Delete',
+      saveCurrent: 'Save current build',
+      saveAs: 'Save as build',
+    },
     emptyInventoryTitle: 'Your inventory is empty',
     emptyInventoryBody: 'Add at least one item before running the solver.',
     missingProfiles: 'This template has no characters yet, so the solver has no base to calculate from.',
@@ -211,6 +303,30 @@ export const gameCopy = {
     inventoryEmpty: 'No items yet. Add them by hand or import a GOOD file.',
     items: (count: number) => `${count} item${count === 1 ? '' : 's'}`,
     templateNotes: 'Template notes and limitations',
+  },
+  /**
+   * Equipos guardados. "Team" y no "Party": es la palabra que usa el jugador al
+   * elegir a quien lleva, y no implica que todos luchen a la vez.
+   *
+   * Vive al nivel de `gameCopy`, no dentro de `cockpit`: tiene pantalla propia
+   * en el rail, igual que `inventory`.
+   */
+  teams: {
+    title: 'Saved teams',
+    lede: 'A team remembers who you bring, not what they wear. Gear belongs to each character.',
+    create: 'New team',
+    empty: 'No saved teams yet. Create one and pick who comes along.',
+    needCharacter: 'Pick a character first: teams belong to the one you are optimizing.',
+    noAllies: 'This game does not declare allies, so there is no team to save.',
+    allies: '{n} of {max} allies',
+    nameLabel: 'Team name',
+    remove: 'Delete team',
+  },
+  context: {
+    opponent: 'Against',
+    custom: 'Custom',
+    title: 'Context',
+    presets: (count: number) => `${count} preset${count === 1 ? '' : 's'}`,
   },
   errors: {
     missing: 'No optimizer was requested.',

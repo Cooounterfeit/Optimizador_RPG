@@ -47,9 +47,12 @@ describe('SlotPicker', () => {
   it('lista las piezas con sus estadisticas', () => {
     renderPicker();
 
+    // La carta muestra el nombre del stat y su valor en columnas separadas,
+    // no en la linea resumen de antes.
     expect(screen.getByRole('button', { name: /Astral Bloom/ })).toBeTruthy();
-    expect(screen.getByText(/HP 800/)).toBeTruthy();
-    expect(screen.getByText(/HP 600/)).toBeTruthy();
+    expect(screen.getAllByText('HP').length).toBeGreaterThanOrEqual(2);
+    expect(screen.getByText('800')).toBeTruthy();
+    expect(screen.getByText('600')).toBeTruthy();
   });
 
   it('filtra por nombre', () => {

@@ -1,11 +1,18 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { currentLevel } from '@zenith/core-engine';
 import type { BaseProfile, GameTemplate } from '@zenith/shared-types';
 
 import { cn } from '../../lib/cn';
-import { characterIconUrls } from '../../lib/images';
+import { characterIconUrls, characterRarityOf } from '../../lib/images';
 import { ItemGlyph } from '../inventory/ItemGlyph';
+import {
+  EMPTY_FILTER,
+  facetsOf,
+  matchesFilter,
+  type CharacterFilter,
+  type Facet,
+} from './character-filter';
 import { gameCopy } from './copy';
 import { profileStatsLine } from './profileSummary';
 import { getProfileBaseRepository } from './repositories';
@@ -22,6 +29,53 @@ interface Card {
   profile: BaseProfile;
   level: number | null;
   stats: string;
+}
+
+/**
+ * Un grupo de botones de filtro.
+ *
+ * Botones y no `<select multiple>`: con seis elementos hay que ver de un vistazo
+ * que hay seis y cuales estan puestos. Un desplegable multiple esconde la mitad
+ * de la informacion, que es justo lo que se viene a mirar aqui.
+ */
+function FacetGroup({
+  label,
+  facets,
+  selected,
+  onToggle,
+}: {
+  label: string;
+  facets: Facet[];
+  selected: readonly string[];
+  onToggle: (id: string) => void;
+}) {
+  if (facets.length === 0) return null;
+  const puestos = new Set(selected);
+
+  return (
+    <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+      <span className="label-caps me-1">{label}</span>
+      {facets.map((f) => {
+        const activo = puestos.has(f.id);
+        return (
+          <button
+            key={f.id}
+            type="button"
+            aria-pressed={activo}
+            onClick={() => onToggle(f.id)}
+            className={cn(
+              'h-6 rounded-[2px] border px-2 font-mono text-[10px] uppercase tracking-[0.06em] transition-colors',
+              activo
+                ? 'border-foreground bg-foreground text-primary-foreground'
+                : 'border-line text-muted-foreground hover:border-line-strong hover:text-foreground',
+            )}
+          >
+            {f.label}
+          </button>
+        );
+      })}
+    </div>
+  );
 }
 
 /**
@@ -45,6 +99,52 @@ export function CharacterPickerDialog({
   const selectedRef = useRef<HTMLButtonElement>(null);
   const [savedBases, setSavedBases] = useState<Record<string, Record<string, number>>>({});
   const [error, setError] = useState<string | null>(null);
+  const [filter, setFilter] = useState<CharacterFilter>(EMPTY_FILTER);
+
+  /**
+   * La eleccion de filtros vive mientras el dialogo esta montado y se limpia al
+   * cerrarlo. Si se recordara entre aperturas, alguien que filtra por un
+   * luego quiere cambiar a Hu Tao abriria el selector y no la encontraria, sin
+   * recordar por que.
+   */
+  useEffect(() => {
+    if (!open) setFilter(EMPTY_FILTER);
+  }, [open]);
+
+  const facets = useMemo(
+    () => facetsOf(template),
+    [template],
+  );
+
+  const alternar = (grupo: 'elements' | 'weapons' | 'rarities', id: string) => {
+    setFilter((previo) => {
+      const actuales = previo[grupo];
+      const siguiente = actuales.includes(id)
+        ? actuales.filter((x) => x !== id)
+        : [...actuales, id];
+      return { ...previo, [grupo]: siguiente };
+    });
+  };
+
+  const todos: Card[] = template.baseProfiles.map((profile) => {
+    const merged = { ...profile, base: { ...profile.base, ...savedBases[profile.id] } };
+    return {
+      profile: merged,
+      level: currentLevel(template, merged),
+      stats: profileStatsLine(template, merged, gameCopy.cockpit.noStats),
+    };
+  });
+
+  /** El filtro se aplica sobre el perfil YA fusionado, pero usa la plantilla. */
+  const cards = todos.filter(({ profile }) =>
+    matchesFilter(template, { ...profile, base: { ...profile.base } }, filter),
+  );
+
+  const hayFiltros =
+    filter.query.trim() !== '' ||
+    filter.elements.length > 0 ||
+    filter.weapons.length > 0 ||
+    filter.rarities.length > 0;
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -96,15 +196,6 @@ export function CharacterPickerDialog({
     if (open) selectedRef.current?.focus();
   }, [open]);
 
-  const cards: Card[] = template.baseProfiles.map((profile) => {
-    const merged = { ...profile, base: { ...profile.base, ...savedBases[profile.id] } };
-    return {
-      profile: merged,
-      level: currentLevel(template, merged),
-      stats: profileStatsLine(template, merged, gameCopy.cockpit.noStats),
-    };
-  });
-
   return (
     <dialog
       ref={dialogRef}
@@ -141,7 +232,65 @@ export function CharacterPickerDialog({
         </p>
       ) : null}
 
+      {/*
+        Filtros: nombre, elemento, arma y estrellas, como GO. Solo aparecen los
+        grupos que la plantilla sabe responder; un juego sin elementos no ve un
+        filtro de elementos que no filtraria nada.
+      */}
+      <div className="grid gap-2 border-b border-line px-5 py-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <input
+            type="search"
+            aria-label={gameCopy.cockpit.filter.search}
+            placeholder={gameCopy.cockpit.filter.search}
+            value={filter.query}
+            onChange={(event) => setFilter((p) => ({ ...p, query: event.target.value }))}
+            className="h-7 min-w-[180px] flex-1 rounded-[2px] border border-line bg-background px-2 text-[12.5px] text-foreground outline-none transition-colors focus:border-line-strong"
+          />
+          <span className="font-mono text-[10px] uppercase tracking-[0.1em] text-muted-foreground">
+            {gameCopy.cockpit.filter.showing
+              .replace('{n}', String(cards.length))
+              .replace('{total}', String(todos.length))}
+          </span>
+          {hayFiltros ? (
+            <button
+              type="button"
+              onClick={() => setFilter(EMPTY_FILTER)}
+              className="h-7 rounded-[2px] border border-line px-2.5 font-mono text-[9.5px] uppercase tracking-[0.1em] text-muted-foreground transition-colors hover:border-line-strong hover:text-foreground"
+            >
+              {gameCopy.cockpit.filter.clear}
+            </button>
+          ) : null}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+          <FacetGroup
+            label={gameCopy.cockpit.filter.element}
+            facets={facets.elements}
+            selected={filter.elements}
+            onToggle={(id) => alternar('elements', id)}
+          />
+          <FacetGroup
+            label={gameCopy.cockpit.filter.weapon}
+            facets={facets.weapons}
+            selected={filter.weapons}
+            onToggle={(id) => alternar('weapons', id)}
+          />
+          <FacetGroup
+            label={gameCopy.cockpit.filter.rarity}
+            facets={facets.rarities}
+            selected={filter.rarities}
+            onToggle={(id) => alternar('rarities', id)}
+          />
+        </div>
+      </div>
+
       <div className="max-h-[70dvh] overflow-y-auto overscroll-contain p-5">
+        {cards.length === 0 ? (
+          <p className="m-0 py-10 text-center text-[12.5px] text-muted-foreground">
+            {gameCopy.cockpit.filter.none}
+          </p>
+        ) : (
         <ul className="m-0 grid list-none grid-cols-2 gap-2 p-0 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6">
           {cards.map(({ profile, level, stats }) => {
             const selected = profile.id === currentId;
@@ -162,6 +311,9 @@ export function CharacterPickerDialog({
                   <span className="relative block">
                     <ItemGlyph
                       name={profile.name}
+                      rarity={
+                        template.assets ? characterRarityOf(template.assets, profile) : undefined
+                      }
                       sources={template.assets ? characterIconUrls(template.assets, profile) : []}
                       className="aspect-square h-auto w-full text-[26px]"
                     />
@@ -195,6 +347,7 @@ export function CharacterPickerDialog({
             );
           })}
         </ul>
+        )}
       </div>
     </dialog>
   );

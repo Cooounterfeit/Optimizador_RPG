@@ -2,13 +2,17 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it } from 'vitest';
 
+import { AuthProvider } from '../auth/AuthProvider';
+
 import { mockCatalogRepository, setCatalogRepository } from './catalog-repository';
 import { HomePage } from './HomePage';
 
 const renderHome = (entry = '/') =>
   render(
     <MemoryRouter initialEntries={[entry]}>
-      <HomePage />
+      <AuthProvider service={null}>
+        <HomePage />
+      </AuthProvider>
     </MemoryRouter>,
   );
 

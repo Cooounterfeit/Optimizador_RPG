@@ -56,7 +56,6 @@ interface StatFieldsProps {
   /** Mostrar acumulacion y grupo. Al editar conviene abierto. */
   advanced: boolean;
   onToggleAdvanced: () => void;
-  autoFocus?: boolean;
 }
 
 export function StatFields({
@@ -65,7 +64,6 @@ export function StatFields({
   onChange,
   advanced,
   onToggleAdvanced,
-  autoFocus = false,
 }: StatFieldsProps) {
   const set = (parte: Partial<StatDraft>) => onChange({ ...draft, ...parte });
 
@@ -78,7 +76,6 @@ export function StatFields({
         id={`${idPrefix}-name`}
         className={fieldClass}
         type="text"
-        autoFocus={autoFocus}
         value={draft.name}
         onChange={(event) => set({ name: event.target.value })}
         aria-describedby={`${idPrefix}-name-hint`}

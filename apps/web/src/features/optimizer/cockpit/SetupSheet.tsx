@@ -17,6 +17,15 @@ import { ItemHoverCard } from '../../inventory/ItemHoverCard';
 import { itemIconUrls } from '../../../lib/images';
 import { CharacterPanel } from '../CharacterPanel';
 import { ConstraintEditor } from '../ConstraintEditor';
+import { objectivesFor, resolveObjective } from '../objective-list';
+import { ContextPanel } from './ContextPanel';
+import { WeaponPicker } from './WeaponPicker';
+import { TeamPicker, declaredAllies } from './TeamPicker';
+import { TalentPanel } from './TalentPanel';
+import { InventoryFilterPanel } from './InventoryFilterPanel';
+import { SavedBuildsPanel } from './SavedBuildsPanel';
+import type { InventoryFilter } from '../inventory-filter';
+import type { SavedBuild } from '@zenith/data-access';
 import { formatStat } from '../stat-format';
 import { overBudget } from '../skill-points';
 import type { SkillPoints } from '../skill-points';
@@ -26,11 +35,47 @@ interface SetupSheetProps {
   template: GameTemplate;
   profile: (BaseProfile & { base: Record<string, number> }) | undefined;
   open: boolean;
-  focusBlock: 'character' | 'constraints' | null;
+  focusBlock: 'character' | 'constraints' | 'weapons' | null;
   objectiveId: string;
   onObjective: (id: string) => void;
   constraints: Constraint[];
   onConstraints: (next: Constraint[]) => void;
+  /** Ranura de arma del juego, si declara una. Sin ella no hay selector. */
+  weaponSlot: string | undefined;
+  chosenWeapons: readonly string[];
+  onWeapons: (ids: string[]) => void;
+  /** Aliados elegidos. Vacio = ninguno aporta. */
+  chosenAllies: readonly string[];
+  onAllies: (ids: string[]) => void;
+  /** Build puesta de cada aliado, para decir si aporta o no. */
+  allyBuilds: Record<string, Equipment>;
+  /** Guarda la build de un aliado: es lo que da valor a su buff. */
+  onAllyBuild: (profileId: string, slots: Equipment) => Promise<void>;
+  /** Talentos elegidos y su guardado. Sin talentos declarados no se dibuja. */
+  talents?: { selection: Record<string, number>; onChange: (next: Record<string, number>) => void };
+  /** Que piezas entran en la busqueda. */
+  pool?: {
+    filter: InventoryFilter;
+    onChange: (next: InventoryFilter) => void;
+    owners: Map<string, string>;
+    /** Principal fijado por ranura: es decision de esta busqueda. */
+    mainStatPin: Record<string, string>;
+    onMainStatPin: (next: Record<string, string>) => void;
+  };
+  /** Builds guardadas del personaje. */
+  saved?: {
+    builds: SavedBuild[];
+    ready: boolean;
+    error: string | null;
+    known: ReadonlySet<string>;
+    onEquip: (slots: Equipment) => void;
+    onRename: (id: string, name: string) => void;
+    onDuplicate: (id: string) => void;
+    onRemove: (id: string) => void;
+    comparing: readonly string[];
+    onCompare: (id: string) => void;
+    onSaveCurrent: () => void;
+  };
   equipment: Equipment;
   items: Item[];
   equipmentReady: boolean;
@@ -39,6 +84,9 @@ interface SetupSheetProps {
   skillPoints: SkillPoints | undefined;
   running: boolean;
   onChangeCharacter: () => void;
+  /** Contexto elegido, por id SIN prefijo. */
+  context: Record<string, number>;
+  onContext: (next: Record<string, number>) => void;
   onSaveBase: (base: Record<string, number>) => Promise<void> | void;
 }
 
@@ -57,6 +105,16 @@ export function SetupSheet({
   onObjective,
   constraints,
   onConstraints,
+  weaponSlot,
+  chosenWeapons,
+  onWeapons,
+  chosenAllies,
+  onAllies,
+  allyBuilds,
+  onAllyBuild,
+  talents,
+  pool,
+  saved,
   equipment,
   items,
   equipmentReady,
@@ -65,24 +123,39 @@ export function SetupSheet({
   skillPoints,
   running,
   onChangeCharacter,
+  context,
+  onContext,
   onSaveBase,
 }: SetupSheetProps) {
   const character = useRef<HTMLDivElement | null>(null);
   const constraintsBlock = useRef<HTMLDivElement | null>(null);
+  const weaponsBlock = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     if (!open || !focusBlock) return;
-    const target = focusBlock === 'character' ? character.current : constraintsBlock.current;
+    const target =
+      focusBlock === 'character'
+        ? character.current
+        : focusBlock === 'weapons'
+          ? weaponsBlock.current
+          : constraintsBlock.current;
     target?.focus();
   }, [open, focusBlock]);
 
   const byId = new Map(items.map((item) => [item.id, item]));
   const pieces = template.slots.map((slot) => ({ slot, item: byId.get(equipment[slot.id] ?? '') }));
   const equippedCount = pieces.filter(({ item }) => item !== undefined).length;
-  const objective =
-    template.objectives.find((entry) => entry.id === objectiveId) ?? template.objectives[0];
+  const objetivos = objectivesFor(template, profile?.id);
+  const objective = resolveObjective(template, profile?.id, objectiveId);
   const nodes = (template.skillTrees ?? []).flatMap((tree) => tree.nodes);
   const over = overBudget(skillPoints);
+  /**
+   * Sin contexto declarado no hay bloque que pintar. Es lo que mantiene la
+   * pantalla igual de corta en los juegos que no lo usan.
+   */
+  const hasContext =
+    Object.keys(template.context?.values ?? {}).length > 0 ||
+    Object.keys(template.context?.conditionals ?? {}).length > 0;
   const chosen = Object.entries(skillsSelection ?? {})
     .filter(([, rank]) => rank > 0)
     .map(([nodeId, rank]) => {
@@ -100,7 +173,7 @@ export function SetupSheet({
     >
       <div className="min-h-0 overflow-hidden">
         {open ? (
-          <div className="grid gap-2.5 border-x border-b border-line bg-background p-2.5 rounded-b-[4px] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:max-h-[min(54dvh,470px)] lg:overflow-y-auto">
+          <div className="grid gap-2.5 border-x border-b border-line bg-background p-2.5 rounded-b-[4px] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:max-h-[min(62dvh,560px)] lg:overflow-y-auto xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)]">
           <div
             ref={character}
             id="setup-character"
@@ -240,16 +313,37 @@ export function SetupSheet({
             ) : null}
           </div>
 
+          {/*
+            Equipo: que aliados acompañan al personaje. Va en la PRIMERA fila,
+            junto al personaje y la build, y no debajo de las restricciones: la
+            hoja tiene scroll interno, y lo que cae en la segunda fila queda
+            fuera de la vista al abrir. Es justo la confusion que hizo pensar
+            que el panel no existia.
+          */}
+          {declaredAllies(template).length > 0 ? (
+            <div className="min-w-0 rounded-[4px] border border-line bg-surface p-3.5 xl:col-span-1">
+              <TeamPicker
+                template={template}
+                chosen={chosenAllies}
+                onChange={onAllies}
+                builds={allyBuilds}
+                onBuild={onAllyBuild}
+                items={items}
+                disabled={running}
+              />
+            </div>
+          ) : null}
+
           <div
             ref={constraintsBlock}
             id="setup-constraints"
             tabIndex={-1}
-            className="min-w-0 rounded-[4px] border border-line bg-surface p-3.5 outline-none lg:col-span-2"
+            className="min-w-0 rounded-[4px] border border-line bg-surface p-3.5 outline-none lg:col-span-2 xl:col-span-2"
           >
             <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
               <div className="flex flex-col gap-1">
                 <span className="label-caps">{gameCopy.cockpit.target}</span>
-                {template.objectives.length > 1 ? (
+                {objetivos.length > 1 ? (
                   <select
                     aria-label={gameCopy.cockpit.target}
                     className="h-7 min-w-[176px] rounded-[2px] border border-line bg-background px-2 text-[12.5px] font-semibold text-foreground outline-none transition-colors focus:border-line-strong disabled:opacity-60"
@@ -257,9 +351,10 @@ export function SetupSheet({
                     disabled={running}
                     onChange={(event) => onObjective(event.target.value)}
                   >
-                    {template.objectives.map((entry) => (
+                    {objetivos.map((entry) => (
                       <option key={entry.id} value={entry.id}>
                         {entry.name}
+                        {entry.scope?.profiles ? ` · ${gameCopy.cockpit.forCharacter}` : ''}
                       </option>
                     ))}
                   </select>
@@ -281,7 +376,123 @@ export function SetupSheet({
                 />
               </div>
             </div>
+
+            {/*
+              Talentos: van DENTRO del bloque de restricciones y objetivo porque
+              son otra entrada del calculo, no una condicion sobre la build. En
+              GO estan en la misma pantalla que el objetivo, y por la misma
+              razon: subirlos cambia el numero que se maximiza.
+            */}
+            {talents ? (
+              <div className="mt-3 border-t border-line pt-3">
+                <TalentPanel
+                  template={template}
+                  selection={talents.selection}
+                  onChange={talents.onChange}
+                  disabled={running}
+                />
+              </div>
+            ) : null}
           </div>
+
+          {/*
+            Builds guardadas. Debajo de lo que se decide porque es el RESULTADO
+            de esa decision, no otra entrada.
+          */}
+          {saved ? (
+            <div className="min-w-0 rounded-[4px] border border-line bg-surface p-3.5 lg:col-span-2 xl:col-span-3">
+              <SavedBuildsPanel
+                builds={saved.builds}
+                ready={saved.ready}
+                error={saved.error}
+                known={saved.known}
+                onEquip={saved.onEquip}
+                onRename={saved.onRename}
+                onDuplicate={saved.onDuplicate}
+                onRemove={saved.onRemove}
+                comparing={saved.comparing}
+                onCompare={saved.onCompare}
+                disabled={running}
+              />
+              <button
+                type="button"
+                disabled={running || equippedCount === 0}
+                onClick={saved.onSaveCurrent}
+                className="mt-2 h-7 rounded-[2px] border border-line px-2.5 font-mono text-[9.5px] uppercase tracking-[0.1em] text-foreground transition-colors hover:border-line-strong disabled:opacity-40"
+              >
+                {gameCopy.cockpit.saved.saveCurrent}
+              </button>
+            </div>
+          ) : null}
+
+          {/*
+            Que piezas entran en la busqueda. Va antes que las armas porque es
+            una decision MAS GLOBAL: el arma limita una ranura, esto decide sobre
+            todo el inventario. Y es la que puede hacer que el resultado sea
+            inmontable si se ignora.
+          */}
+          {pool ? (
+            <div className="min-w-0 rounded-[4px] border border-line bg-surface p-3.5 lg:col-span-2 xl:col-span-3">
+              <InventoryFilterPanel
+                items={items}
+                filter={pool.filter}
+                onChange={pool.onChange}
+                owners={pool.owners}
+                template={template}
+                mainStatPin={pool.mainStatPin}
+                onMainStatPin={pool.onMainStatPin}
+                disabled={running}
+              />
+            </div>
+          ) : null}
+
+          {/*
+            Armas: va como bloque propio porque es una decision de la BUSQUEDA y
+            no una condicion sobre la build. Fijar una dice "construye alrededor
+            de esta"; marcar varias, "dime cual de estas gana".
+          */}
+          {weaponSlot ? (
+            <div
+              ref={weaponsBlock}
+              tabIndex={-1}
+              className="min-w-0 rounded-[4px] border border-line bg-surface p-3.5 lg:col-span-2 xl:col-span-3"
+            >
+              <WeaponPicker
+                template={template}
+                profileId={profile?.id}
+                slotId={weaponSlot}
+                items={items}
+                chosen={chosenWeapons}
+                onChange={onWeapons}
+                disabled={running}
+              />
+            </div>
+          ) : null}
+
+          {/*
+            El contexto va como bloque propio y no dentro de "condiciones":
+            una restriccion es un limite sobre la build, y el contexto es el
+            mundo contra el que se mide. Mezclarlos haria creer que cambiar el
+            enemigo cambia lo que la build puede llevar.
+          */}
+          {hasContext ? (
+            <div className="min-w-0 rounded-[4px] border border-line bg-surface p-3.5 lg:col-span-2 xl:col-span-3">
+              <div className="mb-2.5 flex items-baseline justify-between gap-2.5">
+                <span className="label-caps">{gameCopy.context.title}</span>
+                {template.enemies?.presets?.length ? (
+                  <span className="label-caps">
+                    {gameCopy.context.presets(template.enemies.presets.length)}
+                  </span>
+                ) : null}
+              </div>
+              <ContextPanel
+                template={template}
+                value={context}
+                onChange={onContext}
+                disabled={running}
+              />
+            </div>
+          ) : null}
         </div>
         ) : null}
       </div>

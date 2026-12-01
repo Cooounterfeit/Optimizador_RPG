@@ -34,6 +34,19 @@ export function createEquipmentRepository(database: ZenithDatabase = db): Equipm
       }
     },
 
+    async list(gameId) {
+      try {
+        const rows = await table.where('gameId').equals(gameId).toArray();
+        const out: Record<string, Equipment> = {};
+        for (const row of rows) {
+          if (Object.keys(row.slots).length > 0) out[row.profileId] = { ...row.slots };
+        }
+        return out;
+      } catch (error) {
+        throw toDataError(error, 'leer los equipos del juego');
+      }
+    },
+
     async save(gameId, profileId, slots) {
       assertSlots(slots);
       try {

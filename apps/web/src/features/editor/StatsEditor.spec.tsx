@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { GameTemplate } from '@zenith/shared-types';
@@ -187,7 +187,13 @@ describe('StatsEditor', () => {
     mockGame({ ...vacia, gameId: 'otro' });
     abrir();
 
-    expect(await screen.findByText(/cannot be edited here yet/i)).toBeTruthy();
+    // Cada bloque editable dice lo suyo; aqui se mira el de atributos.
+    const stats = await screen.findByRole('region', { name: 'Stats' });
+    expect(within(stats).getByText(/cannot be edited here yet/i)).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Add attribute' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Add slot' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Add objective' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Add character' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Add set' })).toBeNull();
   });
 });

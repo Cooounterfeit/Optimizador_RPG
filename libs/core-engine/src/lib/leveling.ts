@@ -82,8 +82,24 @@ export function projectProfile(t: Pick<GameTemplate, 'leveling'>, p: BaseProfile
   if (target > l.max) return { ok: false, error: `El nivel máximo de este juego es ${l.max}.` }
 
   const { vars, fns } = compileGrowth(l, p)
+  const keys = Object.keys(p.base)
   const base: Record<string, number> = { ...p.base }
+  /**
+   * El valor de partida de cada clave, CONGELADO.
+   *
+   * `vars` se refresca con el valor actual de cada nivel, porque la curva puede
+   * depender de estadisticas (un crecimiento que escala con la vida maxima). Y
+   * ese refresco introduce un problema real: `base_hp * factor` con `base_hp`
+   * actual crece de forma COMPUESTA (13 % de si mismo, 89 veces = millon y
+   * medio). La curva tipica es un porcentaje de la base INICIAL, no del nivel
+   * anterior.
+   *
+   * Se refresca `vars` con el valor inicial de `base_<clave>`, y se deja
+   * `level` actualizado por nivel: cubre los dos casos y no compone.
+   */
+  const inicial: Record<string, number> = { ...p.base }
   for (let n = actual + 1; n <= target; n++) {
+    keys.forEach((k, i) => { vars[i + 1] = inicial[k] })
     vars[0] = n
     for (const { k, fn } of fns) {
       if (typeof base[k] !== 'number') continue

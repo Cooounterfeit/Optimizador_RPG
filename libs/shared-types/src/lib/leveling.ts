@@ -21,7 +21,7 @@ export const LevelingDefSchema = z.object({
    * Como se sube de nivel:
    *  - 'growth' (por defecto): los atributos crecen solos segun `growth`.
    *  - 'points': cada nivel da puntos que el jugador reparte entre los
-   *    atributos de `points.attributes` (Souls, Elden Ring, Diablo...). Los
+   *    atributos de `points.attributes` (los RPG de clases y atributos). Los
    *    atributos a su vez mueven otras cifras mediante formulas o curvas.
    *    `growth` puede seguir existiendo para lo que sube solo.
    */

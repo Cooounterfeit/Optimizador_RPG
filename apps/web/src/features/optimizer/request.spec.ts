@@ -49,6 +49,50 @@ const request = (
     skills,
   });
 
+describe('buildSolveRequest y las armas elegidas', () => {
+  /**
+   * La restriccion viaja como `slotRestriction`. Lo que importa fijar es que
+   * una eleccion VACIA no produce una restriccion vacia: `{ ids: [] }` hace que
+   * el motor no acepte ninguna pieza en esa ranura y la busqueda devuelve cero
+   * builds sin explicar por que.
+   */
+  const conArmas = (slotRestriction?: { slotId: string; ids: string[] }) =>
+    buildSolveRequest({
+      template,
+      profileId: 'p',
+      profileBase: { level: 20, power: 100 },
+      items,
+      objectiveId: 'damage',
+      constraints: [],
+      skills: {},
+      ...(slotRestriction ? { slotRestriction } : {}),
+    });
+
+  it('sin eleccion no hay restriccion', () => {
+    expect(conArmas()?.slotRestriction).toBeUndefined();
+  });
+
+  it('con una arma fijada, la restriccion llega al motor', () => {
+    expect(conArmas({ slotId: 'weapon', ids: ['w9'] })?.slotRestriction).toEqual({
+      slotId: 'weapon',
+      ids: ['w9'],
+    });
+  });
+
+  it('con varias, llegan las varias', () => {
+    expect(conArmas({ slotId: 'weapon', ids: ['w1', 'w2'] })?.slotRestriction).toEqual({
+      slotId: 'weapon',
+      ids: ['w1', 'w2'],
+    });
+  });
+
+  it('una lista vacia se descarta en vez de bloquear la busqueda', () => {
+    // `weaponRestriction` ya devuelve `undefined` en ese caso; esto fija que
+    // aunque alguien pase la lista vacia a mano, no se propaga.
+    expect(conArmas({ slotId: 'weapon', ids: [] })?.slotRestriction).toBeUndefined();
+  });
+});
+
 describe('buildSolveRequest y presupuesto por nivel', () => {
   it('deriva el presupuesto del nivel de la base efectiva', () => {
     expect(request()!.template.skillTrees?.[0].budget).toBe(19);
@@ -68,5 +112,41 @@ describe('buildSolveRequest y presupuesto por nivel', () => {
     const result = request({ focus: 3 }, { level: 20, power: 100 }, fixed);
     expect(result!.template.skillTrees?.[0].budget).toBe(7);
     expect(result!.skills).toEqual({ focus: 3 });
+  });
+});
+
+describe('buildSolveRequest y el contexto', () => {
+  const conContexto = {
+    ...template,
+    context: {
+      values: { enemyDef: { label: 'Def', default: 0, min: 0, max: 200 } },
+      conditionals: {},
+    },
+  } as unknown as GameTemplate;
+
+  const withContext = (context?: Record<string, number>) =>
+    buildSolveRequest({
+      template: conContexto,
+      profileId: 'p',
+      profileBase: { level: 20, power: 100 },
+      items,
+      objectiveId: 'damage',
+      constraints: [],
+      skills: {},
+      ...(context ? { context } : {}),
+    });
+
+  it('pasa el contexto al motor', () => {
+    expect(withContext({ enemyDef: 100 })!.context).toEqual({ enemyDef: 100 });
+  });
+
+  it('sin contexto no inventa el campo, para no pisar los defectos del motor', () => {
+    // El motor aplica los valores por defecto de la plantilla. Rellenarlos
+    // aqui daria dos opiniones sobre cual es el defecto.
+    expect(withContext()!.context).toBeUndefined();
+  });
+
+  it('un mapa vacio tampoco agrega el campo', () => {
+    expect(withContext({})!.context).toBeUndefined();
   });
 });

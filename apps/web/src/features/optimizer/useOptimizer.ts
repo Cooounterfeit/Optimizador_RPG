@@ -44,8 +44,18 @@ export function useOptimizer() {
   const [evaluating, setEvaluating] = useState(false);
 
   const stopWorker = useCallback(() => {
-    workerRef.current?.terminate();
+    /**
+     * Se avisa al coordinador para que cierre sus workers de trozo, y se le
+     * mata un tick despues.
+     *
+     * `terminate()` no procesa mensajes pendientes: matarlo en el acto deja
+     * los hijos vivos, quemando CPU sin que nadie lea su resultado. El tick
+     * le da tiempo a cerrarlos el mismo.
+     */
+    workerRef.current?.postMessage({ type: 'stop' } satisfies WorkerIn);
+    const w = workerRef.current;
     workerRef.current = null;
+    setTimeout(() => w?.terminate(), 0);
   }, []);
 
   const stopEvaluation = useCallback(() => {
@@ -62,7 +72,7 @@ export function useOptimizer() {
   );
 
   const run = useCallback(
-    (request: SolveRequest, deadlineMs?: number) => {
+    (request: SolveRequest, deadlineMs?: number, threads?: number) => {
       stopWorker();
       partialRef.current = null;
       setupRef.current = null;
@@ -117,7 +127,7 @@ export function useOptimizer() {
         stopWorker();
       };
 
-      const payload: WorkerIn = { type: 'solve', request, deadlineMs };
+      const payload: WorkerIn = { type: 'solve', request, deadlineMs, threads };
       worker.postMessage(payload);
     },
     [stopWorker],

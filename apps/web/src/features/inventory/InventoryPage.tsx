@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 
 import { downloadJson, exportGame } from '@zenith/data-access';
+import { currentLevel } from '@zenith/core-engine';
 import type { GameTemplate, Item } from '@zenith/shared-types';
 
 import { Button, buttonVariants } from '../../components/ui/Button';
@@ -14,12 +15,22 @@ import {
   getInventoryRepository,
 } from '../game/repositories';
 import { profileStatsLine } from '../game/profileSummary';
+import { useAllProfileBases } from '../game/useAllProfileBases';
+import { useAllEquipment } from '../game/useAllEquipment';
 import { useOptimizerWorkspace } from '../optimizer/workspace/OptimizerWorkspaceProvider';
 import { CatalogPanel } from './CatalogPanel';
 import { inventoryCopy } from './copy';
+import { ExportGoodButton } from './ExportGoodButton';
 import { ImportPanel } from './ImportPanel';
+import { BulkActions } from './BulkActions';
 import { ItemForm } from './ItemForm';
 import { ItemGlyph } from './ItemGlyph';
+import {
+  EMPTY_QUERY,
+  availableFacets,
+  queryInventory,
+  type InventoryQuery,
+} from './inventory-query';
 
 type Tab = 'items' | 'catalog' | 'characters' | 'import';
 
@@ -70,20 +81,39 @@ export function InventoryPage() {
   const [confirming, setConfirming] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
 
+  /**
+   * Filtros y orden. `query` (texto), `slotFilter` y `setFilter` siguen siendo
+   * estado propio porque ya existian y los usa el resto de la pantalla; lo
+   * nuevo entra por `queryState` y se combina con ellos en `filtered`.
+   */
+  const [queryState, setQueryState] = useState<InventoryQuery>(EMPTY_QUERY);
+  /** Piezas marcadas a mano. Vacio = las acciones actuan sobre lo filtrado. */
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+
   const items = inventory.items ?? [];
+
+  /**
+   * Lo que el jugador tiene guardado: bases de perfil (nivel, talentos,
+   * constelacion) y equipo puesto. La pestana de personajes pintaba solo la
+   * plantilla publicada, asi que todo esto quedaba invisible.
+   */
+  const { bases } = useAllProfileBases(template?.gameId, template);
+  const allEquipment = useAllEquipment(template?.gameId, template);
+
+  const facets = useMemo(
+    () => (template ? availableFacets(template, items) : { rarities: [], mainStats: [] }),
+    [template, items],
+  );
 
   const filtered = useMemo(() => {
     if (!template) return [];
-    const needle = query.trim().toLowerCase();
-
-    return items.filter((item) => {
-      if (slotFilter && item.slot !== slotFilter) return false;
-      if (setFilter && item.setId !== setFilter) return false;
-      if (!needle) return true;
-
-      return `${item.name} ${setName(template, item.setId)}`.toLowerCase().includes(needle);
+    return queryInventory(template, items, {
+      ...queryState,
+      ...(slotFilter ? { slot: slotFilter } : {}),
+      ...(setFilter ? { set: setFilter } : {}),
+      text: query,
     });
-  }, [items, query, slotFilter, setFilter, template]);
+  }, [items, query, slotFilter, setFilter, template, queryState]);
 
   const characters = useMemo(() => {
     if (!template) return [];
@@ -109,6 +139,46 @@ export function InventoryPage() {
     setTab('items');
     setAdding(false);
     setEditing(item);
+  };
+
+  /**
+   * Bloquear o desbloquear lo filtrado.
+   *
+   * Se aplica solo a lo que esta a la vista: es lo que el jugador ve cuando
+   * pulsa. Aplicarlo a todo el inventario haria que un filtro estrecho tuviera
+   * un efecto enorme sin avisar.
+   */
+  const applyLock = (locked: boolean) => {
+    const ids = filtered.map((i) => i.id);
+    const objetivo = locked ? ids : filtered.filter((i) => i.lock).map((i) => i.id);
+    void inventory.setLocked(objetivo, locked);
+  };
+
+  /**
+   * Borrar. Las bloqueadas se quedan, y se dice cuantas.
+   *
+   * Nunca se borra una pieza con candado, ni siquiera con la accion masiva. Es
+   * el equivalente al candado de GO y evita perder una pieza buena de un clic.
+   */
+  const applyDelete = (ids: readonly string[]) => {
+    const protegidas = new Set(items.filter((i) => i.lock).map((i) => i.id));
+    const borrables = ids.filter((id) => !protegidas.has(id));
+    if (borrables.length === 0) return;
+    const ok = window.confirm(
+      inventoryCopy.bulk.confirmDelete.replace('{n}', String(borrables.length)),
+    );
+    if (!ok) return;
+    setSelected(new Set());
+    void inventory.removeMany(borrables);
+  };
+
+  const toggleSelected = (id: string) => {
+    setSelected((previo) => {
+      const siguiente = new Set(previo);
+      if (siguiente.has(id)) siguiente.delete(id);
+      else siguiente.add(id);
+      return siguiente;
+    });
   };
 
   const save = async (item: Item) => {
@@ -196,6 +266,21 @@ export function InventoryPage() {
           </Button>
         </div>
       </header>
+
+      {/*
+        El export a GOOD va aparte del paquete de Zenith y no dentro del menu de
+        acciones: uno sirve para volver a otra herramienta y el otro para
+        duplicar el optimizador. Mezclarlos obligaria a explicar la diferencia
+        en un dialogo cada vez.
+      */}
+      <div className="mt-3 flex flex-wrap items-center gap-3 border-b border-line pb-3">
+        <ExportGoodButton
+          template={template}
+          items={items}
+          disabled={items.length === 0}
+        />
+        <p className="m-0 text-[12px] text-muted-foreground">{inventoryCopy.export.hint}</p>
+      </div>
 
       <div
         className="mt-4 flex flex-wrap gap-1 border-b border-line"
@@ -301,6 +386,117 @@ export function InventoryPage() {
             </span>
           </div>
 
+          {/*
+            Rareza, nivel, stat principal y orden. Antes solo habia ranura, set
+            y texto: con 2600 piezas no habia forma de acotar ni de ver primero
+            lo mejor. Las opciones salen de lo que HAY en el inventario, para que
+            no se pueda marcar un filtro que deja la lista vacia.
+          */}
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+            <label className="sr-only" htmlFor="inventory-rarity-filter">
+              {inventoryCopy.filters.rarity}
+            </label>
+            <select
+              id="inventory-rarity-filter"
+              className={controlClass}
+              value={queryState.rarities[0] === undefined ? '' : String(queryState.rarities[0])}
+              onChange={(event) =>
+                setQueryState((previo) => ({
+                  ...previo,
+                  rarities: event.target.value === '' ? [] : [Number(event.target.value)],
+                }))
+              }
+            >
+              <option value="">{inventoryCopy.filters.allRarities}</option>
+              {facets.rarities.map((r) => (
+                <option key={r} value={r}>
+                  {inventoryCopy.filters.rarityOption(r)}
+                </option>
+              ))}
+            </select>
+
+            <label className="sr-only" htmlFor="inventory-mainstat-filter">
+              {inventoryCopy.filters.mainStat}
+            </label>
+            <select
+              id="inventory-mainstat-filter"
+              className={controlClass}
+              value={queryState.mainStats[0] ?? ''}
+              onChange={(event) =>
+                setQueryState((previo) => ({
+                  ...previo,
+                  mainStats: event.target.value ? [event.target.value] : [],
+                }))
+              }
+            >
+              <option value="">{inventoryCopy.filters.allMainStats}</option>
+              {facets.mainStats.map((id) => (
+                <option key={id} value={id}>
+                  {template.stats.find((s) => s.id === id)?.name ?? id}
+                </option>
+              ))}
+            </select>
+
+            <label className="sr-only" htmlFor="inventory-minlevel-filter">
+              {inventoryCopy.filters.minLevel}
+            </label>
+            <input
+              id="inventory-minlevel-filter"
+              type="number"
+              min={0}
+              max={90}
+              placeholder={inventoryCopy.filters.minLevel}
+              className={cn(controlClass, 'w-20')}
+              value={queryState.minLevel ?? ''}
+              onChange={(event) =>
+                setQueryState((previo) => ({
+                  ...previo,
+                  minLevel: event.target.value === '' ? null : Number(event.target.value),
+                }))
+              }
+            />
+
+            <label className="sr-only" htmlFor="inventory-sort">
+              {inventoryCopy.filters.sort}
+            </label>
+            <select
+              id="inventory-sort"
+              className={controlClass}
+              value={`${queryState.sort}:${queryState.ascending ? 'asc' : 'desc'}`}
+              onChange={(event) => {
+                const [sort, dir] = event.target.value.split(':');
+                setQueryState((previo) => ({
+                  ...previo,
+                  sort: sort as typeof previo.sort,
+                  ascending: dir === 'asc',
+                }));
+              }}
+            >
+              {inventoryCopy.filters.sorts.map((s) => (
+                <option key={s.value} value={s.value}>
+                  {s.label}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {/*
+            Acciones masivas. Van aqui y no en un menu porque su ambito —lo
+            filtrado— tiene que estar a la vista: borrar "lo filtrado" cuando el
+            filtro son 2600 piezas seria un desastre, y el boton dice cuantas
+            son antes de pulsarlo.
+          */}
+          <BulkActions
+            filtered={filtered.length}
+            lockedInFilter={filtered.filter((i) => i.lock).length}
+            selected={selected.size}
+            onLockFiltered={() => void applyLock(true)}
+            onUnlockFiltered={() => void applyLock(false)}
+            onDeleteFiltered={() => void applyDelete(filtered.map((i) => i.id))}
+            onDeleteSelected={() => void applyDelete([...selected])}
+            onClearSelection={() => setSelected(new Set())}
+          />
+
           <div className="mt-3">
             {inventory.error ? (
               <EmptyState title={inventoryCopy.errorTitle} body={inventory.error}>
@@ -356,11 +552,43 @@ export function InventoryPage() {
                       key={item.id}
                       className="grid grid-cols-[44px_minmax(0,1fr)_auto] items-center gap-3 border-b border-line px-3 py-2.5 last:border-b-0 md:grid-cols-[44px_minmax(0,1.3fr)_100px_minmax(0,150px)_70px_minmax(0,1fr)_auto]"
                     >
-                      <ItemGlyph
-                        name={item.name}
-                        rarity={item.rarity}
-                        sources={itemIconUrls(template.assets, item)}
-                      />
+                      <span className="flex w-[44px] flex-col items-center gap-1">
+                        {/*
+                          Casilla para marcar y candado para proteger. Son dos
+                          cosas distintas: marcar elige sobre que actua el
+                          borrado masivo; el candado hace que esa pieza no se
+                          borre nunca.
+                        */}
+                        <div className="relative">
+                          <ItemGlyph
+                            name={item.name}
+                            rarity={item.rarity}
+                            sources={itemIconUrls(template.assets, item)}
+                          />
+                          <input
+                            type="checkbox"
+                            aria-label={`${inventoryCopy.select} ${item.name}`}
+                            checked={selected.has(item.id)}
+                            onChange={() => toggleSelected(item.id)}
+                            className="absolute -left-1 -top-1 h-3.5 w-3.5"
+                          />
+                        </div>
+                        <button
+                          type="button"
+                          aria-pressed={Boolean(item.lock)}
+                          aria-label={item.lock ? inventoryCopy.bulk.unlock : inventoryCopy.bulk.lock}
+                          title={item.lock ? inventoryCopy.bulk.unlock : inventoryCopy.bulk.lock}
+                          onClick={() => void inventory.setLocked([item.id], !item.lock)}
+                          className={cn(
+                            'text-[11px] leading-none transition-colors',
+                            item.lock
+                              ? 'text-foreground'
+                              : 'text-muted-foreground hover:text-foreground',
+                          )}
+                        >
+                          {item.lock ? '🔒' : '🔓'}
+                        </button>
+                      </span>
 
                       <div className="min-w-0">
                         <p className="truncate text-[13px] font-semibold">{item.name}</p>
@@ -458,25 +686,53 @@ export function InventoryPage() {
             />
           ) : (
             <div className="mt-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
-              {characters.map((profile) => (
-                <div
-                  key={profile.id}
-                  className="flex items-center gap-3 rounded-[4px] border border-line bg-surface px-3 py-2.5"
-                >
-                  <ItemGlyph
-                    name={profile.name}
-                    rarity={characterRarityOf(template.assets, profile)}
-                    sources={characterIconUrls(template.assets, profile)}
-                    className="h-9 w-9 rounded-full text-[10px]"
-                  />
-                  <div className="min-w-0">
-                    <p className="truncate text-[12.5px] font-semibold">{profile.name}</p>
-                    <p className="truncate font-mono text-[9.5px] text-muted-foreground tabular-nums">
-                      {profileStatsLine(template, profile, inventoryCopy.characters.noStats)}
-                    </p>
+              {characters.map((profile) => {
+                /**
+                 * Se pinta el perfil EFECTIVO: la base publicada mas lo que el
+                 * jugador tiene guardado (nivel, talentos, constelacion). Antes
+                 * se pintaba la publicada, asi que despues de importar un GOOD
+                 * todos los personajes salian a nivel 1 aunque el archivo dijera
+                 * 90, y el jugador creia que el import no habia funcionado.
+                 */
+                const guardado = bases[profile.id];
+                const efectivo = guardado ? { ...profile, base: { ...profile.base, ...guardado } } : profile;
+                const nivel = currentLevel(template, efectivo);
+                const piezas = allEquipment.builds[profile.id];
+                const equipadas = piezas ? Object.values(piezas).filter(Boolean).length : 0;
+
+                return (
+                  <div
+                    key={profile.id}
+                    className="flex items-center gap-3 rounded-[4px] border border-line bg-surface px-3 py-2.5"
+                  >
+                    <ItemGlyph
+                      name={profile.name}
+                      rarity={characterRarityOf(template.assets, profile)}
+                      sources={characterIconUrls(template.assets, profile)}
+                      className="h-9 w-9 rounded-full text-[10px]"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-baseline gap-2">
+                        <p className="truncate text-[12.5px] font-semibold">{profile.name}</p>
+                        {/* El nivel y las piezas: lo que el GOOD trae y antes no se veia. */}
+                        {nivel !== null ? (
+                          <span className="shrink-0 font-mono text-[9.5px] uppercase tracking-[0.08em] text-muted-foreground">
+                            Lv. {nivel}
+                          </span>
+                        ) : null}
+                        {equipadas > 0 ? (
+                          <span className="shrink-0 font-mono text-[9.5px] text-muted-foreground">
+                            · {equipadas}
+                          </span>
+                        ) : null}
+                      </div>
+                      <p className="truncate font-mono text-[9.5px] text-muted-foreground tabular-nums">
+                        {profileStatsLine(template, efectivo, inventoryCopy.characters.noStats)}
+                      </p>
+                    </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </section>

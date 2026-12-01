@@ -28,6 +28,17 @@ export function createProfileBaseRepository(
       }
     },
 
+    async list(gameId) {
+      try {
+        const rows = await table.where('gameId').equals(gameId).toArray();
+        const out: Record<string, Record<string, number>> = {};
+        for (const row of rows) out[row.profileId] = { ...row.base };
+        return out;
+      } catch (error) {
+        throw toDataError(error, 'leer las bases de los perfiles');
+      }
+    },
+
     async save(gameId, profileId, base) {
       assertBase(base);
       try {

@@ -95,6 +95,23 @@ export function buildGraph(template: GameTemplate, objective: ObjectiveDef): Gra
       // Una habilidad es una entrada, como un valor base: va a la izquierda.
       return { kind: 'base', label: n ? `Habilidad: ${n.name}` : id }
     }
+    /**
+     * Contexto y condicionales. Tambien son entradas —valores fijos de la
+     * busqueda— asi que se dibujan a la izquierda como los `base_`.
+     *
+     * Sin esto salian como "sin declarar", que es el unico caso en que este
+     * diagrama miente: el nodo existe, tiene valor y el autor no lo reconoce.
+     */
+    if (id.startsWith('ctx_')) {
+      const key = id.slice(4)
+      const value = template.context?.values?.[key]
+      return { kind: 'base', label: value ? value.label : id }
+    }
+    if (id.startsWith('cond_')) {
+      const key = id.slice(5)
+      const cond = template.context?.conditionals?.[key]
+      return { kind: 'base', label: cond ? cond.label : id }
+    }
     return { kind: 'unknown', label: id }
   }
 
@@ -170,9 +187,11 @@ export function evalGraph(
   finalStats: Record<string, number>,
   profileId: string,
   skills?: SkillSelection,
+  /** Contexto con el que se resolvio la build, para no explicar con otros valores. */
+  context?: Record<string, number>,
 ): Map<string, number> {
   try {
-    return explainBuild(template, profileId, objective.id, finalStats, skills)
+    return explainBuild(template, profileId, objective.id, finalStats, skills, context)
   } catch {
     return new Map()
   }

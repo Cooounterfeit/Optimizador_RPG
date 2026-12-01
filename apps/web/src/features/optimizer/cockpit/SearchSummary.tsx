@@ -24,6 +24,16 @@ export function SearchSummary({ stats }: { stats: SolveStats }) {
   const badge = badgeFor(stats);
   const optimal = badge === 'optimal';
   const pruned = prunedPercent(stats);
+  /**
+   * El contexto con el que se resolvio, en una linea. Se omiten los ceros
+   * porque casi todo contexto arranca en cero y enumerarlos daria una linea
+   * larga que no dice nada util.
+   */
+  const contextLine = Object.entries(stats.context ?? {})
+    .filter(([, value]) => value !== 0)
+    .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+    .map(([key, value]) => `${key} ${value}`)
+    .join(' · ');
 
   return (
     <>
@@ -39,6 +49,21 @@ export function SearchSummary({ stats }: { stats: SolveStats }) {
         ) : null}
         {label[badge]}
       </span>
+
+      {/*
+        Contra que se calculo. "13.200 de dano" no significa nada sin saber
+        contra que enemigo y con que modo de critico, y ese dato viaja en
+        `stats.context` desde que el motor lo expone. Se pinta al lado del
+        badge porque es lo que vuelve auditable el numero.
+      */}
+      {contextLine ? (
+        <span
+          className="hidden max-w-[280px] truncate font-mono text-[9.5px] text-muted-foreground min-[761px]:block"
+          title={contextLine}
+        >
+          {contextLine}
+        </span>
+      ) : null}
 
       <span
         className="ml-auto hidden min-w-0 overflow-hidden text-ellipsis whitespace-nowrap font-mono text-[9.5px] text-muted-foreground min-[1301px]:block"

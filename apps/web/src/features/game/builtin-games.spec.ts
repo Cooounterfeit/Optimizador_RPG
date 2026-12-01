@@ -1,11 +1,12 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
+import type { GamePackage } from '@zenith/data-access';
 import { validateTemplate } from '@zenith/core-engine';
 import type { Item } from '@zenith/shared-types';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { builtinCards, findBuiltinGame } from './builtin-games';
+import { builtinCards, builtinGames, findBuiltinGame } from './builtin-games';
 
 /**
  * En jsdom `import.meta.url` no siempre es `file:`, asi que se ubica la raiz del
@@ -39,5 +40,76 @@ describe('semilla local sintetica', () => {
   it('se ofrece como tarjeta integrada en el catalogo mock', () => {
     expect(builtinCards.some((card) => card.id === 'gacha-demo')).toBe(true);
     expect(findBuiltinGame('gacha-demo')?.card.gameName).toBe('Astral Forge');
+  });
+});
+
+/**
+ * La carga de la semilla
+ * ======================
+ * Dos detalles que no se ven leyendo el codigo y que rompen la demo si fallan:
+ * el paquete se pide UNA vez (cache por URL), y un fallo de red se olvida para
+ * que el reintento funcione sin recargar la pagina.
+ */
+const respuesta = (body: unknown, ok = true, status = 200) => ({
+  ok,
+  status,
+  json: async () => body,
+});
+
+const cargar = (): Promise<GamePackage> => builtinGames[0].load();
+
+describe('carga de la semilla integrada', () => {
+  /**
+   * La cache de `loadSeed` es un `Map` de modulo: en vez de intentar limpiarla
+   * entre casos (el binding ya importado no se recarga), se contesta distinto a
+   * cada caso y se comprueba lo que importa de cada uno.
+   */
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('pide el seed publicado y lo parsea', async () => {
+    const fetchFalso = vi.fn(async () => respuesta(seed));
+    vi.stubGlobal('fetch', fetchFalso);
+
+    const pkg = await cargar();
+
+    expect(pkg.template.gameId).toBe('gacha-demo');
+    expect(fetchFalso).toHaveBeenCalledWith('/seeds/gacha-demo.zenith.json');
+  });
+
+  it('dos cargas compartidas devuelven el MISMO objeto, no dos parseos', async () => {
+    // Ya cacheado por el caso anterior: la garantia es la identidad.
+    const [a, b] = await Promise.all([cargar(), cargar()]);
+    expect(a).toBe(b);
+  });
+
+  it('un seed no disponible lo dice con su status', async () => {
+    /**
+     * La cache de `loadSeed` solo se llena con exito, pero es un `Map` de
+     * modulo: para probar el camino de error hace falta un modulo FRESCO, asi
+     * que se importa de nuevo tras `resetModules`.
+     */
+    vi.resetModules();
+    vi.stubGlobal('fetch', async () => respuesta({}, false, 404));
+    const fresco = await import('./builtin-games');
+
+    await expect(fresco.builtinGames[0].load()).rejects.toThrow(/not available \(404\)/);
+  });
+
+  it('tras un fallo, la siguiente llamada reintenta', async () => {
+    vi.resetModules();
+    let intentos = 0;
+    vi.stubGlobal('fetch', async () => {
+      intentos += 1;
+      return intentos === 1 ? respuesta({}, false, 500) : respuesta(seed);
+    });
+    const fresco = await import('./builtin-games');
+
+    await expect(fresco.builtinGames[0].load()).rejects.toThrow();
+    const limpio = await fresco.builtinGames[0].load();
+
+    expect(limpio.template.gameId).toBe('gacha-demo');
+    expect(intentos).toBe(2);
   });
 });

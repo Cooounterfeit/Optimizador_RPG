@@ -10,6 +10,51 @@ import {
   setIconUrls,
 } from './images';
 
+/**
+ * Iconos de conjunto
+ * ==================
+ * El fallo: los 44 sets salian con monograma aunque sus iconos existian. La
+ * causa no estaba en los datos sino en `setIconSlot`: sin declarar, caia en
+ * `template.slots[0]`, que en un juego con armas es la ranura del ARMA, y un set
+ * no tiene icono de arma.
+ */
+describe('setIconUrls', () => {
+  const assets = {
+    sources: ['https://cdn.example/'],
+    artifacts: {
+      ember: {
+        flower: 'UI_RelicIcon_15001_4.png',
+        plume: 'UI_RelicIcon_15001_2.png',
+      },
+    },
+  } as unknown as GameAssets;
+
+  it('usa la ranura declarada cuando existe', () => {
+    expect(setIconUrls(assets, 'ember', 'plume')).toEqual([
+      'https://cdn.example/UI_RelicIcon_15001_2.png',
+    ]);
+  });
+
+  it('SIN ranura usa la primera que el set tiene', () => {
+    const urls = setIconUrls(assets, 'ember', undefined);
+    expect(urls).toHaveLength(1);
+    expect(urls[0]).toContain('UI_RelicIcon_15001');
+  });
+
+  it('una ranura que el set no tiene cae a la primera disponible', () => {
+    // `weapon` no esta en el set: antes devolvia lista vacia.
+    expect(setIconUrls(assets, 'ember', 'weapon')).toHaveLength(1);
+  });
+
+  it('un set sin iconos no inventa nada', () => {
+    expect(setIconUrls(assets, 'no-existe', 'flower')).toEqual([]);
+  });
+
+  it('sin assets tampoco', () => {
+    expect(setIconUrls(undefined, 'ember', 'flower')).toEqual([]);
+  });
+});
+
 const assets: GameAssets = {
   sources: ['https://storage.test/icons/', 'https://cdn.test/ui'],
   characters: { nova: 'characters/nova.png' },
@@ -69,6 +114,36 @@ describe('iconos', () => {
 
     expect(itemIconUrls(assets, artifact)[0]).toContain('reliquary/flower.png');
     expect(itemIconUrls(assets, weapon)[0]).toContain('weapons/blade.png');
+  });
+
+  /**
+   * El nombre visible se traduce; la clave no.
+   *
+   * `assets.weapons` esta indexado por clave ("Starlight Blade" en el dataset
+   * canonico, pero la pieza puede llamarse "Hoja Estelar" tras traducir). Sin
+   * `key` el icono se pierde, y el fallo es silencioso: la carta sale con el
+   * monograma y nadie sabe por que.
+   */
+  it('resuelve el icono por la clave aunque el nombre este traducido', () => {
+    expect(entryIconUrls(assets, 'Hoja Estelar', 'StarlightBlade')[0]).toBe(
+      'https://storage.test/icons/weapons/blade.png',
+    );
+
+    const traducida: Item = {
+      id: 'w2',
+      slot: 'weapon',
+      setId: null,
+      name: 'Hoja Estelar · Lv. 90',
+      key: 'StarlightBlade',
+      stats: {},
+    };
+    expect(itemIconUrls(assets, traducida)[0]).toContain('weapons/blade.png');
+  });
+
+  it('cae al nombre si la pieza no trae clave (inventario antiguo)', () => {
+    expect(entryIconUrls(assets, 'Starlight Blade')[0]).toBe(
+      'https://storage.test/icons/weapons/blade.png',
+    );
   });
 });
 
