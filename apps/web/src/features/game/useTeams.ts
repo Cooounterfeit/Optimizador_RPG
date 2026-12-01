@@ -47,19 +47,35 @@ export function useTeams(
 
     let alive = true;
     setReady(false);
-    getTeamRepository()
-      .list(gameId, profileId)
-      .then((next) => {
-        if (!alive) return;
-        setTeams(next);
-        setReady(true);
-      })
-      .catch((cause) => {
-        if (!alive) return;
+    /**
+     * La llamada va dentro de un `try` ADEMAS del `.catch()`.
+     *
+     * `getTeamRepository()` o `.list()` pueden lanzar de forma SINCRONA (un
+     * adaptador mal escrito, un doble de prueba). El `.catch()` no lo veria, la
+     * excepcion subiria durante el efecto y React desmontaria la pantalla. Es el
+     * mismo fallo que ya se corrigio en `useAllEquipment`; quedaba aqui.
+     */
+    try {
+      getTeamRepository()
+        .list(gameId, profileId)
+        .then((next) => {
+          if (!alive) return;
+          setTeams(next);
+          setReady(true);
+        })
+        .catch((cause) => {
+          if (!alive) return;
+          setError(cause instanceof Error ? cause.message : 'Could not load the saved teams.');
+          setTeams([]);
+          setReady(true);
+        });
+    } catch (cause) {
+      if (alive) {
         setError(cause instanceof Error ? cause.message : 'Could not load the saved teams.');
         setTeams([]);
         setReady(true);
-      });
+      }
+    }
 
     return () => {
       alive = false;

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { inventoryState, parseNumbers, parsePairs } from './InventoryEditor';
-import { coverageOf } from './DatasetsEditor';
+import { coverageOf, esUrlDeDataset } from './DatasetsEditor';
 import { BLOCK_EDITORS } from './block-editors';
 import { CONFIG_BLOCKS } from './blocks';
 
@@ -98,6 +98,34 @@ describe('inventoryState', () => {
     expect(
       inventoryState({ kind: 'inventory', catalogUrl: '/c.json', rules: reglas }),
     ).toBe('/c.json');
+  });
+});
+
+describe('esUrlDeDataset', () => {
+  /**
+   * `fetch` acepta `file:`, `data:` y `javascript:`. Que una URL pegada por
+   * error se convierta en una peticion es justo lo que se evita aqui.
+   */
+  it('acepta rutas del sitio y http(s)', () => {
+    expect(esUrlDeDataset('/datasets/x.json')).toBe(true);
+    expect(esUrlDeDataset('./x.json')).toBe(true);
+    expect(esUrlDeDataset('https://example.com/x.json')).toBe(true);
+    expect(esUrlDeDataset('http://localhost:4200/x.json')).toBe(true);
+  });
+
+  it('rechaza esquemas que no pueden servir un dataset', () => {
+    expect(esUrlDeDataset('file:///C:/Windows/win.ini')).toBe(false);
+    expect(esUrlDeDataset('javascript:alert(1)')).toBe(false);
+    expect(esUrlDeDataset('data:application/json,{}')).toBe(false);
+    expect(esUrlDeDataset('blob:http://x/y')).toBe(false);
+  });
+
+  it('rechaza lo que no es una URL', () => {
+    expect(esUrlDeDataset('')).toBe(false);
+    expect(esUrlDeDataset('   ')).toBe(false);
+    expect(esUrlDeDataset('esto no es una url')).toBe(false);
+    // `//host` es protocol-relative: sin esquema no se sabe a donde va.
+    expect(esUrlDeDataset('//example.com/x.json')).toBe(false);
   });
 });
 

@@ -94,7 +94,6 @@ export function TeamsPage() {
               <div className="flex flex-wrap items-center gap-2">
                 {editando === team.id ? (
                   <input
-                    autoFocus
                     value={borrador}
                     aria-label={gameCopy.teams.nameLabel}
                     onChange={(event) => setBorrador(event.target.value)}

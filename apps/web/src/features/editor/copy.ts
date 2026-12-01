@@ -391,6 +391,7 @@ export const editorCopy = {
     previewMissing: '{n} of them are not in this template and would not apply: {ids}',
     previewShape: 'That file does not look like a dataset: no ids found.',
     previewFailed: 'Could not download it (status {n}).',
+    badUrl: 'Use a site path (/datasets/x.json) or an http(s) URL.',
     saved: 'Dataset saved.',
   },
 } as const;

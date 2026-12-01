@@ -41,19 +41,30 @@ export function useSavedBuilds(
 
     let alive = true;
     setReady(false);
-    getBuildRepository()
-      .list(gameId, profileId)
-      .then((next) => {
-        if (!alive) return;
-        setBuilds(next);
-        setReady(true);
-      })
-      .catch((cause) => {
-        if (!alive) return;
+    // `try` ademas del `.catch()`: un adaptador que lance en sincrono no lo
+    // veria el `.catch()` y tumbaria la pantalla desde dentro del efecto. Mismo
+    // caso que `useAllEquipment` y `useTeams`.
+    try {
+      getBuildRepository()
+        .list(gameId, profileId)
+        .then((next) => {
+          if (!alive) return;
+          setBuilds(next);
+          setReady(true);
+        })
+        .catch((cause) => {
+          if (!alive) return;
+          setError(cause instanceof Error ? cause.message : 'Could not load the saved builds.');
+          setBuilds([]);
+          setReady(true);
+        });
+    } catch (cause) {
+      if (alive) {
         setError(cause instanceof Error ? cause.message : 'Could not load the saved builds.');
         setBuilds([]);
         setReady(true);
-      });
+      }
+    }
 
     return () => {
       alive = false;

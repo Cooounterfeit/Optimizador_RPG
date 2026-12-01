@@ -39,6 +39,28 @@ const draftOf = (ref: DatasetRef | null): Draft => ({
 });
 
 /**
+ * ¿Es una URL que puede servir un dataset?
+ *
+ * Relativa al sitio (`/datasets/x.json`) o `http(s)`. Se rechaza cualquier otro
+ * esquema —`data:`, `blob:`, `javascript:`, `file:`— antes de llamar a `fetch`:
+ * una URL mal pegada no debe convertirse en una peticion que el autor no pidio,
+ * y `file:` intentaria leer del disco del propio usuario.
+ */
+export function esUrlDeDataset(url: string): boolean {
+  const limpia = url.trim();
+  if (!limpia) return false;
+  // Relativa al sitio: empieza por `/` o por `./` y no lleva esquema.
+  if (/^\.{0,2}\//.test(limpia)) return !/^\/\//.test(limpia);
+  try {
+    const parsed = new URL(limpia);
+    return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+  } catch {
+    // Sin esquema valido y sin barra inicial: no es una URL usable.
+    return false;
+  }
+}
+
+/**
  * Cobertura de un dataset frente a la plantilla.
  *
  * Se compara contra los ids que la plantilla conoce: perfiles, sets y stats. Un
@@ -124,6 +146,19 @@ export function DatasetsEditor() {
       setPreviewNote(editorCopy.datasets.urlRequired);
       return;
     }
+    /**
+     * Solo se descarga `http(s)` o una ruta del propio sitio.
+     *
+     * `fetch` acepta `data:`, `blob:` y `javascript:`; una URL pegada por error
+     * (o copiada de un sitio ajeno) no debe convertirse en una peticion que el
+     * autor no esperaba. Se acepta lo que puede servir un dataset — una ruta del
+     * sitio o un host— y se rechaza el resto antes de tocar la red.
+     */
+    if (!esUrlDeDataset(url)) {
+      setPreviewNote(editorCopy.datasets.badUrl);
+      return;
+    }
+
     try {
       const respuesta = await fetch(url);
       if (!respuesta.ok) {
@@ -196,7 +231,6 @@ export function DatasetsEditor() {
             className={fieldClass}
             value={draft.kind}
             placeholder="codex"
-            autoFocus
             onChange={(event) => setDraft({ ...draft, kind: event.target.value })}
           />
         </div>
