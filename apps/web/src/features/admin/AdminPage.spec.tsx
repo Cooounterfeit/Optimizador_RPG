@@ -31,6 +31,15 @@ const adminRepo = (overrides: Partial<AdminRepository> = {}): AdminRepository =>
   async stats() {
     return { users: 12, optimizers: optimizers.length, published: 1, votes: 30 };
   },
+  async activity() {
+    return { optimizers: [hace, hace], users: [hace], votes: [] };
+  },
+  async optimizerGames() {
+    return ['Juego', 'Juego', 'Otro'];
+  },
+  async topOptimizers() {
+    return optimizers.filter((row) => row.score > 0);
+  },
   async openReports() {
     return reports;
   },
@@ -113,7 +122,17 @@ describe('panel de administracion', () => {
     expect(screen.getByText('Open reports', { selector: 'dt' }).nextElementSibling?.textContent).toBe('1');
   });
 
-  it('un reporte se marca revisado y sale de la cola', async () => {
+  it('muestra la actividad de la semana y los graficos', async () => {
+    renderAdmin();
+    expect(await screen.findByText('+2 last 7 days')).toBeTruthy();
+    expect(screen.getByText('50% of all')).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Optimizers by game' })).toBeTruthy();
+    // La tabla accesible del grafico por juego: Juego 2, Otro 1.
+    const tabla = screen.getByRole('heading', { name: 'Optimizers by game' }).closest('section') as HTMLElement;
+    expect(within(tabla).getAllByRole('row').map((row) => row.textContent)).toEqual(['optimizers', 'Juego2', 'Otro1']);
+  });
+
+    it('un reporte se marca revisado y sale de la cola', async () => {
     renderAdmin();
     fireEvent.click(await screen.findByRole('button', { name: 'Mark reviewed' }));
 

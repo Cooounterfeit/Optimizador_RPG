@@ -13,12 +13,19 @@ import {
   type AdminStats,
   type ReportStatus,
 } from './admin-repository';
+import { DailyChart, RankChart } from './Charts';
 import { adminCopy as copy } from './copy';
+import { countByDay, lastDays, tally, type Bar, type DayCount } from './insights';
+
+const DAYS = 30;
 
 interface Data {
   stats: AdminStats;
   reports: AdminReport[];
   optimizers: AdminOptimizer[];
+  daily: { optimizers: DayCount[]; users: DayCount[]; votes: DayCount[] };
+  games: Bar[];
+  top: AdminOptimizer[];
 }
 
 const ALERTA = 'text-[13px] text-[oklch(0.78_0.16_25)]';
@@ -45,12 +52,26 @@ export function AdminPage() {
     setFailed(false);
     try {
       const repo = getAdminRepository();
-      const [stats, reports, optimizers] = await Promise.all([
+      const [stats, reports, optimizers, activity, games, top] = await Promise.all([
         repo.stats(),
         repo.openReports(),
         repo.recentOptimizers(),
+        repo.activity(DAYS),
+        repo.optimizerGames(),
+        repo.topOptimizers(5),
       ]);
-      setData({ stats, reports, optimizers });
+      setData({
+        stats,
+        reports,
+        optimizers,
+        daily: {
+          optimizers: countByDay(activity.optimizers, DAYS),
+          users: countByDay(activity.users, DAYS),
+          votes: countByDay(activity.votes, DAYS),
+        },
+        games: tally(games.map((name) => name || copy.charts.noGame), 6, copy.charts.other),
+        top,
+      });
     } catch {
       setFailed(true);
     }
@@ -104,7 +125,36 @@ export function AdminPage() {
         </p>
       ) : (
         <>
-          <Stats stats={data.stats} openReports={data.reports.length} />
+          <Stats stats={data.stats} openReports={data.reports.length} daily={data.daily} />
+
+          <section className="mt-10" aria-labelledby="admin-activity">
+            <h2 id="admin-activity" className="m-0 mb-3 text-lg font-bold">
+              {copy.charts.title}
+            </h2>
+            <div className="grid grid-cols-[repeat(auto-fit,minmax(300px,1fr))] gap-3">
+              <DailyChart title={copy.charts.newOptimizers} unit={copy.charts.optimizersUnit} series={data.daily.optimizers} />
+              <DailyChart title={copy.charts.newUsers} unit={copy.charts.usersUnit} series={data.daily.users} />
+              <DailyChart title={copy.charts.newVotes} unit={copy.charts.votesUnit} series={data.daily.votes} />
+              <RankChart
+                title={copy.charts.byGame}
+                unit={copy.charts.optimizersUnit}
+                bars={data.games}
+                empty={copy.charts.noData}
+              />
+              <RankChart
+                title={copy.charts.byReason}
+                unit={copy.charts.reportsUnit}
+                bars={tally(data.reports.map((report) => copy.reports.reasons[report.reason] ?? report.reason))}
+                empty={copy.charts.noReports}
+              />
+              <RankChart
+                title={copy.charts.top}
+                unit={copy.charts.scoreUnit}
+                bars={data.top.map((row) => ({ label: row.name, value: row.score }))}
+                empty={copy.charts.noData}
+              />
+            </div>
+          </section>
 
           {actionError ? (
             <p className={`mt-6 ${ALERTA}`} role="alert">
@@ -265,22 +315,33 @@ export function AdminPage() {
   );
 }
 
-function Stats({ stats, openReports }: { stats: AdminStats; openReports: number }) {
-  const tiles = [
-    [copy.stats.users, stats.users],
-    [copy.stats.optimizers, stats.optimizers],
-    [copy.stats.published, stats.published],
+function Stats({
+  stats,
+  openReports,
+  daily,
+}: {
+  stats: AdminStats;
+  openReports: number;
+  daily: Data['daily'];
+}) {
+  const week = (series: DayCount[]) => `+${lastDays(series, 7)} ${copy.stats.lastWeek}`;
+  const share = stats.optimizers ? Math.round((stats.published / stats.optimizers) * 100) : 0;
+  const tiles: [string, number, string?][] = [
+    [copy.stats.users, stats.users, week(daily.users)],
+    [copy.stats.optimizers, stats.optimizers, week(daily.optimizers)],
+    [copy.stats.published, stats.published, `${share}% ${copy.stats.ofAll}`],
     [copy.stats.drafts, stats.optimizers - stats.published],
-    [copy.stats.votes, stats.votes],
+    [copy.stats.votes, stats.votes, week(daily.votes)],
     [copy.stats.openReports, openReports],
-  ] as const;
+  ];
 
   return (
     <dl className="mt-8 grid grid-cols-[repeat(auto-fit,minmax(150px,1fr))] gap-3">
-      {tiles.map(([label, value]) => (
+      {tiles.map(([label, value, note]) => (
         <div key={label} className="rounded-[6px] border border-line bg-surface px-4 py-3">
           <dt className="font-mono text-[10px] uppercase tracking-[0.12em] text-muted-foreground">{label}</dt>
           <dd className="m-0 mt-1 text-2xl font-bold tabular-nums">{value}</dd>
+          {note ? <dd className="m-0 mt-0.5 text-[11px] text-muted-foreground">{note}</dd> : null}
         </div>
       ))}
     </dl>
