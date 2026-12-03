@@ -3,11 +3,13 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useMemo,
   useState,
   type ReactNode,
 } from 'react';
 import { useParams } from 'react-router-dom';
 
+import { hidratarPerfiles } from '@zenith/datasets';
 import {
   GameTemplateSchema,
   type GameTemplate,
@@ -15,6 +17,7 @@ import {
   type SkillSelection,
 } from '@zenith/shared-types';
 
+import { useDataset } from '../../datasets/useDataset';
 import { gameCopy } from '../../game/copy';
 import { getGameRepository } from '../../game/repositories';
 import { isUuid } from '../../game/sources';
@@ -41,6 +44,15 @@ export interface OptimizerWorkspaceValue {
   state: GameState;
   retry: () => void;
   template: GameTemplate | undefined;
+  /**
+   * Estado de la carga de `characters.json`.
+   *
+   * Los stats base de los personajes vienen de ese dataset. Si falla, el juego
+   * sigue con lo que traiga la plantilla, pero la UI puede avisar en vez de
+   * mostrar numeros vacios sin explicar por que.
+   */
+  charactersStatus: 'idle' | 'loading' | 'ready' | 'error';
+  charactersError: string | null;
   sampleItems: Item[];
   /** Si el optimizador esta visible en el catalogo. */
   published: boolean;
@@ -100,6 +112,42 @@ export function OptimizerWorkspaceProvider({
   }, [loaded]);
 
   const template = edited ?? loaded;
+
+  /**
+   * Los stats base viven en `characters.json`, no en la plantilla.
+   *
+   * La plantilla es CONFIGURACION: lleva `id`, `name` y `assetKey` por personaje.
+   * Los numeros (`hp`, `atk`, `def` y las curvas) son DATOS y se descargan.
+   *
+   * Se hidrata AQUI y no en cada pantalla por una razon medida: `teamContext`
+   * hace `Object.entries(perfil?.base ?? {})` y revienta si el perfil no tiene
+   * `base`. Un solo sitio donde se junta evita que una pantalla nueva se olvide
+   * y reviente solo en produccion.
+   *
+   * Si el dataset no llega, la plantilla conserva lo que traiga: eso es
+   * "tolerar y avisar". `charactersDataset.status` queda en `error` para que la
+   * UI pueda decirlo.
+   */
+  const charactersRef = template?.datasets?.['characters'] ?? null;
+  const charactersDataset = useDataset(
+    template?.gameId ?? '',
+    charactersRef ? 'characters' : null,
+    charactersRef,
+  );
+
+  const hidratado = useMemo(() => {
+    if (!template) return undefined;
+    /**
+     * Sin dataset —o sin perfiles— se devuelve la plantilla tal cual. Es
+     * importante no crear un objeto nuevo en ese caso: el `template` se compara
+     * por identidad en varios `useMemo` de abajo, y cambiarlo en cada render
+     * los invalidaria todos.
+     */
+    if (!charactersDataset.content || !template.baseProfiles?.length) return template;
+    return hidratarPerfiles(template, charactersDataset.content).template;
+  }, [template, charactersDataset.content]);
+
+  const plantilla = hidratado ?? template;
   const sampleItems = state.status === 'ready' ? state.sampleItems : [];
   const published = state.status === 'ready' ? state.published : false;
 
@@ -114,31 +162,46 @@ export function OptimizerWorkspaceProvider({
    * se edita aqui. Escribir en Supabase exige sesion, porque la politica RLS
    * cuelga de `auth.uid()`, y eso vive en la epica del hub.
    */
-  const editable =
-    template !== undefined && id === template.gameId && !isUuid(id);
+  const editable = plantilla !== undefined && id === plantilla.gameId && !isUuid(id);
 
   const saveTemplate = useCallback(async (next: GameTemplate) => {
     const parsed = GameTemplateSchema.safeParse(next);
     if (!parsed.success) throw new Error(gameCopy.errors.invalid);
-    await getGameRepository().save({
-      id: parsed.data.gameId,
-      template: parsed.data,
-    });
-    setEdited(parsed.data);
+
+    /**
+     * Se guarda la plantilla SIN los `base` que vinieron del dataset.
+     *
+     * Si se guardara hidratada, el archivo local volveria a llevar los numeros
+     * de los 138 personajes y se desharia la separacion en cada edicion. Los
+     * `base` son datos y su sitio es `characters.json`.
+     */
+    const sinBase = {
+      ...parsed.data,
+      baseProfiles: parsed.data.baseProfiles?.map(({ base, ...resto }) => resto),
+    } as GameTemplate;
+
+    await getGameRepository().save({ id: parsed.data.gameId, template: sinBase });
+    setEdited(sinBase);
   }, []);
-  const inventory = useInventory(template?.gameId);
-  const { selection, save, status, error } = useSkillSelection(template);
+  const inventory = useInventory(plantilla?.gameId);
+  const { selection, save, status, error } = useSkillSelection(plantilla);
 
   const value: OptimizerWorkspaceValue = {
     id,
     state,
     retry,
-    template,
+    /**
+     * Lo que consumen las pantallas es la plantilla HIDRATADA: con los stats
+     * base puestos. Guardar sigue escribiendo la version ligera.
+     */
+    template: plantilla,
+    charactersStatus: charactersDataset.status,
+    charactersError: charactersDataset.error,
     sampleItems,
     published,
     editable,
     saveTemplate,
-    gameId: template?.gameId ?? '',
+    gameId: plantilla?.gameId ?? '',
     inventory,
     skills: { selection, save, status, error },
   };

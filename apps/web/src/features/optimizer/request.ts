@@ -50,6 +50,14 @@ interface BuildSolveRequestInput {
    * motor no distingue un buff de equipo de un valor del contexto.
    */
   partyContext?: Record<string, number>;
+  /**
+   * Valores del dataset del personaje, ya resueltos por ruta.
+   *
+   * Los objetivos que declaran `context.values[].from` los necesitan: sin esto
+   * caen a su `default`, que es 0, y el objetivo de dano daria cero. La app los
+   * arma con `talentsOf` a partir del dataset descargado.
+   */
+  talentValues?: Record<string, number[]>;
 }
 
 /**
@@ -70,6 +78,7 @@ export function buildSolveRequest({
   slotRestriction,
   mainStatPin,
   partyContext,
+  talentValues,
 }: BuildSolveRequestInput): SolveRequest | null {
   const objective =
     template.objectives.find((entry) => entry.id === objectiveId) ?? template.objectives[0];
@@ -108,5 +117,6 @@ export function buildSolveRequest({
     ...(Object.keys(merged).length ? { context: merged } : {}),
     ...(slotRestriction && slotRestriction.ids.length ? { slotRestriction } : {}),
     ...(mainStatPin && Object.keys(mainStatPin).length ? { mainStatPin } : {}),
+    ...(talentValues && Object.keys(talentValues).length ? { talentValues } : {}),
   };
 }

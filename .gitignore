@@ -58,3 +58,10 @@ supabase/.temp/
 
 # Vercel CLI (la vinculación es por máquina, no se comparte)
 .vercel
+
+# Documentacion de la asignatura: no forma parte del producto
+Fase 2/
+
+# Los datasets viven en su propio repo (Zenith_Optimizer_Datasets).
+# Aqui solo se guarda la URL y el sha256 que los referencia.
+datasets/

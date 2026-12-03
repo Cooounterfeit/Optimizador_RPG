@@ -33,6 +33,23 @@ export const StatDefSchema = z.object({
    * "Defensa"...). El motor lo ignora.
    */
   group: z.string().optional(),
+  /**
+   * PRESENTACION: el derivado que representa a esta estadistica cuando se
+   * ensena al jugador.
+   *
+   * `finalStats` guarda el acumulado interno, que no siempre es el numero que
+   * el jugador llama por ese nombre: una estadistica puede ser "lo que suman
+   * las piezas" mientras el valor real se obtiene aplicando la base y un
+   * porcentaje, que es justo lo que hace un derivado.
+   *
+   * Sin este campo, el panel pinta el acumulado y el jugador ve una cifra que
+   * no reconoce; comparar con otra herramienta parece entonces una diferencia
+   * enorme que no existe.
+   *
+   * Vive aqui, junto a las formulas, porque es el mismo tipo de dato: que stat
+   * significa que cosa lo sabe la plantilla, no la interfaz. El motor lo ignora.
+   */
+  displayAs: z.string().optional(),
 });
 
 export type StatDef = z.infer<typeof StatDefSchema>;
@@ -220,8 +237,18 @@ export const BaseProfileSchema = z.object({
   name: z.string(),
   /** Clave del juego para buscar el icono (opcional, solo presentacion). */
   assetKey: z.string().optional(),
-  /** Se exponen a las formulas con el prefijo `base_` (ej: base_atk). */
-  base: z.record(z.string(), z.number()),
+  /**
+   * Se exponen a las formulas con el prefijo `base_` (ej: base_atk).
+   *
+   * OPCIONAL a proposito: los numeros del personaje son DATOS y pueden vivir en
+   * un dataset (`characters.json`) en vez de en la plantilla. La plantilla lleva
+   * la identidad y la app rellena esto al cargar (`hidratarPerfiles`).
+   *
+   * Que falte no es un error del contrato: es como se publica una plantilla
+   * ligera. Que el juego funcione sin ellos SI es un error, y lo detecta la
+   * validacion al no haber nada que calcular.
+   */
+  base: z.record(z.string(), z.number()).optional(),
   /**
    * PRESENTACION: claves de `base` que el jugador sube de nivel (Vigor,
    * Fuerza...). La hoja de personaje deja simularlas con + y −, como el menu

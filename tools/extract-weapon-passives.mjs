@@ -66,6 +66,42 @@ const STAT = {
 };
 
 /**
+ * Identificadores que no son constantes del arma: funciones del motor,
+ * propiedades de `own` y literales. Se excluyen al seguir la cadena de nombres,
+ * porque buscarlos como `const` no tiene sentido y solo cuesta tiempo.
+ */
+const RESERVADAS = new Set([
+  'refinement', 'percent', 'subscript', 'prod', 'add', 'ifOn', 'final', 'premod',
+  'ownBuff', 'own', 'weapon', 'const', 'true', 'false', 'cmpEq', 'cmpGE', 'cmpNE',
+  'cmpLT', 'cmpGT', 'lookup', 'sum', 'min', 'max', 'allNumConditionals',
+]);
+
+/**
+ * Devuelve el texto de las declaraciones de todos los const que el cuerpo
+ * nombra, siguiendo la cadena. Sirve para buscar el condicional y la forma
+ * `prod(...)` cuando no estan en el cuerpo inmediato.
+ *
+ * No le importa si la declaracion resuelve a un array de cinco: aqui se busca
+ * TEXTO, no numeros, asi que se devuelve todo lo que se encuentre.
+ */
+const cadenaDeDeclaraciones = (cuerpo, src, profundidad = 0, visto = new Set()) => {
+  if (profundidad > 3) return [];
+  const textos = [];
+  for (const m of cuerpo.matchAll(/\b([a-zA-Z_$][\w$]*)\b/g)) {
+    const nombre = m[1];
+    if (RESERVADAS.has(nombre) || visto.has(nombre)) continue;
+    visto.add(nombre);
+    const decl = new RegExp(
+      `const\\s+${nombre}\\s*(?::\\s*[\\w\\[\\]<>|\\s]+)?\\s*=\\s*([^\\n]{0,300})`,
+    ).exec(src);
+    if (!decl) continue;
+    textos.push(decl[1]);
+    textos.push(...cadenaDeDeclaraciones(decl[1], src, profundidad + 1, visto));
+  }
+  return textos;
+};
+
+/**
  * Busca el array de cinco valores que declare `nombre` en este archivo.
  *
  * Acepta dos formas:
@@ -94,17 +130,42 @@ const arrayDe = (nombre, src, profundidad = 0) => {
     if (nums.length >= 5) return nums.slice(-5);
   }
 
-  // Si no, puede nombrar otro array: se sigue la cadena.
-  const otro = cuerpo.match(/subscript\s*\([^,]+,\s*([a-zA-Z_$][\w$]*)\s*\)/);
-  if (otro) return arrayDe(otro[1], src, profundidad + 1);
-
   /**
+   * Si el cuerpo trae los numeros escritos, se usan directamente.
+   *
    * Decimales primero y enteros despues, pero sin `\d*` delante del punto:
    * `\d*\.\d+` puede intentar el punto en cada posicion y Sonar lo marca como
    * superlineal. `(?:\d+\.\d+|\.\d+)` cubre "1.5" y ".5" sin retroceso ambiguo.
    */
   const nums = [...cuerpo.matchAll(/-?(?:\d+\.\d+|\.\d+|\d+)/g)].map((m) => Number(m[0]));
-  return nums.length >= 5 ? nums.slice(-5) : [];
+  if (nums.length >= 5) return nums.slice(-5);
+
+  /**
+   * Si no, puede nombrar OTRO const, que a su vez nombra otro. GO encadena
+   * hasta tres niveles:
+   *
+   *   const dmg_      = [-1, 0.12, ...]                  <- los numeros
+   *   const dmgInc    = percent(subscript(ref, dmg_))    <- los envuelve
+   *   const stacked_  = prod(KaguraDance, dmgInc)        <- lo multiplica
+   *   ownBuff.premod.dmg_.skill.add(stacked_)            <- lo instala
+   *
+   * El cuerpo que llega aqui es `stacked_`, asi que hay que seguir la cadena
+   * hacia abajo. Antes solo se seguia el caso `subscript(ref, nombre)` escrito
+   * en el propio cuerpo, y cuando el cuerpo era un nombre suelto se abandonaba:
+   * asi se perdian las armas que declaran intermedias (Kagura's Verity entre
+   * ellas, 13 que daban "no se pudo leer un array de 5 valores").
+   *
+   * `profundidad` acota la recursion: las formulas no tienen ciclos, pero un
+   * limite evita un bucle infinito si alguna los tuviera.
+   */
+  for (const m of cuerpo.matchAll(/\b([a-zA-Z_$][\w$]*)\b/g)) {
+    const nombre = m[1];
+    if (RESERVADAS.has(nombre)) continue;
+    const siguiente = arrayDe(nombre, src, profundidad + 1);
+    if (siguiente.length === 5) return siguiente;
+  }
+
+  return [];
 };
 /**
  * Un bono es TRADUCIBLE si su valor depende del refinamiento y, como mucho, de
@@ -143,8 +204,13 @@ const esBonoFijo = (cuerpo) =>
  * `prod(KaguraDance, dmgInc)` significa "+12 % por cada carga". Se detecta por
  * la forma: una multiplicacion cuyo primer factor es el condicional y el
  * segundo el valor. Dos `ifOn` o un `ifElse` son interruptores, no cargas.
+ *
+ * El ancla al principio (`^`) que habia antes solo funcionaba cuando `prod` era
+ * el cuerpo entero. Ahora el texto llega concatenado con las declaraciones, asi
+ * que la multiplicacion puede estar en cualquier posicion. Dos `prod` distintos
+ * no pueden ser el mismo bono, asi que basta con encontrar uno.
  */
-const esPorCarga = (cuerpo) => /^\s*prod\s*\(/.test(cuerpo.trim());
+const esPorCarga = (texto) => /\bprod\s*\(/.test(texto);
 
 /**
  * Extrae el cuerpo de la llamada que empieza en `desde`.
@@ -166,22 +232,17 @@ const cuerpoDe = (src, desde) => {
   }
   return null;
 };
+/**
+ * Saca los cinco valores de refinamiento del cuerpo de un bono.
+ *
+ * `arrayDe` ya resuelve las cuatro formas que aparecen en las formulas —numeros
+ * inline, array literal declarado, cadena de `const` intermedias y el envoltorio
+ * `subscript(ref, nombre)`— asi que aqui solo hay que probar cada identificador
+ * del cuerpo hasta que uno resuelva.
+ */
 const valores = (cuerpo, src) => {
-  /** Numeros inline (raro, pero posible). */
-  const inline = [...cuerpo.matchAll(/-?\d*\.\d+|-?\d+/g)].map((m) => Number(m[0]));
-  if (inline.length >= 5) return inline.slice(-5);
-
-  /**
-   * Normalmente el cuerpo solo nombra una constante (`dmg_arr`) o un derivado
-   * (`auto_dmg_`). Se prueban todos los identificadores del cuerpo y se queda
-   * el primero que resuelva a un array de cinco.
-   */
-  const reservadas = new Set([
-    'refinement', 'percent', 'subscript', 'prod', 'add', 'ifOn', 'final', 'premod',
-    'ownBuff', 'own', 'weapon', 'const', 'true', 'false',
-  ]);
   for (const m of cuerpo.matchAll(/\b([a-zA-Z_$][\w$]*)\b/g)) {
-    if (reservadas.has(m[1])) continue;
+    if (RESERVADAS.has(m[1])) continue;
     const v = arrayDe(m[1], src);
     if (v.length === 5) return v;
   }
@@ -202,8 +263,15 @@ const archivos = readdirSync(formulaDir).filter((f) => f.endsWith('.ts'));
 const salida = {};
 /** Condicionales que hay que declarar en el contexto de la plantilla. */
 const conds = new Set();
-/** De esos, los que son un NUMERO de cargas y no un interruptor. */
-const cargas = new Set();
+/**
+ * De esos, los que son un NUMERO de cargas y no un interruptor.
+ *
+ * Es un mapa y no un conjunto porque cada arma tiene su TOPE: Whiteblind 4,
+ * Kagura 3, Akuoumaru 360. El aplicador lo necesita para declarar el rango del
+ * contador; con un 10 fijo, Akuoumaru se queda muy corto y Whiteblind permite
+ * stacks que el juego no da.
+ */
+const cargas = new Map();
 const resumen = { traducidas: 0, conCondicion: 0, omitidas: 0 };
 
 for (const archivo of archivos) {
@@ -223,6 +291,18 @@ for (const archivo of archivos) {
   // Nombre del condicional que la formula declara, si hay uno.
   const condMatch = src.match(/const\s*\{\s*(\w+)\s*\}\s*=\s*all(Bool|Num|List)Conditionals/);
   const condNombre = condMatch?.[1];
+
+  /**
+   * Tope de cargas que el PROPIO arma declara: `allNumConditionals(key, true, 0, N)`.
+   *
+   * Varía por arma y no es un detalle: Whiteblind acumula hasta 4, Kagura 3,
+   * Akuoumaru usa 360 (lee el ATK del equipo, no cargas). Aplicar un 10 fijo a
+   * todas —que es lo que hacia el aplicador— deja a Akuoumaru en "+10 %" cuando
+   * su bono depende de un numero mucho mayor, y a Whiteblind con seis stacks
+   * que el juego no permite.
+   */
+  const topeMatch = src.match(/allNumConditionals\s*\([^,]+,\s*\w+\s*,\s*(-?\d+)\s*,\s*(-?\d+)\s*\)/);
+  const tope = topeMatch ? { min: Number(topeMatch[1]), max: Number(topeMatch[2]) } : undefined;
 
   for (const [patron, statId] of Object.entries(STAT)) {
     /**
@@ -274,8 +354,18 @@ for (const archivo of archivos) {
        * interruptor limpio, asi que se deja SIN condicion y se avisa: sumar de
        * mas es visible; silenciarla esconde un bono que el jugador espera.
        */
-      const condicionada = Boolean(condNombre) && cuerpo.includes(condNombre);
-      const porCarga = condicionada && esPorCarga(cuerpo);
+      /**
+       * El condicional puede no estar escrito en el cuerpo inmediato: Kagura
+       * instala `stacked_dmg_`, y el `prod(KaguraDance, dmgInc)` esta en su
+       * declaracion, dos niveles mas abajo. Por eso se mira el cuerpo Y todas
+       * las declaraciones de los const que nombra.
+       *
+       * Sin esto, Kagura salia con un bono plano de +12 % en vez de +12 % POR
+       * carga: un numero inventado que el motor aplicaria siempre.
+       */
+      const textoDelBono = [cuerpo, ...cadenaDeDeclaraciones(cuerpo, src)].join(' ');
+      const condicionada = Boolean(condNombre) && textoDelBono.includes(condNombre);
+      const porCarga = condicionada && esPorCarga(textoDelBono);
 
       if (condicionada && condNombre !== 'passive') {
         bonos.push({
@@ -285,7 +375,9 @@ for (const archivo of archivos) {
           values: enPorcentaje,
         });
         conds.add(`w_${key}`);
-        if (porCarga) cargas.add(`w_${key}`);
+        if (porCarga) {
+          cargas.set(`w_${key}`, tope);
+        }
       } else {
         bonos.push({ statId, values: enPorcentaje });
         if (condicionada) motivos.push(`${statId}: condicion generica no modelada`);
@@ -322,7 +414,16 @@ for (const archivo of archivos) {
 
 writeFileSync(
   outPath,
-  `${JSON.stringify({ armas: salida, condicionales: [...conds], porCarga: [...cargas] }, null, 2)}\n`,
+  `${JSON.stringify(
+    {
+      armas: salida,
+      condicionales: [...conds],
+      porCarga: [...cargas.keys()],
+      topes: Object.fromEntries([...cargas].filter(([, t]) => t)),
+    },
+    null,
+    2,
+  )}\n`,
   'utf8',
 );
 console.log(`armas en el inventario: ${Object.keys(armas).length}`);

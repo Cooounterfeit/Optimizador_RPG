@@ -23,8 +23,12 @@ import type { GameTemplate } from '@zenith/shared-types';
  * Ruta del workspace desde el cwd del test. jsdom no da `import.meta.url` como
  * `file:`, asi que no vale `new URL(...)`: se busca la raiz igual que hacen las
  * otras specs que leen archivos del repo.
+ *
+ * Se mira `apps/web/public`, que es lo que la app SIRVE. Antes apuntaba a
+ * `demo/public`, el prototipo archivado: comprobar paquetes que ya no se cargan
+ * no protege nada.
  */
-const EJEMPLOS = 'demo/public/examples';
+const EJEMPLOS = 'apps/web/public/examples';
 
 const workspaceRoot = (() => {
   const cwd = process.cwd();

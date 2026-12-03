@@ -208,9 +208,30 @@ interface Layout {
 }
 
 /**
+ * Valor de un parametro de talento para un nivel concreto.
+ *
+ * Los datasets guardan la serie completa (15 valores) y el nivel viene del
+ * contexto (`ctx_talent_level`, 1..15). El NIVEL 1 ES EL INDICE 0: el juego
+ * numera los talentos desde 1 y los arrays desde 0, y confundirlo desplaza todo
+ * un escalon —el nivel 10 daria el valor del 11 y el 15 se saldria del array—.
+ * Un test lo fija (`talent-context.spec.ts`).
+ *
+ * Se elige por INDICE, no interpolando: un talento salta de un valor al
+ * siguiente al subir de nivel, no hay punto medio.
+ *
+ * Se recorta al rango en vez de fallar: un nivel 0 o 16 suele venir de un
+ * guardado viejo, y romper la busqueda por eso es peor que usar el extremo.
+ */
+function talentValueAt(serie: number[] | undefined, nivel: number): number | undefined {
+  if (!serie || serie.length === 0) return undefined
+  const i = Math.min(serie.length - 1, Math.max(0, Math.round(nivel) - 1))
+  return serie[i]
+}
+
+/**
  * Contexto de esta busqueda, ya resuelto.
  *
- * Devuelve un mapa de `ctx_<id>` / `cond_<id>` a su valor final. Tres reglas:
+ * Devuelve un mapa de `ctx_<id>` / `cond_<id>` a su valor final. Cuatro reglas:
  *
  *  1. Se registran TODAS las claves declaradas, elegidas o no. Una formula que
  *     menciona un condicional que el usuario no toco tiene que compilar; si no
@@ -220,17 +241,54 @@ interface Layout {
  *     peor que usar el extremo mas cercano.
  *  3. Lo que se pida y no exista se ignora. Asi un preset de enemigo viejo no
  *     invalida una plantilla que cambio.
+ *  4. Un valor con `from` sale del DATASET del personaje, no de su `default`.
+ *     Lo que pida el usuario manda igual: si eligio un multiplicador a mano, se
+ *     respeta. El dataset solo rellena lo que nadie eligio.
+ *
+ * La regla 4 es lo que permite que la plantilla no lleve los numeros de un
+ * personaje dentro. Antes el ataque cargado de uno estaba cableado y se aplicaba
+ * a todos; ahora la plantilla dice de donde sale y el dato lo pone el dataset.
  */
 function contextValuesOf(
   def: ContextDef | undefined,
   requested: Record<string, number> | undefined,
+  talentValues: Record<string, number[]> | undefined,
 ): Record<string, number> {
   const out: Record<string, number> = {}
   if (!def) return out
 
+  /**
+   * El nivel de talento tiene que estar resuelto ANTES de los que dependen de
+   * el. Se calcula primero porque `from` lo necesita y no hay garantia de orden
+   * en las claves de un objeto.
+   */
+  const levelId = 'talent_level'
+  const levelRaw = requested?.[levelId]
+  const levelDef = def.values?.[levelId]
+  const talentLevel =
+    levelRaw !== undefined
+      ? levelRaw
+      : levelDef !== undefined
+        ? levelDef.default
+        : 0
+
   for (const [id, value] of Object.entries(def.values ?? {})) {
     const raw = requested?.[id]
-    out[ctxVar(id)] = clampContextValue(value, raw === undefined ? value.default : raw)
+
+    if (raw !== undefined) {
+      out[ctxVar(id)] = clampContextValue(value, raw)
+      continue
+    }
+
+    /** Sin eleccion del usuario: si declara `from`, manda el dataset. */
+    if (value.from) {
+      const serie = talentValues?.[value.from.path]
+      const delDataset = talentValueAt(serie, talentLevel)
+      out[ctxVar(id)] = delDataset !== undefined ? delDataset : clampContextValue(value, value.default)
+      continue
+    }
+
+    out[ctxVar(id)] = clampContextValue(value, value.default)
   }
   for (const [id, cond] of Object.entries(def.conditionals ?? {})) {
     const raw = requested?.[id]
@@ -294,7 +352,7 @@ function buildLayout(req: SolveRequest): Layout {
   // enemigo no debe obligar a cambiar de personaje. El motor no distingue unos
   // de otros —los dos son constantes— pero el dato si.
   const contextDef = template.context
-  const contextValues = contextValuesOf(contextDef, req.context)
+  const contextValues = contextValuesOf(contextDef, req.context, req.talentValues)
   const contextVars = Object.keys(contextValues)
   const contextBase = skillBase + skillVars.length
   contextVars.forEach((name, j) => varIndex.set(name, contextBase + j))
@@ -812,7 +870,7 @@ function solveCore(req: SolveRequest, hooks: SolveHooks = {}): SolveResponse {
    * que resolverse antes de entrar en la busqueda, o el vector del candidato
    * llevaria un bono que no le toca y la cota dejaria de ser valida.
    */
-  const ctxParaPasivas = contextValuesOf(template.context, req.context)
+  const ctxParaPasivas = contextValuesOf(template.context, req.context, req.talentValues)
 
   /** Requisitos que se miran contra la build final (y no contra la base). */
   const isFinalReq = (k: string) => finalReqs && statIndex.has(k)

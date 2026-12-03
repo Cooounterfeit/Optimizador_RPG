@@ -142,7 +142,17 @@ for (const profile of template.baseProfiles ?? []) {
 }
 
 // ---------- armas ----------
-const armas = (template.extensions?.inventory?.catalog?.entries ?? []).filter(
+/**
+ * El catalogo puede estar EMBEBIDO o en su archivo vecino. Las dos formas valen.
+ *
+ * Leerlo solo de `template.extensions.inventory.catalog` fue un bug real: al
+ * separar el catalogo del `.zenith.json` (que es donde debe vivir: la plantilla
+ * es configuracion, no datos), este generador escribio el codex con CERO armas
+ * y encima lo dio por bueno. Sin armas no hay textos, y el codex queda inutil.
+ */
+const { loadTemplate, loadCatalog } = await import('./lib/template-io.mjs');
+const pkgConCatalogo = loadTemplate(zenithPath);
+const armas = loadCatalog(pkgConCatalogo, zenithPath).catalog.entries.filter(
   (entrada) => entrada.type === 'weapon',
 );
 

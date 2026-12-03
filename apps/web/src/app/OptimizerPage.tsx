@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { currentLevel, withSkillBudget, teamContext } from '@zenith/core-engine';
+import { talentsOf } from '@zenith/datasets';
 import type { BuildResult, Constraint, Equipment, Item, SolveRequest } from '@zenith/shared-types';
 
 import { CharacterPickerDialog } from '../features/game/CharacterPicker';
+import { useDataset } from '../features/datasets/useDataset';
 import { gameCopy } from '../features/game/copy';
 import { getInventoryRepository } from '../features/game/repositories';
 import { useEquipment } from '../features/game/useEquipment';
@@ -112,6 +114,20 @@ export function OptimizerPage() {
 
   const templateProfile =
     template?.baseProfiles.find((entry) => entry.id === profileId) ?? template?.baseProfiles[0];
+
+  /**
+   * Talentos del personaje activo, traducidos a lo que espera el motor.
+   *
+   * Solo se descarga si la plantilla declara ese dataset. Un juego que no lo
+   * tenga —o una plantilla que no use `from`— no paga ninguna peticion: el hook
+   * devuelve `idle` y `talentValues` queda `null`.
+   */
+  const talentsRef = template?.datasets?.['talents'] ?? null;
+  const talentsDataset = useDataset(template?.gameId ?? '', talentsRef ? 'talents' : null, talentsRef);
+  const talentValues = useMemo(
+    () => talentsOf(talentsDataset.content, templateProfile?.name),
+    [talentsDataset.content, templateProfile?.name],
+  );
   const {
     base: profileBase,
     save: saveProfileBase,
@@ -300,6 +316,12 @@ export function OptimizerPage() {
       ...(partyContext ? { partyContext } : {}),
       ...(restriction ? { slotRestriction: restriction } : {}),
       ...(Object.keys(mainStatPin).length ? { mainStatPin } : {}),
+      /**
+       * Los talentos del personaje. Sin esto, un objetivo con `from` cae a su
+       * `default` (0) y el dano sale cero; con esto, cada personaje usa su
+       * multiplicador real.
+       */
+      ...(talentValues ? { talentValues } : {}),
     });
   }, [
     template,
@@ -316,6 +338,7 @@ export function OptimizerPage() {
     partyContext,
     restriction,
     mainStatPin,
+    talentValues,
   ]);
 
   useEffect(() => {

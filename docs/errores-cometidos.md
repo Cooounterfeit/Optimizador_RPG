@@ -341,3 +341,250 @@ comparador nuevo.
 Cuando un filtro tiene que estrechar el tipo, se usa un predicado de tipo
 (`(x): x is string => Boolean(x)`), no un `as` en el resultado. Y el typecheck se corre **después
 de cada arreglo**, no al final de la tanda.
+
+---
+
+# Sesión de la plantilla de Genshin (2026-12)
+
+Fallos de la sesión dedicada a completar y verificar la plantilla de Genshin. Se separan del
+resto porque **todos tienen la misma forma**: se publicó una conclusión antes de ejecutar la
+comprobación que la desmentiría. No son fallos de razonamiento; son fallos de orden.
+
+## 21. Afirmar un bug del motor sin reproducirlo
+
+**Qué pasó.** Se afirmó que el motor contaba el HP base **dos veces** en `totalHp`, y se propuso
+modificar `libs/core-engine`. Era falso: `totalHp = base_hp * (1 + hp_/100) + hp`, donde `hp`
+lleva solo el aporte de las piezas. La comprobación con los números reales
+(`15307 × 3,71 + 5557 = 62.345,97`) coincide al decimal con el resultado del motor.
+
+**Cómo se detectó.** Al intentar justificar el cambio al usuario, ejecutando la aritmética a mano.
+
+**Regla.** Antes de proponer tocar el motor, escribir la cuenta con números reales y comprobar que
+el motor se desvía. Si la cuenta coincide, no hay bug: hay una lectura equivocada del código.
+
+## 22. Declarar que un dato "no se aplica" sin mirar al consumidor
+
+**Qué pasó.** Se afirmó que `leveling` no se aplicaba nunca, porque `optimizer.ts` no lo menciona.
+`ImportPanel` **sí** proyecta el perfil con `projectProfile` al importar un GOOD, antes de
+construir la petición. El motor no necesita el bloque porque la proyección ya se hizo.
+
+**Cómo se detectó.** Buscando usos de `projectProfile` en `apps/` en vez de solo en `libs/`.
+
+**Regla.** Un bloque del esquema puede consumirse **fuera** del motor. Antes de decir que algo no
+se usa, buscar en todo el árbol, no en el archivo donde uno espera encontrarlo.
+
+## 23. Perseguir un descuadre numérico que cuadraba
+
+**Qué pasó.** Se afirmó que había "777 de HP sin explicar" comparando el HP mostrado con la suma
+de los mainstats, sin los substats. Al pedir las capturas de las cinco piezas y sumar todo
+(`4780 + 269 + 508`), el número cuadraba exacto.
+
+**Cómo se detectó.** Solo cuando el usuario aportó las capturas completas de cada pieza.
+
+**Regla.** Un descuadre se declara **después** de tener todas las entradas de la cuenta, no antes
+de pedirlas.
+
+## 24. Confundir dos personajes y construir un diagnóstico sobre ello
+
+**Qué pasó.** Se leyó "Faruzan" en una captura donde ponía "Furina", y se comparó Furina (nivel
+90) contra Faruzan (nivel 80) durante varios mensajes, atribuyendo la diferencia a bugs.
+
+**Regla.** Antes de comparar dos resultados, verificar que los sujetos son el mismo. Un nombre
+leído de una captura no es un dato: se confirma contra el archivo.
+
+## 25. Declarar superior un resultado que desnudaba a otro personaje
+
+**Qué pasó.** Se afirmó "ZO es objetivamente mejor que GO" porque daba 62.346 frente a 55.492.
+La build usaba `Key of Khaj-Nisut`, que en el GOOD tiene `location: "Nilou"`. ZO estaba
+proponiendo quitarle el arma a Nilou: una build inmontable.
+
+**Cómo se detectó.** Al preguntar de dónde salía la ventaja y comprobar el campo `location`.
+
+**Regla.** Antes de celebrar un resultado mejor, verificar que es **alcanzable**. Con piezas de
+inventario, eso significa comprobar `location` y aplicar el filtro de piezas ocupadas.
+
+## 26. Escribir el nombre de un juego en código genérico
+
+**Qué pasó.** Los comentarios de `BuildRow.tsx` y `GameTemplateSchema.displayAs` explicaban el
+diseño con "en Genshin, `hp` es...". `check:genres` falló con tres avisos. La guardia tenía razón:
+el comentario fija el vocabulario de un juego en la capa que debe ser independiente.
+
+**Cómo se detectó.** `npm run check:genres`, en la pasada final.
+
+**Regla.** Un ejemplo concreto se explica en términos del rol que cumple ("una estadística puede
+ser lo que suman las piezas"), no con el nombre del juego que lo inspiró.
+
+## 27. Publicar una tabla transpuesta y darlo por bueno sin verificar
+
+**Qué pasó.** `apply-weapon-curve-stats` publicaba `curves[curva][nivel]`, pero el motor lee
+`curves[nivel][curva]`. El multiplicador caía a 1 y todas las armas valían lo mismo: ATK 198 a
+nivel 90 en vez de 509,6. Se informó "aplicado" antes de comprobarlo.
+
+**Cómo se detectó.** Una comprobación explícita de `entryItem` a nivel 1 y 90 contra el valor
+conocido, después de haber dado el trabajo por terminado.
+
+**Regla.** Una transformación de datos no está hecha cuando el script no falla; está hecha cuando
+un valor conocido sale bien en los dos extremos del rango.
+
+## 28. Detectar unidades con un criterio global que siempre falla
+
+**Qué pasó.** El normalizador decidía si los valores venían en fracción mirando el máximo de
+**todo el archivo**. Los stats planos (HP 4780) dominan ese máximo y tapaban que los porcentuales
+venían como `0.07`. Quince estadísticas se escribieron sin multiplicar por 100.
+
+**Cómo se detectó.** Comparando un valor concreto (`hp_` nivel 20) contra el esperado: daba 0,466
+en vez de 46,6.
+
+**Regla.** Un criterio de unidades se aplica **por estadística**, nunca por archivo: una
+estadística grande siempre va a enmascarar a una pequeña.
+
+## 29. Dar por terminado un trabajo sin medir la arquitectura
+
+**Qué pasó.** Se completó la plantilla de Genshin embebiendo el codex (684 KB) y el catálogo
+(169 KB) dentro del `.zenith.json`, y se informó como terminado. La arquitectura del producto dice
+que la plantilla es **configuración**; el contenido va fuera y se enlaza por `id`. Resultado: un
+archivo de 970 KB del que solo 117 KB eran configuración.
+
+**Cómo se detectó.** Al medir el peso por bloque por indicación del usuario, no por iniciativa
+propia.
+
+**Regla.** Antes de decir que una plantilla está terminada, medir qué porcentaje de su peso es
+configuración. Si el contenido supera a las reglas, el trabajo está mal encaminado por muy
+completo que sea el dato.
+
+## 30. Dar por hecho un documento sin comprobar que existe
+
+**Qué pasó.** Se pidió un documento de estado en varias intervenciones. Se escribió su contenido
+dentro de `arquitectura.md`, se dijo **"anotado en los dos sitios"**, y se siguió trabajando. El
+archivo `docs/state.md` **no existía**. Tampoco se revisó `HANDOFF.md`, que estaba en la raíz desde
+dos días antes y cumplía exactamente esa función.
+
+**Cómo se detectó.** El usuario preguntó "¿y el state?" y luego "¿lo creaste ahora? te lo había
+dicho hace un montón de rato". `Get-Item` confirmó la fecha de creación: la de ese mismo mensaje.
+
+**Regla.** Anotar algo en otro documento **no es crear el que falta**. Cuando se pide un artefacto
+concreto, se comprueba que existe antes de decir que está hecho —`Test-Path` o `Get-Item`— y se
+busca si ya hay uno que cumpla esa función antes de escribir otro. Es el error 15 (`grep` estrecho)
+aplicado a archivos en vez de a contenido.
+
+## 31. Usar otro optimizador como fuente de datos
+
+**Qué pasó.** Durante toda la sesión se trató el clon de Genshin Optimizer como fuente de datos:
+de ahí salieron las curvas, los textos y los intentos de extraer talentos. Eso arrastra dos
+problemas que solo se ven al medir contra la fuente real:
+
+- **Se heredan sus omisiones.** Se informó "faltan 13 sets" midiendo contra GO. Con el datamine
+  son 63 sets y los 13 eran justo los que GO decidió no modelar. No era un hueco nuestro: era
+  una copia de su decisión.
+- **Se hereda su forma.** Para extraer talentos se llegó a plantear un parser de 138 archivos
+  TSX con contadores que no siempre se reinician. Eso es parsear *código de otro producto*
+  para reconstruir lo que ya existe como dato.
+
+**Cómo se detectó.** El usuario lo señaló: *"¿podemos dejar de usar GO como fuente de datos?
+Nosotros no dependemos de GO. Estamos inspirados en ellos con ligeros cambios"*.
+
+**Regla.** Un producto de referencia se usa para **estudiar comportamiento**, nunca para sacar
+datos. Los datos vienen del juego —datamine, API, export oficial—. Si la única forma de obtener
+un dato es leer el código de otro optimizador, ese dato no está maduro: se busca la fuente o no se
+publica.
+
+## 32. Verificar que los archivos existen en vez de que el contenido es correcto
+
+**Qué pasó.** El extractor escribió cuatro datasets y los cuatro tenían el recuento esperado:
+127 talentos, 127 constelaciones, 63 artefactos, 255 armas. Se informó como hecho. Pero el perfil
+solo declaraba `map.talents`, así que **constelaciones, artefactos y armas se copiaron crudos**,
+sin normalizar: conservaban `effect2Pc` y `r1` de la fuente en lugar de `bonuses` y `refinements`.
+Los archivos existían y estaban llenos, con la forma equivocada.
+
+**Cómo se detectó.** Al escribir la verificación de contenido, que falló en la primera carpeta que
+miró (`Object.keys(undefined)` sobre `constellations.levels`). Si no se hubiera escrito, el
+dataset se habría dado por bueno.
+
+**Regla.** Un recuento no es una verificación. Después de extraer hay que comprobar **una fila
+concreta contra la fuente**: el `charged DMG` de un personaje, el `2pc` de un set. Si esa
+comprobación no se puede escribir, el dato no está verificado.
+
+## 33. Inventar un requisito y decidir con él
+
+**Qué pasó.** Al evaluar dónde debían vivir los `baseProfiles`, se puntuaron las opciones con el
+criterio **"el equipo funciona sin red"**. Ese criterio no lo puso el usuario: lo introdujo el
+asistente en el análisis y se usó después como si fuera un requisito del producto. Con esa vara,
+la opción de mover los datos quedaba mal y la de no tocar nada bien — que era la conclusión de
+partida, no la que salía de las reglas.
+
+El requisito real, fijado por el usuario y ya escrito en `state.md`, era **"tolerar y avisar"**:
+si un dataset falla, el juego sigue y el usuario se entera. Es una cosa distinta de "funcionar
+sin red", y las opciones puntuadas cambian según cuál se use.
+
+**Cómo se detectó.** El usuario preguntó: *"¿cuándo dije eso y qué crees que significa?"*. Al
+buscar la cita, no existía.
+
+**Regla.** Antes de evaluar opciones, escribir de dónde sale cada criterio: una cita del usuario,
+una regla del documento o una decisión anterior. Un criterio sin origen es una preferencia del
+asistente, y usarlo para descartar opciones es decidir por el usuario sin decírselo. Si el
+análisis necesita un criterio nuevo, se propone como criterio y se pide confirmación, no se
+desliza en una tabla de pros y contras.
+
+## 34. Borrar un dato antes de comprobar que el sustituto lo cubre
+
+**Qué pasó.** Se quitaron los `base` de los 123 perfiles de la plantilla para que los aportara
+`characters.json`, y se dio por hecho que el dataset "los tenía". No los tenía todos.
+
+| | |
+|---|---|
+| Campos que llevaba `base` en la plantilla | **28**: `hp`, `atk`, `def`, `critRate_`, `critDMG_`, `eleMas`, `enerRech_`, `level`, `constellation`, `sel_*`, `wt_*`, `talent_*`, `curve_*` |
+| Campos que trae `characters.json` | **6**: `hp`, `atk`, `def`, `curve_hp`, `curve_atk`, `curve_def` |
+
+Se perdieron 22 por personaje, incluidos **el elemento** (`sel_pyro`…), **el tipo de arma**
+(`wt_sword`…) y **el crítico base**. El síntoma: el equipo dejó de aportar buffs con
+`Variable desconocida "base_sel_physical"`, y las autopruebas de la plantilla cayeron de 4/4 a 0/4.
+
+**Cómo se detectó.** Al ejecutar la verificación del equipo, no al editar. La plantilla ya estaba
+guardada sin los datos; se restauró desde una copia.
+
+**Regla.** Antes de quitar un dato de su sitio, **enumerar sus campos y comprobar uno a uno que el
+destino los tiene**. No basta con que el destino exista y traiga "los principales": los campos que
+no se comprobaron son exactamente los que se pierden. La comprobación es una resta de conjuntos de
+claves, no una lectura por encima.
+
+## 35. Dar por válido un cambio porque parsea
+
+**Qué pasó.** Tras quitar los `base`, `parsePackage` aceptaba la plantilla y se informó de que
+"validaba". Pero `validateTemplate` reventaba con `Cannot read properties of undefined (reading
+'level')` en `leveling.ts:131`, porque el validador hacía `p.base[key]` sin comprobar que `base`
+existiera.
+
+**Cómo se detectó.** Al ejecutar el validador, que no es lo mismo que el parseador.
+
+**Regla.** En este proyecto hay **dos** puertas: `parsePackage` comprueba la forma del contrato y
+`validateTemplate` comprueba que el juego se pueda calcular. Superar la primera no dice nada de la
+segunda. Un cambio en la plantilla está verificado cuando pasan las dos **y** las autopruebas
+siguen en verde.
+
+## 36. Trabajar por orden de entusiasmo en vez de por orden de dependencia
+
+**Qué pasó.** La sesión acumuló un patrón que el usuario señaló explícitamente:
+*"estás cometiendo errores y perdemos el tiempo"*.
+
+Casos del mismo tipo:
+
+- Se **borraron** los `base` de la plantilla antes de comprobar que el dataset los cubría.
+- Se declaró `characters` en la plantilla y se dijo "hidratación lista" **cuando la app todavía no
+  lo descargaba ni lo usaba**.
+- Se afirmó "todo valida" con `parsePackage`, que no valida el cálculo.
+- Se midió "61 KB de 294, el 21%" comparando tamaños con y sin indentación.
+- Se dio por terminada la migración de fuente con la app consumiendo solo uno de los seis datasets.
+
+Todos comparten la forma: **se hizo el paso llamativo (borrar, declarar, informar) antes que el
+paso que lo hace seguro (comprobar, comparar, verificar)**.
+
+**Cómo se detectó.** Porque el usuario lo dijo, no porque el trabajo lo revelara.
+
+**Regla.** Antes de tocar un dato, escribir las tres cosas en este orden y **no invertirlas**:
+
+1. **¿Quién lo usa?** (el consumidor real, comprobado en el código, no el que uno supone).
+2. **¿Quién lo sustituye, campo por campo?** (resta de conjuntos de claves, no impresión).
+3. **¿Cómo se comprueba que no se rompió?** (la verificación concreta, escrita antes del cambio).
+
+Si la tercera no se puede escribir, el cambio no está listo. Y si el usuario pregunta "¿por qué
+seguimos viendo esto?", la respuesta suele ser que se hizo el paso 1 sin el 2.

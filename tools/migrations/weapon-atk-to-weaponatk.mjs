@@ -25,7 +25,7 @@
  * Uso:
  *   node tools/weapon-atk-to-weaponatk.mjs <zenith.json>
  */
-import { readFileSync, writeFileSync } from 'node:fs';
+import { loadTemplate, loadCatalog, saveCatalog } from './lib/template-io.mjs';
 
 const [, , zenithPath] = process.argv;
 if (!zenithPath) {
@@ -33,8 +33,9 @@ if (!zenithPath) {
   process.exit(1);
 }
 
-const pkg = JSON.parse(readFileSync(zenithPath, 'utf8'));
-const catalogo = pkg.template.extensions.inventory.catalog;
+const pkg = loadTemplate(zenithPath);
+const origen = loadCatalog(pkg, zenithPath);
+const catalogo = origen.catalog;
 
 let movidas = 0;
 
@@ -53,8 +54,9 @@ for (const entrada of catalogo.entries) {
   movidas++;
 }
 
-writeFileSync(zenithPath, `${JSON.stringify(pkg, null, 2)}\n`, 'utf8');
+const destino = saveCatalog(pkg, zenithPath, catalogo, origen);
 console.log(`armas movidas de atk a weaponAtk: ${movidas}`);
+console.log(`catalogo guardado: ${destino}`);
 
 // Por `key`: el nombre visible se traduce y este mensaje dejaria de encontrar
 // la muestra sin avisar de que el script si hizo su trabajo.

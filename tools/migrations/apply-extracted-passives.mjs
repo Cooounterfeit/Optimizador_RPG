@@ -16,7 +16,7 @@
  * Uso:
  *   node tools/apply-extracted-passives.mjs <passives.json> <zenith.json>
  */
-import { readFileSync, writeFileSync } from 'node:fs';
+import { loadTemplate, loadCatalog, saveCatalog, readJson } from './lib/template-io.mjs';
 
 const [, , passivesPath, zenithPath] = process.argv;
 if (!passivesPath || !zenithPath) {
@@ -24,10 +24,11 @@ if (!passivesPath || !zenithPath) {
   process.exit(1);
 }
 
-const extraido = JSON.parse(readFileSync(passivesPath, 'utf8'));
-const pkg = JSON.parse(readFileSync(zenithPath, 'utf8'));
+const extraido = readJson(passivesPath, 'apply-extracted-passives <passives.json> <zenith.json>');
+const pkg = loadTemplate(zenithPath);
 const t = pkg.template;
-const catalogo = t.extensions.inventory.catalog;
+const origen = loadCatalog(pkg, zenithPath);
+const catalogo = origen.catalog;
 
 /**
  * Las pasivas escritas a mano mandan.
@@ -44,6 +45,7 @@ const A_MANO = new Set(['AmosBow', 'Rust', 'TheStringless', 'DragonsBane', 'Staf
 let aplicadas = 0;
 let respetadas = 0;
 let sinDatos = 0;
+let anotadas = 0;
 
 for (const entrada of catalogo.entries) {
   if (entrada.type !== 'weapon') continue;
@@ -57,12 +59,30 @@ for (const entrada of catalogo.entries) {
    * deja todas las armas sin pasiva sin que nada falle.
    */
   const datos = extraido.armas[entrada.key];
-  if (!datos?.bonuses) {
+  if (!datos) {
     sinDatos++;
     continue;
   }
   if (A_MANO.has(entrada.key)) {
     respetadas++;
+    continue;
+  }
+
+  /**
+   * Un arma puede traer `notModeled` SIN `bonuses`: el extractor no pudo
+   * traducir ningun bono, pero si sabe por que. Esa nota tiene que llegar al
+   * catalogo igual, porque es lo que la interfaz muestra al jugador para que
+   * entienda por que el arma no suma.
+   *
+   * Antes solo se copiaba dentro de la rama con `bonuses`, asi que 57 armas se
+   * quedaban sin su nota y aparecian como si simplemente no aportaran nada.
+   */
+  if (!datos.bonuses) {
+    if (datos.notModeled) {
+      entrada.notModeled = datos.notModeled;
+      anotadas++;
+    }
+    sinDatos++;
     continue;
   }
 
@@ -99,20 +119,34 @@ t.context.values ??= {};
 const cargas = new Set(extraido.porCarga ?? []);
 let interruptores = 0;
 let contadores = 0;
+/** Contadores que no declararon tope y caen al valor por defecto. */
+const sinTope = [];
 
 for (const cond of extraido.condicionales) {
   if (cargas.has(cond)) {
     /**
-     * Contador de cargas. El tope sale de la propia formula: GO declara el
-     * maximo en `allNumConditionals(key, true, 0, N)`. Sin ese dato se usa 10,
-     * que cubre todas las armas del juego (AlleyHunter usa 10).
+     * El tope sale de la propia formula: GO lo declara en
+     * `allNumConditionals(key, true, 0, N)`.
+     *
+     * Antes se ponia 10 a todas. Eso es falso en las dos direcciones: Whiteblind
+     * solo acumula 4 (permitia 6 de mas) y Akuoumaru depende del 360 % del ATK
+     * del equipo (se quedaba en 10, perdiendo el bono real).
+     *
+     * Y se CORRIGE aunque el contador ya exista: habia un `continue` si
+     * `values[cond]` ya estaba, que impedia actualizar el rango en cualquier
+     * reejecucion. Los contadores creados por la version anterior (todos con
+     * max 10) se quedaban asi para siempre aunque ahora se sepa su tope. El
+     * `min`/`max` es dato, no estado del jugador; del previo solo se conserva
+     * el `label`.
      */
-    if (t.context.values[cond]) continue;
+    const tope = extraido.topes?.[cond];
+    if (!tope) sinTope.push(cond);
+    const previo = t.context.values[cond];
     t.context.values[cond] = {
-      label: `${cond.replace(/^w_/, '')} stacks`,
-      default: 0,
-      min: 0,
-      max: 10,
+      label: previo?.label ?? `${cond.replace(/^w_/, '')} stacks`,
+      default: previo?.default ?? 0,
+      min: tope?.min ?? 0,
+      max: tope?.max ?? 10,
     };
     contadores++;
     // Un condicional no deberia estar a la vez en las dos listas.
@@ -128,11 +162,17 @@ for (const cond of extraido.condicionales) {
   interruptores++;
 }
 
-writeFileSync(zenithPath, `${JSON.stringify(pkg, null, 2)}\n`, 'utf8');
+const destino = saveCatalog(pkg, zenithPath, catalogo, origen);
 
 console.log(`pasivas aplicadas del extractor: ${aplicadas}`);
+console.log(`catalogo guardado: ${destino}`);
 console.log(`respetadas (escritas a mano): ${respetadas}`);
 console.log(`armas sin datos: ${sinDatos}`);
+console.log(`notas "no modelado" escritas: ${anotadas}`);
 console.log(`interruptores declarados: ${interruptores}`);
 console.log(`contadores de cargas declarados: ${contadores}`);
+if (sinTope.length) {
+  console.log(`  sin tope declarado (usan 10): ${sinTope.length} -> ${sinTope.slice(0, 6).join(', ')}`);
+}
 console.log(`total armas con pasiva: ${catalogo.entries.filter((e) => e.type === 'weapon' && e.passives?.length).length}`);
+console.log(`total armas con nota: ${catalogo.entries.filter((e) => e.type === 'weapon' && e.notModeled).length}`);

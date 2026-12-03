@@ -8,8 +8,23 @@ import tailwindcss from '@tailwindcss/vite';
  *
  * Las imagenes pueden venir de cualquier HTTPS: el creador pega la base de su
  * CDN en `template.assets.sources` y no sube archivos a Supabase. Los scripts
- * siguen limitados a `'self'`; `connect-src` sigue cerrado a Supabase porque
- * el catalogo (JSON) si vive en Storage.
+ * siguen limitados a `'self'`; `connect-src` sigue cerrado a Supabase y al CDN
+ * de datasets.
+ *
+ * POR QUE `cdn.jsdelivr.net` ESTA ABIERTO
+ * ---------------------------------------
+ * Los datos de un juego (catalogo, codex) viven en un repositorio aparte y la
+ * plantilla los enlaza por URL. Sin este dominio, el navegador bloquea la
+ * descarga y el juego se abre sin textos ni objetos.
+ *
+ * Lo que hace seguro abrirlo es lo que ya hay en `libs/datasets`: cada dataset
+ * trae su `sha256` en la plantilla y se verifica ANTES de parsear. Un archivo
+ * alterado en el CDN no se carga. Lo que se cede es que la peticion pueda salir
+ * a ese dominio, no la integridad de lo que llega.
+ *
+ * Se usa jsDelivr y no `raw.githubusercontent.com` por dos razones concretas:
+ * jsDelivr cachea de verdad, y GitHub aplica limites de peticiones en su
+ * hospedaje de archivos que no son un CDN.
  */
 const cspPlugin: Plugin = {
   name: 'zenith-csp',
@@ -21,7 +36,7 @@ const cspPlugin: Plugin = {
       "style-src 'self' 'unsafe-inline'",
       "img-src 'self' data: blob: https:",
       "worker-src 'self' blob:",
-      "connect-src 'self' https://*.supabase.co",
+      "connect-src 'self' https://*.supabase.co https://cdn.jsdelivr.net",
       "font-src 'self' data:",
       "object-src 'none'",
       "base-uri 'self'",

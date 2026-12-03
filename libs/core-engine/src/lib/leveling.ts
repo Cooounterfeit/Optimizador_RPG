@@ -168,7 +168,8 @@ export function checkLeveling(t: Pick<GameTemplate, 'leveling' | 'baseProfiles'>
       errors.push('Los puntos por nivel deben ser un entero mayor que 0.')
     }
     for (const p of t.baseProfiles) {
-      for (const k of at) if (typeof p.base[k] !== 'number') warnings.push(`El perfil "${p.name}" no tiene "${k}": no podrá subirlo.`)
+      const base = p.base ?? {}
+      for (const k of at) if (typeof base[k] !== 'number') warnings.push(`El perfil "${p.name}" no tiene "${k}": no podrá subirlo.`)
     }
     if (at.includes(levelKeyOf(l))) errors.push(`"${levelKeyOf(l)}" es el nivel: no puede recibir puntos.`)
   }
@@ -178,10 +179,23 @@ export function checkLeveling(t: Pick<GameTemplate, 'leveling' | 'baseProfiles'>
     return { errors, warnings }
   }
   const key = levelKeyOf(l)
+  /**
+   * Un perfil sin `base` no es un error de la plantilla: los numeros pueden
+   * venir de un dataset (`characters.json`) que la app hidrata al cargar. Se
+   * avisa en vez de romper, porque validar la plantilla no debe exigir red.
+   */
+  const sinBase = t.baseProfiles.filter((p) => !p.base)
+  if (sinBase.length) {
+    warnings.push(
+      `${sinBase.length} perfil(es) sin stats base: se rellenan desde el dataset al cargar.`,
+    )
+  }
   for (const p of t.baseProfiles) {
-    const nv = p.base[key]
+    const base = p.base ?? {}
+    const nv = base[key]
     if (typeof nv !== 'number') {
-      errors.push(`El perfil "${p.name}" no tiene su nivel actual ("${key}").`)
+      /** Sin `base` ya se aviso arriba; repetirlo por perfil seria ruido. */
+      if (p.base) errors.push(`El perfil "${p.name}" no tiene su nivel actual ("${key}").`)
       continue
     }
     if (nv < l.min || nv > l.max) errors.push(`El perfil "${p.name}" está en el nivel ${nv}, fuera de ${l.min}–${l.max}.`)
@@ -190,7 +204,7 @@ export function checkLeveling(t: Pick<GameTemplate, 'leveling' | 'baseProfiles'>
   // cada personaje asciende en una estadistica distinta). Solo es sospechoso que
   // ninguna la tenga: ahi la curva no hace nada.
   for (const k of Object.keys(growth)) {
-    if (t.baseProfiles.every((p) => typeof p.base[k] !== 'number')) {
+    if (t.baseProfiles.every((p) => typeof (p.base ?? {})[k] !== 'number')) {
       warnings.push(`Ningún perfil tiene "${k}": esa curva no se usará.`)
     }
   }
@@ -198,7 +212,7 @@ export function checkLeveling(t: Pick<GameTemplate, 'leveling' | 'baseProfiles'>
   // Cada curva tiene que compilar con la clave de nivel y las claves del primer perfil.
   const p0 = t.baseProfiles[0]
   if (p0) {
-    const disponibles = new Set([key, ...Object.keys(p0.base).map((k) => `base_${k}`)])
+    const disponibles = new Set([key, ...Object.keys(p0.base ?? {}).map((k) => `base_${k}`)])
     for (const [k, f] of Object.entries(growth)) {
       try {
         for (const v of formulaVariables(String(f))) {
