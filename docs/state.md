@@ -111,7 +111,7 @@ Misma arma (`The Dockhands Assistant` Lv.90), mismas cinco piezas.
 `genshin-db` (MIT, 500★) sobre `GenshinData`. **No se extraen datos de GO**: se estudia su
 comportamiento, nada mas. GO omitia 13 sets y copiarlos habria sido heredar su decision.
 
-Cobertura verificada con `tools/check-dataset-coverage.mjs`:
+Cobertura verificada con `tools/migrations/check-dataset-coverage.mjs`:
 
 | carpeta | entradas | KB | |
 |---|---|---|---|
@@ -160,7 +160,7 @@ codex 253 · talents 127 · constellations 127 · artifacts 63 · weapons 255
 **Herramientas nuevas**, todas genericas:
 
 - `extract-game-data.mjs` — recorre la fuente segun un perfil y normaliza
-- `check-dataset-coverage.mjs` — mide la cobertura de la fuente antes de extraer
+- `tools/migrations/check-dataset-coverage.mjs` — mide la cobertura de la fuente antes de extraer
 - `declare-game-datasets.mjs` — declara los datasets en la plantilla con hash real
 - `verify-game-data.mjs` — compara el contenido extraido con la fuente
 
@@ -393,7 +393,7 @@ Cobertura: 122 de 123 perfiles (falta `Traveler`, que son 6 variantes y si estan
 
 ### 4. Higiene de herramientas
 
-- `add-missing-weapons.mjs` tiene `Enka` y `WEAPON_BOW → wt_bow` dentro. Debe recibirlos por
+- `tools/migrations/add-missing-weapons.mjs` tiene `Enka` y `WEAPON_BOW → wt_bow` dentro. Debe recibirlos por
   argumento o archivo.
 - `check-genres` no revisa `tools/`: es el hueco por el que pasaron 11 herramientas con Genshin.
 - 7 migraciones movidas a `tools/migrations/`. Pendiente decidir si se borran.
