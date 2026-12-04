@@ -16,11 +16,17 @@ export const mockCatalogRepository: CatalogRepository = {
   async list(): Promise<CatalogOptimizer[]> {
     return [...builtinCards, ...catalogFixtures];
   },
+  async get(id: string): Promise<CatalogOptimizer | undefined> {
+    return [...builtinCards, ...catalogFixtures].find((card) => card.id === id);
+  },
 };
 
 const emptyCatalogRepository: CatalogRepository = {
   async list(): Promise<CatalogOptimizer[]> {
     return [];
+  },
+  async get(): Promise<CatalogOptimizer | undefined> {
+    return undefined;
   },
 };
 

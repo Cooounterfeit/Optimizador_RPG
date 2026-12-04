@@ -29,7 +29,9 @@ export function createSupabaseVoteRepository(client: SupabaseClient): VoteReposi
     },
     async vote(optimizerId) {
       const { error } = await client.from('votes').insert({ optimizer_id: optimizerId, value: 1 });
-      if (error) throw new Error(error.message);
+      // Un voto repetido ya es el estado deseado. Pasa cuando un clic rapido
+      // llega antes de que la fila anterior se confirme; no es un fallo.
+      if (error && error.code !== '23505') throw new Error(error.message);
     },
     async unvote(optimizerId, userId) {
       const { error } = await client

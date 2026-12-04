@@ -58,13 +58,20 @@ export function genreFacets(list: CatalogOptimizer[]): GenreFacet[] {
 export function filterOptimizers(
   list: CatalogOptimizer[],
   state: CatalogFilterState,
+  /**
+   * Puntajes congelados al cargar la pagina. Con esto el orden, el filtro de
+   * mejor valorados y los puestos no se mueven cuando llega un voto en vivo:
+   * solo cambia el numero. Sin la foto se ordena con el puntaje actual.
+   */
+  scores?: ReadonlyMap<string, number>,
 ): CatalogOptimizer[] {
   const query = state.query.trim().toLowerCase();
+  const scoreOf = (optimizer: CatalogOptimizer) => scores?.get(optimizer.id) ?? optimizer.score;
 
   return list
     // Basta con que tenga el genero elegido entre los suyos.
     .filter((optimizer) => state.genre === 'all' || genresOf(optimizer).includes(state.genre))
-    .filter((optimizer) => !state.topOnly || optimizer.score >= TOP_RATED_MIN_SCORE)
+    .filter((optimizer) => !state.topOnly || scoreOf(optimizer) >= TOP_RATED_MIN_SCORE)
     .filter((optimizer) => {
       if (!query) return true;
       const haystack =
@@ -74,12 +81,19 @@ export function filterOptimizers(
     .sort((a, b) => {
       if (state.sort === 'new') return Date.parse(b.createdAt) - Date.parse(a.createdAt);
       if (state.sort === 'az') return a.name.localeCompare(b.name);
-      return b.score - a.score || Date.parse(b.createdAt) - Date.parse(a.createdAt);
+      return scoreOf(b) - scoreOf(a) || Date.parse(b.createdAt) - Date.parse(a.createdAt);
     });
 }
 
 /** Puestos 1..3 por puntaje, para el reconocimiento visual de HUB-01. */
-export function topRanks(list: CatalogOptimizer[], places = 3): Map<string, number> {
-  const ranked = [...list].sort((a, b) => b.score - a.score).slice(0, places);
+export function topRanks(
+  list: CatalogOptimizer[],
+  places = 3,
+  scores?: ReadonlyMap<string, number>,
+): Map<string, number> {
+  const scoreOf = (optimizer: CatalogOptimizer) => scores?.get(optimizer.id) ?? optimizer.score;
+  const ranked = [...list]
+    .sort((a, b) => scoreOf(b) - scoreOf(a) || Date.parse(b.createdAt) - Date.parse(a.createdAt))
+    .slice(0, places);
   return new Map(ranked.map((optimizer, index) => [optimizer.id, index + 1]));
 }

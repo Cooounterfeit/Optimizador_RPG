@@ -24,7 +24,10 @@ afterEach(() => {
 
 describe('HomePage', () => {
   it('muestra el estado de carga antes de tener datos', () => {
-    setCatalogRepository({ list: () => new Promise(() => undefined) });
+    setCatalogRepository({
+      list: () => new Promise(() => undefined),
+      get: async () => undefined,
+    });
     renderHome();
 
     expect(screen.getByText('Loading optimizers…')).toBeTruthy();
@@ -58,7 +61,7 @@ describe('HomePage', () => {
   });
 
   it('distingue un catalogo vacio de una busqueda sin resultados', async () => {
-    setCatalogRepository({ list: async () => [] });
+    setCatalogRepository({ list: async () => [], get: async () => undefined });
     renderHome();
 
     expect(await screen.findByText('No optimizers yet')).toBeTruthy();
