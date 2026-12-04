@@ -254,12 +254,21 @@ export function importGood(
       stats[mainStat] = (stats[mainStat] ?? 0) + mainValue;
     }
 
-    const substats: { key: string; value: number }[] = [];
+    /**
+     * `initialValue` se conserva porque es la tirada base de la linea, y el roll
+     * value se calcula con ella (`value / initialValue`). Sin guardarla aqui,
+     * la pieza entra sin forma de puntuarse hasta reimportar el archivo entero.
+     */
+    const substats: { key: string; value: number; initialValue?: number }[] = [];
     for (const substat of artifact.substats ?? []) {
       if (!substat?.key || !substat.value) continue;
       const stat = mapStat(rules, substat.key);
       stats[stat] = (stats[stat] ?? 0) + substat.value;
-      substats.push({ key: substat.key, value: substat.value });
+      substats.push({
+        key: substat.key,
+        value: substat.value,
+        ...(typeof substat.initialValue === 'number' ? { initialValue: substat.initialValue } : {}),
+      });
     }
 
     const extra = extraOf(artifact as unknown as Record<string, unknown>, ARTIFACT_KNOWN);
@@ -393,7 +402,16 @@ function artifactFromItem(item: Item, rules: InventoryRules): GoodArtifact {
     Object.entries(item.stats).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]))[0]?.[0];
 
   const substats: GoodSubstat[] =
-    item.sourceSubstats?.map((sub) => ({ key: sub.key, value: sub.value })) ??
+    /**
+     * Se devuelve `initialValue` si la pieza lo trae: es la tirada base, y sin
+     * ella el archivo de vuelta pierde la informacion con la que se calcula el
+     * roll value. Se omite cuando falta para no inventar un 0.
+     */
+    item.sourceSubstats?.map((sub) => ({
+      key: sub.key,
+      value: sub.value,
+      ...(typeof sub.initialValue === 'number' ? { initialValue: sub.initialValue } : {}),
+    })) ??
     Object.entries(item.stats)
       .filter(([key]) => key !== mainKey)
       .map(([key, value]) => ({ key: reverse(rules.stats, key), value }));

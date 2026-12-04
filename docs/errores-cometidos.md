@@ -1152,3 +1152,38 @@ antes y después (1115,5111674338195), y las suites siguen en 886 + 369 + 131 + 
 congela artefactos y tapa los errores nuevos. Si un tipo opcional obliga a 45 defensas, la
 respuesta es un helper, no 45 `?? {}` repartidos — y desde luego no `!` para callar al
 compilador.
+
+## 64. Un porcentaje que podía pasar de 100
+
+**Qué pasó.** Implementé el roll value dividiendo `value / initialValue` sin redondear. Sobre
+el inventario real salieron piezas con **114 %** de RV: más valor útil que tiradas tiene la
+pieza, que es imposible.
+
+La causa: el GOOD guarda un decimal, pero una tirada cae en un escalón exacto. `atk_` de 5★ son
+5,3 y tres tiradas son 15,9; el archivo escribe 15,7. Dividir daba 2,96 tiradas donde hay 3, y
+el error se acumulaba.
+
+**Cómo se detectó.** Pintando la distribución de los 2.594 RV: el máximo tenía que haber sido
+100 y era 114.
+
+**Corregido.** `round(value / initialValue)`, con un mínimo de 1 por línea, y el techo es
+`max(suma de tiradas, totalRolls)`. Ahora el máximo es exactamente 100.
+
+**Regla.** Un porcentaje necesita un techo que no se pueda superar, y hay que comprobarlo con
+datos reales, no con un caso ideal. Si un ratio puede dar más de 1, el modelo está mal — o falta
+un redondeo que el formato de origen ya hizo.
+
+## 65. Elegir el techo de un ratio antes de saber qué significa el dato
+
+**Qué pasó.** Antes de arreglar el redondeo, el techo del RV era el **número de líneas** de la
+pieza. Con eso, una pieza de 4 líneas con 9 tiradas daba 225 %. Después probé `totalRolls`, y
+tampoco: resultó que **sí incluye** las tiradas iniciales (una pieza de nivel 0 con 3 líneas
+tiene `totalRolls: 3`), así que el techo y el numerador medían lo mismo por caminos distintos.
+
+**Cómo se detectó.** Contando la relación entre la suma de tiradas y `totalRolls` sobre las
+2.594 piezas: `suma - totalRolls` daba **0 en 2.454**, ±1 en el resto. Ese dato dijo qué era
+`totalRolls` exactamente, y con eso el techo correcto salió solo.
+
+**Regla.** Antes de dividir por un campo, medir qué contiene frente a lo que ya calculas. Un
+`totalRolls` que "parece el máximo" puede ser el máximo **y** el numerador, y entonces el
+cociente no significa nada. La distribución de la diferencia lo dice en un minuto.

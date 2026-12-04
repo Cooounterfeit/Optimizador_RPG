@@ -97,9 +97,10 @@ las autopruebas no se ejecutan al guardar.
 | Stat de escalado | **30 perfiles** fuera de ATK (atk 1657 · hp 60 · def 41 · em 40) |
 | Elemento por golpe | **954 fisicos · 844 elementales** (356 golpes de catalizador) |
 | Pasivas / constelaciones | mecanismo listo, **0 de 131 perfiles declarados** (curaduria pendiente) |
-| Tests de datos | `@zenith/datasets` **123/123** · auditor **52 comprobaciones, sin fallos** |
+| Roll value | **`rollValue()` listo y medido**: 2.594/2.594 piezas, mediana 67 %, max 100 % |
+| Tests de datos | `@zenith/datasets` **140/140** · auditor **52 comprobaciones, sin fallos** |
 | Typecheck | **0 errores** en `apps/web`, `core-engine`, `datasets` y `shared-types` |
-| Suite completa | web **886/886** · core-engine **369** · inventory **131** · datasets **123** |
+| Suite completa | web **886** · core-engine **369** · inventory **131** · datasets **140** |
 
 ### Lo que acaba de entrar (fases 1-6 del plan de dano)
 
@@ -122,9 +123,22 @@ totalAtk 399,069436946 x critMult 1,0442 x 1 x 0,447661 = 186,54405699868389
 
 ### Lo siguiente, en orden
 
-1. **Cerrar la Fase 8 de verdad:** ejecutar GO con el mismo GOOD y el mismo golpe, y anotar su
+1. **RV en la UI del inventario:** el calculo esta hecho y medido; falta la columna. La
+   tabla tiene 7 columnas justas, asi que es cambiar la rejilla y la cabecera, no un parche.
+2. **Cerrar la Fase 8 de verdad:** ejecutar GO con el mismo GOOD y el mismo golpe, y anotar su
    numero. `tools/compare-go.mjs` ya mide el lado ZO; falta el otro.
-2. **Curaduria de pasivas:** el mecanismo esta; faltan los numeros, revisados contra el juego.
+3. **Curaduria de pasivas:** el mecanismo esta; faltan los numeros, revisados contra el juego.
+
+### Roll value: de donde salen las magnitudes
+
+No hay tabla cableada. El GOOD trae `initialValue` en cada subestadistica, que es la tirada
+base, y `totalRolls` en la pieza. Medido sobre 2.594 piezas:
+
+- cada (rareza, stat) tiene **4 escalones** de tirada, que son los del juego;
+- `suma de tiradas - totalRolls` da **0 en 2.454** piezas, y ±1 en el resto por redondeo.
+
+Las tiradas de una linea son `round(value / initialValue)`, **redondeado**: el archivo trunca
+a un decimal y sin redondear una pieza de 8 tiradas puntuaba 114 %.
 
 ### Correccion importante sobre el GOOD
 

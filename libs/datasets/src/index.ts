@@ -8,3 +8,4 @@ export * from './lib/talent-scaling.js';
 export * from './lib/talent-classify.js';
 export * from './lib/hit-element.js';
 export * from './lib/declaradas.js';
+export * from './lib/roll-value.js';
