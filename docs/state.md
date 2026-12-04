@@ -97,7 +97,7 @@ las autopruebas no se ejecutan al guardar.
 | Stat de escalado | **30 perfiles** fuera de ATK (atk 1657 · hp 60 · def 41 · em 40) |
 | Elemento por golpe | **954 fisicos · 844 elementales** (356 golpes de catalizador) |
 | Pasivas / constelaciones | mecanismo listo, **0 de 131 perfiles declarados** (curaduria pendiente) |
-| Roll value | **`rollValue()` listo y medido**: 2.594/2.594 piezas, mediana 67 %, max 100 % |
+| Roll value | **`rollValue()` + columna en el inventario**, verificado en la app: alineado, `—` cuando falta el dato |
 | Tests de datos | `@zenith/datasets` **140/140** · auditor **52 comprobaciones, sin fallos** |
 | Typecheck | **0 errores** en `apps/web`, `core-engine`, `datasets` y `shared-types` |
 | Suite completa | web **886** · core-engine **369** · inventory **131** · datasets **140** |
@@ -123,11 +123,23 @@ totalAtk 399,069436946 x critMult 1,0442 x 1 x 0,447661 = 186,54405699868389
 
 ### Lo siguiente, en orden
 
-1. **RV en la UI del inventario:** el calculo esta hecho y medido; falta la columna. La
-   tabla tiene 7 columnas justas, asi que es cambiar la rejilla y la cabecera, no un parche.
-2. **Cerrar la Fase 8 de verdad:** ejecutar GO con el mismo GOOD y el mismo golpe, y anotar su
+1. **Cerrar la Fase 8 de verdad:** ejecutar GO con el mismo GOOD y el mismo golpe, y anotar su
    numero. `tools/compare-go.mjs` ya mide el lado ZO; falta el otro.
-3. **Curaduria de pasivas:** el mecanismo esta; faltan los numeros, revisados contra el juego.
+2. **Curaduria de pasivas:** el mecanismo esta; faltan los numeros, revisados contra el juego.
+3. **El plan visual** (`~/.commandcode/plans/mejoras-visuales-paridad-go.md`): sigue sin ejecutar.
+
+### Como ver la app con datos de ejemplo
+
+`.env.local` apunta a un Supabase local que puede no estar corriendo, y entonces la app no
+carga nada. Para verla con fixtures:
+
+```
+cd apps/web
+npx vite --mode mocks --port 4202
+```
+
+`.env.mocks` tiene `VITE_USE_MOCKS=1` y esta ignorado por `.env.*`. Verificado con Playwright:
+inventario de 12 piezas, columna RV alineada con su cabecera al pixel.
 
 ### Roll value: de donde salen las magnitudes
 

@@ -1187,3 +1187,23 @@ tiene `totalRolls: 3`), así que el techo y el numerador medían lo mismo por ca
 **Regla.** Antes de dividir por un campo, medir qué contiene frente a lo que ya calculas. Un
 `totalRolls` que "parece el máximo" puede ser el máximo **y** el numerador, y entonces el
 cociente no significa nada. La distribución de la diferencia lo dice en un minuto.
+
+## 66. Una columna nueva que descuadra toda la tabla
+
+**Qué pasó.** Al añadir la columna de RV, la cabecera y las filas tenían la última columna en
+`auto`. La cabecera contiene "Actions" (una palabra) y la fila dos botones ("Edit"/"Delete"),
+así que `auto` resolvía distinto en cada una: **51,7 px** frente a **101,9 px**. Ese medio
+centenar de píxeles corría todas las columnas intermedias ~28 px, y el resultado se veía como
+"RV STATS" pegados y los valores desalineados de su cabecera.
+
+**Cómo se detectó.** Midiendo `gridTemplateColumns` de la cabecera y de la fila en el DOM. Las
+dos cadenas no eran iguales, y eso es comprobable — a ojo se veía "un poco raro" y nada más.
+
+**Corregido.** Ancho fijo (`104px`) en la última columna de ambas rejillas. Ahora los dos
+`gridTemplateColumns` coinciden exactamente y el borde derecho de la celda de RV cae en el
+mismo píxel que el de su cabecera.
+
+**Regla.** Una columna de tabla con `auto` une el ancho al CONTENIDO de cada celda. Si la
+cabecera y la fila no tienen el mismo contenido —y no lo tienen nunca—, la rejilla se descuadra
+y todas las demás columnas se mueven con ella. Anchos fijos, y se verifica comparando los dos
+`gridTemplateColumns`, no mirando la captura.
