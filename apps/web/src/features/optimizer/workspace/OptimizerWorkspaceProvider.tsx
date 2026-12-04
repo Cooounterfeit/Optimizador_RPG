@@ -9,7 +9,7 @@ import {
 } from 'react';
 import { useParams } from 'react-router-dom';
 
-import { hidratarPerfiles } from '@zenith/datasets';
+import { hidratarPerfiles, talentVarsOf, type TalentVar } from '@zenith/datasets';
 import {
   GameTemplateSchema,
   type GameTemplate,
@@ -79,6 +79,25 @@ export interface OptimizerWorkspaceValue {
   gameId: string;
   inventory: UseInventoryResult;
   skills: WorkspaceSkills;
+  /**
+   * Estado de la carga de los talentos.
+   *
+   * Solo se pide si la plantilla declara `talentVars`. Si falla, los objetivos
+   * que dependen de un multiplicador caen a 0; la UI puede avisar en vez de
+   * mostrar un dano de cero sin explicar por que.
+   */
+  talentsStatus: 'idle' | 'loading' | 'ready' | 'error';
+  /**
+   * Variables de talento de un personaje.
+   *
+   * Es una FUNCION y no un dato porque el personaje activo no vive aqui: lo
+   * elige `OptimizerPage`. El provider solo tiene el dataset y la regla, que son
+   * los dos ingredientes que no cambian al cambiar de personaje.
+   *
+   * Devuelve `null` cuando la plantilla no declara `talentVars`, el dataset no
+   * llego o ese personaje no esta en el dataset.
+   */
+  talentVarsOfProfile: (nombre: string | null | undefined, perfilId?: string) => TalentVar[] | null;
 }
 
 const WorkspaceContext = createContext<OptimizerWorkspaceValue | null>(null);
@@ -147,6 +166,21 @@ export function OptimizerWorkspaceProvider({
     return hidratarPerfiles(template, charactersDataset.content).template;
   }, [template, charactersDataset.content]);
 
+  /**
+   * El dataset de talentos solo se descarga si la plantilla declara `talentVars`.
+   *
+   * Un juego cuyos objetivos no dependen de multiplicadores de habilidad no paga
+   * ninguna peticion: `null` deja el hook en `idle`.
+   */
+  const talentVarsRef = template?.talentVars
+    ? (template.datasets?.[template.talentVars.dataset] ?? null)
+    : null;
+  const talentsDataset = useDataset(
+    template?.gameId ?? '',
+    talentVarsRef ? (template?.talentVars?.dataset ?? null) : null,
+    talentVarsRef,
+  );
+
   const plantilla = hidratado ?? template;
   const sampleItems = state.status === 'ready' ? state.sampleItems : [];
   const published = state.status === 'ready' ? state.published : false;
@@ -169,22 +203,55 @@ export function OptimizerWorkspaceProvider({
     if (!parsed.success) throw new Error(gameCopy.errors.invalid);
 
     /**
-     * Se guarda la plantilla SIN los `base` que vinieron del dataset.
+     * Se guarda tal cual, sin tocar los `base`.
      *
-     * Si se guardara hidratada, el archivo local volveria a llevar los numeros
-     * de los 138 personajes y se desharia la separacion en cada edicion. Los
-     * `base` son datos y su sitio es `characters.json`.
+     * Hubo un intento de quitarlos aqui para no reescribir los numeros que
+     * vienen del dataset, y era peor: al crear un personaje en el editor, su
+     * `base` recien escrito desaparecia al guardar. Se detecto con 4 tests en
+     * rojo.
+     *
+     * Cuando de verdad se quiten los `base` de la plantilla, la hidratacion y el
+     * guardado tendran que distinguir lo que vino del dataset de lo que escribio
+     * el autor. Eso es una decision con su propia prueba, no un efecto colateral
+     * de guardar.
      */
-    const sinBase = {
-      ...parsed.data,
-      baseProfiles: parsed.data.baseProfiles?.map(({ base, ...resto }) => resto),
-    } as GameTemplate;
-
-    await getGameRepository().save({ id: parsed.data.gameId, template: sinBase });
-    setEdited(sinBase);
+    await getGameRepository().save({ id: parsed.data.gameId, template: parsed.data });
+    setEdited(parsed.data);
   }, []);
   const inventory = useInventory(plantilla?.gameId);
   const { selection, save, status, error } = useSkillSelection(plantilla);
+
+  /**
+   * Variables de talento del personaje elegido.
+   *
+   * Se generan de la REGLA, no de una lista escrita: 138 personajes x ~22
+   * parametros serian ~3.100 entradas en la plantilla, que es justo lo que se
+   * quito de ahi.
+   */
+  const talentVarsOfProfile = useCallback(
+    (nombre: string | null | undefined, perfilId?: string): TalentVar[] | null => {
+      const regla = plantilla?.talentVars;
+      if (!regla || !talentsDataset.content) return null;
+      /**
+       * El `base` del perfil entra aqui porque el ELEMENTO del golpe se deduce de
+       * sus flags: `wt_catalyst` decide si su normal es fisico, y `sel_*` cual es
+       * su elemento. Sin el, todos los golpes saldrian fisicos.
+       *
+       * OJO: se lee de `plantilla`, que es la HIDRATADA. La plantilla cruda no
+       * lleva `base` (los numeros viven en `characters.json`), asi que leer de
+       * ahi daria cero flags y cero elementos sin ningun error visible.
+       */
+      const perfil = plantilla?.baseProfiles?.find((p) => p.id === perfilId);
+      const variables = talentVarsOf(talentsDataset.content, nombre, regla, {
+        perfilId,
+        scaling: plantilla?.statScaling,
+        base: perfil?.base,
+        infusions: plantilla?.infusions,
+      });
+      return variables.length ? variables : null;
+    },
+    [plantilla, talentsDataset.content],
+  );
 
   const value: OptimizerWorkspaceValue = {
     id,
@@ -204,6 +271,8 @@ export function OptimizerWorkspaceProvider({
     gameId: plantilla?.gameId ?? '',
     inventory,
     skills: { selection, save, status, error },
+    talentsStatus: talentsDataset.status,
+    talentVarsOfProfile,
   };
 
   return (

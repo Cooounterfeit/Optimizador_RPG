@@ -1,4 +1,5 @@
 import type { BaseProfile, Constraint, GameTemplate } from '@zenith/shared-types';
+import { baseOf } from '@zenith/shared-types';
 import { Link } from 'react-router-dom';
 
 import { IconSkills } from '../../../components/icons';
@@ -8,6 +9,7 @@ import { characterIconUrls } from '../../../lib/images';
 import { ItemGlyph } from '../../inventory/ItemGlyph';
 import { overBudget } from '../skill-points';
 import type { SkillPoints } from '../skill-points';
+import { agruparObjetivos } from '../objective-groups';
 import { ConstraintEditor } from '../ConstraintEditor';
 import { objectivesFor, resolveObjective } from '../objective-list';
 import { surfaceToggle } from './click-surface';
@@ -92,7 +94,7 @@ export function SetupBar({
   const objetivos = objectivesFor(template, profile?.id);
   const objective = resolveObjective(template, profile?.id, objectiveId);
   const levelKey = template.leveling?.levelKey;
-  const level = levelKey && profile ? profile.base[levelKey] : undefined;
+  const level = levelKey && profile ? baseOf(profile)[levelKey] : undefined;
   const maxLevel = template.leveling?.max;
   const over = overBudget(skills);
 
@@ -165,11 +167,19 @@ export function SetupBar({
               disabled={running}
               onChange={(event) => onObjective(event.target.value)}
             >
-              {objetivos.map((entry) => (
-                <option key={entry.id} value={entry.id}>
-                  {entry.name}
-                  {entry.scope?.profiles ? ` · ${gameCopy.cockpit.forCharacter}` : ''}
-                </option>
+              {/**
+               * Agrupados por habilidad. Con los objetivos por golpe hay ~14
+               * entradas por personaje, y un desplegable plano de 20 opciones no
+               * se lee: hay que recorrerlo entero cada vez.
+               */}
+              {agruparObjetivos(objetivos).map(({ grupo, etiqueta, objetivos: delGrupo }) => (
+                <optgroup key={grupo} label={etiqueta}>
+                  {delGrupo.map((entry) => (
+                    <option key={entry.id} value={entry.id}>
+                      {entry.name}
+                    </option>
+                  ))}
+                </optgroup>
               ))}
             </select>
           ) : (

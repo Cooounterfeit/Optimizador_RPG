@@ -3,8 +3,8 @@
  *
  * El limite que me encontre: `projectProfile` solo SUBE de nivel, y
  * `leveling.growth` es global para toda la plantilla. Con esas dos cosas, un
- * promedio de 119 personajes deja a los que no caen en la media un 3-8 % por
- * debajo — medido: Ganyu al 3,1 %.
+ * promedio de los perfiles deja a los que no caen en la media un 3-8 % por
+ * debajo — medido sobre la plantilla, hasta un 3,1 % en un personaje concreto.
  *
  * La solucion que cabe en el motor: `growth` evalua `base_<clave>`, y `base_`
  * puede contener el factor de crecimiento DE ESE personaje. Se anade a cada

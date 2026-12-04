@@ -18,7 +18,14 @@ import { resolve } from 'node:path';
 import { chromium } from 'playwright';
 
 const ORIGEN = process.argv[2] ?? 'http://localhost:4400';
-const PLANTILLA = resolve(process.argv[3] ?? 'apps/web/dist/examples/genshin.zenith.json');
+/**
+ * Por defecto se verifica la plantilla ACTIVA, no la de `dist`.
+ *
+ * `apps/web/dist` es un artefacto de build que puede estar obsoleto: apuntar ahi
+ * hacia que la comprobacion diera por bueno un fichero que no es el que se
+ * publica, y las herramientas de este repo leian datos ya borrados.
+ */
+const PLANTILLA = resolve(process.argv[3] ?? 'apps/web/public/examples/genshin.zenith.json');
 const tpl = JSON.parse(readFileSync(PLANTILLA, 'utf8')).template;
 
 const browser = await chromium.launch();

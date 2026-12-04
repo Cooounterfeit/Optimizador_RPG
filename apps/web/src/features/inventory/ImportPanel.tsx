@@ -8,7 +8,7 @@ import {
 } from '@zenith/data-access';
 import { projectProfile } from '@zenith/core-engine';
 import { clampTalent, importGood, inventoryRules, type ImportResult } from '@zenith/inventory';
-import type { GameTemplate } from '@zenith/shared-types';
+import { baseOf, baseValue, type GameTemplate } from '@zenith/shared-types';
 
 import { Button } from '../../components/ui/Button';
 import {
@@ -231,9 +231,9 @@ export function ImportPanel({ template, onImported }: ImportPanelProps) {
            * la comprobacion: si el archivo dice el nivel actual no hay nada que
            * proyectar y la base se queda como esta.
            */
-          let stats: Record<string, number> = { ...profile.base };
+          let stats: Record<string, number> = { ...baseOf(profile) };
           if (levelKey && nivel !== undefined && template.leveling) {
-            const nivelBase = Number(profile.base[levelKey] ?? template.leveling.min);
+            const nivelBase = Number(baseValue(profile, levelKey) ?? template.leveling.min);
             if (nivel > nivelBase) {
               const proyectado = projectProfile(template, profile, nivel);
               if (proyectado.ok) stats = proyectado.base;

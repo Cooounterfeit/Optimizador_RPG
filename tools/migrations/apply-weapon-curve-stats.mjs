@@ -19,8 +19,8 @@
  * Uso:
  *   node tools/apply-weapon-curve-stats.mjs <zenith.json> <arma-curvas.json> [--catalog=<ruta>]
  */
-import { cargarInventario } from './lib/lib.mjs';
-import { loadTemplate, loadCatalog, saveCatalog, readJson } from './lib/template-io.mjs';
+import { cargarInventario } from '../lib/lib.mjs';
+import { loadTemplate, loadCatalog, saveCatalog, readJson } from '../lib/template-io.mjs';
 
 const [, , zenithPath, datosPath, flagCatalog] = process.argv;
 if (!zenithPath || !datosPath) {

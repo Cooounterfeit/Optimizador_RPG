@@ -50,6 +50,7 @@
  */
 
 import { analyzeDirections, canMergeGroup, DOWN, UNKNOWN, UP } from './analysis.js'
+import { baseOf } from './base.js'
 import {
   compileFormula, compileFormulaInterval, formulaVariables,
   type CompiledFormula, type IntervalFormula,
@@ -334,7 +335,8 @@ function buildLayout(req: SolveRequest): Layout {
   derived.forEach((d, i) => varIndex.set(d.id, 2 * S + i))
 
   const D = derived.length
-  const extraKeys = Object.keys(profile.base).filter((k) => !statIndex.has(k))
+  const basePerfil = baseOf(profile)
+  const extraKeys = Object.keys(basePerfil).filter((k) => !statIndex.has(k))
   extraKeys.forEach((k, i) => varIndex.set(`base_${k}`, 2 * S + D + i))
 
   // Rango de cada habilidad (`skill_<id>`): constantes durante la busqueda.
@@ -358,8 +360,8 @@ function buildLayout(req: SolveRequest): Layout {
   contextVars.forEach((name, j) => varIndex.set(name, contextBase + j))
 
   const vars = new Float64Array(contextBase + contextVars.length)
-  for (let i = 0; i < S; i++) vars[S + i] = profile.base[statIds[i]] ?? neutral[i]
-  extraKeys.forEach((k, i) => { vars[2 * S + D + i] = profile.base[k] ?? 0 })
+  for (let i = 0; i < S; i++) vars[S + i] = basePerfil[statIds[i]] ?? neutral[i]
+  extraKeys.forEach((k, i) => { vars[2 * S + D + i] = basePerfil[k] ?? 0 })
   skillVars.forEach(([, rank], j) => { vars[skillBase + j] = rank })
   contextVars.forEach((name, j) => { vars[contextBase + j] = contextValues[name] })
 
@@ -855,6 +857,9 @@ function solveCore(req: SolveRequest, hooks: SolveHooks = {}): SolveResponse {
   /** Convierte el aporte crudo de una pieza a la representacion del modo. */
   const asContribution = (i: number, raw: number) => (mode[i] === MUL ? 1 + raw / 100 : raw)
 
+  /** Los stats base del perfil, ya como objeto: `base` es opcional y se hidrata. */
+  const baseDelPerfil = baseOf(profile)
+
   // ---- Ranuras y requisitos -------------------------------------------------
   const slotIds = template.slots.map((s) => s.id)
   const slotPos = new Map(slotIds.map((id, i) => [id, i]))
@@ -916,7 +921,7 @@ function solveCore(req: SolveRequest, hooks: SolveHooks = {}): SolveResponse {
     let ok = true
     for (const [k, need] of Object.entries(it.requires ?? {})) {
       if (isFinalReq(k)) continue
-      if ((profile.base[k] ?? 0) < need) { ok = false; break }
+      if ((baseDelPerfil[k] ?? 0) < need) { ok = false; break }
     }
     if (!ok) { requirementFiltered++; continue }
     usable.push({ it, allowed })
@@ -2154,10 +2159,11 @@ function bruteForceCore(req: SolveRequest): { score: number; itemIds: string[] }
   const { S, statIndex, mode, neutral } = L
   const profile = template.baseProfiles.find((p) => p.id === profileId)!
   const finalReqs = template.requirementsFrom === 'final'
+  const baseDelPerfil = baseOf(profile)
 
   const usable = items.filter((it) =>
     Object.entries(it.requires ?? {}).every(([k, need]) =>
-      (finalReqs && statIndex.has(k)) || (profile.base[k] ?? 0) >= need))
+      (finalReqs && statIndex.has(k)) || (baseDelPerfil[k] ?? 0) >= need))
 
   const slotIds = template.slots.map((s) => s.id)
   const bySlot: (Item | null)[][] = template.slots.map((slot) => {

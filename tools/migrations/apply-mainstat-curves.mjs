@@ -27,8 +27,8 @@
  * Uso:
  *   node tools/apply-mainstat-curves.mjs <zenith.json> <curvas.json>
  */
-import { cargarInventario } from './lib/lib.mjs';
-import { loadTemplate, saveTemplate, readJson } from './lib/template-io.mjs';
+import { cargarInventario } from '../lib/lib.mjs';
+import { loadTemplate, saveTemplate, readJson } from '../lib/template-io.mjs';
 
 const [, , zenithPath, curvesPath] = process.argv;
 if (!zenithPath || !curvesPath) {

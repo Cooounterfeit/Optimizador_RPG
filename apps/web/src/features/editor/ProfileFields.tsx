@@ -43,7 +43,12 @@ export const profileDraftFrom = (profile: BaseProfile, template: GameTemplate): 
   const base: Record<string, string> = {};
   const extra: Record<string, string> = {};
 
-  for (const [key, value] of Object.entries(profile.base)) {
+  /**
+   * `base` es opcional: los numeros del personaje pueden venir de un dataset y
+   * no estar en la plantilla todavia. Sin el `?? {}`, abrir a editar un perfil
+   * sin hidratar lanzaba `Object.entries(undefined)`.
+   */
+  for (const [key, value] of Object.entries(profile.base ?? {})) {
     if (typeof value !== 'number') continue;
     if (statIds.has(key)) base[key] = String(value);
     else extra[key] = String(value);

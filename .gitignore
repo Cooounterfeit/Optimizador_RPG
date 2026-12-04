@@ -65,3 +65,10 @@ Fase 2/
 # Los datasets viven en su propio repo (Zenith_Optimizer_Datasets).
 # Aqui solo se guarda la URL y el sha256 que los referencia.
 datasets/
+
+# Cache de compilacion incremental de TypeScript: se regenera sola y cambia en
+# cada build, asi que versionarla solo produce ruido en los diffs.
+*.tsbuildinfo
+
+# Configuracion local de la herramienta (agentes, ajustes por maquina).
+.commandcode/

@@ -15,7 +15,7 @@
 import type { GameTemplate, Item } from '@zenith/shared-types';
 
 import type { InventoryCatalog } from '../catalog.js';
-import { entryItem } from '../entries.js';
+import { buscarEntrada, entryItem } from '../entries.js';
 import {
   mainStatValue,
   mapSlot,
@@ -305,7 +305,7 @@ export function importGood(
   let importedEntries = 0;
 
   entries.forEach((source, index) => {
-    const entry = catalog.entries.find((candidate) => candidate.key === source.key);
+    const entry = buscarEntrada(catalog, source.key);
     if (!entry) {
       skipped++;
       return;

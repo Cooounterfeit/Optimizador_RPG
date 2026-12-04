@@ -6,8 +6,18 @@
  * de cada entrada es la que consume la app.
  */
 import { readFileSync } from 'node:fs';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const leer = (p) => JSON.parse(readFileSync(`datasets/genshin/${p}`, 'utf8'));
+/**
+ * El dataset vive en su propio repo, no dentro del optimizador. La ruta se puede
+ * pasar como primer argumento; si no, se usa el clon hermano.
+ */
+const AQUI = dirname(fileURLToPath(import.meta.url));
+const DIR_DATOS =
+  process.argv[2] ?? join(AQUI, '..', '..', 'Zenith_Optimizer_Datasets', 'genshin');
+
+const leer = (p) => JSON.parse(readFileSync(join(DIR_DATOS, p), 'utf8'));
 
 const chars = leer('characters.json');
 const tal = leer('talents.json');
@@ -30,7 +40,15 @@ const f = chars.entries.find((e) => e.name === 'Furina');
 ok(Boolean(f), 'existe');
 ok(f?.base?.hp === 1191.65, 'hp coincide con la fuente', `${f?.base?.hp}`);
 ok(f?.base?.atk === 18.9924, 'atk coincide', `${f?.base?.atk}`);
-ok(f?.base?.curve_hp === 'GROW_CURVE_HP_S5', 'trae el NOMBRE de la curva', `${f?.base?.curve_hp}`);
+/**
+ * La curva es un NUMERO, no el nombre del tipo.
+ *
+ * Antes era `GROW_CURVE_HP_S5`, que no sirve: 44 valores distintos caen dentro
+ * de ese mismo nombre. El motor necesita el numero para calcular
+ * `base_hp * base_curve_hp / 89`.
+ */
+ok(typeof f?.base?.curve_hp === 'number', 'trae la curva como NUMERO', `${f?.base?.curve_hp}`);
+ok(f?.base?.sel_physical !== undefined, 'trae sel_physical', `${f?.base?.sel_physical}`);
 ok(f?.element === 'Water', 'trae elemento', `${f?.element}`);
 ok(f?.weaponType === 'WEAPON_SWORD_ONE_HAND', 'trae tipo de arma', `${f?.weaponType}`);
 ok(!('abilities' in (f ?? {})), 'NO lleva habilidades (van aparte)');

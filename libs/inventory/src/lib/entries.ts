@@ -148,6 +148,34 @@ export function entryPassives(
   });
 }
 
+/**
+ * Clave comparable: sin mayusculas, espacios ni signos.
+ *
+ * El catalogo usa el NOMBRE visible como clave (`Dull Blade`) y los formatos de
+ * importacion usan el id del juego de origen (`DullBlade`). Comparar en crudo
+ * descartaba 401 de las 449 armas de un GOOD real, incluidas TODAS las espadas,
+ * y el optimizador devolvia cero builds porque el slot `weapon` es obligatorio.
+ *
+ * Se comprobo que normalizar no crea ambiguedad: las 316 claves del catalogo
+ * siguen siendo 316 despues de normalizar.
+ */
+const claveDe = (texto: string): string =>
+  String(texto)
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, '');
+
+/** Entrada del catalogo por clave, aceptando el id del formato de origen. */
+export function buscarEntrada(catalog: InventoryCatalog, key: string) {
+  const exacta = catalog.entries.find((candidate) => candidate.key === key);
+  if (exacta) return exacta;
+  const buscada = claveDe(key);
+  return catalog.entries.find(
+    (candidate) => claveDe(candidate.key) === buscada || claveDe(candidate.name) === buscada,
+  );
+}
+
 /** Convierte una entrada del catalogo en una pieza del inventario. */
 export function entryItem(
   catalog: InventoryCatalog,
@@ -158,7 +186,7 @@ export function entryItem(
   ascension?: number,
   refinement?: number,
 ): Item | null {
-  const entry = catalog.entries.find((candidate) => candidate.key === key);
+  const entry = buscarEntrada(catalog, key);
   if (!entry) return null;
 
   const lvl = Math.max(1, Math.min(level || 1, entry.maxLevel));

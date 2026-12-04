@@ -81,6 +81,35 @@ export const AllySchema = z.object({
 export type Ally = z.infer<typeof AllySchema>;
 
 /**
+ * Catalogo de buffs que puede aportar un aliado cualquiera.
+ *
+ * POR QUE ESTO EXISTE
+ * -------------------
+ * `allies` obliga a la plantilla a nombrar QUIEN es el aliado:
+ *
+ *   { "profileId": "Bennett", "buffs": [...] }
+ *
+ * Eso mete un personaje concreto en un fichero que es configuracion. Y ademas,
+ * si el dataset añade un personaje, no puede ser aliado hasta que alguien edite
+ * el JSON a mano.
+ *
+ * `allyBuffs` declara las FORMULAS, sin decir quien las cumple:
+ *
+ *   { "id": "burstAtkBonus", "formula": "min(ctx_burstAtkRatio * base_atk, 674)" }
+ *
+ * El jugador elige el perfil; si su burst expone `ATK Bonus Ratio`, el buff vale
+ * lo suyo; si no, vale 0. El dato lo pone el dataset del personaje, no el JSON.
+ *
+ * POR QUE NO ES UN BUFF PARA TODOS
+ * --------------------------------
+ * Porque la formula se evalua con el perfil de CADA aliado. Un personaje sin ese
+ * parametro en su burst da 0, que es la verdad: no aporta ese buff.
+ */
+export const AllyBuffDefSchema = AllyBuffSchema;
+
+export type AllyBuffDef = z.infer<typeof AllyBuffDefSchema>;
+
+/**
  * Definicion de equipo de la plantilla.
  *
  * `maxSize` es cuantos aliados caben. El juego de referencia usa 3, pero un

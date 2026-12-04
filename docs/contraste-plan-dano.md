@@ -1,0 +1,569 @@
+# Contraste plan ↔ ejecución: daño completo como GO
+
+**Qué es este documento:** el registro de qué se planeó, qué se hizo de verdad y qué se
+encontró por el camino. Se escribe al cerrar cada fase. Donde el plan y la realidad
+difieren, **manda la medición**, y la diferencia se anota aquí en vez de disimularse.
+
+- **Plan:** `~/.commandcode/plans/dano-completo-como-go.md`
+- **Última fase cerrada:** 2 (stat de escalado)
+- **Empezó:** 2026-12-04
+
+---
+
+## Resumen del avance
+
+| Fase | Plan | Estado | Diferencia con lo planeado |
+|---|---|---|---|
+| 1 | Multiplicadores de talento como variables | **cerrada** | El mecanismo ya existía y estaba probado: solo hubo que alimentarlo |
+| 2 | Stat de escalado | **cerrada** | La lista a mano que preveía **no hizo falta**: el texto del dataset acierta |
+| 3 | Un objetivo por golpe, generado | **cerrada** | Se generaban 2.946 objetivos; el clasificador bajó a **1.798 golpes** reales |
+| 4 | Infusión y variantes | **cerrada** | Apareció un defecto mayor: el bono se elegía por el elemento del **personaje**, no del **golpe** |
+| 5 | Pasivas | **cerrada (mecanismo)** | El dato no existe más que en prosa: se declara, y la cobertura es **0 de 131** (curaduría pendiente) |
+| 6 | Constelaciones | **cerrada (mecanismo)** | Mismo formato que las pasivas; mismo estado de cobertura |
+| 7 | UI del selector | **cerrada** | Agrupado por habilidad con `optgroup`; por id, sin campo nuevo |
+| 8 | Verificación contra GO | **desbloqueada** | La premisa era falsa: el GOOD **sí** trae nivel, talentos y constelación en **106/106** |
+
+---
+
+## Fase 1 — Multiplicadores de talento como variables
+
+### Lo que decía el plan
+
+Crear un bloque `talentVars` en la plantilla y materializar un contexto por parámetro
+en hidratación. Se preveía escribir el mecanismo.
+
+### Lo que había de verdad
+
+El mecanismo **ya existía y tenía 8 tests**:
+
+| Pieza | Dónde | Estado previo |
+|---|---|---|
+| `from` en un contexto | `context.ts:38-46` | hecho |
+| Resolución por nivel | `optimizer.ts:265-289` | hecho |
+| Desfase 1-based cubierto | `talent-context.spec.ts` | probado |
+| UI pasando `talentValues` | `OptimizerPage.tsx:127-130` | hecho |
+
+El plan sobreestimó el trabajo del motor. Lo que faltaba era **el generador**.
+
+### Lo que se hizo
+
+| Archivo | Qué |
+|---|---|
+| `libs/datasets/src/lib/talent-vars.ts` (nuevo) | `talentVarsOf`, `talentContextValues` |
+| `libs/datasets/src/lib/talent-vars.spec.ts` (nuevo) | 11 tests |
+| `game-template.ts` | `TalentVarsSchema` + campo `talentVars` |
+| `OptimizerWorkspaceProvider.tsx` | carga el dataset y expone `talentVarsOfProfile` |
+| `hit-objectives.ts` (nuevo) | objetivo por golpe, con `scope` |
+| `hit-damage.spec.ts` (nuevo, motor real) | 4 tests de extremo a extremo |
+
+### Medición
+
+```
+perfiles: 131/131 con variables
+golpes:   2.946  (22,5 por personaje)
+máximo:   Varka 39 · Raiden 36 · Tartaglia 36
+mínimo:   Ningguang 13
+```
+
+Prueba con el motor real, Ayaka `4-Hit DMG`:
+
+```
+totalAtk 399,069436946 × critMult 1,0442 × (1 + 0/100) × 0,447661 = 186,54405699868389
+```
+
+`0,447661` es el nivel 10 de `4-Hit DMG` en `talents.json`. Cuadra al decimal.
+
+### Tres fallos que solo aparecieron midiendo
+
+1. **`atk` en el motor es la suma de piezas, no el total.** El perfil se lee como
+   `base_atk`. El primer test daba 0 y la fórmula era mía la que estaba mal.
+2. **El dataset da los stats a nivel 1.** Sin `projectProfile`, el perfil no cumple el
+   `requires` de ninguna pieza y la búsqueda devuelve **0 builds**. Diagnosticado con
+   `posible: 0`, no con una suposición.
+3. **La plantilla declara ranura `weapon` y el seed no trae armas.** Un inventario
+   incompleto no falla: devuelve cero. Se resolvió añadiendo un arma al inventario de
+   prueba.
+
+**Regla que sale de esto:** cuando el motor devuelve 0 builds, el problema suele estar
+en el inventario o en el perfil, no en la fórmula.
+
+---
+
+## Fase 2 — Stat de escalado
+
+### Lo que decía el plan
+
+El dato no existe en el dataset; preveía una lista explícita en `stat-scaling.json`, con
+el texto como pista y ATK por defecto. Daba por hecho que **habría que escribir la lista a
+mano para los personajes que escalan fuera de ATK**.
+
+### Lo que se encontró
+
+El texto del dataset **acierta solo**. Sobre 2.946 golpes:
+
+| Stat | Golpes | % |
+|---|---|---|
+| ATK | 2.804 | 95,2 % |
+| HP | 60 | 2,0 % |
+| DEF | 41 | 1,4 % |
+| EM | 41 | 1,4 % |
+
+**31 perfiles** con algún golpe fuera de ATK, y la lista es la correcta: Hu Tao, Yelan,
+Neuvillette, Furina, Kokomi, Nilou (HP); Noelle, Albedo, Chiori, Xilonen, YunJin (DEF);
+Nahida, Alhaitham, Sethos (EM).
+
+**La lista a mano no hizo falta.** El campo `statScaling` existe como escape para cuando el
+autor sepa más que el texto, pero hoy la plantilla no lo declara y la cobertura es la del
+dataset.
+
+### Los falsos positivos, que sí fueron reales
+
+La primera medición dio **38** perfiles fuera de ATK, y siete eran falsos:
+
+| Personaje | Texto que engañó | Qué era en realidad |
+|---|---|---|
+| Amber, Ganyu, Ningguang | `Inherited HP` | un atributo heredado, no daño |
+| Xiao | `Life Drain` + `Current HP Per Second` | coste de vida, no daño |
+| Lyney | `Grin-Malkin Hat Inherited HP` | atributo del sombrero |
+| Clorinde | `Bond of Life Gain` | ganancia de vida, no daño |
+
+Sin ampliar la exclusión, **siete personajes que escalan con ATK se habrían calculado con
+HP**: un número plausible y equivocado, que es el peor fallo posible aquí.
+
+Ampliada la lista (`Inherited|Drain|Gain|Per Second|Bond of Life|Current HP`), la medición
+bajó a **31 perfiles** y coincidió con el juego.
+
+Los siete casos están en `talent-scaling.spec.ts` como tests de regresión con el texto
+literal que los provocó.
+
+### Lo que se hizo
+
+| Archivo | Qué |
+|---|---|
+| `libs/datasets/src/lib/talent-scaling.ts` (nuevo) | `scalingFromText`, `resolveScaling`, `revisarConfig` |
+| `libs/datasets/src/lib/talent-scaling.spec.ts` (nuevo) | 23 tests, 7 de ellos casos reales del dataset |
+| `talent-vars.ts` | `TalentVar.scaling`; el stat se resuelve al generar |
+| `game-template.ts` | `StatScalingSchema` + campo `statScaling` |
+| `hit-objectives.ts` | la fórmula usa el stat de la variable, no un ATK fijo |
+| `tools/audit.mjs` | comprobación 13: `statScaling` no puede nombrar perfiles fantasma ni stats inválidos |
+
+### Por qué el stat se resuelve en la variable y no en el objetivo
+
+Si `hit-objectives.ts` recalculara el stat, habría **dos sitios** decidiendo lo mismo y uno
+se quedaría atrás. Ahora la variable llega con `scaling` ya resuelto y el generador solo lo
+traduce a `totalAtk` / `totalHp` / `totalDef` / `emTotal`.
+
+---
+
+## Fase 3 — Objetivos por golpe: qué es daño
+
+### Lo que decía el plan
+
+Clasificar los parámetros con una lista de exclusiones, y quedarse con ~1.927 golpes de
+los 3.109 parámetros.
+
+### Lo que se hizo
+
+| Archivo | Qué |
+|---|---|
+| `libs/datasets/src/lib/talent-classify.ts` (nuevo) | `isHitDamage`, `motivoDeExclusion` |
+| `libs/datasets/src/lib/talent-classify.spec.ts` (nuevo) | 14 tests |
+| `talent-vars.ts` | `TalentVar.isHit` y `unit`; el clasificador corre al generar |
+| `hit-objectives.ts` | filtra por `isHit`; el contexto sigue con **todas** las variables |
+| `tools/audit.mjs` | comprobación 14: control inverso de la clasificación |
+
+### Medición
+
+```
+variables totales: 2.946
+golpes ofrecidos:  1.798
+excluidos:         1.148
+```
+
+Motivos de exclusión, contados:
+
+| Motivo | Cuántos |
+|---|---|
+| no menciona DMG | 1.051 |
+| `Bonus` | 41 |
+| `Shield` | 40 |
+| `Increase` | 9 |
+| `Interval` | 3 |
+| `Absorption` | 2 |
+| `Reduction` | 1 |
+| `Consumption` | 1 |
+
+Los **1.051** que no mencionan DMG son enfriamientos, costes de energía, radios y
+duraciones: no son algo que se optimice.
+
+### El control inverso, que encontró un falso positivo
+
+No basta con revisar lo excluido: hay que revisar **lo aceptado**. Se buscó entre los
+1.798 golpes aceptados cual tenía un nombre que su propio texto desmentía, y salió uno:
+
+```
+Noelle [skill]  "DMG Absorption (1/2)"
+                template: {param1:P} DEF+{param7:I}
+                valores: 1.6, 1.72, 1.84, 2
+```
+
+Es el **escudo** de Noelle: 160 % de DEF + 769 plano. Absorber daño no es hacer daño. Se
+colaba porque no llevaba la palabra "Shield". Añadido `Absorption` a la exclusión, y el
+control inverso quedó **vacío**.
+
+### Por qué el contexto NO se filtra
+
+Se filtró la lista de **objetivos**, no las variables. `CD` no se ofrece como objetivo,
+pero su variable sigue declarada: si una fórmula la nombrara, el motor no compilaría y la
+búsqueda reventaría. Hay un test que fija exactamente eso.
+
+### Un golpe que escala con HP, con el motor real
+
+```
+base_hp 200 × multiplicador 1.0 (nivel 10) = 200
+```
+
+Con `atk: 0` en el perfil. Si la fórmula usara ATK, el resultado sería 0 y el fallo sería
+silencioso. Ahora sería un test en rojo.
+
+**Decisión que se tomó:** filtrar al generar, en vez de generar todo y agrupar en la UI. La
+segunda opción habría dejado el selector con 2.946 entradas, y encontrar "Burst DMG" entre
+enfriamientos no es una mejora de agrupación: es ruido. El autor que necesite un parámetro
+no-golpe en una fórmula lo tiene igual, porque las variables no se filtran.
+
+---
+
+## Fase 4 — Elemento del golpe
+
+### Lo que decía el plan
+
+"Infusión y variantes: no cambia el multiplicador, cambia qué `dmgBonus` aplica."
+
+### Lo que apareció al mirarlo
+
+El defecto era **más grande** que la infusión. La plantilla elegía el bono de daño por el
+elemento del **personaje**, con `base_sel_pyro`, `base_sel_cryo`…, y lo aplicaba a **todos**
+sus golpes. Dos consecuencias, una medida y una de modelo:
+
+1. **Suma doble en 4 personajes.** Eula, Razor, Xinyan y Freminet tienen **dos** flags `sel_`
+   activos (`sel_cryo + sel_physical`, etc.). La fórmula suma todos los que estén a 1, así
+   que su bono era `cryo_dmg_ + physical_dmg_` a la vez. En el juego son excluyentes: el
+   normal de Eula es físico y su burst criogénico.
+
+   ```
+   Eula     sel_cryo + sel_physical
+   Razor    sel_electro + sel_physical
+   Xinyan   sel_pyro + sel_physical
+   Freminet sel_cryo + sel_physical
+   ```
+
+2. **Los golpes físicos de un personaje elemental recibían su bono elemental.** El normal de
+   Hu Tao es físico, pero se calculaba con el bono piro.
+
+Y el caso extremo: **un catalizador nunca pega físico**. Sus 30 personajes no tienen ningún
+golpe físico, ni el normal.
+
+### Lo que se hizo
+
+| Archivo | Qué |
+|---|---|
+| `libs/datasets/src/lib/hit-element.ts` (nuevo) | `hitElement`, `dmgBonusFormula`, `infusionDe` |
+| `libs/datasets/src/lib/hit-element.spec.ts` (nuevo) | 17 tests |
+| `talent-vars.ts` | `TalentVar.element`; el elemento se resuelve al generar |
+| `game-template.ts` | `InfusionsSchema` + campo `infusions` |
+| `hit-objectives.ts` | la fórmula escribe el bono **del golpe**, no el del personaje |
+| `tools/audit.mjs` | comprobación 15: infusión no puede apuntar a perfiles fantasma |
+
+La regla que se codifica:
+
+- **Catalizador**: todo elemental, nunca físico.
+- **Resto**: normal, cargado y caída son físicos; habilidad y burst son del elemento.
+- **Infusión**: declarada por el autor, porque es una decisión del jugador (Ayaka puede pegar
+  físico si no usa su dash).
+
+### Medición
+
+```
+golpes: 1.798   ·   de catalizadores: 356
+
+physical  954     anemo     164     electro  151     cryo  138
+hydro     125     pyro      108     dendro    92     geo    66
+```
+
+Los cuatro que sumaban dos bonos, ahora separados:
+
+| Personaje | Reparto por golpe |
+|---|---|
+| Eula | 12 físico · 6 criogénico |
+| Razor | 9 físico · 4 electro |
+| Xinyan | 9 físico · 2 piro |
+| Freminet | 9 físico · 12 criogénico |
+
+### El fallo que encontré al medir
+
+La primera medición dio **1.798 golpes, todos físicos**. El código parecía bien. La causa: la
+plantilla publicada **no lleva `base`** — los flags `sel_*` y `wt_*` viven en
+`characters.json` y se hidratan al cargar. Mi script leía el perfil crudo, sin flags, así que
+`elementoDelPerfil` devolvía `null` y todo caía a físico.
+
+No había ningún error: había 1.798 objetivos con el bono equivocado. Corregido el script
+(hidratar primero), y añadidos dos tests que fijan la diferencia entre plantilla cruda y
+hidratada, para que el fallo no pueda volver en silencio.
+
+---
+
+## Fases 5 y 6 — Pasivas y constelaciones
+
+### Lo que decía el plan
+
+"Fichero declarativo, curaduría incremental y honesta. El auditor reporta N de 138."
+
+### Lo que hay en el dataset, medido
+
+| Qué | Cuánto |
+|---|---|
+| Entradas `passive` en `codex.en.json` | **370** |
+| Entradas `constellation` | **738** |
+| `abilities.passive` en `talents.json` | **0 de 138** |
+
+Las pasivas **solo existen como prosa**, y no toda prosa con un porcentaje sirve:
+
+| Texto real | ¿Es daño? |
+|---|---|
+| `"deal 30% increased DMG for 6s"` (Ayaka) | sí |
+| `"12% chance to obtain double the product"` (Jean) | **no**, es cocina |
+| `"20% chance to refund a portion of the crafting materials"` (Lisa) | **no**, es alquimia |
+| `"DEF decreased by 15% for 10s"` (Lisa) | sí, pero **debuff al enemigo** |
+
+277 de las 370 mencionan un porcentaje. Extraerlas por regex daría una pasiva de cocina
+aplicándose al daño de un personaje: un número plausible y falso, que es el fallo que este
+plan existe para evitar.
+
+### Lo que se hizo
+
+| Archivo | Qué |
+|---|---|
+| `libs/datasets/src/lib/declaradas.ts` (nuevo) | tipos, `revisarDeclaradas`, `formulasDe` |
+| `libs/datasets/src/lib/declaradas.spec.ts` (nuevo) | 10 tests |
+| `game-template.ts` | `DeclaradaSchema` + campo `declaradas` |
+| `tools/audit.mjs` | comprobación 16: coherencia y **cobertura visible** |
+
+El formato cubre las dos fases con un solo esquema, porque son lo mismo con otro requisito:
+
+```json
+{ "KamisatoAyaka": [
+    { "id": "a1", "name": "Amatsumi Kunitsumi Sanctification",
+      "requires": { "ascension": 1 },
+      "effects": [{ "statId": "normal_dmg_", "value": 30, "conditional": "afterSkill" }] },
+    { "id": "c2", "name": "...", "requires": { "constellation": 2 },
+      "effects": [{ "statId": "cryo_dmg_", "value": 20 }] } ] }
+```
+
+`formulasDe` convierte cada efecto en fórmula: con condicional, `cond_afterSkill * 30`; sin
+él, el valor directo. Así la regla de "esta pasiva solo aplica cuando está encendida" se
+escribe una vez.
+
+### Cobertura: 0 de 131, y dicho
+
+El fichero está vacío a propósito. Rellenarlo exige revisar cada pasiva **contra el juego**
+—qué estadística, qué valor, con qué condición— y eso no se hace por volumen desde aquí. El
+auditor lo dice con la cifra delante:
+
+```
+pasivas declaradas: 0 de 131 perfiles (curaduria pendiente)
+```
+
+Es la diferencia entre "el mecanismo está" y "el contenido está". Lo primero sí; lo segundo
+no, y no se disfraza.
+
+### Por qué no se intentó la extracción automática
+
+Porque el daño de un fallo aquí **no es visible**: una pasiva de cocina aplicada como bono de
+daño produce un número creíble. El plan ya lo advertía: *"un número inventado es peor que un
+hueco"*. Con 277 candidatos y varios falsos positivos confirmados en una muestra de ocho, la
+tasa de error habría sido inaceptable sin revisión humana de todos modos.
+
+---
+
+## Fase 7 — Selector de objetivos
+
+### Lo que decía el plan
+
+"Selector agrupado: Normal (por golpe) · Charged · Plunge · Skill · Burst · Reacción."
+
+### Lo que se hizo
+
+`objective-groups.ts` + `objective-groups.spec.ts` (10 tests), y `SetupBar.tsx` pasa de un
+`<select>` plano a `<optgroup>` por habilidad.
+
+La agrupación sale del **id**, que ya lleva la habilidad (`hit_t_normal_param1`). No se añadió
+un campo al esquema por algo que solo usa la UI: si algún día hace falta más información que
+el id, se añade entonces.
+
+```tsx
+{agruparObjetivos(objetivos).map(({ grupo, etiqueta, objetivos }) => (
+  <optgroup key={grupo} label={etiqueta}> … </optgroup>
+))}
+```
+
+### Lo que no se hizo, y por qué
+
+El plan listaba también **Charged** y **Plunge** como grupos propios. Hoy caen en Normal,
+porque el dataset no los separa: `Charged Attack DMG` es un parámetro más de la habilidad
+`normal`, y `hit_t_normal_param8` es tan "normal" como `param1`. Separarlos exigiría leer el
+texto del golpe en la UI, que es justo lo que el clasificador hace en la capa de datos.
+
+Se prefirió un grupo menos y correcto que cinco con dos mal puestos.
+
+### Verificación
+
+`267/267` en todo `src/features/optimizer`, sin cambios en los specs que ya existían — el
+marcado nuevo no rompió ninguna prueba de la barra.
+
+---
+
+## Fase 8 — Comparación contra GO
+
+### Lo que decía el plan
+
+"Bloqueada: hace falta un GOOD con `characters` completo."
+
+### La premisa era falsa, y se comprobó
+
+| Qué | Cuánto |
+|---|---|
+| Personajes en `GOOD_solicitado.json` | **106** |
+| Con `level` | **106/106** |
+| Con `ascension` | **106/106** |
+| Con `talent` (auto/skill/burst) | **106/106** |
+| Con `constellation` | **106/106** |
+| Con artefactos equipados | **94** |
+
+Ejemplo real, `Eula`: nivel 80, ascensión 6, talentos 8/8/9, constelación 0.
+
+**No estaba bloqueada.** El documento la daba por bloqueada citando una medición anterior sobre
+*otro* GOOD —el que no traía la ficha de Furina—, y se arrastró como si fuera de este.
+
+### Lo que se hizo
+
+`tools/compare-go.mjs`: mide el lado ZO con el personaje y el golpe que se le pida, y deja el
+lado GO con **la forma exacta del dato que falta**.
+
+```
+personaje:  Eula
+ficha:      nivel 80, ascension 6, constelacion 0
+talento:    normal = nivel 8
+multiplicadores que ZO usaria:
+  1-Hit DMG    1.533798
+  2-Hit DMG    1.599066
+  ...
+```
+
+### Lo que NO se hizo
+
+**No se inventó el número de GO.** GO no está ejecutado; no hay proceso que devuelva su
+resultado. El script acepta `GO_DANO=1234` y entonces calcula la diferencia, pero sin ese
+número dice exactamente eso: *"sin ese número no se puede afirmar nada sobre la diferencia"*.
+
+Es la regla del plan aplicada a sí mismo: una cifra que no se ha medido no se escribe.
+
+### Lo que queda para cerrarla de verdad
+
+1. Ejecutar GO con el mismo GOOD y **el mismo golpe**, y anotar su número.
+2. Comparar: tolerancia < 0,1 % en el score del golpe.
+3. Repetir con 10 personajes que cubran HP, DEF, EM y catalizador.
+
+El script ya tiene el lado ZO; falta el otro lado, y eso es trabajo de ejecución, no de código.
+
+### Segunda pasada de la Fase 8: el lado ZO, con el motor real
+
+El primer `compare-go.mjs` **replicaba la fórmula** (`atk × crit × bono × multiplicador`). Eso
+mide la fórmula del script, no la del producto: si el motor cambia, el script sigue dando el
+número viejo y la comparación parece correcta. Reescrito para llamar a `evaluar()`, el mismo
+camino que usa la app.
+
+**Y apareció un defecto de producción:**
+
+`evaluar()` no recibía `talentValues` ni `context`, así que **cualquier objetivo con `from`
+daba 0**. No era el script: la hoja de personaje llama a `evaluar` y tampoco los pasaba. El
+multiplicador caía a su `default` (0) sin ningún error visible.
+
+Corregido en `evaluar.ts` (parámetro `extra` opcional) y en `optimizer.worker.ts` (los pasa,
+porque ya viajaban en la petición).
+
+Resultado, Eula con el motor real:
+
+```
+golpe:  1-Hit DMG   (normal, nivel 8)
+formula: totalAtk * critMult * (1 + (allDmg_ + physical_dmg_ + dmg_normal_)/100) * ctx_t_normal_param1
+dano:   1115,5111674338195
+sets:   2x Bloodstained Chivalry
+```
+
+### Y un segundo defecto: el escalado por parámetro no bastaba
+
+Con Hu Tao salió `totalAtk` para `Blood Blossom DMG`, y su skill **escala con HP**. La causa:
+
+```
+param2 "ATK Increase"      -> "{param2:F2P} Max HP"    <- la señal, en el parámetro de al lado
+param3 "Blood Blossom DMG" -> "{param3:P}"             <- el golpe, sin señal propia
+```
+
+Añadido `scalingFromAbility`: si el golpe no declara su stat, se mira la habilidad entera.
+
+**Pero la primera versión heredó demasiado.** Pasó de 31 a 45 perfiles fuera de ATK, y entre
+los nuevos estaban **Bennett, Barbara, Diona y Baizhu**, que pegan con ATK: lo que heredaban era
+el HP de su **curación** o de su **escudo**. Es el mismo error que "Inherited HP", pero a nivel
+de habilidad.
+
+Corregido excluyendo las magnitudes no dañinas (`Heal|Shield|Regen|Absorption|Cost|Drain`).
+Resultado final: **30 perfiles**, y con dos correcciones que no estaban buscadas —
+**Arataki Itto y Arlecchino dejan de escalar con HP**, porque su HP era también de una curación.
+
+```
+atk 1657 · hp 60 · def 41 · em 40   (1.798 golpes)
+```
+
+Hu Tao ahora:
+
+```
+formula: totalHp * critMult * (1 + (allDmg_ + pyro_dmg_ + dmg_skill_)/100) * ctx_t_skill_param3
+dano:    58527,30904755653
+```
+
+---
+
+## Estado de las comprobaciones (última corrida)
+
+| Qué | Resultado |
+|---|---|
+| `@zenith/datasets` (10 archivos) | **123/123** |
+| `src/features/optimizer` (completo) | **267/267** |
+| `hit-damage.spec.ts` (motor real) | **6/6** |
+| `talent-context.spec.ts` (previo) | **8/8** |
+| auditor | **SIN FALLOS · 52 comprobaciones** (antes 48) |
+| typecheck `apps/web` | **27 errores, todos previos** (deuda de `base` opcional) |
+
+---
+
+## Deuda conocida, no oculta
+
+- **El typecheck de `apps/web` no pasa limpio:** 27 errores, todos de la deuda de
+  `base` opcional, **anteriores a este trabajo**. No se tocaron: están fuera del alcance
+  del plan y arreglarlos merece su propio cambio.
+- **`projectProfile` no está en el camino de la app**, solo en mis mediciones. La app
+  proyecta por otra vía. Verificar que ambas dan el mismo número es trabajo de la fase 8.
+- **No hay verificación contra GO todavía.** Sin un GOOD que traiga `characters`, toda
+  comparación se hace a nivel 1 y mide la proyección, no el motor.
+
+---
+
+## Reglas que este trabajo dejó
+
+1. **Antes de dar por hecho que falta un dato, medir cuánto se infiere.** La lista a mano
+   de la fase 2 no era necesaria; suponerla habría sido trabajo inventado.
+2. **Un stat mal puesto no da error, da un número plausible.** Por eso cada inferencia
+   automática necesita su lista de exclusión con los casos reales que fallaron.
+3. **Cuando el motor devuelve 0, mirar el inventario y el perfil antes que la fórmula.**
+4. **La clave de un parámetro es `param`, nunca `index`.** Ayaka tiene `5-Hit DMG` en
+   `param7`; usar el índice habría roto el desfase que ya documentaba un test.

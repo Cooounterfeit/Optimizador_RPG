@@ -145,21 +145,15 @@ t.derived = derived;
  *
  * Los genericos (`dps`, `dpsReaction`) usan `dmgBonus` a secas: sin saber que
  * golpe se mide, sumar un eje seria inventar. Un Maestro que quiera un objetivo
- * de ataque normal copia `hitChargedBloom` y cambia el derivado.
+ * de ataque normal declara el suyo con `dmgBonusNormal`.
+ *
+ * YA NO HAY MAPA DE OBJETIVOS CONCRETOS. Antes tenia `hitChargedBloom` e
+ * `hitChargedFull`, que eran el ataque cargado de Ganyu cableado en la
+ * plantilla. Esos objetivos se borraron y el mapa sobrevivia como codigo muerto:
+ * nombraba ids que ya no existen. Y correr esta migracion hoy tendria un efecto
+ * peor que el nulo: reemplaza `dmgBonusNormal`/`dmgBonusCharged`, y con ellos se
+ * perderia el tramo del arma que la plantilla ya tiene.
  */
-const objetivos = t.objectives ?? [];
-const CAMBIO = new Map([
-  ['hitChargedBloom', 'dmgBonusCharged'],
-  ['hitChargedFull', 'dmgBonusCharged'],
-]);
-
-for (const o of objetivos) {
-  const nuevo = CAMBIO.get(o.id);
-  if (!nuevo) continue;
-  if (o.formula.includes('dmgBonusCharged')) continue;
-  o.formula = o.formula.replace(/dmgBonus(?!\w)/g, nuevo);
-}
-
 writeFileSync(zenithPath, `${JSON.stringify(pkg, null, 2)}\n`, 'utf8');
 
 console.log(`ejes anadidos: ${anadidos} de ${EJES.length}`);

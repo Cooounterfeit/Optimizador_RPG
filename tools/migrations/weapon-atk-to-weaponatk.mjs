@@ -25,7 +25,7 @@
  * Uso:
  *   node tools/weapon-atk-to-weaponatk.mjs <zenith.json>
  */
-import { loadTemplate, loadCatalog, saveCatalog } from './lib/template-io.mjs';
+import { loadTemplate, loadCatalog, saveCatalog } from '../lib/template-io.mjs';
 
 const [, , zenithPath] = process.argv;
 if (!zenithPath) {

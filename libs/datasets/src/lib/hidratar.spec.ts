@@ -74,9 +74,43 @@ describe('hidratarPerfiles', () => {
   });
 
   /**
-   * El caso real: 14 personajes se llaman "Traveler". Sus bases son iguales,
-   * asi que elegir el primero es correcto, pero se reporta la ambiguedad.
+   * Cuando el perfil declara variante en el id, se elige ESA entrada.
+   *
+   * Sin esto, las 14 variantes del Viajero emparejaban por nombre y se tomaba la
+   * primera: un Viajero Dendro se hidrataba con los flags del Pyro.
    */
+  it('un perfil con sufijo elige la variante que coincide', () => {
+    const { template, report } = hidratarPerfiles(
+      {
+        gameId: 'prueba',
+        baseProfiles: [
+          { id: 'Traveler-dendro', name: 'Traveler · Dendro', assetKey: 'Traveler' },
+          { id: 'Traveler-pyro', name: 'Traveler · Pyro', assetKey: 'Traveler' },
+        ],
+      },
+      dataset([
+        { id: '10000005-pyro', name: 'Traveler', base: { sel_pyro: 1, sel_dendro: 0 } },
+        { id: '10000005-dendro', name: 'Traveler', base: { sel_pyro: 0, sel_dendro: 1 } },
+      ]),
+    );
+
+    expect(template.baseProfiles[0].base).toEqual({ sel_pyro: 0, sel_dendro: 1 });
+    expect(template.baseProfiles[1].base).toEqual({ sel_pyro: 1, sel_dendro: 0 });
+    /** Las dos formas base comparten stats: sigue siendo ambiguo, pero igual. */
+    expect(report.ambiguos.every((a) => a.basesIguales)).toBe(true);
+  });
+
+  it('sin sufijo en el perfil se queda con el primero, como antes', () => {
+    const { template } = hidratarPerfiles(
+      { gameId: 'prueba', baseProfiles: [{ id: 'Traveler', name: 'Traveler' }] },
+      dataset([
+        { id: '10000005-pyro', name: 'Traveler', base: { sel_pyro: 1 } },
+        { id: '10000005-dendro', name: 'Traveler', base: { sel_dendro: 1 } },
+      ]),
+    );
+    expect(template.baseProfiles[0].base).toEqual({ sel_pyro: 1 });
+  });
+
   it('con varios candidatos iguales, hidrata y lo reporta como ambiguo pero igual', () => {
     const { template, report } = hidratarPerfiles(
       plantilla(),

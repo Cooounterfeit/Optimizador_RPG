@@ -105,6 +105,24 @@ describe('entryItem', () => {
   it('devuelve null si la entrada no existe', () => {
     expect(entryItem(catalog, rules, 'nope', 10)).toBeNull();
   });
+
+  /**
+   * El catalogo usa el nombre visible (`Star Blade`) y los formatos de
+   * importacion usan el id del juego de origen (`StarBlade`). Comparar en crudo
+   * descartaba 401 de 449 armas de un GOOD real —todas las espadas— y el
+   * optimizador devolvia cero builds porque el slot `weapon` es obligatorio.
+   */
+  it('encuentra la entrada aunque el formato de origen no lleve espacios', () => {
+    const item = entryItem(catalog, rules, 'StarBlade', 10);
+
+    expect(item).not.toBeNull();
+    /** Guarda la clave CANONICA del catalogo, no la que llego. */
+    expect(item?.key).toBe('star-blade');
+  });
+
+  it('acepta la clave exacta antes que la normalizada', () => {
+    expect(entryItem(catalog, rules, 'star-blade', 10)?.key).toBe('star-blade');
+  });
 });
 
 describe('InventoryEntrySchema', () => {

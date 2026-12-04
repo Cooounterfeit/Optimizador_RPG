@@ -15,11 +15,15 @@
  *
  * EL CASO DEL VIAJERO
  * -------------------
- * `Traveler` aparece UNA vez en la plantilla y CATORCE en el dataset (uno por
- * elemento y por gemelo). Emparejar por nombre da 14 candidatos. Se comprobo que
- * los catorce tienen exactamente los mismos stats base, asi que elegir
- * cualquiera es correcto. Aun asi, si algun dia dejaran de coincidir, se toma el
- * primero y se avisa: mejor un valor verificado que un fallo silencioso.
+ * `Traveler` aparece CATORCE veces en el dataset: uno por elemento y por gemelo
+ * (`10000005-pyro`, `10000005-hydro`...). Sus stats base son iguales, pero el flag
+ * de elemento NO: elegir el primero daba siempre Pyro, y un Viajero Dendro se
+ * calculaba como si fuera Pyro.
+ *
+ * Por eso los perfiles con variante llevan el sufijo en el id (`Traveler-dendro`)
+ * y aqui se exige que coincida con el del dataset. Es una regla general, no un
+ * caso especial del Viajero: si un juego tiene perfiles que se distinguen por un
+ * sufijo, el mismo sufijo elige la entrada.
  */
 
 /** Normaliza para comparar: sin tildes, sin espacios, sin mayusculas. */
@@ -29,6 +33,18 @@ const normalizar = (texto: string): string =>
     .replace(/[\u0300-\u036f]/g, '')
     .replace(/[^a-zA-Z0-9]/g, '')
     .toLowerCase();
+
+/**
+ * Sufijo que distingue variantes del mismo personaje (`Traveler-dendro`).
+ *
+ * El id del dataset lo lleva pegado al numero (`10000005-dendro`): se toma lo que
+ * va despues del ultimo guion. Si el id no tiene guion, el perfil no declara
+ * variante y se empareja solo por nombre.
+ */
+const varianteDe = (id: string | number | undefined): string | null => {
+  const partes = String(id ?? '').split('-');
+  return partes.length > 1 ? normalizar(partes[partes.length - 1]) : null;
+};
 
 interface EntradaPersonaje {
   id?: string | number;
@@ -107,6 +123,19 @@ export function hidratarPerfiles<T extends { baseProfiles?: PerfilConBase[] }>(
       if (lista?.length) {
         candidatos = lista;
         break;
+      }
+    }
+
+    /**
+     * Si el perfil lleva sufijo (`Traveler-dendro`), se queda solo con la entrada
+     * cuyo id termine igual. Sin esto, un Viajero Dendro se hidrataba con los
+     * flags del Pyro, porque las 14 variantes comparten nombre.
+     */
+    if (candidatos.length > 1) {
+      const sufijo = varianteDe(p.id);
+      if (sufijo) {
+        const porVariante = candidatos.filter((c) => varianteDe(c.id) === sufijo);
+        if (porVariante.length) candidatos = porVariante;
       }
     }
 

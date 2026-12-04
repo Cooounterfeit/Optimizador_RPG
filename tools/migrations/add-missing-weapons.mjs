@@ -36,7 +36,7 @@
  * pueden pasar dos rutas locales con esos dos archivos (weapons.json y locs.json)
  * para trabajar sin red; el orden es el de la firma de arriba.
  */
-import { loadTemplate, loadCatalog, saveCatalog, readJson } from './lib/template-io.mjs';
+import { loadTemplate, loadCatalog, saveCatalog, readJson } from '../lib/template-io.mjs';
 
 const [, , zenithPath, statsPath, passivesPath, enkaWeaponsPath, enkaLocsPath] = process.argv;
 

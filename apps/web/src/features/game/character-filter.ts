@@ -1,4 +1,4 @@
-import type { BaseProfile, GameTemplate } from '@zenith/shared-types';
+import { baseOf, type BaseProfile, type GameTemplate } from '@zenith/shared-types';
 
 /**
  * Filtros del selector de personaje
@@ -43,7 +43,7 @@ const labelOf = (flag: string, prefijo: string): string => {
 
 /** Que flags `sel_*` / `wt_*` estan a 1 en este perfil. */
 export const flagsOf = (profile: BaseProfile, prefijo: 'sel_' | 'wt_'): string[] =>
-  Object.entries(profile.base)
+  Object.entries(baseOf(profile))
     .filter(([clave, valor]) => clave.startsWith(prefijo) && valor >= 1)
     .map(([clave]) => clave);
 
@@ -61,7 +61,7 @@ const declaredFacets = (
 ): { flag: string; label: string }[] => {
   const declaradas: string[] = [];
   for (const perfil of perfiles) {
-    for (const [clave, valor] of Object.entries(perfil.base)) {
+    for (const [clave, valor] of Object.entries(baseOf(perfil))) {
       if (!clave.startsWith(prefijo) || valor < 1) continue;
       if (!declaradas.includes(clave)) declaradas.push(clave);
     }
@@ -84,7 +84,7 @@ export function facetsOf(template: GameTemplate): {
 
   const presentes = (catalogo: { flag: string; label: string }[]) =>
     catalogo
-      .filter((e) => perfiles.some((p) => (p.base[e.flag] ?? 0) >= 1))
+      .filter((e) => perfiles.some((p) => (baseOf(p)[e.flag] ?? 0) >= 1))
       .map((e) => ({ id: e.flag, label: e.label }));
 
   const rarities = template.assets?.rarity?.characters ?? {};

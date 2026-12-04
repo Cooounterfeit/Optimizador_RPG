@@ -3,38 +3,270 @@
 Foto del trabajo en curso. Se actualiza al cerrar cada bloque, no al final de cada sesion.
 Si algo de aqui contradice al codigo, manda el codigo: este archivo es una ayuda, no una fuente.
 
-Ultima actualizacion: 2026-12.
+Ultima actualizacion: 2026-12-04 (tarde: planes de presentacion y auditoria del repositorio).
+
+> **URGENTE, antes que nada:** `ZenithOptimizer/datitos.txt` (fuera de git, en el escritorio)
+> tiene en claro las contrasenas de Postgres de **produccion y staging**, un token de Sonar y un
+> token personal de Supabase. No es residuo de limpieza: es una fuga. Rotar y borrar.
+> No llega a ningun repo (el padre no tiene `.git`), pero estuvo en disco sin cifrar.
 
 ---
 
 ## PUNTO DE RETOMA (leer esto primero)
 
-**Lo ultimo que se estaba haciendo:** quitar los `base` de la plantilla para que los aportara
-`characters.json`. **Se intento, rompio el equipo y se restauro.**
+**Lo ultimo que se estaba haciendo:** calcular el dano de todos los golpes, como GO.
+Plan en `~/.commandcode/plans/dano-completo-como-go.md`, contraste plan/realidad en
+**`docs/contraste-plan-dano.md`** (leer ese antes de retomar).
+
+**En paralelo, tres planes escritos y aprobados, ninguno empezado:**
+
+| Plan | Donde | Que cierra |
+|---|---|---|
+| Mejoras visuales y de espacio | `~/.commandcode/plans/mejoras-visuales-paridad-go.md` | Tokens, anchos de seccion, densidad, inventario, resultados, navegacion |
+| Tema por optimizador | `~/.commandcode/plans/tema-por-optimizador.md` | 11 perillas declarativas para que cada juego tenga su cara |
+| Analisis del repositorio | `~/.commandcode/plans/analisis-repositorio.md` | Que sobra, que arreglar, muros del maestro, reutilizacion |
+
+Orden recomendado entre los tres: **analisis (fase 0-1, limpieza y seguridad) → visuales (fase 1:
+`PageShell` y las 3 lineas de `@theme`) → tema por optimizador**, porque las perillas de tema necesitan
+los tokens semanticos primero.
+
+### Verificado en la sesion de presentacion (2026-12-04)
+
+- **620** `text-[Npx]` en 89 archivos · **199** `rounded-[Npx]` en 59 · **110** acentos `oklch` literales
+  en 54 · **38** clases `bg-card`/`border-border*` en 18 archivos que **no pintan nada** porque
+  `--color-card` y `--color-border` no existen en `@theme` (`styles.css:3-34`).
+- **Los tests no estorban a un refactor de estilos:** 68 specs, `toHaveClass`/`className` → 0,
+  snapshots → 0. Un codemod de clases no rompe un solo test.
+- **`dist` es un artefacto y miente.** Un `dist` viejo aplica un esquema viejo y rechaza plantillas
+  validas con "la plantilla del paquete no es valida". Ya paso una vez; la causa era que el bundle
+  compilado exigia `base` en cada perfil (`base: $n(xe(),nt())`) y la plantilla nueva no lo lleva.
+  Recompilar con `npx nx run @zenith/web:build --skip-nx-cache`; `tools/serve-dist.mjs` lee de disco
+  en cada peticion, no hace falta reiniciarlo.
+- **El campo `accent` de la plantilla se ignora.** `game-template.ts:484` lo declara y `CoverArt.tsx:19`
+  deriva el color de `accentHue(name)`: renombrar el optimizador le cambia la cara.
+
+### Hallazgos de la auditoria del repositorio (2026-12-04)
+
+Ver `~/.commandcode/plans/analisis-repositorio.md` para el detalle con evidencia.
+
+- **El auditor no corre en CI.** `package.json:7` declara `check:datasets`; `ci.yml` no lo invoca.
+  Solo `check-genres` (`ci.yml:38`) y `merge-coverage` (`ci.yml:167`) se ejecutan.
+- **`sync-fixture.mjs` no lo ejecuta nadie.** Editar la plantilla deja los specs validando datos viejos.
+- **`docs/auditoria.md` y `docs/comparativa-go.md` no estan en git** (0 en `.git/index`).
+- **`AUD-CROSS-03` identifica dos comprobaciones** (`audit.mjs:158` y `:502`).
+- **24 de 40 scripts de `tools/` son obsoletos**, varios rotos hoy: `gen-assets` y `gen-weapon-passives`
+  no arrancan; `strip-profile-bases` sale con 1; `canonical-names` seria regresivo;
+  `migrations/add-damage-axes.mjs:162` usa `CAMBIO`, que no existe, y revienta **despues** de escribir.
+- **6 dependencias de produccion con 0 imports:** `recharts`, `i18next`, `react-i18next`,
+  `dexie-react-hooks`, `lucide-react`, `zustand`. Y `libs/data-access/README.md:60` miente sobre
+  `dexie-react-hooks`.
+
+### Como se reutiliza para otro juego (medido)
+
+- **El motor no sabe de Genshin:** `artifact|weapon|Weapon|Artifact` → 0 coincidencias fuera de comentarios.
+- **El coste no esta en el motor.** De 8.016 lineas de la plantilla de Genshin, **4.970 (62 %)** son
+  `extensions.inventory`, casi todo tablas de interpolacion; `slots` son 26 y `leveling` 11.
+- **El activo real no es Genshin, son las plantillas pequenas:** `rpg` (485 lineas), `arpg`, `souls`,
+  `sandbox`. Entre las cuatro demuestran mas mecanismos que Genshin (`aggregate: multiply`,
+  `skillTrees`, `leveling: points`, `curve` por tramos, sets de 3 piezas, 7 slots arbitrarios).
+- **Para un juego nuevo: partir de `rpg.zenith.json`, no copiar Genshin.**
+
+### Muros del maestro (lo que hoy exige programador)
+
+`leveling`, `skillTrees`, `damageCalculator`, `budgets`, `selfTests`, `talentVars`, `displayAs`,
+`derived.curve`, `objective.scope`, `context.options/from` — **sin UI**. Y los metadatos
+(`description`, `category`, `cover`, `accent`, `notes`) son **inmutables tras crear**, lo que bloquea
+el plan de tema.
+
+**Bug de una linea:** `ConfigurationPage.tsx:88` y `SaveButton.tsx:77` llaman
+`validateTemplate(template, items)` con dos argumentos cuando acepta tres (`validate.ts:62`), asi que
+las autopruebas no se ejecutan al guardar.
+
+
+### Estado real, comprobado hoy
+
+| | |
+|---|---|
+| Plantilla | **185 KB**, **131 perfiles**, **sin `base`** (los numeros vienen del dataset) |
+| Datasets publicados | **7** en el CDN, commit `b670774`, cada uno con su `sha256` |
+| `characters.json` | **138** entradas, 28 claves, todas numericas |
+| `talents.json` | **138** personajes, **3.109** parametros, 15 valores cada uno |
+| `weapons.json` | **253** · `weapon-passives.json` **145** · `artifacts.json` **63** |
+| `catalog.json` | 316 entradas, sin `id` propio (AUD-CAT-01) |
+| Dano calculable | **1.798 golpes** ofrecidos como objetivo, de 2.946 parametros |
+| Stat de escalado | **30 perfiles** fuera de ATK (atk 1657 · hp 60 · def 41 · em 40) |
+| Elemento por golpe | **954 fisicos · 844 elementales** (356 golpes de catalizador) |
+| Pasivas / constelaciones | mecanismo listo, **0 de 131 perfiles declarados** (curaduria pendiente) |
+| Tests de datos | `@zenith/datasets` **123/123** · auditor **52 comprobaciones, sin fallos** |
+| Typecheck | **0 errores** en `apps/web`, `core-engine`, `datasets` y `shared-types` |
+| Suite completa | web **886/886** · core-engine **369** · inventory **131** · datasets **123** |
+
+### Lo que acaba de entrar (fases 1-6 del plan de dano)
+
+- **`talentVars`** en la plantilla: 5 lineas de regla en vez de ~3.100 variables cableadas.
+- **`talentVarsOf`** materializa `t_normal_param1`… desde el dataset. La clave es `param`,
+  **nunca `index`** (Ayaka tiene `5-Hit DMG` en `param7`).
+- **`scalingFromText`** deduce si un golpe escala con ATK/HP/DEF/EM leyendo su texto, y
+  `scalingFromAbility` mira la habilidad entera cuando el golpe solo no lo dice (Hu Tao).
+- **`isHitDamage`** separa golpes de enfriamientos, costes y bonos: 1.798 de 2.946.
+- **`hitElement`** resuelve el elemento de CADA golpe. Antes el bono se elegia por el
+  elemento del personaje: Eula sumaba criogenico + fisico a la vez.
+- **`declaradas`** para pasivas y constelaciones: formato y validacion listos, contenido a mano.
+- **`hitObjectivesOf`** genera un objetivo por golpe con `scope.profiles`.
+
+Prueba de extremo a extremo con el motor real (Ayaka, `4-Hit DMG`):
+
+```
+totalAtk 399,069436946 x critMult 1,0442 x 1 x 0,447661 = 186,54405699868389
+```
+
+### Lo siguiente, en orden
+
+1. **Cerrar la Fase 8 de verdad:** ejecutar GO con el mismo GOOD y el mismo golpe, y anotar su
+   numero. `tools/compare-go.mjs` ya mide el lado ZO; falta el otro.
+2. **Curaduria de pasivas:** el mecanismo esta; faltan los numeros, revisados contra el juego.
+
+### Correccion importante sobre el GOOD
+
+**`GOOD_solicitado.json` SI trae la ficha completa**: 106/106 con nivel, ascension, talentos y
+constelacion, y 94 con artefactos equipados. El aviso anterior de "sin `characters`" valia para
+otro archivo y se habia arrastrado como si fuera de este.
+
+### Avisos que no hay que olvidar
+
+- **`dist/` es un artefacto.** Un `dist` viejo sirve un esquema viejo y rechaza plantillas
+  validas con "la plantilla del paquete no es valida". Si eso aparece, recompilar.
+- **0 builds en una busqueda** casi siempre es inventario incompleto o perfil sin
+  proyectar, no una formula mal escrita.
+- **`base` es opcional y se hidrata.** Todo lo que lea stats base usa `baseOf()` /
+  `baseValue()` de `@zenith/shared-types`. Leer `perfil.base.x` directo da `undefined`
+  y en el peor caso un numero plausible y equivocado.
+- **El typecheck ya pasa limpio.** Si vuelve a haber errores, son nuevos: no hay ruido
+  de fondo donde esconderse.
+
+---
+
+## HISTORICO: regeneracion de datasets desde ambr (cerrado)
+
+**Lo que se estaba haciendo entonces:** regenerar los datasets desde ambr y dejar una sola fuente.
 
 ### Estado real, comprobado
 
 | | |
 |---|---|
-| Plantilla | **129 KB**, 123/123 perfiles con `base` (28 campos) — **funciona** |
-| `characters.json` | 50 KB en el CDN, **6 de los 28 campos**, **nadie lo usa** |
-| Hidratacion | `hidratarPerfiles()` hecha, 8 tests, conectada en el provider |
-| App | descarga solo `talents.json`; `characters` esta declarado pero no se consume |
-| Tests | 1629 pasan · `check:genres` OK · typecheck web/core 0 |
+| Plantilla | **129 KB**, 123/123 perfiles con `base` (21 claves extra) — **funciona** |
+| Dataset generado | **9 archivos** en `ZenithOptimizer/Zenith_Optimizer_Datasets/genshin/` |
+| Publicado en el CDN | **NO** — la app sigue sirviendo el commit `d065672` de hace 8h |
+| `characters.json` local | 121 KB, **27 de las 28 claves** |
+| `codex.en.json` local | 947 KB, **125 perfiles / 277 armas / 63 sets**, ya de ambr |
+| `catalog.json` local | 169 KB, 342 entradas, **147 armas con pasiva** — pero hay un duplicado sin resolver |
+| `weapon-passives.json` | 34 KB, **145 armas / 192 reglas**, el unico dato ajeno a ambr |
 
-### El siguiente paso, ya identificado y sin ambiguedad
+### Dos cosas que hay que arreglar antes de publicar
 
-Ampliar `extract-game-data.mjs` para leer **`upgrade.promote[].addProps`** de ambr.top y escribir
-los 22 campos que faltan (elemento, arma, criticos, nivel, constelacion, talentos). Despues:
-comparar campo por campo contra los 123 perfiles, y **solo si la diferencia es cero**,
-`strip-profile-bases.mjs`.
+**1. `weapons.json` trae un arma repetida.** Medido: 279 entradas, **277 nombres unicos**.
 
-Detalle completo en «`baseProfiles`: hidratacion lista, borrado BLOQUEADO».
+```
+"Exaiphanes Blade" x3   ids: 11521, 390002, 390003
+```
+
+Son ids distintos (prototipos/evento) con el mismo nombre visible. Y como el catalogo usa el
+**nombre** como clave, esa arma aparece 3 veces: por eso el contador decia 147 sobre 145.
+
+**Decision pendiente:** quedarse con una, o distinguirlas por id. No se toca hasta decidirlo.
+
+**2. Las curvas `curve_*` siguen sin resolverse** (ver abajo).
+
+### Otro bug encontrado y arreglado: el emparejamiento de pasivas
+
+Las pasivas venian indexadas por la clave de GO (`AmosBow`); las armas de ambr por nombre visible
+(`Amos' Bow`). Comparando literal casaban **12 de 145**. Normalizando los dos lados casan **145 de
+145**. Arreglado en `extractor-game-data.mjs` (`bonoPorNombre`).
+
+### Lo que BLOQUEA subir: faltan exactamente 4 variables
+
+Barrido **exhaustivo** (recorriendo el arbol de la plantilla, no a mano): hay **47 formulas** y usan
+**18 variables `base_*`**. Contra el perfil hidratado desde el dataset faltan **4**:
+
+| Variable | Estado en el dataset | Que pasa si falta |
+|---|---|---|
+| `curve_hp`, `curve_atk`, `curve_def` | `string` (`"GROW_CURVE_HP_S5"`) | **LANZA** `Variable desconocida "base_curve_hp"` al proyectar nivel (`leveling.ts:59`) |
+| `sel_physical` | **AUSENTE** | el bono fisico desaparece en Eula, Freminet, Razor y Xinyan |
+
+Las otras 14 llegan bien: `hp`, `atk`, `def`, `critRate_`, `critDMG_`, `eleMas`, `enerRech_` y las
+7 banderas `sel_*` restantes. `hidratarPerfiles` copia todo lo que sea `number`; lo unico que pierde
+son los 3 strings de curva y la clave que el extractor no genera.
+
+Medido, no razonado:
+
+```
+projectProfile({leveling}, EulaHidratada, 90)  ->  LANZA
+validateTemplate(plantillaHidratada)           ->  0 errores   <- NO lo detecta
+```
+
+### La plantilla de HOY funciona (verificado, para no romperla)
+
+```
+validateTemplate(plantillaActual)  ->  0 errores, 0 avisos, autopruebas 4/4
+proyectar a nivel 90              ->  6/6 personajes OK
+  Furina 1192 -> 15307    Eula 1030 -> 13226    Ganyu 763 -> 9797
+```
+
+Ese `1192 -> 15307` **confirma la formula**: `1191.65 x (1 + 11.845215) = 15307`. `curve_hp` no es
+un multiplicador de nivel, es el incremento total a 90, y `growth` lo reparte en 89 pasos.
+
+### Que es `curve_hp` exactamente (corregido: antes estaba mal en este documento)
+
+Aqui decia "la fuente solo da el nombre, no el valor". **Es cierto a medias**, y el valor no es una
+tabla de curvas:
+
+```
+curve_hp = (HP a nivel 90 / HP a nivel 1) - 1
+```
+
+Comprobado en 6 personajes: `hp1 * (1 + curve_hp)` da entero exacto (Furina 15307, Albedo 13226,
+Ganyu 9797). **NO es un multiplicador de nivel**: es el incremento TOTAL a 90, y `leveling.growth`
+lo reparte (`base_hp * curve_hp / 89` por nivel).
+
+**Consecuencias que importan para la decision:**
+
+1. **No sirve reusar `catalog.curves`.** Esa tabla tiene `GROW_CURVE_ATTACK_101..305` y
+   `CRITICAL_*`; los personajes usan `GROW_CURVE_HP_S4/S5` y `ATTACK_S4/S5`. **Nombres distintos,
+   cero solape.** (Verificado: `en la tabla: false` para las cuatro.)
+
+2. **Es derivable de ambr, pero solo para HP.** ambr da `hp1` (1191.65) y `promote[].addProps`
+   con el HP acumulado por fase (4893.559 en la fase 6). Con eso se reconstruye el HP a 90 y de ahi
+   el cociente. Para `curve_atk` **no funciona igual**: solo 24 de 123 dan entero exacto
+   (DEF cuadra en 120/123). Asi que hay que ver como trata ambr el ATK antes de generarlo.
+
+3. **Pesa poco: 8 KB de los 61.** Si al final se queda en la plantilla, no es un problema de peso.
+
+### El siguiente paso, sin ambiguedad
+
+1. **Corregir el extractor** en dos cosas:
+   - `sel_physical`: leer `noElement` del perfil (hoy la clave existe y nadie la usa).
+   - `curve_*` como **numero**: `curve = statNivel90 / statNivel1 - 1`. Para HP sale de
+     `hp1` + `promote[].addProps` de ambr. Para ATK hay que ver primero por que solo cuadra en
+     24 de 123 (no esta resuelto: **no inventar la formula**).
+2. Regenerar y **volver a cruzar las 18 variables** `base_*`. Solo si faltan 0, seguir.
+3. Publicar en el repo de datos, `point-template-at.mjs`, verificar en el navegador.
+4. Entonces si: `strip-profile-bases.mjs`.
+
+### Y el hueco de producto: los personajes nuevos no salen
+
+`CharacterPicker.tsx:129` pinta `template.baseProfiles`, **no el dataset**. Medido: 138 personajes
+en el dataset, 123 en la plantilla; faltan `Manekin` y `Manekina` y **son invisibles en la app**.
+
+El motor **no se toca** para arreglarlo: solo lee `baseProfiles.find(p => p.id === profileId)`
+(`optimizer.ts:316,852,2155`) y `validate.ts:136` solo exige que haya al menos uno. Hidratar la
+lista desde el dataset es el mismo patron que hidratar `base`, todo en el provider.
 
 ### Lo que NO se debe repetir
 
-Borrar un dato antes de comprobar que el sustituto lo cubre (error 34), y dar por bueno un cambio
-porque `parsePackage` lo acepta (error 35). El orden obligatorio esta en el error 36.
+- Borrar un dato antes de comprobar que el sustituto lo cubre (error 34).
+- Dar por bueno un cambio porque `parsePackage` lo acepta (error 35).
+- Decir que algo "toca el motor" sin leer el motor (error 37).
+- Declarar una clave en el perfil y no implementarla (error 38).
 
 ---
 
@@ -111,7 +343,7 @@ Misma arma (`The Dockhands Assistant` Lv.90), mismas cinco piezas.
 `genshin-db` (MIT, 500★) sobre `GenshinData`. **No se extraen datos de GO**: se estudia su
 comportamiento, nada mas. GO omitia 13 sets y copiarlos habria sido heredar su decision.
 
-Cobertura verificada con `tools/migrations/check-dataset-coverage.mjs`:
+Cobertura verificada contra la fuente (herramienta retirada al quedarse sin fuente):
 
 | carpeta | entradas | KB | |
 |---|---|---|---|
@@ -210,9 +442,154 @@ nodos del arbol de talentos con los porcentajes en la descripcion.
 - **Stats base por perfil** (`def: 47.864` de un personaje): ficha del personaje, es configuracion.
 - **Constantes de reaccion** (Overloaded x2, Superconduct x0.5, `2.78·EM/(EM+1400)`): reglas del juego.
 
-## `baseProfiles`: hidratacion lista, borrado BLOQUEADO
+## `baseProfiles`: `base` BORRADO, los numeros viven en el dataset
 
-**Estado: la infraestructura esta hecha, el borrado esta bloqueado por un dato que falta.**
+> **La plantilla ya no lleva `base`.** Queda `{ id, name, assetKey }` por perfil: la identidad.
+> Medido sobre el dataset regenerado (`characters.json`, 138 entradas):
+>
+> | | |
+> |---|---|
+> | Claves por entrada | **28** (7 son `stats`, 21 son extra) |
+> | De las 21 extra, el dataset trae **como número** | **21** |
+> | Como string | **0** — las 3 curvas se generan ya como número |
+> | Ausentes | **0** — `sel_physical` se emite en las 138 |
+> | Peso de la plantilla | **129 KB → 75 KB** |
+>
+> Las 4 variables que bloqueaban el borrado estan cerradas:
+>
+> - `sel_physical` — `map.characters.physical` en `profile.json`: 4 personajes (Eula, Freminet,
+>   Razor, Xinyan). Se declara, no se deriva del elemento.
+> - `curve_hp` / `curve_atk` / `curve_def` — `stat90 = round(stat1 * ratio(tipo))`, y la curva es
+>   `ratio - 1`. `map.characters.growthRatio` en `profile.json`. Verificado: **120/123 HP**,
+>   **122/123 ATK**, **121/123 DEF** dan el entero exacto; los demas se desvian 1 unidad.
+> - `curve_def` usa el tipo de curva de **HP** (`curveOf` en el perfil), que es lo que declara ambr.
+>
+> **El validador hidrata antes de las autopruebas.** `validateTemplate(template, items, characters)`
+> acepta el dataset como tercer argumento; sin el, avisa `W_SIN_DATOS` en vez de reventar con
+> `Cannot convert undefined or null to object`.
+>
+> **El Viajero tiene 7 perfiles** (`Traveler-pyro`...`Traveler-dendro`). `hidratarPerfiles` elige la
+> variante por el sufijo del id: sin eso, las 14 variantes del dataset emparejaban por nombre y todas
+> se hidrataban como Pyro.
+
+**Estado: hecho y verificado.** 0 errores, 4/4 autopruebas, 6/6 linea base, 1256 tests.
+
+## Aliados: `allyBuffs` — la plantilla ya no sabe quien es Bennett
+
+La plantilla declaraba a los tres aliados por nombre:
+
+```json
+"allies": [{ "profileId": "Bennett", "buffs": [...] }]
+```
+
+Eso metia un personaje concreto en un fichero que es configuracion, y ademas un
+personaje nuevo del dataset no podia ser aliado hasta editar el JSON a mano.
+
+Ahora declara **formulas**, sin decir quien las cumple:
+
+```json
+"allyBuffs": [
+  { "id": "allyAtkBonus", "formula": "min(ctx_allyAtkRatio * base_atk, 674)" },
+  { "id": "allyDmgBonus", "formula": "ctx_allyDmgRatio * 100" }
+]
+```
+
+El jugador elige el perfil; la formula se evalua con **sus** talentos. Bennett
+aporta 192.70 y Mona 60.00 sin que la plantilla los nombre; un personaje cuyo
+burst no exponga ese parametro aporta 0, que es la verdad. `TeamPicker` lista
+los 131 perfiles. El formato viejo `allies` se sigue leyendo.
+
+### Tres defectos que aparecieron al limpiarlo
+
+**1. Los buffs de Bennett y Mona valian 0 en silencio.** `team.ts` construia las
+variables del aliado solo con `finalStats`, `derivedStats` y `base_*`: una
+formula que usaba `ctx_allyAtkRatio` fallaba con "variable desconocida" y el
+aliado aportaba nada. La interfaz decia que estaba puesto. Solo sumaba el `15`
+escrito a mano de Xiangling.
+
+**2. El buff usaba el `base_*` del nivel 1.** Bennett aportaba 16.15 en vez de
+192.70: doce veces menos, con un numero plausible que nadie miraba. Ahora pasa
+por `projectProfile`, el mismo camino que la hoja del personaje.
+
+**3. `party_others_ally_res` no coincidia con nada.** El motor genera
+`party_others_allyResShred` (el id tal cual); la plantilla declaraba otro nombre.
+Latente hoy, real con el primer objetivo que use el buff.
+
+Los tres tienen test en `team.spec.ts`.
+
+## La plantilla, sin residuos de personaje ni de arma
+
+| Que | Cuanto | Estado |
+|---|---|---|
+| `allies` con 3 nombres | 3 | borrado, sustituido por `allyBuffs` |
+| 97 bloques `w_<Arma>` en `context` | 97 | borrados: **ninguna** pasiva del catalogo los usaba |
+| `fanfare` y `allyC1` | 2 | borrados: 0 formulas los usaban |
+| `skillTrees.talents` (`tal_charged`, `tal_bloom`) | 2 nodos | borrados: eran el cargado de Ganyu y 0 objetivos los usaban |
+| `team.maxSize` | 3 | ahora **4**, que es lo que permite Genshin |
+| `use-maxLevel`/`slot` en artefactos del catalogo | 63 | corregido antes: el esquema rechazaba el archivo |
+
+**Peso: 129 KB → 67 KB.**
+
+`grep` de `ganyu|furina|bennett|mona|xiangling|amos|frostflake|gentilhomme` en
+`objectives`/`derived`/`context`/`allies`/`skillTrees`: **0**.
+
+### Y el fixture que escondia el defecto
+
+`libs/core-engine/test-fixtures/gacha.zenith.json` era una copia congelada de
+12.139 lineas que conservaba TODO: `hitChargedBloom`, `hitChargedFull`,
+`furinaSalon`, `bennettBurst`, `charged_mult` con 230.4, `bloom_mult` con
+391.68, `party_all_bennett_atk`. Un test la cargaba y la validaba como buena.
+
+Ahora `tools/sync-fixture.mjs` la regenera como copia de la plantilla activa. Si
+se vuelven a desincronizar, se ve.
+
+### Lo que se aprendio midiendo
+
+- **El `0.56` de Bennett era el valor de nivel 1.** A nivel 10 el ratio es
+  **1.008**. El hardcode no solo estaba fuera de sitio: estaba mal.
+- **El `60` de Mona tambien estaba en el dataset.** Su burst `Stellaris
+  Phantasm` tiene `DMG Bonus = 0.6` a nivel 10, que es exactamente el 60 escrito.
+- **El `15` de Xiangling se quedo fuera del catalogo**: es una constelacion (C1),
+  y `talents.json` no cubre constelaciones. Si algun dia se modelan, vuelve.
+- **Furina no da `DMG Bonus`.** Su burst usa `Fanfare to DMG Increase Conversion
+  Ratio`, que es otro mecanismo. Con `allyBuffs` aporta 0, y es correcto: la
+  plantilla ya no finge que su burst da un bono plano.
+
+## El mapeo de talentos era por indice, y no es universal
+
+`profile.json` declaraba `talents: { normal: "0", skill: "1", burst: "3" }`. Ese indice es el que la
+fuente asigna, pero **no todas las entradas lo comparten**: Mona tiene el burst en el **4**, Vesna en el
+**5**, y Ayaka/Ororon/Citlali tambien desplazado. Resultado: **5 personajes se quedaban sin burst** y,
+con ellos, sin el parametro que alimenta a los aliados.
+
+Ahora el extractor, cuando el indice no trae la habilidad esperada, la busca por `type` (0 = normal o
+skill, 1 = burst, 2 = pasiva). Verificado: **138/138 con burst y con skill**, y 0 pares donde `normal`
+y `skill` acaben siendo la misma habilidad.
+
+## `solve()` esta verificado por primera vez
+
+Hasta ahora no habia forma de saber si el optimizador elegia bien: el paquete de ejemplo de la
+plantilla tiene `items: 0`, asi que `solve()` solo se habia ejecutado con inventarios vacios.
+
+Con `GOOD_solicitado.json` (106 personajes, 449 armas, 2594 artefactos) y el catalogo del CDN:
+
+| Comprobacion | Resultado |
+|---|---|
+| Importacion del GOOD | **3043 items, 0 saltados** |
+| Los 17 objetivos con Furina | **17/17 devuelven build** |
+| 5 personajes distintos con `dps` | **5/5** |
+| Control negativo (sin armas) | **0 builds** — el slot `weapon` es obligatorio |
+
+### Dos defectos que solo aparecieron con un inventario real
+
+**1. El catalogo no validaba.** Las 63 entradas de artefacto no llevaban `maxLevel`, que el esquema
+exige. `loadInventoryCatalog` rechazaba el archivo ENTERO y la app se quedaba sin catalogo: no
+importaba que los hashes cuadraran. Es el caso del auditor en verde sobre un archivo que revienta.
+
+**2. El importador comparaba claves en crudo.** El catalogo usa el nombre visible (`Dull Blade`) y
+los formatos de importacion usan el id del juego de origen (`DullBlade`). Casaban 48 de 449 armas y
+**ninguna espada**: Furina, que lleva espada, no podia tener build. Ahora se compara normalizado, y
+se comprobo que no crea ambiguedad (316 claves siguen siendo 316).
 
 ### Lo que ya funciona
 
@@ -228,27 +605,30 @@ Verificado: hidratando, `Furina hp=1191.65 atk=18.9924` — identico a la fuente
 
 ### El bloqueo: `characters.json` no tiene todos los campos
 
-`base` llevaba **28 campos**; el dataset trae **6**.
+> **HISTORICO — cifras equivocadas, se dejan para no reescribir la historia.** Las correctas estan
+> en la tabla de arriba y en «PUNTO DE RETOMA». Este parrafo decia que el dataset traia 6 campos de
+> 28; medido, trae 17 de las 21 extra como numero, 3 como string y 1 ausente.
+
+`base` llevaba 28 claves; de las 21 extra, el dataset entrega 17 como numero.
 
 | | |
 |---|---|
-| En el dataset | `hp`, `atk`, `def`, `curve_hp`, `curve_atk`, `curve_def` |
-| **Se perderian** | `critRate_`, `critDMG_`, `eleMas`, `enerRech_`, `level`, `constellation`, `sel_physical`…`sel_dendro` (elemento), `wt_sword`…`wt_catalyst` (arma), `talent_auto/skill/burst` |
+| Lo que el dataset **no** entrega | `sel_physical` (ausente) y las 3 `curve_*` (como string) |
 
-Al borrar los `base` sin esos 22 campos, el equipo dejo de aportar buffs
+Al borrar los `base` sin resolver esas 4 variables, el equipo dejo de aportar buffs
 (`Variable desconocida "base_sel_physical"`) y las autopruebas cayeron de 4/4 a 0/4.
 **La plantilla se restauro desde copia.** Hoy tiene 123/123 con `base` y 129 KB.
 
 ### Lo que falta para poder borrarlos
 
-El extractor debe escribir esos 22 campos en `characters.json`. De donde sale cada uno:
+El extractor debe resolver **4 variables**, no 22. De donde sale cada una:
 
-| Campo | Origen |
+| Variable | Como se obtiene |
 |---|---|
-| `sel_*` | del `element` del personaje (`Water` -> `sel_hydro: 1`) |
-| `wt_*` | del `weaponType` (`WEAPON_SWORD_ONE_HAND` -> `wt_sword: 1`) |
-| `level`, `constellation`, `talent_*` | constantes del juego: 1, 0, 1 |
-| `critRate_`, `critDMG_`, `enerRech_`, `eleMas` | base del juego (5/50/0/100) **mas** la ascension |
+| `sel_physical` | de `noElement`: quien pega fisico aunque su elemento sea otro. La fuente no lo dice |
+| `curve_hp`, `curve_def` | `(stat90 / stat1) - 1`; cuadra en 120 de 123 |
+| `curve_atk` | igual, pero **solo cuadra en 24 de 123**: no empezar sin entenderlo |
+| `sel_*` (resto), `wt_*`, `critRate_`, `critDMG_`, `eleMas`, `enerRech_`, `level`, `constellation`, `talent_*` | **ya los escribe el extractor**; llegan 17 de las 21 extra como numero |
 
 **La ascension SI esta en la fuente.** Se verifica en `upgrade.promote`, que el extractor hoy
 no lee:

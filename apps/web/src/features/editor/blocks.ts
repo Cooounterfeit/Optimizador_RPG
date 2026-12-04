@@ -126,7 +126,12 @@ export const CONFIG_BLOCKS: ConfigBlock[] = [
       t.baseProfiles.map((profile) => ({
         name: profile.name,
         id: profile.id,
-        detail: `${Object.keys(profile.base).length} base values`,
+        /**
+         * `base` puede faltar: en ese caso los numeros vienen del dataset al
+         * cargar. Se dice explicitamente en vez de "0 base values", que sonaria
+         * a perfil vacio.
+         */
+        detail: profile.base ? `${Object.keys(profile.base).length} base values` : 'base from dataset',
       })),
   },
   {

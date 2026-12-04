@@ -3,3 +3,8 @@ export * from './lib/hidratar.js';
 export * from './lib/load.js';
 export * from './lib/schemas.js';
 export * from './lib/talents.js';
+export * from './lib/talent-vars.js';
+export * from './lib/talent-scaling.js';
+export * from './lib/talent-classify.js';
+export * from './lib/hit-element.js';
+export * from './lib/declaradas.js';

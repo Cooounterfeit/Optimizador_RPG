@@ -10,13 +10,14 @@
 
 import { compileFormula, FormulaError, formulaVariables } from './formula.js'
 import type { BaseProfile, GameTemplate, LevelingDef } from '@zenith/shared-types'
+import { baseOf } from './base.js'
 
 export const levelKeyOf = (l: LevelingDef) => l.levelKey
 
 /** Nivel actual del perfil, o null si el juego no tiene niveles o el perfil no lo declara. */
 export function currentLevel(t: Pick<GameTemplate, 'leveling'>, p: BaseProfile): number | null {
   if (!t.leveling) return null
-  const v = p.base[levelKeyOf(t.leveling)]
+  const v = baseOf(p)[levelKeyOf(t.leveling)]
   return typeof v === 'number' && Number.isFinite(v) ? v : null
 }
 
@@ -24,7 +25,8 @@ export function currentLevel(t: Pick<GameTemplate, 'leveling'>, p: BaseProfile):
 export function growingKeys(t: Pick<GameTemplate, 'leveling'>, p: BaseProfile): string[] {
   if (!t.leveling) return []
   const keys = [...pointAttributes(t), ...Object.keys(t.leveling.growth ?? {})]
-  return [...new Set(keys)].filter((k) => typeof p.base[k] === 'number')
+  const base = baseOf(p)
+  return [...new Set(keys)].filter((k) => typeof base[k] === 'number')
 }
 
 /** Atributos en los que se reparten puntos (vacio si el juego no sube por puntos). */
@@ -51,11 +53,12 @@ export const allocated = (a: Allocation = {}) => Object.values(a).reduce((x, y) 
  * (con su valor ACTUAL).
  */
 function compileGrowth(l: LevelingDef, p: BaseProfile) {
-  const keys = Object.keys(p.base)
+  const base = baseOf(p)
+  const keys = Object.keys(base)
   const varIndex = new Map<string, number>([[levelKeyOf(l), 0]])
   keys.forEach((k, i) => varIndex.set(`base_${k}`, i + 1))
   const vars = new Float64Array(keys.length + 1)
-  keys.forEach((k, i) => { vars[i + 1] = p.base[k] })
+  keys.forEach((k, i) => { vars[i + 1] = base[k] })
   const fns = Object.entries(l.growth ?? {}).map(([k, f]) => ({ k, fn: compileFormula(String(f), varIndex) }))
   return { vars, fns }
 }
@@ -82,8 +85,9 @@ export function projectProfile(t: Pick<GameTemplate, 'leveling'>, p: BaseProfile
   if (target > l.max) return { ok: false, error: `El nivel máximo de este juego es ${l.max}.` }
 
   const { vars, fns } = compileGrowth(l, p)
-  const keys = Object.keys(p.base)
-  const base: Record<string, number> = { ...p.base }
+  const baseInicial = baseOf(p)
+  const keys = Object.keys(baseInicial)
+  const base: Record<string, number> = { ...baseInicial }
   /**
    * El valor de partida de cada clave, CONGELADO.
    *
@@ -260,11 +264,11 @@ export function allocatePoints(
 ): AllocationResult {
   const actual = currentLevel(t, p) ?? 0
   const total = pointsBetween(t, actual, target)
-  const attrs = pointAttributes(t).filter((k) => typeof p.base[k] === 'number')
+  const attrs = pointAttributes(t).filter((k) => typeof baseOf(p)[k] === 'number')
   const tope = t.leveling?.points?.maxValue ?? Infinity
   // Base ya proyectada sin puntos (lo que sube solo).
   const sin = projectProfile(t, p, target)
-  const base0 = sin.ok ? sin.base : { ...p.base }
+  const base0 = sin.ok ? sin.base : { ...baseOf(p) }
   const alloc: Allocation = Object.fromEntries(attrs.map((k) => [k, 0]))
   let restantes = total
   const unmet: string[] = []
@@ -352,9 +356,10 @@ export function maxReachable(t: Pick<GameTemplate, 'leveling'>, p: BaseProfile):
   const sin = projectProfile(t, p, l.max)
   if (sin.ok) for (const k of growingKeys(t, p)) out[k] = sin.base[k]
   const pts = pointsBetween(t, actual, l.max)
+  const baseAhora = baseOf(p)
   for (const k of pointAttributes(t)) {
-    if (typeof p.base[k] !== 'number') continue
-    out[k] = Math.min((sin.ok ? sin.base[k] : p.base[k]) + pts, l.points?.maxValue ?? Infinity)
+    if (typeof baseAhora[k] !== 'number') continue
+    out[k] = Math.min((sin.ok ? sin.base[k] : baseAhora[k]) + pts, l.points?.maxValue ?? Infinity)
   }
   return out
 }

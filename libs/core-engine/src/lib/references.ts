@@ -96,8 +96,13 @@ const statName = (t: GameTemplate, statId: string): string =>
  * Solo cuenta el primer perfil: es de donde `validate.ts` saca las claves
  * sueltas que registra como variables.
  */
+/**
+ * `base` es opcional: los numeros pueden vivir en un dataset y no en la
+ * plantilla. Sin el `?? {}` esto lanzaba `Cannot use 'in' operator ... in
+ * undefined` en cuanto una plantilla se abria sin hidratar.
+ */
 const keepsBaseVar = (t: GameTemplate, statId: string): boolean =>
-  t.baseProfiles.length > 0 && statId in t.baseProfiles[0].base;
+  t.baseProfiles.length > 0 && statId in (t.baseProfiles[0].base ?? {});
 
 /** Una formula se rompe si pierde alguna variable que usa. */
 const breaksFormula = (use: Use, baseSurvives: boolean): boolean =>
@@ -200,7 +205,7 @@ const COLLECTORS: Collector[] = [
   // suelta que el motor sigue exponiendo como `base_<id>`.
   (t, statId, _items, sink) => {
     for (const profile of t.baseProfiles) {
-      if (statId in profile.base)
+      if (statId in (profile.base ?? {}))
         sink.ref('profile', profile.id, profile.name, false);
     }
   },

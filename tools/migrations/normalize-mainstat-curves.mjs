@@ -21,8 +21,8 @@
  *   node tools/normalize-mainstat-curves.mjs <origen.json> <salida.json>
  */
 import { writeFileSync } from 'node:fs';
-import { cargarInventario } from './lib/lib.mjs';
-import { readJson } from './lib/template-io.mjs';
+import { cargarInventario } from '../lib/lib.mjs';
+import { readJson } from '../lib/template-io.mjs';
 
 const [, , origenPath, salidaPath] = process.argv;
 if (!origenPath || !salidaPath) {

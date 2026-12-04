@@ -588,3 +588,567 @@ paso que lo hace seguro (comprobar, comparar, verificar)**.
 
 Si la tercera no se puede escribir, el cambio no está listo. Y si el usuario pregunta "¿por qué
 seguimos viendo esto?", la respuesta suele ser que se hizo el paso 1 sin el 2.
+
+## 37. Afirmar que algo "toca el motor" sin leer el motor
+
+**Qué pasó.** Al evaluar cómo hacer que un personaje nuevo aparezca solo, se dijo:
+*"la opción B toca el motor"*. El usuario pidió verificarlo. Al leerlo, era **falso**.
+
+Las tres únicas lecturas de `baseProfiles` en `optimizer.ts` son:
+
+| Línea | Código |
+|---|---|
+| `316` | `template.baseProfiles.find((p) => p.id === profileId)` |
+| `852` | idéntico |
+| `2155` | idéntico |
+
+`evaluar.ts:51,59` hace `.map()` para sustituir el `base` de **uno**. `validate.ts:136` solo exige
+`length > 0`. **El motor nunca recorre la lista**: busca por id. Hidratar los perfiles desde el
+dataset es el mismo patrón que ya se aplicó a `base`, y no toca una línea de `libs/core-engine`.
+
+**Cómo se detectó.** Porque el usuario dijo "verifícalo".
+
+**Regla.** "Toca el motor" es una afirmación sobre código concreto: se cita archivo y línea, o no se
+dice. Un coste inventado sesga la decisión igual que un requisito inventado (error 33).
+
+## 38. Declarar una capacidad en la configuración y no implementarla
+
+**Qué pasó.** `profile.json` declara `"noElement": "sel_physical"` desde que se escribió el mapeo.
+El extractor **nunca lo lee**: `grep noElement tools/extract-game-data.mjs` no devuelve nada.
+
+Consecuencia medida:
+
+| | |
+|---|---|
+| Perfiles con `sel_physical` en la plantilla | **123 / 123** |
+| Entradas con `sel_physical` en el dataset | **0 / 138** |
+
+Y no es cosmético: `sel_physical` lo usan las fórmulas (`physical_dmg_ * base_sel_physical`) y lo
+activan 4 personajes reales (Eula, Freminet, Razor, Xinyan).
+
+**Cómo se detectó.** Comparando las claves de `base` entre plantilla y dataset campo por campo.
+
+**Regla.** Un campo en la configuración que ningún consumidor lee es una promesa falsa: se ve
+soportado y no lo está. Al añadir una clave al perfil, escribir **la línea del código que la lee**.
+Si no existe, la clave sobra.
+
+## 39. Dar por hecho que el dataset cubre lo que la plantilla usa
+
+**Qué pasó.** Se dijo que hidratar los perfiles desde el dataset era equivalente a lo que hay hoy.
+Al comprobarlo con las fórmulas reales, **faltaban 4 variables**:
+
+```
+AUSENTES en el perfil hidratado desde el dataset:
+  sel_physical, curve_hp, curve_atk, curve_def
+```
+
+- `sel_physical`: no la genera el extractor (error 38).
+- `curve_*`: el dataset trae el **nombre** de la curva (`GROW_CURVE_HP_S5`), no el **número**
+  (`11.845945`) que la plantilla usa en `leveling.growth` → `base_hp * base_curve_hp / 89`.
+
+Y afectan al cálculo: `curve_*` interviene al subir de nivel.
+
+**Cómo se detectó.** Extrayendo las variables `base_*` de todas las fórmulas con
+`formulaVariables()` y restándoles las claves del perfil hidratado.
+
+**Regla.** Que un dataset sea "más completo" (138 entradas frente a 123) no significa que cubra
+**lo que las fórmulas piden**. La comprobación es cruzar las variables que usan las fórmulas contra
+las claves disponibles, no contar entradas.
+
+## 40. Confundir "calcula mal" con "revienta", y suponer que el validador lo detecta
+
+**Qué pasó.** Al evaluar quitar los `base` de la plantilla se dijo que el cálculo "cambiaría". Al
+ejecutarlo de verdad, con la plantilla hidratada desde el dataset:
+
+```
+projectProfile({ leveling }, eulaHidratada, 90)
+  -> LANZA: Variable desconocida "base_curve_hp"
+```
+
+**No calcula mal: lanza.** `compileGrowth` (`leveling.ts:59`) compila `base_hp * base_curve_hp / 89`
+contra las claves del perfil, y `curve_hp` no está porque el dataset la trae como **nombre de
+curva** (`"GROW_CURVE_HP_S5"`, string) y `hidratarPerfiles` solo copia valores `typeof === 'number'`.
+
+Y lo peor, medido:
+
+```
+validateTemplate(plantillaHidratada) -> 0 errores
+```
+
+**El validador no lo detecta.** Aceptaría una plantilla que revienta al subir de nivel. Solo se ve
+al ejecutar la proyección, que es justo el camino de `ImportPanel`.
+
+**Cómo se detectó.** Ejecutando la proyección en vez de razonar sobre ella.
+
+**Regla.** Distinguir tres fallos distintos al comprobar un cambio: **da otro número**, **lanza**, o
+**el validador calla**. Los tres hay que probarlos por separado. Y un validador en verde no prueba
+que el cálculo funcione: solo que el contrato se cumple.
+
+## 41. Volver a decir "el dataset cubre" sin ejecutar el cálculo
+
+**Qué pasó.** Dos veces se afirmó que el dataset estaba "casi completo" (27 de 28 campos) y que
+solo faltaba `sel_physical`. Al ejecutarlo, el bono físico no solo falta: desaparece en los 4
+personajes que lo usan.
+
+```
+plantilla:  Eula, Freminet, Razor, Xinyan con sel_physical = 1
+hidratada:  los 4 con sel_physical AUSENTE
+```
+
+Una clave con valor `0` y una clave ausente **no son lo mismo para una fórmula** si algún día se
+usa `?? ` de otra forma, y desde luego no lo son para quien lee el dataset.
+
+**Regla.** Un recuento de claves no dice nada. Hay que **ejecutar el caso real** (un personaje de
+cada tipo) y comparar el resultado numérico, no la forma del objeto.
+
+## 42. Documentar una explicación técnica sin haberla comprobado
+
+**Qué pasó.** `state.md` afirmaba que las curvas de crecimiento "no se pueden sacar de ambr" y
+proponía reusar la tabla `catalog.curves`. Las dos partes eran falsas:
+
+**a) `catalog.curves` no sirve.** Contiene `GROW_CURVE_ATTACK_101..305` y `CRITICAL_*`; los
+personajes usan `GROW_CURVE_HP_S4/S5` y `ATTACK_S4/S5`. Verificado: `en la tabla: false` para las
+cuatro. Cero solape.
+
+**b) Sí es derivable.** `curve_hp` no es una tabla de curvas: es
+
+```
+curve_hp = (stat a nivel 90 / stat a nivel 1) - 1
+```
+
+Comprobado en 6 personajes: `hp1 * (1 + curve_hp)` da entero exacto (Furina 15307, Albedo 13226,
+Ganyu 9797). Y ambr da `hp1` y `promote[].addProps` con el acumulado por fase, así que el HP a 90
+se reconstruye.
+
+**Lo que queda sin resolver** (y así hay que decirlo, no rellenarlo): `curve_atk` solo cuadra en
+24 de 123 con esa fórmula, mientras `curve_def` cuadra en 120 de 123. Hay algo distinto en el ATK
+que todavía no está entendido.
+
+**Cómo se detectó.** Al releer el documento con la intención de "revisar otra vez", que es lo que
+el usuario pidió cuatro veces.
+
+**Regla.** Un documento de estado con una explicación técnica es una **afirmación**, no un
+resumen: se comprueba igual que el código. Y si una parte no está resuelta, se escribe "no
+resuelto" en vez de rellenar el hueco con lo que suena razonable.
+
+## 43. Barrer enumerando de memoria en vez de recorriendo la estructura
+
+**Qué pasó.** Para saber qué variables `base_*` usa la plantilla, se hizo un barrido con una lista
+escrita a mano: `derived`, `objectives`, `leveling.growth`, `sets[].tiers[].formula`. Decía "18
+variables, faltan 4".
+
+Al recorrer **el árbol entero** en vez de esa lista, aparecieron **47 fórmulas** (no las que cabían
+en mi enumeración). Existe un bloque `damageCalculator` con `fields` y `outputs[].formula` que **no
+estaba en mi lista**, y curvas con `curve.input`.
+
+Resultado: la conclusión aguantó (18 variables, las mismas 4 faltantes), pero **por suerte, no por
+método**. Si el bloque olvidado hubiera usado una variable más, el análisis estaba incompleto y se
+habría publicado igual.
+
+**Cómo se detectó.** Leyendo `game-template.ts` en busca de `formula`, que devolvió tipos que no
+estaban en mi enumeración (`DamageCalculatorOutputSchema`).
+
+**Regla.** Para inventariar algo de una estructura, **recorrerla entera** (recursivo sobre el
+objeto), no enumerar de memoria los sitios donde uno cree que está. Una lista a mano solo es
+fiable si hay un test que falle cuando aparezca un sitio nuevo.
+
+## 44. Cambiar la clave de emparejamiento sin comprobar cuántos casan
+
+**Qué pasó.** Los bonos de pasiva venían de GO indexados por su clave (`AmosBow`) y las armas de
+ambr por nombre visible (`Amos' Bow`). El catálogo se regeneró y salió con **12 pasivas de 145**.
+Nadie miró el número: se dijo "el catálogo ya tiene pasivas".
+
+Al normalizar los dos lados (sin espacios, apóstrofes ni mayúsculas) casan **145 de 145**. Pero
+entonces salió **147 de 145**, imposible — y eso destapó un segundo problema:
+
+```
+weapons.json: 279 entradas, 277 nombres únicos
+  "Exaiphanes Blade" x3   ids: 11521, 390002, 390003
+```
+
+El catálogo usa el **nombre** como clave y no deduplicaba, así que esa arma aparecía 3 veces.
+
+**Cómo se detectó.** Porque el contador decía 147 sobre un total de 145. Un número imposible es
+siempre un hallazgo, no un redondeo.
+
+**Regla.** Al cambiar cómo se emparejan dos conjuntos, contar **cuántos casan y cuántos no**, y
+compararlo con el total. Después mirar si el resultado **puede ser mayor que el total**: si lo es,
+la clave no es única.
+
+## 45. Medir sobre una muestra y escribir la conclusión sobre el total
+
+**Qué pasó.** En `auditoria.md` se afirmó:
+
+> "`curve_hp = (stat90/stat1) - 1`. Comprobado en 6 personajes."
+
+Y la sección de bloqueo venía a decir que las curvas cuadraban. Al medirlo sobre los **123
+perfiles**:
+
+| Curva | Cuadra | De |
+|---|---|---|
+| `curve_hp` | **120** | 123 |
+| `curve_def` | **120** | 123 |
+| `curve_atk` | **24** | 123 |
+
+La fórmula es correcta, pero **"comprobado en 6" no era una verificación, era una anécdota**. Con
+6 casos no se ven 3 excepciones.
+
+**Cómo se detectó.** Al verificar las cifras del documento contra los archivos después de
+escribirlo.
+
+**Regla.** El tamaño de la muestra va en la frase. Si se midió en 6, se escribe "en 6"; no se
+escribe el total. Y antes de dar una fórmula por buena, aplicarla a **todos** los casos y contar
+cuántos fallan.
+
+## 46. Redactar una auditoría sin recontar lo que la propia auditoría afirma
+
+**Qué pasó.** `auditoria.md` decía dos cifras incompatibles del mismo directorio:
+
+```
+§1  "tools/  25 scripts + 17 en migrations/"
+§8  "Herramientas (43 archivos)" ... "Huérfanas: 26 de 43" ... "las 9 de tools/"
+```
+
+25 + 17 = 42, no 43. Y el número real, contado, es **40 (23 + 17)**. Las cifras estaban infladas
+por los scripts temporales `_aud*.mjs` que el propio proceso de auditoría creaba y no borraba a
+tiempo: el auditor contaba su propia basura.
+
+**Cómo se detectó.** Un sub-agente independiente lo señaló como inconsistencia aritmética interna.
+
+**Regla.** Una auditoría se audita: si el documento da dos recuentos del mismo conjunto, tienen que
+sumar. Y los scripts temporales se borran **antes** de medir, no después de escribir.
+
+## 47. Petar dos veces la misma afirmación sin que el documento lo delate
+
+**Qué pasó.** Se afirmó dos veces que "el dataset tiene 138 y la plantilla 123, faltan 15". La
+resta es correcta pero la conclusión no: de las 138, **14 son `Traveler`** (variantes por elemento).
+Los personajes realmente ausentes son **2**: `Manekin` y `Manekina`. Una resta de totales presentada
+como una lista de ausentes.
+
+**Regla.** Una diferencia entre dos totales **no es una lista**. Hay que enumerar los elementos que
+faltan, no restar contadores. Y si una de las partes agrupa variantes (14 Traveler en 14 líneas, 1
+en la plantilla), la resta no significa nada sin normalizar antes.
+
+## 48. Atribuir una afirmación a un documento sin buscar la frase
+
+**Qué pasó.** Al redactar la auditoría se escribió:
+
+> "Dato que contradice a `state.md`: ese documento dice que la migración corrige los cuatro sets
+> Prayers que tenían el bonus de 2pc vacío."
+
+Al comprobarlo, la palabra "Prayers" **no aparece en `state.md`**. La afirmación no existía: se la
+atribuí a un documento propio para dar peso a un hallazgo real (los 4pc vacíos sí existen).
+
+Es el error 33 otra vez, con otra ropa: inventar algo y usarlo como argumento.
+
+**Cómo se detectó.** Al buscar la cita para incluirla con número de línea.
+
+**Regla.** Para decir "el documento X afirma Y", se busca la cadena y se cita `archivo:línea`. Si el
+`grep` no la encuentra, la afirmación no existe y no se escribe. Una auditoría que inventa citas es
+peor que no tener auditoría, porque da apariencia de rigor.
+
+## 49. Dejar tres archivos sin medir en una auditoría que se llama completa
+
+**Qué pasó.** La primera versión de `auditoria.md` decía auditar los 9 archivos, pero **nunca midió**
+`talents.json`, `constellations.json` ni `artifacts.json`: solo comprobó que existían y eran JSON
+válidos. Al medirlos aparecieron defectos reales:
+
+```
+13 sets del dataset NO estan en la plantilla    (50 en plantilla vs 63 en ambr)
+4 sets con el bono de 4pc vacio
+1 personaje sin `burst` en talents.json
+```
+
+Los 13 sets son el mismo hueco que los personajes nuevos: ambr los conoce y el optimizador no los
+puede equipar.
+
+**Cómo se detectó.** Al revisar qué había quedado sin comprobar en el informe del sub-agente, que
+lo listó honestamente en "no pude verificar".
+
+**Regla.** Una auditoría enumera al principio **qué archivos va a medir** y tacha cada uno. "Existe
+y es JSON válido" no es auditar: es comprobar que el archivo está ahí.
+
+## 50. Contar valores como si fueran claves
+
+**Qué pasó.** Para auditar si `profile.json` declara algo que nadie lee, se recorrió el objeto
+entero y se buscó cada clave en el extractor. Resultado: "66 claves no se leen".
+
+De esas 66, la mayoría eran **valores**, no claves:
+
+```
+map.characters.element.Fire        <- "Fire" es un VALOR de la fuente
+map.characters.ascension.FIGHT_PROP_CRITICAL   <- idem
+map.characters.base.hp             <- "hp" es el destino, no la clave del bloque
+```
+
+Al contar solo los **bloques de configuración** (`map.<seccion>.<bloque>`), son **2 de 33** los que
+no se leen: `noElement` y `codex.about`.
+
+El instrumento estaba mal, no el archivo. Un informe con 66 defectos falsos es peor que uno con 2,
+porque entierra los 2 que importan.
+
+**Cómo se detectó.** Al leer la lista de "66 no leídas" y ver que contenía `Fire`, `Water` y
+`FIGHT_PROP_CRITICAL`: eso no son claves de configuración.
+
+**Regla.** Al recorrer una estructura para inventariar **claves**, hay que distinguir clave de
+valor. Si la lista de "no usadas" contiene cosas que claramente sí se usan, el instrumento está mal.
+Comprobarlo antes de escribirlo en un informe.
+
+## 51. Llamar "cobertura" a una tabla sin rellenarla de verdad
+
+**Qué pasó.** Se añadió a `auditoria.md` una tabla de cobertura con una columna "Medido: Sí/No".
+En la primera versión, `profile.json` figuraba como "Sí, claves declaradas vs claves leídas por el
+extractor" — **cuando esa comprobación todavía no se había hecho**. Se escribió la fila porque
+sonaba a que se haría.
+
+Al hacerla de verdad aparecieron dos cosas: `noElement` (ya conocido) y que `map` y `fetch` no
+coinciden (correcto por diseño, pero no documentado).
+
+**Cómo se detectó.** Porque el usuario pidió revisar otra vez y lo primero que se miro fue la fila
+que decía "Sí".
+
+**Regla.** La columna "Medido" se rellena **después** de medir, nunca antes. Si se escribe al
+revés, la tabla se convierte en otra afirmación sin evidencia: exactamente lo que la tabla existía
+para evitar.
+
+## 52. Escribir un auditor y no probarlo con datos rotos
+
+**Qué pasó.** Se escribió `tools/audit.mjs` y se dio por bueno porque **encontraba** defectos en
+los datos reales. Pero nunca se probó lo contrario: que **dejara de encontrar** un defecto que se
+le quita. Un auditor con falsos negativos es peor que no tenerlo, porque da apariencia de rigor.
+
+Al escribir `tools/audit-selftest.mjs` (dataset sano → sin fallos; dataset roto → el código
+esperado) aparecieron dos cosas:
+
+**a) Un falso negativo real.** El auditor comparaba las variables que usan las fórmulas contra
+`chars.entries[0]` **solo**. Si el primer personaje tiene la clave y otro no, el defecto se escapa.
+Corregido: ahora se comprueba contra **todas** las entradas y se avisa también de las
+**parciales** (`AUD-VAR-03`).
+
+**b) El auditor imprimía la cabecera `FALLOS` aunque no hubiera ninguno.** Cualquier test que
+buscara esa palabra para saber si el archivo está sano se confundía con la cabecera vacía. Corregido:
+ahora imprime `SIN FALLOS`.
+
+**Cómo se detectó.** El propio test negativo: el caso C ("variable ausente") daba NO cuando debía
+dar SÍ, con la variable quitada solo del segundo personaje.
+
+**Regla.** Todo auditor lleva su test negativo, y ese test se escribe **antes** de confiar en él. Lo
+que hay que probar no es que encuentre lo que ya está mal, sino que **deje de callar** cuando algo
+se rompe.
+
+## 53. Un test roto que acusa al código que prueba
+
+**Qué pasó.** Al arreglar lo anterior, el caso A del test seguía en rojo. El auditor estaba bien:
+`exit 0`, `SIN FALLOS`. El test buscaba la palabra con
+
+```js
+salida.split('====')[1]   // no encuentra nada: el separador son 64 '='
+```
+
+y daba por fallido un auditor correcto.
+
+**Cómo se detectó.** Imprimiendo el `exit code` y el booleano de cada condición por separado, en vez
+de la frase "hay fallos inesperados" a secas.
+
+**Regla.** Cuando un test falla, primero se comprueba **el test**. Un mensaje de fallo que no dice
+qué condición falló obliga a adivinar, y adivinar suele acabar culpando al código correcto. Un test
+imprime `exit`, `contiene X`, `dice Y` — no una conclusión.
+
+## 54. Inferir el stat de escalado con una exclusión incompleta
+
+**Qué pasó.** Para saber con qué estadística escala cada golpe escribí un detector por texto:
+si el parámetro mencionaba "HP", escalaba con HP. Sobre el dataset real marcó **38** perfiles,
+y siete eran falsos: `Inherited HP` (Amber, Ganyu, Ningguang), `Life Drain` y
+`Current HP Per Second` (Xiao), `Grin-Malkin Hat Inherited HP` (Lyney), `Bond of Life Gain`
+(Clorinde). Ninguno de esos seis es daño.
+
+El efecto no es un error visible: esos personajes se habrían calculado con **HP en vez de
+ATK**, dando un número plausible y equivocado. Es el peor modo de fallo de este proyecto.
+
+**Cómo se detectó.** Comparando la lista de 38 contra lo que el juego dice. Los sospechosos
+(Amber, Ganyu, Xiao, Ningguang escalan con ATK) no cuadraban, y se imprimió el `id` y el
+`template` literal de cada parámetro que mencionaba HP. Los seis textos salieron a la vista.
+
+**Corregido.** Ampliada la exclusión con las palabras exactas encontradas
+(`Inherited|Drain|Gain|Per Second|Bond of Life|Current HP`). La medición bajó a **31 perfiles**
+y coincidió con el juego. Los siete casos quedaron como tests de regresión con su texto literal.
+
+**Regla.** Una inferencia sobre datos ajenos no se da por buena porque dé una cifra redonda:
+se imprime la lista completa, se contrasta con el dominio, y **cada falso positivo encontrado se
+convierte en un test**. Una regex que acierta el 95 % es un fallo silencioso en el 5 % restante.
+
+## 55. Dar por hecho que faltaba un dato sin medir cuánto se infería
+
+**Qué pasó.** El plan de daño daba por sentado que habría que escribir a mano una lista de
+`stat-scaling.json` para los personajes que escalan fuera de ATK, porque el dataset "no tiene"
+el campo. Era cierto que no existe el campo; era falso que no hubiera información. El texto de
+cada parámetro lo dice, y con las exclusiones correctas acierta los 31 perfiles.
+
+**Cómo se detectó.** Antes de escribir la lista, medir cuántos detectaba el texto y comparar.
+
+**Regla.** Antes de fabricar datos a mano, medir cuánto se puede deducir de lo que ya hay. La
+lista manual sigue existiendo como escape (`statScaling`), pero **no como paso previo obligatorio**.
+
+## 56. Diagnosticar "0 builds" en la fórmula cuando el problema era el inventario
+
+**Qué pasó.** La prueba de extremo a extremo devolvía `0 builds` y el contexto de talentos
+resolvía bien. Supuse un fallo de fórmula. En realidad: (a) el perfil estaba a nivel 1 y no
+cumplía el `requires` de ninguna pieza, y (b) la plantilla declara ranura `weapon` y el
+inventario de prueba no traía armas. `posible: 0` lo decía.
+
+**Cómo se detectó.** Imprimir `evaluadas` **y** `totalCombinations` por separado, más el conteo
+de items por ranura. `posible: 0` con `evaluadas: 0` apunta al conjunto de entrada, no al motor.
+
+**Regla.** Con `0 builds`, el orden de sospecha es: inventario incompleto → perfil sin proyectar
+→ condiciones → fórmula. El motor casi nunca es el culpable, y `possible: 0` lo distingue de
+`evaluated: 0`.
+
+## 57. Revisar la lista de excluidos y no la de aceptados
+
+**Qué pasó.** El clasificador de "qué es un golpe" filtraba por una lista de palabras que
+desmienten (`Bonus`, `Shield`, `Cost`…). Revisé los 1.148 excluidos uno a uno y todos eran
+correctos. Daba la fase por buena. El error estaba en **el otro lado**: entre los 1.798
+aceptados había uno que su propio nombre desmentía, `DMG Absorption` (el escudo de Noelle:
+160 % de DEF + 769). Se colaba porque no lleva la palabra "Shield".
+
+Se encontró con un **control inverso**: recorrer lo aceptado y buscar nombres que deberían
+haber sido rechazados. La primera vez que lo corrí salió ese único caso; tras añadir
+`Absorption`, quedó vacío.
+
+**Corregido.** `Absorption` a la lista de exclusiones, con su test. El auditor tiene ahora la
+comprobación 14, que repite el control inverso sobre el dataset real en cada corrida.
+
+**Regla.** Una lista de exclusión se valida por **los dos lados**. Revisar solo lo excluido
+confirma que no se come golpes; no dice nada de lo que deja pasar. Un clasificador sin control
+inverso es una lista de palabras que nadie ha probado al revés.
+
+## 58. Medir sobre la plantilla cruda y creer que el código estaba roto
+
+**Qué pasó.** Al implementar el elemento por golpe, la medición dio **1.798 golpes, todos
+físicos**. El código parecía correcto, así que el primer impulso fue buscar el fallo en
+`hitElement`. No estaba ahí: la plantilla publicada **no lleva `base`** —los flags `sel_*` y
+`wt_*` viven en `characters.json` y se hidratan al cargar—, y mi script leía el perfil crudo.
+Sin flags, `elementoDelPerfil` devuelve `null` y todo cae a físico.
+
+Hidratando primero: **954 físicos y 844 elementales**, con los 356 golpes de catalizador en su
+elemento. El código era correcto; la medición estaba mal.
+
+**Cómo se detectó.** Al ver "todos físicos" con 30 catalizadores en el dataset. Un catalizador
+no puede tener golpes físicos, así que la cifra era imposible: el fallo tenía que estar en la
+entrada, no en la salida.
+
+**Corregido.** Además de la medición, dos tests fijan la diferencia entre plantilla cruda y
+hidratada: sin `base` el burst de Eula sale físico, con `base` sale criogénico.
+
+**Regla.** Cuando una medición da un resultado **imposible por el dominio** (todos físicos con
+catalizadores delante), el fallo está en los datos de entrada antes que en el código. Y si un
+módulo depende de que un dato esté hidratado, eso se fija con un test que compare los dos
+estados — si no, la próxima lectura del perfil crudo vuelve a dar una cifra plausible y falsa.
+
+## 59. Dar una fase por bloqueada sin medir el archivo que se tiene delante
+
+**Qué pasó.** La fase de verificación contra GO se documentó como **bloqueada** "porque hace
+falta un GOOD con `characters` completo". Al ir a cerrarla, la medición del archivo que está en
+el repo dio lo contrario:
+
+```
+personajes en GOOD_solicitado.json: 106
+con level          106/106
+con ascension      106/106
+con talent         106/106
+con constellation  106/106
+con artefactos     94
+```
+
+Eula, por ejemplo: nivel 80, ascensión 6, talentos 8/8/9. Había datos de sobra para comparar.
+
+**Cómo se detectó.** Antes de escribir el script de comparación, contar los campos del GOOD en
+vez de repetir el aviso heredado.
+
+**De dónde venía.** El aviso era cierto para **otro** GOOD —el que no traía la ficha de Furina,
+medido en una sesión anterior—. Se arrastró de documento en documento como si describiera el
+archivo actual.
+
+**Regla.** Un aviso de "bloqueado" caduca como cualquier otro dato: se vuelve a medir el
+artefacto concreto antes de repetirlo. Un bloqueo heredado sin fecha ni nombre de archivo es
+una suposición, y una suposición que impide trabajar es de las caras.
+
+## 60. Un script que replica la fórmula en vez de llamar al motor
+
+**Qué pasó.** El primer `tools/compare-go.mjs` calculaba el daño él mismo:
+`atk × critMult × (1 + bono/100) × multiplicador`. Eso no mide el producto, mide el script. Si
+el motor cambia —una fórmula, un derivado, el orden de una operación— el script sigue dando el
+número viejo y la comparación contra GO parece correcta.
+
+**Cómo se detectó.** Al ir a usarlo: el resultado no podía validarse contra nada, porque no
+había pasado por `solve()`.
+
+**Corregido.** Reescrito para llamar a `evaluar()`, el mismo camino que usa la app.
+
+**Regla.** Un script de verificación llama al código que verifica. Duplicar la fórmula en el
+script garantiza que los dos se desvíen sin que nadie lo note: se prueba a sí mismo.
+
+## 61. `evaluar()` sin los talentos: los golpes daban cero en la hoja de personaje
+
+**Qué pasó.** Al conectar el script, el daño salía **0** con la fórmula correcta y el contexto
+bien resuelto. La causa: `evaluar()` no recibía `talentValues` ni `context`, así que todo
+`ctx_` con `from` caía a su `default` (0).
+
+**Y no era cosa del script.** La hoja de personaje llama a `evaluar()` por el worker, y el
+worker tampoco los pasaba. Cualquier objetivo con `from` daba 0 en esa pantalla, sin ningún
+error visible.
+
+**Corregido.** `evaluar()` acepta un `extra` opcional; el worker pasa `talentValues` y
+`context`, que ya viajaban en la petición.
+
+**Regla.** Cuando una función del motor tiene una variante (`solve` / `evaluar`), comprobar que
+recibe **los mismos datos**. Un parámetro que falta no da error: da cero, y cero es un número
+que parece una respuesta.
+
+## 62. Heredar el stat de la habilidad y heredar el de la curación
+
+**Qué pasó.** El escalado de Hu Tao no se podía inferir de su propio parámetro: la señal
+(`Max HP`) estaba en el de al lado. Añadí herencia desde la habilidad entera, y funcionó para
+Hu Tao. Pero pasó de **31 a 45** perfiles fuera de ATK, y entre los nuevos aparecieron
+**Bennett, Barbara, Diona y Baizhu**: todos pegan con ATK.
+
+Lo que heredaban era el HP de su **curación** o de su **escudo** — el mismo error que
+"Inherited HP", pero a nivel de habilidad en vez de parámetro.
+
+**Cómo se detectó.** Imprimiendo los parámetros que daban la señal y los golpes que la
+recibían, para los diez personajes nuevos. En cinco de ellos la señal era `Healing` o `Shield
+DMG Absorption`.
+
+**Corregido.** Excluidas las magnitudes no dañinas (`Heal|Shield|Regen|Absorption|Cost|Drain`).
+Resultado: **30 perfiles**, y de paso **Arataki Itto y Arlecchino dejaron de escalar con HP**
+porque su HP venía también de una curación.
+
+**Regla.** Al ampliar una herencia o una inferencia, listar **lo que ha cambiado** y revisarlo
+por nombre, no solo contar cuántos son. Un salto de 31 a 45 es la señal de que se ha heredado
+demasiado, no de que se ha encontrado más.
+
+## 63. 28 errores de typecheck conviviendo y usándose como excusa
+
+**Qué pasó.** `apps/web` llevaba **28 errores** de `tsc` sin arreglar. Venían de una decisión
+correcta —`base` es opcional en el esquema, porque los números viven en el dataset— que el
+código no acompañó: medio centenar de sitios leían `perfil.base.hp` como si siempre estuviera.
+
+El daño no era solo el ruido. Tres cosas concretas salieron de ahí:
+
+1. `core-engine` **no compilaba**, así que su `dist` quedó congelado, y eso producía dos errores
+   falsos en `apps/web` ("Expected 5 arguments, but got 6") que parecían de tipo y eran de
+   caché.
+2. Cualquier error nuevo se perdía entre los 28.
+3. `evaluar()` y el worker llamaban a `solve()` con una firma vieja sin que nada avisara.
+
+**Cómo se detectó.** Al intentar decir "el build está limpio" y no poder.
+
+**Corregido.** Un helper `baseOf()` / `baseValue()` en `@zenith/shared-types` —donde vive el
+tipo—, usado en los ~45 sitios: motor, app y editor. **0 errores** en las cuatro piezas.
+Verificado que el comportamiento no cambia: `compare-go.mjs` da exactamente el mismo número
+antes y después (1115,5111674338195), y las suites siguen en 886 + 369 + 131 + 123.
+
+**Regla.** El typecheck en rojo no es deuda neutra: deja sin compilar lo que otros dependen,
+congela artefactos y tapa los errores nuevos. Si un tipo opcional obliga a 45 defensas, la
+respuesta es un helper, no 45 `?? {}` repartidos — y desde luego no `!` para callar al
+compilador.

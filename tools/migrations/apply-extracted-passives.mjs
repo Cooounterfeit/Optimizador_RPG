@@ -16,7 +16,7 @@
  * Uso:
  *   node tools/apply-extracted-passives.mjs <passives.json> <zenith.json>
  */
-import { loadTemplate, loadCatalog, saveCatalog, readJson } from './lib/template-io.mjs';
+import { loadTemplate, loadCatalog, saveCatalog, readJson } from '../lib/template-io.mjs';
 
 const [, , passivesPath, zenithPath] = process.argv;
 if (!passivesPath || !zenithPath) {
