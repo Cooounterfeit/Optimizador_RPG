@@ -21,6 +21,28 @@ const shape = {
   'aria-hidden': true,
 } as const;
 
+/**
+ * Voto: montana.
+ *
+ * En reposo es solo el contorno; al votar se llena desde el pico hacia abajo.
+ */
+export function IconMountain({ className, filled = false }: IconProps & { filled?: boolean }) {
+  const ridge = 'M1.6 17.4 6.8 8.4l2.6 3.9L12.2 2.6l6.2 14.8z';
+  return (
+    <svg {...shape} className={className} strokeLinejoin="round" strokeLinecap="round">
+      <path d={ridge} />
+      <path
+        d={ridge}
+        fill="currentColor"
+        stroke="none"
+        className={`transition-[clip-path] duration-300 ease-out motion-reduce:transition-none ${
+          filled ? '[clip-path:inset(0)]' : '[clip-path:inset(0_0_100%_0)]'
+        }`}
+      />
+    </svg>
+  );
+}
+
 /** Overview: ficha del juego, portada y renglones. */
 export function IconOverview({ className }: IconProps) {
   return (

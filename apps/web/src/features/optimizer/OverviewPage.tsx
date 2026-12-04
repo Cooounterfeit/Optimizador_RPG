@@ -1,8 +1,14 @@
 import { Link } from 'react-router-dom';
 
 import { buttonVariants } from '../../components/ui/Button';
+import { supabase } from '../../lib/supabase';
 import { CoverArt } from '../catalog/components/CoverArt';
+import { VoteStar } from '../catalog/components/VoteStar';
+import { useOptimizerCard } from '../catalog/useOptimizerCard';
+import { useVoteState } from '../catalog/useVotes';
+import { useVotesLive } from '../catalog/useVotesLive';
 import { gameCopy } from '../game/copy';
+import { isUuid } from '../game/sources';
 import { useOptimizerWorkspace } from './workspace/OptimizerWorkspaceProvider';
 
 /**
@@ -12,7 +18,33 @@ import { useOptimizerWorkspace } from './workspace/OptimizerWorkspaceProvider';
  */
 export function OverviewPage() {
   const { id, template, published } = useOptimizerWorkspace();
+
+  /**
+   * La estrella solo tiene sentido en la ficha de un optimizador publicado. Un
+   * juego local no tiene fila en `optimizer_cards` y un borrador no es votable.
+   */
+  const remote = published && isUuid(id);
+  const { card, setCard, reload } = useOptimizerCard(id, remote);
+  const votes = useVoteState((_, delta) =>
+    setCard((current) =>
+      current
+        ? { ...current, score: current.score + delta, votesCount: current.votesCount + delta }
+        : current,
+    ),
+  );
+
+  useVotesLive({
+    client: remote ? supabase : null,
+    filter: remote ? `optimizer_id=eq.${id}` : undefined,
+    onChange: (change) => {
+      votes.applyRemote(change);
+      if (!votes.pendingIds().has(id)) void reload();
+    },
+  });
+
   if (!template) return null;
+
+  const control = card ? votes.controlFor(card) : undefined;
 
   const counts = [
     { label: gameCopy.counts.stats, value: template.stats.length },
@@ -70,6 +102,15 @@ export function OverviewPage() {
         <Link to={`/optimizer/${id}/optimize`} className={buttonVariants()}>
           {gameCopy.cockpit.optimize}
         </Link>
+        {card && control ? (
+          <VoteStar
+            name={card.name}
+            score={card.score}
+            vote={control}
+            withLabel
+            className="h-9 gap-2 px-2 text-[13px]"
+          />
+        ) : null}
         <span className="font-mono text-[9.5px] uppercase tracking-[0.12em] text-muted-foreground">
           {gameCopy.cockpit.optimizeNote}
         </span>

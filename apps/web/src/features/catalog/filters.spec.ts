@@ -135,6 +135,40 @@ describe('filterOptimizers', () => {
     filterOptimizers(list, state({ sort: 'az' }));
     expect(list.map((o) => o.id)).toEqual(before);
   });
+
+  it('con una foto de puntajes el orden no cambia cuando llega un voto', () => {
+    const live = list.map((o) => (o.id === 'c' ? { ...o, score: 400 } : o));
+    const frozen = new Map(list.map((o) => [o.id, o.score]));
+
+    expect(filterOptimizers(live, state({ sort: 'top' }), frozen).map((o) => o.id)).toEqual([
+      'a',
+      'b',
+      'c',
+    ]);
+    // El numero si es el nuevo: lo unico congelado es la posicion.
+    expect(filterOptimizers(live, state({ sort: 'top' }), frozen)[2].score).toBe(400);
+    // Sin la foto, el cambio de puntaje lo sube al primer puesto.
+    expect(filterOptimizers(live, state({ sort: 'top' })).map((o) => o.id)).toEqual([
+      'c',
+      'a',
+      'b',
+    ]);
+  });
+
+  it('la foto tambien decide "top only" y los puestos', () => {
+    const live = list.map((o) => (o.id === 'c' ? { ...o, score: 80 } : o));
+    const frozen = new Map(list.map((o) => [o.id, o.score]));
+
+    expect(filterOptimizers(live, state({ topOnly: true }), frozen).map((o) => o.id)).toEqual([
+      'a',
+      'b',
+    ]);
+    expect(filterOptimizers(live, state({ topOnly: true })).map((o) => o.id)).toEqual([
+      'a',
+      'b',
+      'c',
+    ]);
+  });
 });
 
 describe('genreFacets', () => {
@@ -153,5 +187,14 @@ describe('topRanks', () => {
     expect(ranks.get('a')).toBe(1);
     expect(ranks.get('b')).toBe(2);
     expect(ranks.get('c')).toBe(3);
+  });
+
+  it('con una foto de puntajes los puestos tampoco saltan', () => {
+    const live = list.map((o) => (o.id === 'c' ? { ...o, score: 500 } : o));
+    const frozen = new Map(list.map((o) => [o.id, o.score]));
+
+    expect(topRanks(live, 3, frozen).get('a')).toBe(1);
+    expect(topRanks(live, 3, frozen).get('c')).toBe(3);
+    expect(topRanks(live, 3).get('c')).toBe(1);
   });
 });

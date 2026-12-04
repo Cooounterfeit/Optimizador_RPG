@@ -68,7 +68,10 @@ const estrella = (name: RegExp) =>
 
 beforeEach(() => {
   llamadas = [];
-  setCatalogRepository({ list: async () => [ajeno, propio] });
+  setCatalogRepository({
+    list: async () => [ajeno, propio],
+    get: async (id: string) => [ajeno, propio].find((card) => card.id === id),
+  });
   setVoteRepository(repo());
 });
 
@@ -129,6 +132,29 @@ describe('votos en el catalogo', () => {
 
     expect(await estrella(/Vote for Optimizer a \(4\)/)).toBeTruthy();
     expect(llamadas).toEqual(['unvote a']);
+  });
+
+  it('no acepta otro clic hasta que pasa el enfriamiento', async () => {
+    renderHome();
+    fireEvent.click(await estrella(/Vote for Optimizer a \(5\)/));
+
+    const votado = await estrella(/Remove your vote from Optimizer a \(6\)/);
+    expect(votado.getAttribute('aria-disabled')).toBe('true');
+
+    // El segundo clic cae dentro del segundo de espera: no viaja.
+    fireEvent.click(votado);
+    await new Promise((resolve) => setTimeout(resolve, 120));
+    expect(llamadas).toEqual(['vote a']);
+    expect(await estrella(/Remove your vote from Optimizer a \(6\)/)).toBeTruthy();
+
+    // Pasado el enfriamiento vuelve a aceptar.
+    await waitFor(() => expect(votado.getAttribute('aria-disabled')).not.toBe('true'), {
+      timeout: 3000,
+    });
+    fireEvent.click(votado);
+
+    expect(await estrella(/Vote for Optimizer a \(5\)/)).toBeTruthy();
+    expect(llamadas).toEqual(['vote a', 'unvote a']);
   });
 
   it('si el servidor lo rechaza se deshace y lo dice', async () => {
