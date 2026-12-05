@@ -577,7 +577,24 @@ function componerCatalogo(normalizados, mapa, curvasPrevias, pasivas) {
     const ms = w.mainStat;
     if (ms?.type && typeof ms.value === 'number') {
       const clave = mapa.mainStat?.[ms.type];
-      if (clave) stats[clave] = { base: ms.value, curve: ms.curve, percent: true };
+      if (clave) {
+        /**
+         * `percent` NO es una constante: lo decide el id de destino.
+         *
+         * POR QUE
+         * -------
+         * Se ponia `percent: true` para todo, y el motor multiplica por 100. Eso
+         * vale para `atk_`, `critRate_`, etc. (los ids que acaban en `_`), pero el
+         * stat secundario de un arma puede ser EM, que es PLANO.
+         *
+         * Medido: la Espada de Hierro Negro daba 3060 de EM donde el juego dice
+         * 30,6, y el error afectaba a las 30 armas con EM. Mismo criterio que usa
+         * `libs/inventory/src/lib/transform/weapon-curves.ts:135`, que ya lo hacia
+         * bien: los dos caminos de extraccion tienen que coincidir.
+         */
+        const pct = clave.endsWith('_');
+        stats[clave] = { base: ms.value, curve: ms.curve, ...(pct ? { percent: true } : {}) };
+      }
     }
     const tipo = mapa.weaponType?.[w.type];
 

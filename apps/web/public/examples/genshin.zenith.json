@@ -2163,8 +2163,8 @@
     "extensions": {
       "inventory": {
         "kind": "inventory",
-        "catalogUrl": "https://cdn.jsdelivr.net/gh/Cooounterfeit/Zenith_Optimizer_Datasets@b6707744c31b0097a6acd72758d4b25dd1a210cd3008453f42076f2caff9ce30/genshin/catalog.json",
-        "catalogSha256": "9479353f193165e70b61f67280af1b044e7eb0b66cb89549ba82d62347342bf6",
+        "catalogUrl": "https://cdn.jsdelivr.net/gh/Cooounterfeit/Zenith_Optimizer_Datasets@c9390cc1c6df39ccf4d1ca32638d1d068a373951d26f39eba4473805ea3083f4/genshin/catalog.json",
+        "catalogSha256": "3ddbf67c8500bb19de336121ad4bd855376da6717a6ccfc03de07143e18b2a98",
         "rules": {
           "format": "good",
           "weaponSlot": "weapon",
@@ -7967,39 +7967,39 @@
     "datasets": {
       "codex": {
         "kind": "codex",
-        "url": "https://cdn.jsdelivr.net/gh/Cooounterfeit/Zenith_Optimizer_Datasets@b6707744c31b0097a6acd72758d4b25dd1a210cd3008453f42076f2caff9ce30/genshin/codex.en.json",
+        "url": "https://cdn.jsdelivr.net/gh/Cooounterfeit/Zenith_Optimizer_Datasets@c9390cc1c6df39ccf4d1ca32638d1d068a373951d26f39eba4473805ea3083f4/genshin/codex.en.json",
         "version": "4a4f59858bbb",
         "sha256": "5d9ca53517c5c2a752ad8c9dc33a25e3639fc1d704ac70dbbb66b033952fd6e6"
       },
       "talents": {
         "kind": "talents",
-        "url": "https://cdn.jsdelivr.net/gh/Cooounterfeit/Zenith_Optimizer_Datasets@b6707744c31b0097a6acd72758d4b25dd1a210cd3008453f42076f2caff9ce30/genshin/talents.json",
+        "url": "https://cdn.jsdelivr.net/gh/Cooounterfeit/Zenith_Optimizer_Datasets@c9390cc1c6df39ccf4d1ca32638d1d068a373951d26f39eba4473805ea3083f4/genshin/talents.json",
         "version": "b62dc9dee4be",
-        "sha256": "48712463baf22d1095de502c62a4b368a2739127f20fe87cf8c88f59f30101d6"
+        "sha256": "acebe14dbb3af0fb372ff505b4770aab075fbfd896f2e98480a44c300540c338"
       },
       "constellations": {
         "kind": "constellations",
-        "url": "https://cdn.jsdelivr.net/gh/Cooounterfeit/Zenith_Optimizer_Datasets@b6707744c31b0097a6acd72758d4b25dd1a210cd3008453f42076f2caff9ce30/genshin/constellations.json",
+        "url": "https://cdn.jsdelivr.net/gh/Cooounterfeit/Zenith_Optimizer_Datasets@c9390cc1c6df39ccf4d1ca32638d1d068a373951d26f39eba4473805ea3083f4/genshin/constellations.json",
         "version": "1d54c4b44011",
-        "sha256": "ce4e46a834159f940a016b9668415e2b4c600ce2f82f2f7d37cb3cd3eec51e07"
+        "sha256": "722a7da4a2c5b9e7934471f6a2c32d5bae7106f4d31c6b5bff542ee722d65a84"
       },
       "artifacts": {
         "kind": "artifacts",
-        "url": "https://cdn.jsdelivr.net/gh/Cooounterfeit/Zenith_Optimizer_Datasets@b6707744c31b0097a6acd72758d4b25dd1a210cd3008453f42076f2caff9ce30/genshin/artifacts.json",
+        "url": "https://cdn.jsdelivr.net/gh/Cooounterfeit/Zenith_Optimizer_Datasets@c9390cc1c6df39ccf4d1ca32638d1d068a373951d26f39eba4473805ea3083f4/genshin/artifacts.json",
         "version": "ca425330fed8",
-        "sha256": "31f2286c148a450f06c7eb895205379836c5cc92833fcbd2d80ab780692ecf94"
+        "sha256": "b2fc3e96851d474ca1ebc8f5cbb5417925540365b0019e45d58ae965103387a4"
       },
       "weapons": {
         "kind": "weapons",
-        "url": "https://cdn.jsdelivr.net/gh/Cooounterfeit/Zenith_Optimizer_Datasets@b6707744c31b0097a6acd72758d4b25dd1a210cd3008453f42076f2caff9ce30/genshin/weapons.json",
+        "url": "https://cdn.jsdelivr.net/gh/Cooounterfeit/Zenith_Optimizer_Datasets@c9390cc1c6df39ccf4d1ca32638d1d068a373951d26f39eba4473805ea3083f4/genshin/weapons.json",
         "version": "330b9885aeb8",
-        "sha256": "3fcdd802f924bfd30498256325db3933f898104f46a02493ff12bbe6c3e9cc2f"
+        "sha256": "63182d45f027cf4f19ebc9a8688c79d0d05b2d49dce440bd949d3e45b2403d22"
       },
       "characters": {
         "kind": "characters",
-        "url": "https://cdn.jsdelivr.net/gh/Cooounterfeit/Zenith_Optimizer_Datasets@b6707744c31b0097a6acd72758d4b25dd1a210cd3008453f42076f2caff9ce30/genshin/characters.json",
+        "url": "https://cdn.jsdelivr.net/gh/Cooounterfeit/Zenith_Optimizer_Datasets@c9390cc1c6df39ccf4d1ca32638d1d068a373951d26f39eba4473805ea3083f4/genshin/characters.json",
         "version": "863bdd93566b",
-        "sha256": "e790a1b49ebf8f75d924fccb91ad77a1e380968a4751e2e0395548c7c6cdba0d"
+        "sha256": "d6d5ed57abf0ec7684121dfcc6dead3da6b2fff60a2a4c07642781d5ee34387d"
       }
     },
     "curves": [],
