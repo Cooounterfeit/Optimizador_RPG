@@ -475,6 +475,37 @@ Es la regla del plan aplicada a sí mismo: una cifra que no se ha medido no se e
 
 El script ya tiene el lado ZO; falta el otro lado, y eso es trabajo de ejecución, no de código.
 
+### Intento de ejecutar GO (2026-12-05): no salió
+
+Se intentó sacar el número real de GO con su propio motor, no reimplementándolo:
+`libs/gi/pando-parity/src/harness.ts` expone `buildPando()` y `readPandoFinal()`,
+que calculan con el calculador de GO. Se escribió un spec que monta 10 personajes
+y escribe sus stats finales.
+
+**No se pudo ejecutar.** Lo que se probó, en orden:
+
+| Intento | Resultado |
+|---|---|
+| `nx test gi-pando-parity` | colgado 10 min, 0 s de CPU, sin escribir nada |
+| `npx vitest run` desde la carpeta del proyecto | colgado igual |
+| `npx vitest run src/relDiff.spec.ts` (un spec trivial que ya existía) | colgado igual |
+| `NX_DAEMON=false nx test --skip-nx-cache` | colgado igual |
+| `node node_modules/vitest/vitest.mjs run <archivo>` | **arranca** (imprime cabecera y avisos) pero sale 0 sin ejecutar ni un test |
+| con `--config libs/gi/pando-parity/vitest.config.mts` | igual: exit 0, log vacío |
+
+El último caso es el más revelador: el runner arranca y termina **sin decir que no
+encontró el archivo**, que es justo lo que hace difícil diagnosticarlo. Un spec
+trivial del propio repo falla igual, así que **no es el spec nuevo ni el código de
+ZO**: es el entorno de test de ese monorepo en esta máquina.
+
+**Lo que NO se hizo: inventar el número.** Un `GO_DANO` estimado habría convertido
+la comparación en una medición de mi suposición. El script sigue pidiéndolo por
+parámetro y diciendo que falta.
+
+**Qué haría falta para cerrarlo:** ejecutar `nx test gi-pando-parity` en un
+entorno donde el runner funcione (CI de GO, o un clon recién instalado), o abrir la
+app de GO en el navegador con el mismo GOOD y leer el número a mano.
+
 ### Segunda pasada de la Fase 8: el lado ZO, con el motor real
 
 El primer `compare-go.mjs` **replicaba la fórmula** (`atk × crit × bono × multiplicador`). Eso

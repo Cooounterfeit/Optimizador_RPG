@@ -124,7 +124,10 @@ totalAtk 399,069436946 x critMult 1,0442 x 1 x 0,447661 = 186,54405699868389
 ### Lo siguiente, en orden
 
 1. **Cerrar la Fase 8 de verdad:** ejecutar GO con el mismo GOOD y el mismo golpe, y anotar su
-   numero. `tools/compare-go.mjs` ya mide el lado ZO; falta el otro.
+   numero. `tools/compare-go.mjs` ya mide el lado ZO; falta el otro. **Intentado el 05-12 y no
+   salio:** el runner de tests de ese monorepo arranca y sale 0 sin ejecutar nada, tambien con
+   un spec trivial del propio repo. El detalle de los siete intentos esta en
+   `docs/contraste-plan-dano.md`. No se invento el numero.
 2. **Curaduria de pasivas:** el mecanismo esta; faltan los numeros, revisados contra el juego.
 3. **El plan visual** (`~/.commandcode/plans/mejoras-visuales-paridad-go.md`): sigue sin ejecutar.
 
