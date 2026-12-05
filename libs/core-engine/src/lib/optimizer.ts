@@ -245,15 +245,41 @@ function talentValueAt(serie: number[] | undefined, nivel: number): number | und
  *  4. Un valor con `from` sale del DATASET del personaje, no de su `default`.
  *     Lo que pida el usuario manda igual: si eligio un multiplicador a mano, se
  *     respeta. El dataset solo rellena lo que nadie eligio.
+ *  5. La clave `char_level` sale del nivel REAL del perfil. Antes caia siempre a
+ *     su `default` (90), asi que Eula a nivel 80 se calculaba con 90.
  *
  * La regla 4 es lo que permite que la plantilla no lleve los numeros de un
  * personaje dentro. Antes el ataque cargado de uno estaba cableado y se aplicaba
  * a todos; ahora la plantilla dice de donde sale y el dato lo pone el dataset.
  */
+
+/**
+ * Clave de contexto que lleva el nivel del personaje.
+ *
+ * Es la misma que usa la plantilla de Genshin (`char_level`) y la que nombran sus
+ * formulas (`ctx_char_level` en `enemyDefMult`). Se declara aqui una vez para que
+ * el motor y la plantilla no la escriban por separado y se desincronicen.
+ */
+const NIVEL_DE_PERSONAJE = 'char_level'
+
 function contextValuesOf(
   def: ContextDef | undefined,
   requested: Record<string, number> | undefined,
   talentValues: Record<string, number[]> | undefined,
+  /**
+   * Nivel real del perfil, para la clave `char_level`.
+   *
+   * POR QUE HACE FALTA
+   * ------------------
+   * `char_level` se declaraba con `default: 90` y NADA lo rellenaba: el motor no
+   * tiene un dato llamado asi, solo el perfil. Resultado medido: Eula a nivel 80
+   * se calculaba con 90 en la formula de defensa, y un personaje a nivel 1 tambien
+   * con 90. El numero salia plausible y sin ningun error.
+   *
+   * Se recibe ya resuelto (`base[levelKey]`) en vez de mirarlo aqui: esta funcion
+   * no ve el perfil, y darle la plantilla entera seria mas de lo que necesita.
+   */
+  profileLevel?: number | null,
 ): Record<string, number> {
   const out: Record<string, number> = {}
   if (!def) return out
@@ -286,6 +312,17 @@ function contextValuesOf(
       const serie = talentValues?.[value.from.path]
       const delDataset = talentValueAt(serie, talentLevel)
       out[ctxVar(id)] = delDataset !== undefined ? delDataset : clampContextValue(value, value.default)
+      continue
+    }
+
+    /**
+     * El nivel del personaje manda sobre el `default`, y por debajo de la eleccion
+     * del usuario. `level` es el nombre que usa la plantilla para esta clave; se
+     * mantiene la constante en un solo sitio para no repetir el literal en la
+     * formula, el perfil y el motor.
+     */
+    if (id === NIVEL_DE_PERSONAJE && typeof profileLevel === 'number' && Number.isFinite(profileLevel)) {
+      out[ctxVar(id)] = clampContextValue(value, profileLevel)
       continue
     }
 
@@ -354,7 +391,14 @@ function buildLayout(req: SolveRequest): Layout {
   // enemigo no debe obligar a cambiar de personaje. El motor no distingue unos
   // de otros —los dos son constantes— pero el dato si.
   const contextDef = template.context
-  const contextValues = contextValuesOf(contextDef, req.context, req.talentValues)
+  /**
+   * El nivel sale del PERFIL, y `base_*` ya lleva la base efectiva: la app aplica
+   * `conBase` antes de pedir, y `projectProfile` escribio el nivel proyectado. Asi
+   * que subir de nivel y volver a calcular cambia el factor de defensa.
+   */
+  const claveNivel = template.leveling?.levelKey
+  const nivelPerfil = claveNivel ? basePerfil[claveNivel] : undefined
+  const contextValues = contextValuesOf(contextDef, req.context, req.talentValues, nivelPerfil)
   const contextVars = Object.keys(contextValues)
   const contextBase = skillBase + skillVars.length
   contextVars.forEach((name, j) => varIndex.set(name, contextBase + j))
@@ -875,7 +919,13 @@ function solveCore(req: SolveRequest, hooks: SolveHooks = {}): SolveResponse {
    * que resolverse antes de entrar en la busqueda, o el vector del candidato
    * llevaria un bono que no le toca y la cota dejaria de ser valida.
    */
-  const ctxParaPasivas = contextValuesOf(template.context, req.context, req.talentValues)
+  const ctxParaPasivas = contextValuesOf(
+    template.context,
+    req.context,
+    req.talentValues,
+    /** Mismo criterio que `buildLayout`: el nivel del perfil, no su `default`. */
+    template.leveling?.levelKey ? baseDelPerfil[template.leveling.levelKey] : undefined,
+  )
 
   /** Requisitos que se miran contra la build final (y no contra la base). */
   const isFinalReq = (k: string) => finalReqs && statIndex.has(k)

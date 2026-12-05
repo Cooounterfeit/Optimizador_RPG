@@ -4,7 +4,35 @@ Foto del trabajo en curso. Se actualiza al cerrar cada bloque, no al final de ca
 Si algo de aqui contradice al codigo, manda el codigo: este archivo es una ayuda, no una fuente.
 
 Ultima actualizacion: 2026-12-04 (tarde: planes de presentacion y auditoria del repositorio).
-Ultimo bloque cerrado: **la curva de nivel real del juego** (opcion A). Ver abajo.
+Ultimo bloque cerrado: **la curva de nivel real** y **la Fase 8** (el numero de GO, medido en
+su panel). Ver abajo.
+
+## CERRADO: la Fase 8, con el numero de GO
+
+GO no se pudo ejecutar aqui (su suite se cuelga), pero el usuario lo abrio en el navegador
+con el setup del fixture de su suite y paso el panel: Nahida nivel 12, Tulaytullah R2 nivel
+42, C2, enemigo 12 con 10 % de resistencia.
+
+**Lo que ya cuadraba:** HP 1547,7 · ATK 346,21 · DEF 94,15, diferencias de 0,001 %. Los
+multiplicadores del talento tambien (40,3 % y 37,0 %).
+
+**Dos defectos de produccion que destapo:**
+
+1. **El golpe no aplicaba defensa ni resistencia.** `enemyDefMult` y `enemyResMult` estaban
+   definidos y las 11 reacciones los usaban, pero **ningun golpe de personaje**. Medido:
+   129,07 (GO) frente a 144,73 (ZO), +12,2 %.
+2. **`char_level` valia siempre 90**, su `default`. El nivel vive en el perfil y nadie lo
+   inyectaba: Eula a nivel 80 se calculaba con 90.
+
+**Verificado:** el derivado de defensa da 58,82 % (GO muestra 58,8), el 1er golpe 129,057
+frente a 129,07 (0,0098 %), y Eula paso de 482,28 a 468,92 con su nivel real.
+
+Suite: **1814 pasan, 0 fallan**. Typecheck a 0. Detalle en `docs/contraste-plan-dano.md`.
+
+**Lo que queda de la fase:** repetir con 10 personajes (hoy 1), y la reduccion de DEF del
+30 % viene de la C2 — las constelaciones siguen a 0 de 131 perfiles con numeros.
+
+---
 
 > **URGENTE, antes que nada:** `ZenithOptimizer/datitos.txt` (fuera de git, en el escritorio)
 > tiene en claro las contrasenas de Postgres de **produccion y staging**, un token de Sonar y un

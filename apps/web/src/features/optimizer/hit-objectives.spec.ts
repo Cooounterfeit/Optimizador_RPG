@@ -232,3 +232,31 @@ describe('withHitObjectives: el contexto que las formulas nombran', () => {
     expect(out.context).toBeUndefined();
   });
 });
+
+/**
+ * DEFENSA Y RESISTENCIA ENEMIGAS EN EL GOLPE.
+ *
+ * La formula del golpe no multiplicaba por `enemyDefMult` ni por `enemyResMult`,
+ * asi que el numero no era dano, era dano "en crudo". Los dos derivados existian
+ * desde antes, pero `enemyDefMult` aparecia una sola vez en toda la plantilla, en
+ * su propia definicion: nadie lo usaba.
+ *
+ * Medido contra el panel de GO (Nahida nivel 12, enemigo 12, su C2 activa):
+ *   GO 1er golpe 129,07   ZO sin los factores 144,73  (+12,2 %)
+ *
+ * El esperado es el que muestra GO: 40.3% * 346.21 * (1+74.7%) * 58.8% * (1-10%).
+ */
+describe('el golpe aplica defensa y resistencia enemigas', () => {
+  it('la formula multiplica por los dos derivados', () => {
+    const [primero] = hitObjectivesOf(vars, 'Ayaka');
+    expect(primero.formula, 'defensa').toContain('enemyDefMult');
+    expect(primero.formula, 'resistencia').toContain('enemyResMult');
+  });
+
+  it('sin los factores el golpe sale un 88,9 % alto', () => {
+    const conFactores = 0.403048 * 346.21 * (1 + 74.7 / 100) * 0.5882 * 0.9;
+    const sinFactores = 0.403048 * 346.21 * (1 + 74.7 / 100);
+    expect(Math.abs(conFactores - 129.07), `con factores ${conFactores}`).toBeLessThan(0.1);
+    expect(Math.abs(sinFactores / conFactores - 1.889), 'ratio sin/con').toBeLessThan(0.01);
+  });
+});

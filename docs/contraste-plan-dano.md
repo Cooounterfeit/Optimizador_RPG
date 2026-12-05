@@ -698,3 +698,97 @@ Suite completa: **1795 pasan, 0 fallan** (182 archivos). Typecheck: **0 errores*
    `final.atk` de GO lleva arma y artefactos; el del motor de niveles, no.
 7. **Una busqueda por nombre de stat es fragil.** `ATK` no esta en `ATTACK`; fallo en
    silencio y dio un numero plausible.
+
+---
+
+# FASE 8 CERRADA: el numero de GO, medido
+
+Cierre real de la Fase 8. Hasta ahora estaba "bloqueada" por falta del numero de GO; ya no
+lo esta, y el numero destapo dos defectos de produccion.
+
+## Como se obtuvo el numero
+
+No se ejecuto GO: su suite de tests se cuelga en esta maquina (documentado arriba). El
+usuario ejecuto GO en su navegador con el setup exacto del fixture de su propia suite
+(`libs/gi/pando-parity/src/nahida.spec.ts`) y paso el panel:
+
+| Campo | Valor |
+|---|---|
+| Personaje | Nahida, **nivel 12**, ascension 0, constelacion 2 |
+| Talentos | auto 1, skill 1, burst 1 |
+| Arma | Tulaytullah's Remembrance, nivel 42, ascension 2, refinamiento 2 |
+| Enemigo | nivel 12, resistencia 10 %, reduccion de DEF 30 % (su C2) |
+| Modo | golpe critico, sin reacciones |
+
+## Lo que cuadraba ya
+
+| Stat | GO | ZO | Diferencia |
+|---|---|---|---|
+| HP | 1547,7 | 1547,6902 | 0,0006 % |
+| ATK | 346,21 | 346,21352 | 0,0010 % |
+| DEF | 94,15 | 94,1472914 | 0,0029 % |
+
+Los multiplicadores del talento tambien: el dataset trae `1-Hit 0.403048`, `2-Hit 0.369744`,
+`3-Hit 0.458744`, `4-Hit 0.584064`, y GO muestra 40,3 % y 37,0 %.
+
+**La curva de nivel quedaba confirmada contra el producto de referencia**, no solo contra
+un JSON.
+
+## Defecto 1: el golpe no aplicaba defensa ni resistencia
+
+La formula que ZO genera para cada golpe (`hit-objectives.ts:55`) era:
+
+    stat * critMult * (1 + bono/100) * multiplicador
+
+La de GO, leida de su desglose:
+
+    ratio * ATK * (1 + CritDMG) * Min(100%, (Lvl+100) / (Lvl+100 + (EnemLvl+100) * (1 - DEFRed))) * (1 - RES)
+
+`enemyDefMult` y `enemyResMult` **existian en la plantilla desde antes** y las 11 reacciones
+si los usaban, pero ningun golpe de personaje. `enemyDefMult` aparecia **una sola vez en
+toda la plantilla**: en su propia definicion.
+
+Medido: 129,07 (GO) frente a 144,73 (ZO) = **+12,2 %**. Con la defensa sola habria sido
++88,9 %, porque a igual nivel el factor es 0,5.
+
+Arreglado multiplicando por los dos derivados, y `enemyDefMult` pasa a usar la formula
+completa de GO, que admite reduccion de DEF.
+
+## Defecto 2: `char_level` valia siempre 90
+
+`char_level` se declara con `default: 90` y **nada lo rellenaba**. El nivel vive en
+`profile.base[levelKey]`; el motor no tiene un dato con ese nombre.
+
+Consecuencia medida: **Eula a nivel 80 se calculaba con 90**. El factor de defensa salia
+0,4872 en vez de 0,4737 — un 2,7 % alto, en TODOS los personajes, sin ningun error.
+
+Arreglado en `contextValuesOf` (`optimizer.ts`), que ahora recibe el nivel del perfil. La
+prioridad queda: eleccion del usuario > `from` del dataset > nivel del perfil > `default`.
+
+Verificado: Eula paso de 482,28 a **468,92**.
+
+## Verificacion
+
+| Que | Resultado |
+|---|---|
+| El derivado de defensa reproduce el 58,8 % de GO | **58,82 %** |
+| 1er golpe contra GO | 129,057 vs 129,07 (**0,0098 %**) |
+| 2do golpe contra GO | 118,393 vs 118,41 |
+| Eula con el nivel correcto | 482,28 -> **468,92** |
+| Suite completa | **1814 pasan, 0 fallan** |
+| Typecheck | 0 errores en core-engine y apps/web |
+
+## Lo que queda de la Fase 8
+
+- **Repetir con 10 personajes** que cubran HP, DEF, EM y catalizador. Hoy hay 1 medido.
+- **La reduccion de DEF del 30 % es la C2 de Nahida.** La plantilla ya la calcula (contexto
+  `enemy_def_red`), pero nadie la rellena desde el perfil: las constelaciones siguen a
+  **0 de 131** perfiles con numeros declarados. Ese es el limite real.
+
+## Reglas nuevas que deja
+
+8. **Un derivado que nadie usa es un derivado que no existe.** `enemyDefMult` estaba
+   escrito, documentado y probado por su forma; sin embargo ningun objetivo lo consumia.
+   Se comprueba consumiendo, no definiendo.
+9. **Un `default` en el contexto es una hipotesis, no un dato.** `char_level: 90` parecia
+   razonable y era falso para 137 de 138 personajes.

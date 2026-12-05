@@ -50,10 +50,25 @@ const STAT_FORMULA: Record<ScalingStat, string> = {
  * del PERSONAJE. Aqui se escribe el del ELEMENTO DEL GOLPE, que es lo que pasa en
  * el juego: el normal de Eula no recibe el bono criogenico de su burst.
  *
- *   dano = stat * critMult * (1 + bono/100) * multiplicador
+ *   dano = stat * critMult * (1 + bono/100) * multiplicador * defensaEnemiga * resistencia
+ *
+ * POR QUE LOS DOS ULTIMOS FACTORES
+ * --------------------------------
+ * Sin ellos el numero no es dano, es dano "en crudo", y estaba mal por partida
+ * doble. Medido contra el panel de GO (Nahida nivel 12, enemigo 12, C2 activa):
+ *
+ *   GO: 129,07    ZO: 144,73    -> +12,2 %
+ *
+ * Con la defensa sola la diferencia era peor (+88,9 %), porque a igual nivel el
+ * factor de defensa es 0,5 y GO aplica ademas la resistencia del 10 %.
+ *
+ * Los dos derivados existian desde antes (`enemyDefMult`, `enemyResMult`), pero
+ * NINGUN objetivo los usaba: `enemyDefMult` aparecia una sola vez en toda la
+ * plantilla, en su propia definicion. Las reacciones si los usaban; los golpes de
+ * personaje no.
  */
 const formulaDeGolpe = (v: TalentVar): string =>
-  `${STAT_FORMULA[v.scaling]} * critMult * (1 + (${dmgBonusFormula(v.element, v.ability)})/100) * ctx_${v.id}`;
+  `${STAT_FORMULA[v.scaling]} * critMult * (1 + (${dmgBonusFormula(v.element, v.ability)})/100) * ctx_${v.id} * enemyDefMult * enemyResMult`;
 
 /** Etiqueta legible para el selector: el golpe, y de que habilidad sale. */
 const nombreDeGolpe = (v: TalentVar): string => v.hit;

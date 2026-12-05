@@ -1344,3 +1344,61 @@ habría seguido ahí, desactivando la prioridad de la curva, indefinidamente.
 **Regla.** Una afirmación sobre el código se escribe **después** de buscarla, no antes. Y una
 frase de "esto no se usa" en la documentación es una aserción fuerte: merece un `grep` y el
 número de línea.
+
+---
+
+## 73. Escribi un derivado que nadie consumia y lo di por hecho
+
+**Que paso.** La plantilla declaraba `enemyDefMult` desde hacia tiempo, con su nombre, su
+formula y su sitio entre los derivados. La formule de golpe, sin embargo, no lo usaba:
+
+```
+stat * critMult * (1 + bono/100) * multiplicador        <- sin defensa ni resistencia
+```
+
+`enemyDefMult` aparecia **una sola vez en toda la plantilla**: en su propia definicion. Las
+11 reacciones si lo usaban; los golpes de personaje, ninguno.
+
+**Por que no se vio.** El numero seguia siendo plausible —un 12 % alto— y las pruebas
+comprobaban la *forma* del derivado, no que alguien lo consumiera. Un derivado bien escrito
+y bien probado que no entra en ninguna formula es un derivado que no existe.
+
+**Como se detecto.** Ejecutando GO en el navegador y leyendo su desglose, que lista los
+factores uno a uno.
+
+**Regla.** Un derivado se comprueba **consumiendolo**, no definiendolo: la prueba tiene que
+afirmar que la formula final lo contiene.
+
+---
+
+## 74. Un `default` de contexto que parecia un dato y era una hipotesis
+
+**Que paso.** `char_level` se declaraba con `default: 90` y **nada lo rellenaba**. El nivel
+real vive en `profile.base[levelKey]`; el motor no tiene un dato llamado asi.
+
+Consecuencia: **todo se calculaba como si el personaje fuera nivel 90**. Eula a nivel 80
+usaba 90, y un personaje a nivel 1 tambien. El factor de defensa salia 0,4872 en vez de
+0,4737: un 2,7 % de desvio en todos los personajes, sin ningun error.
+
+**Como se detecto.** El panel de GO dice "Char. Level 12" y el fixture es nivel 12. Si ZO
+hubiera usado 90, el numero no habria cuadrado ni de lejos.
+
+**Regla.** Un `default` en el contexto es una hipotesis sobre el dato, no el dato. Cuando
+el valor existe en el perfil, hay que inyectarlo; el `default` solo debe cubrir lo que
+nadie declaro.
+
+---
+
+## 75. Mi propia medicion estaba mal planteada dos veces
+
+**Que paso.** Para cerrar la Fase 8 intente comparar el `normal_0 = 88,86` del fixture de GO
+con el `GOOD_solicitado.json`. **No eran comparables**: el fixture es Nahida nivel 12 con
+una Tulaytullah R2, y el GOOD la tiene a nivel 90 con Solar Pearl. Dos diferencias, no una.
+
+Antes de eso, mi primer test de la formula paso por tres formas equivocadas de invocar al
+motor (`compileFormula` no se exporta en el indice, los `exports` del paquete bloquean rutas
+internas, `solve()` devuelve `score` y no `objetivos`).
+
+**Regla.** Antes de comparar dos numeros, comprobar que miden **lo mismo con la misma
+configuracion**. Y para probar el motor, llamar al motor: cada intento de reimplementar o
+de adivinar su API costo una vuelta.

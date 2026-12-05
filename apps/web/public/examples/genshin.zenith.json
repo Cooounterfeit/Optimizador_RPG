@@ -1053,7 +1053,7 @@
       {
         "id": "enemyDefMult",
         "name": "Enemy DEF multiplier",
-        "formula": "(ctx_char_level + 100) / (ctx_char_level + 100 + ctx_enemy_level + 100)"
+        "formula": "min(1, (ctx_char_level + 100) / (ctx_char_level + 100 + (ctx_enemy_level + 100) * (1 - min(ctx_enemy_def_red / 100, 0.9))))"
       },
       {
         "id": "enemyResMult",
@@ -7169,6 +7169,12 @@
           "default": 10,
           "min": -100,
           "max": 100
+        },
+        "enemy_def_red": {
+          "label": "Enemy DEF reduction (%)",
+          "default": 0,
+          "min": 0,
+          "max": 90
         },
         "crit_mode": {
           "label": "Crit mode",
