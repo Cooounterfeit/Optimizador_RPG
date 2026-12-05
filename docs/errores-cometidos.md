@@ -1207,3 +1207,27 @@ mismo píxel que el de su cabecera.
 cabecera y la fila no tienen el mismo contenido —y no lo tienen nunca—, la rejilla se descuadra
 y todas las demás columnas se mueven con ella. Anchos fijos, y se verifica comparando los dos
 `gridTemplateColumns`, no mirando la captura.
+
+## 67. Concluir la causa antes de tener el modelo entero
+
+**Qué pasó.** Al comparar ZO contra GO (Nahida nivel 12) salió un 28,4 % de diferencia. Encontré
+que el juego usa una **tabla de curvas por nivel** y ZO una recta, y escribí la causa en un
+documento. Hasta ahí bien.
+
+Lo que hice mal fue el paso siguiente: al comprobarlo a nivel 90 me salió que el modelo de GO
+daba 12858 para Ayaka y la referencia que yo tenía (ambr) decía 13859, y **di por hecho que GO
+estaba mal**. Escribí que había "una contradicción real" y especulé con índices y off-by-one.
+Estaba multiplicando todos los personajes por la curva de S5, que solo vale para quien la usa, y
+comparando contra un ratio de ambr que ya incluye la ascensión.
+
+La comprobación que lo cerró fue la única que faltaba: **el dato real del juego que el proyecto
+ya tenía verificado**. Furina a 90 son 15307, y el modelo de GO con sus propios números da
+15307,39. Coinciden. No había contradicción: había dos modelos mezclados en la misma tabla.
+
+**Cómo se detectó.** Comparando cuatro personajes con **su** curva en vez de con una común.
+Furina cuadró al decimal y el resto dejó de contradecirse.
+
+**Regla.** Antes de declarar que una referencia externa está mal, comprobar la propia
+interpretación con un caso cuyo valor real se conozca de antemano. Y cuando dos cálculos
+discrepan, sospechar primero de la constante compartida: una curva, un tipo o un ratio aplicado
+"a todos" es el error más fácil de cometer y el más difícil de ver desde dentro.

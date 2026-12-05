@@ -123,10 +123,13 @@ totalAtk 399,069436946 x critMult 1,0442 x 1 x 0,447661 = 186,54405699868389
 
 ### Lo siguiente, en orden
 
-1. **Arreglar la curva de nivel (hallazgo de la Fase 8).** ZO aproxima la curva con una recta
-   (`base * curva / 89`) y el juego usa una **tabla de 101 valores por nivel**. A nivel 90
-   coinciden; a nivel 12 ZO da **28,4 % de mas**. Verificado: `806,5087 x 1,919 = 1.547,6902`,
-   que es exactamente el numero de GO. Detalle en `docs/comparacion-zo-go.md`.
+1. **Arreglar la curva de nivel (hallazgo de la Fase 8).** ZO reparte la curva en linea recta
+   (`base * curva / 89`) y el juego usa una **tabla de 101 valores por nivel** mas la ascension
+   por fase. A nivel 90 coinciden por construccion; a nivel 12 ZO da **28,4 % de mas**.
+   Verificado en los dos extremos: Nahida 12 -> `806,5087 x 1,919 = 1547,6902` (GO) y Furina 90
+   -> `1191,65 x 8,739 + 4893,559 = 15307,39` (real 15307). Detalle y opciones en
+   `docs/comparacion-zo-go.md`. **Bloqueado por procedencia:** la tabla no la publica ambr y no
+   se puede copiar de GO.
 2. **Curaduria de pasivas:** el mecanismo esta; faltan los numeros, revisados contra el juego.
 3. **El plan visual** (`~/.commandcode/plans/mejoras-visuales-paridad-go.md`): sigue sin ejecutar.
 
