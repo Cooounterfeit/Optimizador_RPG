@@ -21,7 +21,7 @@ difieren, **manda la medición**, y la diferencia se anota aquí en vez de disim
 | 5 | Pasivas | **cerrada (mecanismo)** | El dato no existe más que en prosa: se declara, y la cobertura es **0 de 131** (curaduría pendiente) |
 | 6 | Constelaciones | **cerrada (mecanismo)** | Mismo formato que las pasivas; mismo estado de cobertura |
 | 7 | UI del selector | **cerrada** | Agrupado por habilidad con `optgroup`; por id, sin campo nuevo |
-| 8 | Verificación contra GO | **desbloqueada** | La premisa era falsa: el GOOD **sí** trae nivel, talentos y constelación en **106/106** |
+| 8 | Verificación contra GO | **medida** | Referencia real obtenida del repo de GO. Aparece un defecto: ZO solo es correcto a nivel 90 |
 
 ---
 
@@ -502,9 +502,19 @@ ZO**: es el entorno de test de ese monorepo en esta máquina.
 la comparación en una medición de mi suposición. El script sigue pidiéndolo por
 parámetro y diciendo que falta.
 
-**Qué haría falta para cerrarlo:** ejecutar `nx test gi-pando-parity` en un
-entorno donde el runner funcione (CI de GO, o un clon recién instalado), o abrir la
-app de GO en el navegador con el mismo GOOD y leer el número a mano.
+**Qué haría falta para cerrarlo:** `docs/comparacion-zo-go.md` recoge la alternativa A (tabla
+real, 2,4 KB, sin nombres de personaje) con su error medido: **0 %**. La B está descartada con
+datos (20 % de error en el tramo 1–20). La decisión de dónde salen las cuatro tablas queda
+abierta porque no es técnica.
+
+### Corrección: el defecto real que apareció
+
+La comparación no solo midió: **encontró un fallo**. ZO reparte la curva de nivel en línea recta
+y el juego usa una tabla de 101 valores por tipo de curva. A nivel 90 coinciden por construcción
+—que es donde se hacían todas las comprobaciones— y a nivel 12 ZO da **28,4 % de más**.
+
+No es un fallo del motor: es que la plantilla aproxima con una recta lo que es una tabla.
+Detalle, alternativas medidas y coste en `docs/comparacion-zo-go.md`.
 
 ### Segunda pasada de la Fase 8: el lado ZO, con el motor real
 

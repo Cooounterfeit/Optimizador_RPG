@@ -1214,20 +1214,33 @@ y todas las demás columnas se mueven con ella. Anchos fijos, y se verifica comp
 que el juego usa una **tabla de curvas por nivel** y ZO una recta, y escribí la causa en un
 documento. Hasta ahí bien.
 
-Lo que hice mal fue el paso siguiente: al comprobarlo a nivel 90 me salió que el modelo de GO
-daba 12858 para Ayaka y la referencia que yo tenía (ambr) decía 13859, y **di por hecho que GO
-estaba mal**. Escribí que había "una contradicción real" y especulé con índices y off-by-one.
-Estaba multiplicando todos los personajes por la curva de S5, que solo vale para quien la usa, y
-comparando contra un ratio de ambr que ya incluye la ascensión.
+Lo que hice mal fue el paso siguiente: al comprobarlo a nivel 90 me salió 12858 para Ayaka contra
+13859 de ambr, y **di por hecho que GO estaba mal**. Escribí que había "una contradicción real" y
+especulé con índices y off-by-one. Y después me equivoqué en la dirección contraria: llegué a
+afirmar que el 15307 de Furina estaba mal.
 
-La comprobación que lo cerró fue la única que faltaba: **el dato real del juego que el proyecto
-ya tenía verificado**. Furina a 90 son 15307, y el modelo de GO con sus propios números da
-15307,39. Coinciden. No había contradicción: había dos modelos mezclados en la misma tabla.
+**La causa real de tanto vaivén: dos números que se confunden.**
 
-**Cómo se detectó.** Comparando cuatro personajes con **su** curva en vez de con una común.
-Furina cuadró al decimal y el resto dejó de contradecirse.
+```
+characters.json → curve_hp = 11.845476107   (el INCREMENTO)
+profile.json    → ratio    = 12.845476107   (el MULTIPLICADOR)
+```
 
-**Regla.** Antes de declarar que una referencia externa está mal, comprobar la propia
-interpretación con un caso cuyo valor real se conozca de antemano. Y cuando dos cálculos
-discrepan, sospechar primero de la constante compartida: una curva, un tipo o un ratio aplicado
-"a todos" es el error más fácil de cometer y el más difícil de ver desde dentro.
+Usé el incremento donde tocaba el multiplicador, y comparé cada personaje con la curva de otro.
+La identidad que lo cierra:
+
+```
+curva[90] + ascensión[6]/base = 12,845540511
+ratio de ambr                 = 12,845476107
+```
+
+Son el mismo número. Las dos convenciones coinciden a nivel 90 y discrepan a nivel 12, que es
+justo el defecto que buscaba.
+
+**Cómo se detectó.** Imprimiendo, para seis personajes, el valor de ambr y el de GO **en la misma
+tabla**, en vez de compararlos de memoria contra un tercero.
+
+**Regla.** Cuando dos fuentes parecen contradecirse, ponerlas en la misma tabla y con la misma
+unidad antes de acusar a ninguna. Y antes de declarar que un dato "verificado" del proyecto está
+mal, reproducirlo desde el archivo que lo produjo: `11.845` y `12.845` se parecen demasiado, y
+tres horas de análisis salieron de ahí.
