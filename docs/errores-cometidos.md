@@ -1402,3 +1402,55 @@ internas, `solve()` devuelve `score` y no `objetivos`).
 **Regla.** Antes de comparar dos numeros, comprobar que miden **lo mismo con la misma
 configuracion**. Y para probar el motor, llamar al motor: cada intento de reimplementar o
 de adivinar su API costo una vuelta.
+
+---
+
+## 76. Derive la fase de ascension del nivel, y no se deriva
+
+**Que paso.** Para calcular un stat usaba `faseDeNivel(nivel)`: nivel 80 -> fase 5. Un
+personaje puede estar a nivel 80 **y ascendido a 90** (fase 6). El dato real esta en
+`base.ascension`, y lo trae el GOOD.
+
+Medido contra GO, Eula nivel 80: Char. ATK 301.76 (fase 5) frente a 317.98 (fase 6). Con los
+multiplicadores del equipo, **48 % de error en el ATK total**.
+
+**Por que no se vio antes.** A nivel 90 la derivacion acierta por casualidad (el 90 es el
+ultimo corte), y todas las comprobaciones anteriores eran a nivel 90 o a nivel 1 con ascension
+0. El defecto vivia justo en el tramo intermedio.
+
+**Como se detecto.** Comparando `Char. ATK` del panel de GO con el del motor: 317.98 contra
+301.76. La diferencia, 16.22, es exactamente `base1 * (asc6 - asc5)`.
+
+**Regla.** La fase de ascension es un DATO, no una funcion del nivel. Un juego puede
+perfectamente permitir subir a 80 sin ascender; derivarlo es adivinar.
+
+---
+
+## 77. La hidratacion dejaba que el catalogo pisara la ficha del jugador
+
+**Que paso.** `hidratarPerfiles` hacia `{...perfil, ...dataset}`, asi que el catalogo ganaba.
+El dataset publica a TODOS los personajes a nivel 1, ascension 0, C0 y talentos 1 (es un
+catalogo), y eso sobreescribia la ficha real: ascension 6 -> 0, talentos 8 -> 1.
+
+Encadenado con el error 76, el resultado fue un ATK base de 301.76 y un multiplicador de
+talento del 89.7 % en vez del 153.4 %.
+
+**Regla.** Cuando dos fuentes describen al mismo objeto, hay que decir **campo por campo**
+cual manda. "El dataset gana" y "el perfil gana" son ambos incorrectos: aqui el catalogo manda
+en los stats base y las curvas, y el jugador manda en nivel, ascension, constelacion y
+talentos.
+
+---
+
+## 78. Cambie el orden de la cadena y rompi lo que ya funcionaba
+
+**Que paso.** Al escribir la ficha del jugador en el perfil ANTES de hidratar, el perfil
+quedaba ya a nivel 80 y `projectProfile` lo rechazaba: *"Elige un nivel superior al actual"*.
+El HP y la DEF cayeron a los valores de nivel 1 (5152 y 58) y el dano bajo a 2091.
+
+Lo peor: **el error no era visible como error**. El golpe salia 2091 en vez de 3575, un numero
+plausible, y solo se detecto porque habia un valor de referencia con el que comparar.
+
+**Regla.** `projectProfile` SUBE de nivel y rechaza el mismo. El nivel del jugador no puede
+estar escrito antes de proyectar; lo que si se escribe antes es todo lo que NO depende del
+nivel (ascension, talentos, constelacion).

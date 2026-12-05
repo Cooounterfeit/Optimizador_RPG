@@ -162,8 +162,28 @@ export function hidratarPerfiles<T extends { baseProfiles?: PerfilConBase[] }>(
     }
 
     report.hidratados++;
-    /** Se conservan los campos de la plantilla que el dataset no trae. */
-    return { ...p, base: { ...(p.base ?? {}), ...base } };
+    /**
+     * LA FICHA DEL JUGADOR GANA SOBRE EL CATALOGO.
+     *
+     * El dataset publica TODOS los personajes a nivel 1, ascension 0, C0 y talentos
+     * 1: es el catalogo, no la ficha de nadie. El GOOD dice los valores reales
+     * (Eula: nivel 80, ascension 6, talentos 8/8/9).
+     *
+     * Antes se hacia `{...perfil, ...dataset}` y el catalogo PISABA la ficha: la
+     * ascension 6 se convertia en 0 y los talentos 8 en 1. Medido contra GO, eso
+     * daba Char. ATK 301.76 en vez de 317.98 y un multiplicador de talento del
+     * 89.7 % en vez del 153.4 %.
+     *
+     * Los cuatro campos que describen al PERSONAJE del jugador se quedan con lo que
+     * traiga el perfil; el resto (stats base, curvas, flags) sale del dataset, que es
+     * lo que el catalogo si sabe.
+     */
+    const DEL_JUGADOR = ['level', 'ascension', 'constellation', 'talent_auto', 'talent_skill', 'talent_burst'];
+    const delCatalogo = { ...base };
+    for (const clave of DEL_JUGADOR) {
+      if (p.base?.[clave] !== undefined) delete delCatalogo[clave];
+    }
+    return { ...p, base: { ...(p.base ?? {}), ...delCatalogo } };
   });
 
   return { template: { ...template, baseProfiles: nuevos }, report };

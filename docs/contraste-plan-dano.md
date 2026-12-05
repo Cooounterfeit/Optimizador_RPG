@@ -792,3 +792,67 @@ Verificado: Eula paso de 482,28 a **468,92**.
    Se comprueba consumiendo, no definiendo.
 9. **Un `default` en el contexto es una hipotesis, no un dato.** `char_level: 90` parecia
    razonable y era falso para 137 de 138 personajes.
+
+---
+
+## Fase 8, medido con Eula: la ascension no se deriva del nivel
+
+Primer personaje medido con equipo completo. El panel de GO destapo un tercer defecto, mas
+grave que los dos anteriores.
+
+### El defecto
+
+**Un personaje puede estar a nivel 80 y ya ascendido a 90.** El nivel **no** dice en que fase
+de ascension esta; el dato real vive en la ficha del jugador (`ascension: 6`). El codigo lo
+derivaba del nivel:
+
+```
+nivel 80 -> fase 5 (derivado)   Char. ATK 301.76
+ascension 6 (dato real)         Char. ATK 317.98   <- GO
+```
+
+16,22 de ATK base, que el equipo multiplica hasta un **48 % de error** en el ATK total.
+
+### Y un segundo, encadenado
+
+La hidratacion hacia `{...perfil, ...dataset}`, asi que el **catalogo pisaba la ficha**: la
+ascension 6 se convertia en 0 y los talentos 8 en 1. El dataset publica a todos los personajes
+a nivel 1, ascension 0, C0 y talentos 1 — es un catalogo, no una ficha.
+
+### El orden que funciona
+
+`projectProfile` **sube** de nivel y rechaza `target <= actual`. Por eso el nivel del jugador
+no puede escribirse antes de proyectar. La cadena correcta:
+
+1. Hidratar con el catalogo (perfil a nivel 1).
+2. Escribir ascension, constelacion y talentos del jugador **sin tocar el nivel**.
+3. Proyectar del 1 al nivel real.
+
+La ascension va en el paso 2 porque no es funcion del nivel: se usa en cada llamada a
+`statFromTable` via `faseDeNivel`.
+
+### Resultado medido
+
+| Stat | ZO | GO | Diferencia |
+|---|---|---|---|
+| ATK total | 1286,70 | 1286,4 | **0,023 %** |
+| DEF | 698,09 | 698,09 | **0,000 %** |
+| CRIT Rate | 46,20 | 46,2 | 0,000 % |
+| CRIT DMG | 131,80 | 131,9 | 0,076 % |
+| EM | 112,00 | 111,89 | 0,098 % |
+| HP | 16418,87 | 17064 | 3,78 % |
+
+**1er golpe: 3574,80 frente a 3575,7 — 0,025 %.** Dentro de la tolerancia del 0,1 %.
+
+### El HP, dicho en voz alta
+
+Queda un 3,78 % de diferencia en HP. La flor del GOOD es **+5** (nivel 5 de 20) con main stat
+HP plano. GO muestra 17064 y ZO 16418,87. **No se ha identificado la causa**; los otros cinco
+stats cuadran al 0,1 %, asi que no es la curva de HP (que da el HP base exacto). Se deja como
+deuda con su numero medido, sin inventar una explicacion.
+
+### Deuda nueva
+
+`critMult` devuelve 1,6089 (promedio) **en los dos modos de critico**, y sin embargo el golpe
+en modo critico sale bien (3574,80). Algo aplica el critico fuera de ese derivado. Funciona,
+pero hay dos caminos y el derivado quedo muerto en un modo: merece su propio cambio.

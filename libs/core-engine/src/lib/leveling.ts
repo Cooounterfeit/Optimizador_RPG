@@ -150,11 +150,27 @@ function curveNameOf(l: LevelingDef, clave: string, perfil: BaseProfile): string
 /**
  * El factor de ascension de un tipo de curva en una fase.
  *
- * La fase sale del NIVEL con los cortes del juego (20/40/50/60/70/80/90). Se asume
- * "ascendido al maximo que permite el nivel", que es lo unico posible en el juego y
- * lo que asume cualquier optimizador.
+ * LA FASE NO SE DERIVA DEL NIVEL. Medido contra GO, con Eula a nivel 80:
+ *
+ *   GO usa fase 6 (su ascension real) -> Char. ATK 317.98
+ *   derivar del nivel daba fase 5     -> 301.76
+ *
+ * 16,22 de ATK base, que con los multiplicadores de equipo acaba siendo un 48 % de
+ * error en el ATK total. Un personaje puede estar a nivel 80 y ya ascendido a 90
+ * (fase 6); el nivel NO dice en que fase esta.
+ *
+ * Orden:
+ *   1. `perfil.base.ascension`, que es el dato real y lo trae el GOOD.
+ *   2. Derivar del nivel, SOLO si el perfil no lo declara. Es una aproximacion
+ *      razonable ("ascendido al maximo que permite el nivel") y mejor que nada.
  */
-function faseDeNivel(l: LevelingDef, nivel: number): number {
+function faseDeNivel(l: LevelingDef, nivel: number, perfil?: BaseProfile): number {
+  const delPerfil = perfil ? baseOf(perfil)['ascension'] : undefined
+  if (typeof delPerfil === 'number' && Number.isFinite(delPerfil)) {
+    /** Se recorta a las fases que la tabla realmente tiene. */
+    return Math.max(0, Math.round(delPerfil))
+  }
+
   const cortes = l.ascensionLevels ?? [20, 40, 50, 60, 70, 80, 90]
   for (let i = 0; i < cortes.length; i++) {
     if (nivel <= cortes[i]) return i
@@ -191,7 +207,7 @@ function factorDeTabla(
    * para ese juego.
    */
   const fases = l.ascension?.[nombreCurva]
-  const ascension = fases?.length ? (fases[faseDeNivel(l, nivel)] ?? 0) : 0
+  const ascension = fases?.length ? (fases[faseDeNivel(l, nivel, perfil)] ?? 0) : 0
   if (!Number.isFinite(ascension)) return null
 
   return curva + ascension
