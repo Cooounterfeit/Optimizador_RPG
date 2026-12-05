@@ -4,6 +4,7 @@ Foto del trabajo en curso. Se actualiza al cerrar cada bloque, no al final de ca
 Si algo de aqui contradice al codigo, manda el codigo: este archivo es una ayuda, no una fuente.
 
 Ultima actualizacion: 2026-12-04 (tarde: planes de presentacion y auditoria del repositorio).
+Ultimo bloque cerrado: **la curva de nivel real del juego** (opcion A). Ver abajo.
 
 > **URGENTE, antes que nada:** `ZenithOptimizer/datitos.txt` (fuera de git, en el escritorio)
 > tiene en claro las contrasenas de Postgres de **produccion y staging**, un token de Sonar y un
@@ -12,11 +13,67 @@ Ultima actualizacion: 2026-12-04 (tarde: planes de presentacion y auditoria del 
 
 ---
 
+## CERRADO: la curva de nivel real (antes aproximada con una recta)
+
+**El defecto:** la plantilla calculaba el crecimiento como `base_hp * base_curva / 89`, una
+**linea recta** entre nivel 1 y 90. Eso solo acierta en el nivel maximo. A nivel 12 de 90
+sobrestimaba el HP un **28,4 %**: Nahida daba 1987,28 donde GO dice 1547,69.
+
+**El modelo real** (leido de `genshin_optimizer/libs/gi/formula/src/data/char/util.ts:197-205`):
+
+    stat(nivel) = base1 * ( curva[nivel] + ascension[fase(nivel)] )
+
+**De donde salen los numeros** — **ambr** (`/api/v2/static/avatarCurve`), como manda la regla
+del proyecto: fuente primaria, no GO.
+
+| Pieza | Tamano | Verificacion |
+|---|---|---|
+| 4 tablas de curva (`HP_S4`, `HP_S5`, `ATTACK_S4`, `ATTACK_S5`) | 2,5 KB, 100 niveles | nivel 12 = 1.919 y nivel 90 = 8.739, identicos a GO |
+| 4 tablas de ascension (fases 0..6) | 36 numeros | constante por tipo de curva; peor desvio **1,3e-5 %** en **48 personajes** |
+
+**El hallazgo que evito un error grave:** la curva sola se queda **corta** a nivel 90 (daba 7048
+en vez de 10360, un 32 %). El juego suma la ascension. Y la ascension **no** sigue a la rareza:
+el Viajero es 5★ y usa S4 en curva **y** en ascension. Ambas salen del mismo `curve_hp` que el
+dataset ya traia, asi que no se anadio ningun dato por personaje.
+
+**Resultado, medido:**
+
+| Caso | Antes | Ahora | Referencia |
+|---|---|---|---|
+| Nahida nivel 12 | 1987,28 | **1547,6902** | motor de GO, al decimal |
+| Nahida nivel 90 | — | **10359,9882** | total del dataset |
+| Furina nivel 90 | — | **15307,3116** | el 15307 del proyecto |
+
+**Residuo declarado:** 0,0005 % a nivel 90 (0,05 de HP sobre 10360). Viene de que ambr publica la
+curva con 3 decimales. **No se disimula**: la tolerancia del test es `1e-5` y esta justificada en
+el propio test. Fijar la constante desde el ratio del dataset haria pasar la prueba a `1e-9`, pero
+seria calcular el dato desde el dato.
+
+**Tests:** `leveling.spec.ts` (fixture, 6 casos nuevos) y **`plantilla-real.spec.ts`** (lee la
+plantilla publicada de 188 KB y comprueba que las tablas llegan al motor, incluida la monotonia de
+los 90 niveles con corte en las ascensiones). Suite completa: **1795 pasan, 0 fallan**; typecheck 0
+errores.
+
+---
+
 ## PUNTO DE RETOMA (leer esto primero)
 
-**Lo ultimo que se estaba haciendo:** calcular el dano de todos los golpes, como GO.
-Plan en `~/.commandcode/plans/dano-completo-como-go.md`, contraste plan/realidad en
+**Lo ultimo que se estaba haciendo:** cerrar la **curva de nivel real** (hecho, arriba). Lo
+siguiente por impacto es **cerrar la Fase 8** con un numero real de GO: su suite de paridad ya
+corre (1068/1070) y `genshin_optimizer/libs/gi/pando-parity/out/nahida-parity-latest.json` tiene
+las estadisticas del motor, asi que ahora la comparacion es posible porque la curva ya acierta.
+
+Plan de dano en `~/.commandcode/plans/dano-completo-como-go.md`, contraste plan/realidad en
 **`docs/contraste-plan-dano.md`** (leer ese antes de retomar).
+
+**Pendiente, por orden de impacto:**
+
+| Pendiente | Estado |
+|---|---|
+| Cerrar Fase 8 con numero de GO | Desbloqueado: la curva ya acierta al decimal a nivel 12 |
+| Curation de pasivas/constelaciones | Mecanismo listo y validado, **0 de 131 perfiles** con numeros |
+| Plan visual | `~/.commandcode/plans/mejoras-visuales-paridad-go.md`, guardado, sin ejecutar |
+| i18n | Pendiente. GO tiene 15 idiomas, incluido espanol |
 
 **En paralelo, tres planes escritos y aprobados, ninguno empezado:**
 

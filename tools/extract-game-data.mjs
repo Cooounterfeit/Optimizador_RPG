@@ -169,7 +169,13 @@ function normalizar(carpeta, entradas, mapa) {
         const fuente = mapa.curveOf?.[stat] ?? stat;
         const tipoCurva = buscar((mapa.base ?? {})[fuente])?.type;
         const r = tipoCurva ? ratio[tipoCurva] : undefined;
+        /**
+         * El numero viejo (`ratio - 1`) queda como respaldo: una plantilla sin
+         * tablas sigue funcionando con el. El nombre del tipo de curva se guarda
+         * aparte para que el motor pueda elegir la TABLA correcta cuando exista.
+         */
         base[`curve_${stat}`] = typeof r === 'number' ? r - 1 : null;
+        if (tipoCurva) base[`curveType_${stat}`] = tipoCurva;
       }
 
       /** 2. El elemento, como bandera. `sel_<elemento>`. */
@@ -632,7 +638,79 @@ const resultados = {};
 const crudos = {};
 let fallos = 0;
 
+/** Resumen de tamanos, compartido por el bucle y por las curvas. */
+const resumen = {};
+
+/**
+ * Escritor generico: serializa y anota el tamano.
+ *
+ * Se usa tal cual para las curvas, que no son una lista de entidades, y a traves de
+ * `escribirLista` para todo lo demas.
+ */
+const escribirCuerpo = (nombre, cuerpo) => {
+  const texto = `${JSON.stringify(cuerpo, null, 2)}\n`;
+  writeFileSync(join(salidaDir, `${nombre}.json`), texto, 'utf8');
+  resumen[nombre] = Math.round(Buffer.byteLength(texto) / 1024);
+};
+
+// ------------------------------------------------------------------ curvas
+/**
+ * La tabla de factores de crecimiento por nivel, aparte del bucle de carpetas.
+ *
+ * POR QUE APARTE
+ * --------------
+ * Las demas fuentes son listas de entidades (personajes, armas, sets). Esta es un
+ * objeto indexado por nivel, que no se "normaliza" a una entidad: meterla en el
+ * bucle obligaria a darle un `map` que no tiene sentido.
+ *
+ * POR QUE HACE FALTA
+ * ------------------
+ * `growthRatio` da el total a nivel 90 y el motor lo reparte en linea recta, que
+ * solo acierta en el maximo. A nivel 12 el HP salia 28,4 % alto. Esta tabla es la
+ * forma real de la curva.
+ *
+ * FORMA DEL ARCHIVO
+ * -----------------
+ *   { "minLevel": 1, "curves": { "GROW_CURVE_HP_S5": [v1, v2, ...] } }
+ *
+ * Se indexa `curves[tipo][nivel - minLevel]`. ambr publica los niveles 1..100 y NO
+ * trae centinela en la posicion 0 (el datamine crudo si lo trae, y vale -1).
+ */
+const curvasDef = perfil.map?.characters?.curves;
+if (curvasDef && perfil.fetch?.curves) {
+  process.stdout.write(`  ${'curves'.padEnd(14)} `);
+  try {
+    const r = await fetch(curvasDef.source ?? perfil.fetch.curves.list);
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    const porNivel = (await r.json())?.data ?? {};
+
+    const niveles = Object.keys(porNivel)
+      .map(Number)
+      .filter((n) => Number.isFinite(n))
+      .sort((a, b) => a - b);
+    if (!niveles.length) throw new Error('la respuesta no trae niveles');
+
+    const minLevel = niveles[0];
+    const tipos = new Set();
+    for (const n of niveles) for (const t of Object.keys(porNivel[n]?.curveInfos ?? {})) tipos.add(t);
+
+    const curves = {};
+    for (const tipo of tipos) {
+      curves[tipo] = niveles.map((n) => porNivel[n]?.curveInfos?.[tipo] ?? null);
+      if (curves[tipo].some((v) => v === null)) throw new Error(`la curva "${tipo}" tiene niveles sin valor`);
+    }
+
+    escribirCuerpo('curves', { minLevel, curves });
+    console.log(`${tipos.size} curvas x ${niveles.length} niveles`);
+  } catch (cause) {
+    console.log(`FALLO (${cause.message})`);
+    fallos++;
+  }
+}
+
 for (const [carpeta, def] of Object.entries(perfil.fetch ?? {})) {
+  /** `curves` ya se emitio arriba: no es una lista de entidades. */
+  if (carpeta === 'curves') continue;
   process.stdout.write(`  ${carpeta.padEnd(14)} `);
   try {
     const entradas = await leerFuente(def);
@@ -646,18 +724,18 @@ for (const [carpeta, def] of Object.entries(perfil.fetch ?? {})) {
   }
 }
 
-const resumen = {};
-const escribir = (nombre, entries) => {
-  const cuerpo = {
-    source: perfil.source ?? null,
-    generatedAt: new Date().toISOString().slice(0, 10),
-    count: entries.length,
-    entries,
-  };
-  const texto = `${JSON.stringify(cuerpo, null, 2)}\n`;
-  writeFileSync(join(salidaDir, `${nombre}.json`), texto, 'utf8');
-  resumen[nombre] = Math.round(Buffer.byteLength(texto) / 1024);
-};
+/**
+ * `escribir` para listas de entidades: envuelve en `{ source, count, entries }`.
+ *
+ * La cabecera no es decorativa: `audit.mjs` la lee para comprobar de donde salio
+ * cada dato, y las curvas no la llevan porque no son entidades.
+ */
+const escribir = (nombre, entries) => escribirCuerpo(nombre, {
+  source: perfil.source ?? null,
+  generatedAt: new Date().toISOString().slice(0, 10),
+  count: entries.length,
+  entries,
+});
 
 for (const [carpeta, datos] of Object.entries(resultados)) {
   /**

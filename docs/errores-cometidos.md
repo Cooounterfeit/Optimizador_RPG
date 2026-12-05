@@ -1244,3 +1244,103 @@ tabla**, en vez de compararlos de memoria contra un tercero.
 unidad antes de acusar a ninguna. Y antes de declarar que un dato "verificado" del proyecto está
 mal, reproducirlo desde el archivo que lo produjo: `11.845` y `12.845` se parecen demasiado, y
 tres horas de análisis salieron de ahí.
+
+---
+
+## 68. Di por buena una fuente equivocada y me fui a `genshin-db`
+
+**Qué pasó.** Al buscar la tabla de curvas, la primera búsqueda devolvió `genshin-db` y
+empecé a implementar con ese `curves/characters.json`. El usuario me paró: *"no en
+genshin_db, busca en ambr"*. Tenía razón: **ambr es la fuente declarada del proyecto**
+(`profile.json → source.name`), y el `note` de ese archivo dice literalmente que se eligió
+ambr "porque da los stats base y las curvas de crecimiento directamente". Una regla ya
+escrita que no leí antes de salir a buscar fuera.
+
+**La consecuencia si no me para.** Habría metido datos de una segunda fuente en un dataset
+que declara una sola, con lo que la auditoría de procedencia del proyecto deja de ser
+verificable.
+
+**Y ambr lo tenía.** `/api/v2/static/avatarCurve`, 13 KB, 100 niveles, indexado por nivel.
+Los valores coinciden al decimal con los de `genshin-db` —lo cual no es casualidad, ambos
+salen del datamine— pero importa cuál se usa: la fuente declarada.
+
+**Regla.** Antes de buscar una fuente nueva, leer `source` y `note` del `profile.json` del
+dataset. La respuesta suele estar ahí.
+
+---
+
+## 69. Implementé el plan al pie de la letra y rompía el nivel 90
+
+**Qué pasó.** El plan decía `stat(nivel) = base * curva[nivel]`. Lo implementé, y a nivel 12
+daba **1547,6902**, exacto contra GO. Un éxito aparente.
+
+**El problema.** A nivel 90 daba **7048** donde el dataset verificado dice **10360**: un
+**32 % corto**. La curva sola no basta; el juego suma la **ascensión** de la fase. Con el
+plan tal cual, habría arreglado el nivel 12 y roto el 90, que es el nivel al que se optimiza.
+
+**Cómo se detectó.** Porque la prueba se escribió para **los dos extremos**, no solo para el
+que motivaba el cambio. Si hubiera probado solo el nivel 12 —el caso que estaba mal y que
+por tanto "arreglé"— habría dado el trabajo por cerrado.
+
+**Regla.** Una curva se verifica en los dos extremos **y** en el medio. Arreglar el punto
+que falla no es lo mismo que no romper los demás.
+
+---
+
+## 70. Elegí la tabla equivocada por comparar en el nivel equivocado
+
+**Qué pasó.** El motor tiene que decidir, por personaje, si usa la curva S4 o la S5, y el
+dataset solo guarda un número (`curve_hp`). Lo deduje comparando ese número con el **último
+valor de la tabla**. La tabla tiene **100 niveles** y el personaje llega a **90**: comparaba
+contra el nivel 100 (`9,652`) en vez del 90 (`8,739`). Ninguna tabla coincidía y todos los
+personajes caían a la recta vieja.
+
+**Agravante.** Además comparaba contra la curva **sin** ascensión, cuando el ratio del
+dataset **es** curva + ascensión (`8,739 + 4,1065 = 12,845`). Dos errores en la misma
+comparación, y el síntoma era el mismo: "no encuentra tabla" y sigue con el método anterior,
+sin error.
+
+**Cómo se detectó.** La prueba "la tabla se elige por el ratio" afirmaba que había tabla y
+falló diciendo que no. A partir de ahí, imprimir el cálculo a mano mostró los dos fallos.
+
+**Regla.** Al comparar un valor contra una tabla, comprobar **en qué índice** está el valor
+comparable. Un array de 100 para un dominio de 90 invita a este error.
+
+---
+
+## 71. `"ATK"` no está dentro de `"ATTACK"`: el ATK se cayó a la fórmula vieja en silencio
+
+**Qué pasó.** Para no elegir la tabla de HP cuando tocaba ATK, filtraba las tablas por
+`nombre.includes(stat)`. Se llamaba con `'atk'`, y el nombre real es `GROW_CURVE_ATTACK_S5`.
+**`atk` no es subcadena de `attack`** —falta la C— así que el ATK no encontraba tabla y caía
+a `growth`. Daba **57,35** en vez de **44,66**: un 28 % alto, **sin ningún error**.
+
+**Por qué no se vio.** El HP sí funcionaba (su nombre y su tabla coinciden), y el HP era el
+único campo que comparaba contra GO. El fallo vivía en el campo que no estaba mirando.
+
+**Cómo se detectó.** La prueba "el ATK crece con su propia curva, no con la de HP" se escribió
+como **control cruzado** justo para esto: comprobar el stat que *no* motivaba el cambio.
+
+**Regla.** Una selección por subcadena de nombres se prueba con **todos** los casos, no con el
+primero que pasa. Y todo cambio en un cálculo se verifica también en los stats vecinos: el
+que no se está mirando es donde se esconde el fallo.
+
+---
+
+## 72. Escribí en la documentación que una función no se usaba, sin buscarla
+
+**Qué pasó.** `docs/contraste-plan-dano.md` decía: *"`projectProfile` no está en el camino de
+la app, solo en mis mediciones"*. Lo escribí sin hacer una búsqueda, y lo heredé como cierto
+en cada sesión posterior.
+
+**La realidad.** Lo usan **tres pantallas**: `ImportPanel.tsx:238`, `useSetLevel.ts:48` y
+`LevelHistoryPanel.tsx:55,137,149`. Es decir, justo la función que el usuario ve al importar,
+al subir de nivel y en el historial.
+
+**Por qué importa.** Si hubiera sido cierto, arreglar la curva habría sido un ejercicio
+teórico. Al ser falso, este bloque cambia lo que ve el usuario en tres sitios. Y la nota
+habría seguido ahí, desactivando la prioridad de la curva, indefinidamente.
+
+**Regla.** Una afirmación sobre el código se escribe **después** de buscarla, no antes. Y una
+frase de "esto no se usa" en la documentación es una aserción fuerte: merece un `grep` y el
+número de línea.

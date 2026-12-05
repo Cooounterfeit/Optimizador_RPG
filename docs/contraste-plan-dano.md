@@ -591,9 +591,12 @@ dano:    58527,30904755653
 
 - **El typecheck de `apps/web` no pasa limpio:** 27 errores, todos de la deuda de
   `base` opcional, **anteriores a este trabajo**. No se tocaron: están fuera del alcance
-  del plan y arreglarlos merece su propio cambio.
-- **`projectProfile` no está en el camino de la app**, solo en mis mediciones. La app
-  proyecta por otra vía. Verificar que ambas dan el mismo número es trabajo de la fase 8.
+  del plan y arreglarlos merece su propio cambio. *(Resuelto despues: typecheck a 0.)*
+- ~~**`projectProfile` no está en el camino de la app**, solo en mis mediciones.~~
+  **CORREGIDO el 2026-12-04: era falso.** `projectProfile` lo usan tres pantallas:
+  `ImportPanel.tsx:238` (proyectar al importar), `useSetLevel.ts:48` (subir de nivel) y
+  `LevelHistoryPanel.tsx:55,137,149` (historial). La afirmacion se escribio sin buscar y
+  habria dejado sin corregir justo la funcion que el usuario ve.
 - **No hay verificación contra GO todavía.** Sin un GOOD que traiga `characters`, toda
   comparación se hace a nivel 1 y mide la proyección, no el motor.
 
@@ -608,3 +611,90 @@ dano:    58527,30904755653
 3. **Cuando el motor devuelve 0, mirar el inventario y el perfil antes que la fórmula.**
 4. **La clave de un parámetro es `param`, nunca `index`.** Ayaka tiene `5-Hit DMG` en
    `param7`; usar el índice habría roto el desfase que ya documentaba un test.
+
+---
+
+# LA CURVA DE NIVEL: LO PLANEADO VS LO HECHO
+
+Cierre del bloque de la curva real. Mismo formato que el resto: que se dijo que se haria,
+que se hizo, y donde el plan estaba equivocado.
+
+## Lo que se planeo
+
+Sustituir la recta `base_hp * base_curva / 89` por el modelo del juego, con las tablas de
+crecimiento por nivel. Se evaluaron tres rutas para que `formula.ts` consumiera una tabla
+(no puede indexar arrays), y se eligio **la opcion A**: declarar las tablas en la plantilla.
+
+## Lo que se hizo, y en que orden
+
+| Paso | Planeado | Realidad |
+|---|---|---|
+| Fuente de las tablas | Datamine primario | **ambr** (`/api/v2/static/avatarCurve`). El usuario corto la deriva a `genshin-db`: "no en genshin_db, busca en ambr" |
+| Modelo | `base * curva[nivel]` | `base * (curva[nivel] + ascension[fase])`. **El plan estaba incompleto** (ver abajo) |
+| Consumo en el motor | `growth: { hp: { table: [...] } }` | `leveling.curves` + `leveling.ascension`. El `growth` existente **no se toco**: sigue siendo el respaldo |
+| Resolucion de que tabla usar | Campo por perfil | **Deducida del `curve_hp` que el dataset ya traia.** No se anadio ningun campo |
+| Verificacion | Nivel 12 y 90 en un personaje | Nivel 12 y 90 en 2 personajes, +48 para las ascensiones, +monotonia de los 90 niveles |
+
+## Donde el plan estaba equivocado
+
+**1. El plan decia que la curva sola bastaba. Es falso.**
+
+`base * curva[nivel]` acierta a nivel 12 (1547,6902, exacto contra GO) pero a nivel 90 da
+**7048** en vez de **10360**, un **32 % corto**. Falta la ascension. Si hubiera implementado
+el plan tal cual, habria arreglado el nivel 12 y **roto el 90**, que es el nivel al que se
+optimiza de verdad. Se detecto solo porque la prueba se escribio para los dos extremos.
+
+**2. El plan asumia que la ascension era un dato de personaje. No lo es.**
+
+Es una constante por tipo de curva. Verificado en 48 personajes: peor desvio 1,3e-5 %.
+
+**3. Y la rareza no la determina.** El Viajero es 5★ y usa S4 **en curva y en ascension**
+(comprobado en ambr: sus tres variantes dan `GROW_CURVE_HP_S4` en ambas cosas). Asi que
+`curve_hp` —que el dataset ya traia— decide las dos, y no hay dato nuevo por personaje.
+
+## Los dos fallos reales que salieron al probar
+
+**`"ATK"` no es subcadena de `"ATTACK"`.** El codigo elegia la tabla buscando el nombre del
+stat dentro del de la curva. HP funcionaba por casualidad; el ATK **caia silenciosamente a
+`growth`** y daba 57,35 en vez de 44,66, un 28 % alto y sin ningun error. Se corrigio usando
+`curveOf` como familia explicita. Lo cazo la prueba "el ATK crece con su propia curva".
+
+**La tabla tiene 100 niveles y el personaje llega a 90.** Comparar el ratio contra el ultimo
+valor de la tabla (`9,652`, nivel 100) en vez de contra el nivel 90 (`8,739`) hacia que la
+eleccion S4/S5 fallara para todos. Lo cazo la prueba "la tabla se elige por el ratio".
+
+## Un test mal escrito, retirado
+
+Se comparo el ATK del motor contra `final.atk = 346.21352` de GO. **Ese numero incluye el
+arma y los artefactos**; el motor de niveles solo aporta la parte del personaje (44,66). La
+prueba "fallaba" por medir otra cosa. Se sustituyo por un control contra la curva, que es lo
+que el motor debe garantizar. No se "arreglo" el motor para llegar a 346.
+
+## El residuo, dicho en voz alta
+
+A nivel 90 queda un **0,0005 %** de diferencia (0,05 de HP sobre 10360). Viene de que ambr
+publica la curva con **3 decimales** y la ascension con 4-6. Se podria bajar a `1e-9`
+despejando la constante de ascension desde el ratio del dataset —y se hizo el calculo— pero
+eso es **calcular el dato desde el dato**: dejaria de medir si la tabla reproduce el juego
+para medir si dos numeros escritos por mi coinciden. La tolerancia del test es `1e-5` y el
+motivo esta escrito en el test.
+
+## Resultado
+
+| Caso | Antes | Ahora | Referencia |
+|---|---|---|---|
+| Nahida 12, HP | 1987,28 | **1547,6902** | motor de GO, al decimal |
+| Nahida 90, HP | — | **10359,9882** | total del dataset |
+| Furina 90, HP | — | **15307,3116** | el 15307 del proyecto |
+
+Suite completa: **1795 pasan, 0 fallan** (182 archivos). Typecheck: **0 errores** en
+`shared-types`, `core-engine` y `apps/web`.
+
+## Reglas nuevas que deja
+
+5. **Una curva se verifica en los DOS extremos y en el medio.** Probar solo el nivel 12
+   habria aprobado un modelo que rompe el 90.
+6. **Al comparar contra otro optimizador, comprobar que el numero mide lo mismo.** El
+   `final.atk` de GO lleva arma y artefactos; el del motor de niveles, no.
+7. **Una busqueda por nombre de stat es fragil.** `ATK` no esta en `ATTACK`; fallo en
+   silencio y dio un numero plausible.
