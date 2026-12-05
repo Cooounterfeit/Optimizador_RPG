@@ -1,0 +1,16 @@
+{
+  "_como": "Numeros que muestra GO en su panel, copiados a mano. NO se estiman: un personaje sin numero aqui sale como NO MEDIDO en vez de inventarse.",
+  "_pasos": "En GO: carga el GOOD, elige el personaje, pestana de golpe critico + sin reacciones, y lee (1) el dano del primer golpe del ataque normal y (2) Basic Stats.",
+  "_setup": "Tiene que coincidir con el GOOD: mismo nivel, misma arma, mismos artefactos, constelacion 0. Si GO trae otra cosa, el numero no es comparable.",
+  "_formato": "{ \"dano\": numero, \"golpe\": \"texto\", \"stats\": { \"hp\": n, \"atk\": n, \"def\": n } }",
+  "Neuvillette": {},
+  "Zhongli": {},
+  "Alhaitham": {},
+  "Citlali": {},
+  "Chiori": {},
+  "Yoimiya": {},
+  "Eula": {},
+  "Skirk": {},
+  "Wanderer": {},
+  "Navia": {}
+}
