@@ -123,13 +123,22 @@ totalAtk 399,069436946 x critMult 1,0442 x 1 x 0,447661 = 186,54405699868389
 
 ### Lo siguiente, en orden
 
-1. **Cerrar la Fase 8 de verdad:** ejecutar GO con el mismo GOOD y el mismo golpe, y anotar su
-   numero. `tools/compare-go.mjs` ya mide el lado ZO; falta el otro. **Intentado el 05-12 y no
-   salio:** el runner de tests de ese monorepo arranca y sale 0 sin ejecutar nada, tambien con
-   un spec trivial del propio repo. El detalle de los siete intentos esta en
-   `docs/contraste-plan-dano.md`. No se invento el numero.
+1. **Arreglar la curva de nivel (hallazgo de la Fase 8).** ZO aproxima la curva con una recta
+   (`base * curva / 89`) y el juego usa una **tabla de 101 valores por nivel**. A nivel 90
+   coinciden; a nivel 12 ZO da **28,4 % de mas**. Verificado: `806,5087 x 1,919 = 1.547,6902`,
+   que es exactamente el numero de GO. Detalle en `docs/comparacion-zo-go.md`.
 2. **Curaduria de pasivas:** el mecanismo esta; faltan los numeros, revisados contra el juego.
 3. **El plan visual** (`~/.commandcode/plans/mejoras-visuales-paridad-go.md`): sigue sin ejecutar.
+
+### La comparacion contra GO ya tiene numeros
+
+`docs/comparacion-zo-go.md`. La referencia sale del archivo que **el propio repo de GO
+escribe** al correr sus tests de paridad (`pando-parity/out/nahida-parity-latest.json`), no de
+una reimplementacion. Sus dos motores coinciden con `rel: 0`.
+
+Lo que si quedo comprobado de GO: **1068 tests de paridad pasan** (137 archivos; 2 fallan por
+timeout de 5 s). El runner funciona; lo que no se aplica es el filtro de CLI a traves del
+executor de NX.
 
 ### Como ver la app con datos de ejemplo
 
