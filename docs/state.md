@@ -34,7 +34,26 @@ habilidad, y la mutacion confirma que quitar cualquiera de los tres la hace fall
 **Lo que falta de esto: la curación.** El mecanismo esta listo; los perfiles declarados son
 **1 de 131** (Zhongli). Eula no necesita nada porque no tiene efectos.
 
-Suite: **1832 pasan, 0 fallan**. Typecheck a 0. Detalle en `docs/contraste-plan-dano.md`.
+**La curación tiene TRES clases de efecto, y solo una funciona hoy** (medido con Eula,
+Alhaitham y Zhongli):
+
+| Clase | Ejemplo | ¿Funciona? |
+|---|---|---|
+| A. Stat del personaje | Tenacity 4pc, "ATK +20 %" | **Si** |
+| A2. Stat de un GRUPO de golpes | A2 de Alhaitham (0,1 % de EM a Projection Attacks) | **No** — falta el stat |
+| B. Mecanica | stacks, CD, condicion sobre el enemigo (C4 de Eula) | **No** — falta el estado |
+
+Zhongli cayo en la clase A **por suerte**: su A4 es un porcentaje del HP, estatico. No es
+representativo del resto.
+
+**Alhaitham mide el coste de improvisar:** su A2 afecta solo a los Projection Attacks, pero
+`dmg_skill_` cubre tambien el Rush Attack. Aplicarlo ahi da **16,3 % de error** con EM 400,
+y crece con mas EM.
+
+**Antes de curar en masa: medir 5 personajes mas.** Con 3 casos no se puede saber la
+proporcion, y si la clase A2 es mayoritaria hay que construir el stat por grupo primero.
+
+Suite: **1839 pasan, 0 fallan**. Typecheck a 0. Detalle en `docs/contraste-plan-dano.md`.
 
 ---
 

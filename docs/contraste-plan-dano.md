@@ -970,3 +970,93 @@ falla también.
 **Regla.** Al leer el texto de una pasiva, contar cuántas magnitudes distintas declara. La A4 de
 Zhongli dice tres cosas en un párrafo, y la tercera —el 33 % de la definitiva— era la más
 grande de todas.
+
+---
+
+# CURACIÓN: qué se puede declarar y qué no
+
+Intento de curar Eula y Alhaitham con el mecanismo de efectos de personaje. El resultado
+no es "dos personajes menos": es el mapa de lo que falta.
+
+## Eula: no tiene nada declarable, y es correcto
+
+Sus cuatro pasivas y seis constelaciones:
+
+| Efecto | Por qué no es declarable |
+|---|---|
+| A1 Roiling Rime | Crea una Lightfall Sword al consumir stacks — mecánica de habilidad |
+| A2 Wellspring | Resetea el CD del skill — no es daño |
+| A3 Aristocratic | Dobla materiales de talento — fuera de combate |
+| C1 +30 % físico | Solo **al consumir stacks** — necesita el contador |
+| C2 reduce CD | No es daño |
+| C3 / C5 +3 talento | Cambia el **multiplicador**, no un stat |
+| C4 +25 % vs enemigos con <50 % HP | Necesita contexto sobre el enemigo |
+| C6 cargas | No es un número |
+
+Por eso su build cuadra al 0,025 %: **C0, sin stacks, sin enemigo herido**. Ningún efecto
+está activo. Es un resultado válido, no una omisión.
+
+## Alhaitham: es clase A, pero con un problema de granularidad
+
+Su A2 dice: *"cada punto de Maestría aumenta el daño de Projection Attacks y de Particular
+Field en 0,1 %, hasta 100 %"*. Eso **sí** es un bono de stat condicional.
+
+**El problema:** los Projection Attacks y el Rush Attack son los **dos** parámetros `skill`:
+
+```
+skill
+  Rush Attack DMG (1/2)               1.936    NO lleva el bono
+  1-Mirror Projection Attack (1/2)    0.672    SI lleva
+  1-Mirror Projection Attack (2/2)    1.344    SI lleva
+```
+
+La plantilla solo tiene `dmg_skill_`, que cubre la habilidad entera. Medido con EM 400
+(bono 40 %):
+
+| Cómo se calcule | Resultado |
+|---|---|
+| Solo a los Projection (correcto) | 4,758 |
+| Con `dmg_skill_` a todo | 5,533 |
+
+**16,3 % de error.** No es aceptable, y el error crece con más EM.
+
+## Lo que esto revela
+
+Hay **tres clases** de efecto, no dos:
+
+| Clase | Ejemplo | ¿Se puede hoy? |
+|---|---|---|
+| **A. Stat del personaje** | Tenacity 4pc, "ATK +20 %" | **Sí**, funciona |
+| **A2. Stat de un GRUPO de golpes** | A2 de Alhaitham | **No** — falta el stat |
+| **B. Mecánica** | stacks, CD, condición sobre el enemigo | **No** — falta el estado |
+
+Zhongli cayó en la clase A por suerte: su A4 es un porcentaje del HP, estático. **No es
+representativo.**
+
+## Lo que haría falta para la clase A2
+
+Un stat que nombre un **grupo de golpes**, no una habilidad entera. Las opciones:
+
+1. **Stat por parámetro** (`dmg_<habilidad>_<param>`): exacto pero explota — 1.798 golpes.
+2. **Stat por grupo declarado** (`dmg_projection_`): el autor del dataset marca qué
+   parámetros forman cada grupo. Es la que encaja con cómo ya se clasifican los golpes
+   (`isHit`, `element`, `scaling`).
+3. **Bono por objetivo**, fuera de los stats: el efecto se aplica solo a los objetivos cuyo
+   id esté en la lista. Más simple, pero rompe la regla de que todo entra por `finalStats`.
+
+La opción 2 es la coherente con el resto del diseño.
+
+## Recomendación
+
+**No curar los 131 perfiles todavía.** Con los tres casos medidos:
+
+- 1 (Zhongli) se pudo declarar entero.
+- 1 (Eula) no tenía nada, correctamente.
+- 1 (Alhaitham) necesita un mecanismo que no existe.
+
+La proporción no permite decir cuántos caen en cada clase. **Medir 5 más antes de invertir
+en la curación**, y si la clase A2 resulta mayoritaria, construir el stat por grupo primero.
+
+**Regla que se confirma:** un efecto que no se pueda verificar contra GO no se declara. El
+A2 de Alhaitham se habría declarado como `dmg_skill_` y habría dado un 16 % de error con un
+número perfectamente plausible.
