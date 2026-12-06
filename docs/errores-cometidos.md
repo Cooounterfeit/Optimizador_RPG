@@ -1519,3 +1519,31 @@ queda igual y diluye el efecto relativo.
 
 **Regla.** Cuando una prueba falla contra un número que creía correcto, lo primero es
 recalcular el número, no tocar el código. Un aserto es una hipótesis más.
+
+---
+
+## 82. Declaré uno de los tres porcentajes y marqué como «sin verificar» uno que lo estaba
+
+**Qué pasó.** La A4 de Zhongli dice, en un solo párrafo, **tres** magnitudes distintas:
+
+```
+Ataque Normal/Cargado/Descendente .... 1.39 % de la Vida Max
+resonancia y mantener pulsado ........ 1.90 % de la Vida Max
+Lluvia estelar (definitiva) .......... 33 %   de la Vida Max
+```
+
+Declaré **solo la primera**. Y la segunda la anoté como «no verificada», cuando la captura de
+GO la mostraba en su lista: `Ele. Skill DMG Increase 777.57`. La tercera no la vi.
+
+**El impacto.** De los tres efectos, el que faltaba era **el más grande de todos**: el 33 % del
+HP máximo para la definitiva. Con solo el 1,39 % declarado, el daño de skill y definitiva salía
+alrededor de un 30 % corto.
+
+**Cómo se detectó.** Al ir a «arreglar» el 1,9 % pendiente: en vez de declararlo, lo comprobé
+contra el número de GO. `40925 * 0.019 = 777.57`. Cuadraba exacto, así que la etiqueta «sin
+verificar» era falsa. Y al buscar el resto del texto apareció el 33 %.
+
+**Regla.** Al leer una pasiva, **contar cuántas magnitudes distintas declara** antes de
+transcribir ninguna. Un párrafo con tres porcentajes no es un efecto: son tres. Y una etiqueta
+de «sin verificar» es una afirmación fuerte — si el dato está delante, es peor que no ponerla,
+porque desactiva la comprobación.

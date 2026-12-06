@@ -945,7 +945,28 @@ Suite completa: **1832 pasan, 0 fallan**. Typecheck a 0.
 
 - **La curación.** El mecanismo está listo; los perfiles declarados son **1 de 131**
   (Zhongli). Eula no necesita nada porque no tiene efectos.
-- **El A4 de Zhongli declara también 1,9 % para la skill**, pero **no está verificado**
-  contra GO: no se ha medido su daño de habilidad. Queda marcado en la propia plantilla.
-- Los `allyResShred` siguen sin consumir. Es deuda aparte, ahora más cerca: `enemyResMult`
-  ya resta un shred, solo que del propio personaje.
+- **Los `allyResShred` siguen sin consumir.** Es deuda aparte, ahora más cerca:
+  `enemyResMult` ya resta un shred, solo que del propio personaje.
+
+## Corrección: la A4 tiene tres porcentajes, no uno
+
+Al cerrar el bloque declaré **1,9 % para la skill marcado como «no verificado»**. Estaba
+verificado desde el principio: la captura de GO lo muestra en su lista de bonus.
+
+```
+Normal Att. DMG Increase   568.86 = 1.39 % * 40925
+Ele. Skill DMG Increase    777.57 = 1.90 % * 40925
+Ele. Burst DMG Increase   13505.00 = 33.0 % * 40925
+```
+
+Y al comprobarlo apareció un tercero que **no estaba declarado en absoluto**: el **33 % del HP
+máximo para la definitiva**. Declarar solo el primero dejaba la skill y la definitiva alrededor
+de un 30 % cortas.
+
+Los tres quedan declarados con su verificación anotada, y una prueba por habilidad comprueba
+que cada golpe recibe su porcentaje. Mutación: quitar el 33 % falla; cambiar 1,9 % por 1,39 %
+falla también.
+
+**Regla.** Al leer el texto de una pasiva, contar cuántas magnitudes distintas declara. La A4 de
+Zhongli dice tres cosas en un párrafo, y la tercera —el 33 % de la definitiva— era la más
+grande de todas.

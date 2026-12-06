@@ -20,9 +20,19 @@ por mutacion.
 
 **Resultado:** 422,81 → **1145,26** (GO 1144,70). Eula sigue en 3574,80, intacta.
 
+**La A4 tiene TRES porcentajes y los tres estan verificados contra el panel de GO:**
+
+| Habilidad | % del HP max | GO | Calculado |
+|---|---|---|---|
+| Normal / cargado / descendente | 1,39 % | 568,86 | 568,86 |
+| Skill (resonancia y mantener) | 1,90 % | 777,57 | 777,57 |
+| Definitiva | 33 % | 13505 | 13505,25 |
+
+Declarar solo el primero dejaba la skill y la definitiva un 30 % cortas. Hay una prueba por
+habilidad, y la mutacion confirma que quitar cualquiera de los tres la hace fallar.
+
 **Lo que falta de esto: la curación.** El mecanismo esta listo; los perfiles declarados son
-**1 de 131** (Zhongli). Eula no necesita nada porque no tiene efectos. La A4 de Zhongli
-declara tambien 1,9 % para la skill, **sin verificar** contra GO.
+**1 de 131** (Zhongli). Eula no necesita nada porque no tiene efectos.
 
 Suite: **1832 pasan, 0 fallan**. Typecheck a 0. Detalle en `docs/contraste-plan-dano.md`.
 

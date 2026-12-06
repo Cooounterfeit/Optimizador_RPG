@@ -7288,13 +7288,19 @@
               "kind": "flatDamage",
               "hpScalePct": 0.0139,
               "abilities": ["normal", "charged", "plunge"],
-              "note": "1.39% of max HP added to Normal/Charged/Plunge DMG. Verificado contra el panel de GO: 568.86 = 1.39% * 40925."
+              "note": "1.39% of max HP. Verificado: GO muestra Normal Att. DMG Increase 568.86 = 1.39% * 40925."
             },
             {
               "kind": "flatDamage",
               "hpScalePct": 0.019,
               "abilities": ["skill"],
-              "note": "1.9% of max HP added to Stone Stele / resonance DMG. NO verificado todavia."
+              "note": "1.9% of max HP (Stone Stele resonance and held skill). Verificado: GO muestra Ele. Skill DMG Increase 777.57 = 1.9% * 40925."
+            },
+            {
+              "kind": "flatDamage",
+              "hpScalePct": 0.33,
+              "abilities": ["burst"],
+              "note": "33% of max HP (Planet Befall). Verificado: GO muestra Ele. Burst DMG Increase 13505 = 33% * 40925."
             },
             {
               "kind": "resShred",

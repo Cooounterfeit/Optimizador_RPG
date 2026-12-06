@@ -211,4 +211,50 @@ describe('Zhongli contra el panel de GO', () => {
     const atkEfectivo = baseAtk * (1 + (atkPct + 20) / 100) + plano;
     expect(cerca(atkEfectivo, GO.totalAtk, 0.001), `atk ${atkEfectivo} vs ${GO.totalAtk}`).toBe(true);
   });
+
+  /**
+   * LA A4 TIENE TRES PORCENTAJES, NO UNO.
+   *
+   * El texto dice "aumenta el dano de Ataque Normal/Cargado/Descendente en 1.39 % de
+   * la Vida Max" y despues dos cosas mas que es facil pasar por alto: 1,9 % para la
+   * resonancia y el mantener pulsado, y 33 % para la definitiva. El panel de GO las
+   * lista las tres, y las tres cuadran con su HP:
+   *
+   *   Normal   568.86 = 1.39 % * 40925
+   *   Skill    777.57 = 1.90 % * 40925
+   *   Burst  13505.00 = 33.0 % * 40925
+   *
+   * Declarar solo la primera dejaba la skill y la definitiva con un 30 % de menos.
+   */
+  it('cada habilidad recibe su propio porcentaje de la A4', () => {
+    const raiz = resolve(process.cwd(), '..');
+    const personajes = leer(resolve(raiz, 'Zenith_Optimizer_Datasets', 'genshin', 'characters.json'));
+    const talentos = leer(resolve(raiz, 'Zenith_Optimizer_Datasets', 'genshin', 'talents.json'));
+    const cruda = leer(resolve(process.cwd(), 'apps/web/public/examples/genshin.zenith.json')).template;
+    const { template } = hidratarPerfiles(cruda, personajes);
+
+    const perfil = template.baseProfiles.find((p: { id: string }) => p.id === 'Zhongli');
+    const base = { ...perfil.base, ascension: 6, constellation: 0, talent_auto: 2, talent_skill: 10, talent_burst: 8 };
+    const plantilla = {
+      ...template,
+      baseProfiles: template.baseProfiles.map((p: { id: string }) => (p.id === 'Zhongli' ? { ...p, base } : p)),
+    };
+
+    const variables = talentVarsOf(talentos, 'Zhongli', plantilla.talentVars, {
+      perfilId: 'Zhongli',
+      scaling: plantilla.statScaling,
+      base,
+      infusions: plantilla.infusions,
+    });
+    const conGolpes = withHitObjectives(plantilla, variables, 'Zhongli');
+
+    /** El porcentaje que la formula suma, por habilidad. */
+    const esperado: Record<string, string> = { normal: '0.0139', skill: '0.019', burst: '0.33' };
+    for (const [hab, pct] of Object.entries(esperado)) {
+      const g = conGolpes.objectives.find((o: { id: string }) => o.id.includes(`_${hab}_`) && o.id.includes('param1'));
+      expect(g, `golpe de ${hab}`).toBeDefined();
+      if (!g) continue;
+      expect(g.formula, `${hab} debe llevar ${pct}`).toContain(`${pct} * totalHp`);
+    }
+  });
 });
