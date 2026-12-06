@@ -840,16 +840,36 @@ La ascension va en el paso 2 porque no es funcion del nivel: se usa en cada llam
 | CRIT Rate | 46,20 | 46,2 | 0,000 % |
 | CRIT DMG | 131,80 | 131,9 | 0,076 % |
 | EM | 112,00 | 111,89 | 0,098 % |
-| HP | 16418,87 | 17064 | 3,78 % |
+| HP | *ver abajo* | 17064 | — |
 
 **1er golpe: 3574,80 frente a 3575,7 — 0,025 %.** Dentro de la tolerancia del 0,1 %.
 
-### El HP, dicho en voz alta
+### El HP: no habia defecto, compare la variable equivocada
 
-Queda un 3,78 % de diferencia en HP. La flor del GOOD es **+5** (nivel 5 de 20) con main stat
-HP plano. GO muestra 17064 y ZO 16418,87. **No se ha identificado la causa**; los otros cinco
-stats cuadran al 0,1 %, asi que no es la curva de HP (que da el HP base exacto). Se deja como
-deuda con su numero medido, sin inventar una explicacion.
+**Corregido.** Se declaro un 3,78 % de diferencia en HP y **no existia**. La causa era mia:
+`finalStats.hp` guarda la suma de las aportaciones **planas**
+(`base 12295,87 + 4123 = 16418,87`), sin aplicar los porcentuales. El total que muestra GO es
+el derivado `totalHp`:
+
+```
+12295,87 * (1 + 5,3/100) + 4123 = 17070,55       GO: 17064     ->  0,038 %
+```
+
+Con la variable correcta, los seis stats quedan dentro del 0,1 %:
+
+| Stat | ZO | GO | Diferencia |
+|---|---|---|---|
+| HP (`totalHp`) | 17070,549 | 17064 | 0,038 % |
+| ATK (`totalAtk`) | 1286,698 | 1286,4 | 0,023 % |
+| DEF (`totalDef`) | 698,088 | 698,09 | 0,000 % |
+| EM (`emTotal`) | 112,000 | 111,89 | 0,098 % |
+| CRIT Rate | 46,200 | 46,2 | 0,000 % |
+| CRIT DMG | 131,800 | 131,9 | 0,076 % |
+
+**Regla que deja:** en la plantilla, `finalStats` no es "el total" de nada: es la suma de las
+aportaciones planas por stat. Los totales son los **derivados** (`totalHp`, `totalAtk`,
+`totalDef`), que es lo que GO muestra en su panel. Comparar `finalStats` contra un total
+inventa una diferencia.
 
 ### Deuda nueva
 

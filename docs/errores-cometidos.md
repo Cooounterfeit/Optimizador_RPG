@@ -1454,3 +1454,31 @@ plausible, y solo se detecto porque habia un valor de referencia con el que comp
 **Regla.** `projectProfile` SUBE de nivel y rechaza el mismo. El nivel del jugador no puede
 estar escrito antes de proyectar; lo que si se escribe antes es todo lo que NO depende del
 nivel (ascension, talentos, constelacion).
+
+---
+
+## 79. Declare una deuda que no existia, por comparar la variable equivocada
+
+**Que paso.** Reporte un **3,78 % de diferencia en HP** contra GO (16418,87 frente a 17064) y
+lo anote como deuda sin explicar. El defecto no existia: compare `finalStats.hp`, que es la
+suma de las aportaciones **planas** (`base 12295,87 + 4123 = 16418,87`), contra el "Total HP"
+de GO, que incluye los porcentuales.
+
+La cuenta correcta ya la daba el motor:
+
+```
+totalHp = 12295,87 * (1 + 5,3/100) + 4123 = 17070,55        GO: 17064   ->  0,038 %
+```
+
+**Como se detecto.** El usuario paso el desglose de GO, que dice literalmente de que se
+compone: `Total HP = Char. HP * (100% + Art. HP 5.3%) + Art. HP 4123`. Con los tres sumandos
+delante, se ve el termino que faltaba.
+
+**Por que es grave aunque el numero fuera pequeno.** Lo declare como deuda del PRODUCTO
+cuando era un error de mi medicion. Una deuda falsa cuesta igual que un defecto: alguien la
+investiga, no la encuentra y deja de fiarse del resto del documento.
+
+**Regla.** En esta plantilla, `finalStats` **no es el total de nada**: es la suma de las
+aportaciones planas por stat. Los totales son los derivados (`totalHp`, `totalAtk`,
+`totalDef`), que es lo que el panel de GO muestra. Antes de reportar una diferencia, comprobar
+que las dos cifras son de la misma familia.
