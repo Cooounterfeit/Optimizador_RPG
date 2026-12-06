@@ -271,6 +271,69 @@ const NIVEL_DE_PERSONAJE = 'char_level'
 const SHRED_DE_PERSONAJE = 'char_res_shred'
 
 /**
+ * Los efectos de STAT que las pasivas y constelaciones del perfil aportan.
+ *
+ * Devuelve `[statId, valor, esPorcentaje]`. `esPorcentaje` se decide por el modo de
+ * la estadistica en la plantilla (`aggregate: 'multiply'`), no por el nombre: `atk_`
+ * es porcentual y `atk` plano, pero la regla la declara la plantilla.
+ *
+ * FILTROS, EN ESTE ORDEN
+ * ----------------------
+ * 1. `requires.ascension` / `requires.constellation`: una A4 no existe con ascension 2.
+ * 2. `conditional`: si el condicional esta declarado y apagado, el efecto no cuenta.
+ *    Si NO esta declarado, se aplica igual — misma decision que las pasivas de arma,
+ *    donde sumar de mas se ve y silenciar esconde un bono que el jugador espera.
+ * 3. `kind`: solo `stat`. Los `flatDamage` y `resShred` se consumen en otro sitio
+ *    (la formula del golpe y `enemyResMult`), no como estadistica.
+ */
+function efectosStatDe(
+  template: GameTemplate,
+  profileId: string,
+  contextValues: Record<string, number>,
+): [string, number, boolean][] {
+  const declaradas = template.declaradas?.[profileId]
+  if (!declaradas?.length) return []
+
+  const perfil = template.baseProfiles.find((p) => p.id === profileId)
+  const base = baseOf(perfil ?? { base: {} })
+  const ascension = Number(base['ascension'] ?? 0)
+  const constelacion = Number(base['constellation'] ?? 0)
+
+  const modo = new Map(template.stats.map((s) => [s.id, s.aggregate === 'multiply']))
+
+  const out: [string, number, boolean][] = []
+  for (const d of declaradas) {
+    const req = d.requires
+    if (req?.ascension !== undefined && ascension < req.ascension) continue
+    if (req?.constellation !== undefined && constelacion < req.constellation) continue
+
+    for (const e of d.effects ?? []) {
+      if ((e.kind ?? 'stat') !== 'stat') continue
+      if (!e.statId || typeof e.value !== 'number') continue
+
+      /**
+       * El valor se ACUMULA como cualquier aporte de pieza, no se aplica a la base.
+       *
+       * `atk_` es un stat de SUMA cuyo valor es un porcentaje: `totalAtk` hace
+       * `(base + arma) * (1 + atk_/100) + atk`. Sumar aqui 20 a `atk_` es lo mismo
+       * que una pieza con +20 % ATK, y es como lo hace el resto del motor.
+       *
+       * Multiplicar la base habria dado el mismo numero en un caso simple y distinto
+       * en cuanto hubiera dos bonos: `base*(1+a)*(1+b)` no es `base*(1+a+b)`.
+       */
+      const esPorcentaje = (modo.get(e.statId) ?? false) || e.statId.endsWith('_')
+
+      if (e.conditional) {
+        const declarado = contextValues[condVar(e.conditional)] ?? contextValues[ctxVar(e.conditional)]
+        if (declarado !== undefined && declarado < 0.5) continue
+      }
+      out.push([e.statId, e.value, esPorcentaje])
+    }
+  }
+  return out
+}
+
+/**
  * Suma el RES shred declarado para un perfil.
  *
  * Devuelve `null` cuando no declara ninguno, para que `contextValuesOf` use el
@@ -467,6 +530,7 @@ function buildLayout(req: SolveRequest): Layout {
   contextVars.forEach((name, j) => varIndex.set(name, contextBase + j))
 
   const vars = new Float64Array(contextBase + contextVars.length)
+
   for (let i = 0; i < S; i++) vars[S + i] = basePerfil[statIds[i]] ?? neutral[i]
   extraKeys.forEach((k, i) => { vars[2 * S + D + i] = basePerfil[k] ?? 0 })
   skillVars.forEach(([, rank], j) => { vars[skillBase + j] = rank })
@@ -511,8 +575,27 @@ function buildLayout(req: SolveRequest): Layout {
    * derivados se escriben donde siempre. Por eso `runProgram` recibe `vars` y no
    * una copia.
    */
+  /**
+   * Los efectos de STAT de `declaradas` se suman al aporte de la build.
+   *
+   * Se aplican en `evaluateFull` y no una sola vez en `vars`, porque `vars[i]` se
+   * REESCRIBE con `totals` en cada hoja: un bono escrito antes se perderia en la
+   * primera evaluacion. Se guardan como posicion + valor para que sea una suma.
+   */
+  const efectosDeclarados = efectosStatDe(template, profileId, contextValues)
+  const efectoPos: number[] = []
+  const efectoValor: number[] = []
+  for (const [statId, valor] of efectosDeclarados) {
+    const full = statIndex.get(statId)
+    const pos = full === undefined ? undefined : full
+    if (pos === undefined) continue
+    efectoPos.push(pos)
+    efectoValor.push(valor)
+  }
+
   const evaluateFull = (totals: Float64Array): number => {
     for (let i = 0; i < S; i++) vars[i] = totals[i]
+    for (let q = 0; q < efectoPos.length; q++) vars[efectoPos[q]] += efectoValor[q]
     for (let q = 0; q < active.length; q++) { const i = active[q]; vars[2 * S + i] = derivedFns[i](vars) }
     return objectiveFn(vars)
   }
@@ -529,6 +612,8 @@ function buildLayout(req: SolveRequest): Layout {
   const box = { hi: 0, nan: false, varNaN }
   const evaluateUpper = (lo: Float64Array, hi: Float64Array): number => {
     for (let i = 0; i < S; i++) { varsLo[i] = lo[i]; varsHi[i] = hi[i] }
+    /** El bono de la pasiva es una constante: se suma igual en los dos extremos. */
+    for (let q = 0; q < efectoPos.length; q++) { varsLo[efectoPos[q]] += efectoValor[q]; varsHi[efectoPos[q]] += efectoValor[q] }
     for (let q = 0; q < active.length; q++) {
       const i = active[q]
       varsLo[2 * S + i] = derivedI[i](varsLo, varsHi, box)
@@ -539,8 +624,17 @@ function buildLayout(req: SolveRequest): Layout {
     return box.hi
   }
 
-  /** Evalua TODOS los derivados con los totales actuales (para explicar una build). */
-  const fillAllDerived = () => { for (let i = 0; i < D; i++) vars[2 * S + i] = derivedFns[i](vars) }
+  /**
+   * Evalua TODOS los derivados con los totales actuales (para explicar una build).
+   *
+   * Aplica el bono de las pasivas igual que `evaluateFull`: sin esto el diagrama
+   * explicaria la formula sin el `+20 %` que si lleva el numero.
+   */
+  const fillAllDerived = () => {
+    for (let q = 0; q < efectoPos.length; q++) vars[efectoPos[q]] += efectoValor[q]
+    for (let i = 0; i < D; i++) vars[2 * S + i] = derivedFns[i](vars)
+    for (let q = 0; q < efectoPos.length; q++) vars[efectoPos[q]] -= efectoValor[q]
+  }
 
   return {
     statIds, S, statIndex, mode, neutral, vars, derivedCount: D, evaluateFull, evaluateUpper, fillAllDerived,
