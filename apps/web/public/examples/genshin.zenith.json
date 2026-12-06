@@ -338,6 +338,14 @@
             "effects": {
               "hp_": 20
             }
+          },
+          {
+            "pieces": 4,
+            "label": "4-Piece (on skill hit): ATK +20%",
+            "effects": {},
+            "context": {
+              "tenacityBuff": 1
+            }
           }
         ]
       },
@@ -987,7 +995,7 @@
       {
         "id": "totalAtk",
         "name": "Total ATK",
-        "formula": "(base_atk + weaponAtk) * (1 + atk_/100) + atk"
+        "formula": "(base_atk + weaponAtk) * (1 + (atk_ + if(cond_tenacityBuff, 20, 0))/100) + atk"
       },
       {
         "id": "totalHp",
@@ -1058,7 +1066,7 @@
       {
         "id": "enemyResMult",
         "name": "Enemy RES multiplier",
-        "formula": "if(ctx_enemy_res < 0, 1 - ctx_enemy_res / 200, if(ctx_enemy_res < 75, 1 - ctx_enemy_res / 100, 1 / (1 + 4 * ctx_enemy_res / 100)))"
+        "formula": "if((ctx_enemy_res - ctx_char_res_shred) < 0, 1 - (ctx_enemy_res - ctx_char_res_shred) / 200, if((ctx_enemy_res - ctx_char_res_shred) < 75, 1 - (ctx_enemy_res - ctx_char_res_shred) / 100, 1 / (1 + 4 * (ctx_enemy_res - ctx_char_res_shred) / 100)))"
       },
       {
         "id": "dmgBonusNormal",
@@ -7176,6 +7184,12 @@
           "min": 0,
           "max": 90
         },
+        "char_res_shred": {
+          "label": "Enemy RES reduction from the character (%)",
+          "default": 0,
+          "min": 0,
+          "max": 100
+        },
         "crit_mode": {
           "label": "Crit mode",
           "default": 0,
@@ -7251,12 +7265,45 @@
         "vsHydroPyro": {
           "label": "Fighting a Hydro or Pyro enemy",
           "default": 0
+        },
+        "tenacityBuff": {
+          "label": "Tenacity 4pc active (elemental skill hit)",
+          "default": 0
         }
       }
     },
     "team": {
       "maxSize": 4,
       "stacking": "max"
+    },
+    "declaradas": {
+      "Zhongli": [
+        {
+          "id": "a4",
+          "name": "Dominance of Earth",
+          "source": "Ascension 4 passive",
+          "requires": { "ascension": 4 },
+          "effects": [
+            {
+              "kind": "flatDamage",
+              "hpScalePct": 0.0139,
+              "abilities": ["normal", "charged", "plunge"],
+              "note": "1.39% of max HP added to Normal/Charged/Plunge DMG. Verificado contra el panel de GO: 568.86 = 1.39% * 40925."
+            },
+            {
+              "kind": "flatDamage",
+              "hpScalePct": 0.019,
+              "abilities": ["skill"],
+              "note": "1.9% of max HP added to Stone Stele / resonance DMG. NO verificado todavia."
+            },
+            {
+              "kind": "resShred",
+              "resShredPct": 20,
+              "note": "Jade Shield lowers all elemental and physical RES by 20%. Verificado: GO muestra 'Total Enemy Physical DMG RES -10%' = base 10% - 20%."
+            }
+          ]
+        }
+      ]
     },
     "assets": {
       "sources": [

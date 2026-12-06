@@ -4,8 +4,29 @@ Foto del trabajo en curso. Se actualiza al cerrar cada bloque, no al final de ca
 Si algo de aqui contradice al codigo, manda el codigo: este archivo es una ayuda, no una fuente.
 
 Ultima actualizacion: 2026-12-04 (tarde: planes de presentacion y auditoria del repositorio).
-Ultimo bloque cerrado: **la curva de nivel real** y **la Fase 8** (el numero de GO, medido en
-su panel). Ver abajo.
+Ultimo bloque cerrado: **efectos de personaje** (pasivas, sets, dano plano y RES shred).
+**Zhongli: 1145,26 frente a 1144,70 de GO — 0,049 %.** Ver abajo.
+
+## CERRADO: efectos de personaje
+
+La medicion de Zhongli destapo que faltaban tres cosas. Las tres estan hechas y verificadas
+por mutacion.
+
+| Pieza | Como queda |
+|---|---|
+| 4-piece Tenacity (+20 % ATK) | tier 4 con condicional `tenacityBuff` |
+| A4: 1,39 % del HP max sumado al golpe | `kind: 'flatDamage'` en `declaradas` |
+| Escudo: −20 % RES | `kind: 'resShred'` → contexto `char_res_shred` que el motor resuelve |
+
+**Resultado:** 422,81 → **1145,26** (GO 1144,70). Eula sigue en 3574,80, intacta.
+
+**Lo que falta de esto: la curación.** El mecanismo esta listo; los perfiles declarados son
+**1 de 131** (Zhongli). Eula no necesita nada porque no tiene efectos. La A4 de Zhongli
+declara tambien 1,9 % para la skill, **sin verificar** contra GO.
+
+Suite: **1832 pasan, 0 fallan**. Typecheck a 0. Detalle en `docs/contraste-plan-dano.md`.
+
+---
 
 ## CERRADO: la Fase 8, con el numero de GO
 

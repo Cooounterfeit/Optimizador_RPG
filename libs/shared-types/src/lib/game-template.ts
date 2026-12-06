@@ -309,12 +309,65 @@ export const DeclaradaSchema = z.object({
     .optional(),
   effects: z
     .array(
-      z.object({
-        statId: z.string().min(1),
-        value: z.number(),
-        conditional: z.string().optional(),
-        note: z.string().optional(),
-      }),
+      z
+        .object({
+          /**
+           * QUE CLASE DE EFECTO ES.
+           *
+           * `stat` (por defecto, lo de siempre): suma o multiplica una estadistica.
+           * Acaba en `finalStats` y por tanto recibe el critico como todo lo demas.
+           *
+           * `flatDamage`: un valor PLANO que se suma al golpe ANTES de multiplicar
+           * por el critico. No es un stat. Ejemplo medido: la A4 de Zhongli suma el
+           * 1,39 % de su HP maximo al dano del ataque normal.
+           *
+           * POR QUE NO PUEDE SER UN STAT
+           * ----------------------------
+           * Un stat se acumula y luego se multiplica por el critico. Este termino va
+           * DENTRO del parentesis de la formula, antes del critico:
+           *
+           *   (atk * multiplicador + 0.0139 * totalHp) * critMult * ...
+           *
+           * Meterlo como stat daria un numero plausible y aproximadamente el doble
+           * de alto, sin ningun error.
+           */
+          kind: z.enum(['stat', 'flatDamage', 'resShred']).default('stat'),
+          /** Solo para `kind: 'stat'`. */
+          statId: z.string().min(1).optional(),
+          value: z.number().optional(),
+          /**
+           * Solo para `kind: 'flatDamage'`: fraccion del stat que se suma.
+           *
+           * 0.0139 = 1,39 % del HP maximo, que es la A4 de Zhongli. Se guarda en
+           * fraccion y no en tanto por ciento para no tener dos convenciones en el
+           * mismo campo.
+           */
+          hpScalePct: z.number().optional(),
+          /**
+           * Solo para `kind: 'resShred'`: cuanto baja la resistencia enemiga, en
+           * puntos de porcentaje.
+           *
+           * 20 = el escudo de Zhongli. Se resta ANTES de aplicar la formula de
+           * resistencia, que es el orden que usa el juego: RES 10 % - 20 % = -10 %,
+           * y con resistencia negativa el multiplicador es 1 - (-10)/200 = 1,05.
+           */
+          resShredPct: z.number().optional(),
+          /** A que golpes aplica (`normal`, `skill`, `burst`, ...). Sin esto, todos. */
+          abilities: z.array(z.string()).optional(),
+          conditional: z.string().optional(),
+          note: z.string().optional(),
+        })
+        .refine(
+          (e) => {
+            if (e.kind === 'flatDamage') return e.hpScalePct !== undefined
+            if (e.kind === 'resShred') return e.resShredPct !== undefined
+            return e.statId !== undefined
+          },
+          {
+            message:
+              'Un efecto `stat` necesita `statId`, uno `flatDamage` necesita `hpScalePct` y uno `resShred` necesita `resShredPct`.',
+          },
+        ),
     )
     .min(1),
 });

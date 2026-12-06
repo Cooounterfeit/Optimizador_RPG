@@ -876,3 +876,76 @@ inventa una diferencia.
 `critMult` devuelve 1,6089 (promedio) **en los dos modos de critico**, y sin embargo el golpe
 en modo critico sale bien (3574,80). Algo aplica el critico fuera de ese derivado. Funciona,
 pero hay dos caminos y el derivado quedo muerto en un modo: merece su propio cambio.
+
+---
+
+# EFECTOS DE PERSONAJE: el mecanismo, cerrado
+
+La medición de Zhongli destapó que a la plantilla le faltaban tres cosas. Este bloque las
+construye y las verifica. **Zhongli pasa de 422,81 a 1145,26 frente a los 1144,70 de GO:
+0,049 %.**
+
+## Las tres piezas
+
+| Efecto | Antes | Ahora |
+|---|---|---|
+| A. 4-piece Tenacity (+20 % ATK) | no declarado | tier 4 con condicional |
+| B. A4: 1,39 % del HP máx sumado al golpe | imposible | `kind: 'flatDamage'` en `declaradas` |
+| C. Escudo: −20 % RES | imposible | `kind: 'resShred'` + `char_res_shred` |
+
+## Lo que ya existía y no hubo que construir
+
+- La fórmula acepta `+`, `min`, `max`, `if` y `clamp` (`formula.ts:53-58`), y la versión por
+  intervalos también: la cota sigue siendo válida con una suma.
+- Los tiers de set aceptan efectos de stat y condicionales.
+- `declaradas` tenía el esquema (stat + condicional + `requires`) pero **ningún consumidor**.
+- Los objetivos por golpe ya están limitados al personaje con `scope.profiles`.
+
+## Decisiones, y por qué
+
+**El daño plano va dentro del paréntesis.** `(atk × multiplicador + 1,39 % HP) × crítico × …`.
+Como estadística se acumularía y recibiría crítico en otro orden: el número saldría plausible
+y unas dos veces alto. La fórmula de GO lo deja claro: `(33.3% * ATK + 568.86) * (1+CD)`.
+
+**El shred va antes de la fórmula de resistencia.** RES 10 % − 20 % = −10 %, y con negativo el
+multiplicador es `1 − res/200` (1,05), no `1 − res/100`. Si se restara después, faltaría un
+16,7 %.
+
+**El shred lo resuelve el motor, no la app.** Es el mismo patrón que `char_level`: el perfil
+manda y `contextValuesOf` lo inyecta. Si viviera en `hit-objectives`, la app y el motor podrían
+discrepar. El primer intento lo puso en la app y salió `NaN`: el motor solo indexa las claves
+declaradas, y un valor escrito después no llega.
+
+**El 4-piece de Tenacity lleva condicional, no solo el stat.** Da +20 % ATK *solo tras pegar
+con la skill*. Declararlo permanente mentiría en todas las builds.
+
+## Un aserto mío mal puesto, que la prueba corrigió
+
+Escribí que el 4-piece subía el daño un 11,5 %. **El código tenía razón y yo no:** el ATK sube
+11,5 %, pero el daño solo **5,2 %**, porque el término plano de la A4 no crece con el ATK y
+diluye el efecto. La prueba falló, revisé la cuenta y corregí el aserto, no el código.
+
+## Verificación
+
+| Pieza | Comprobación | Resultado |
+|---|---|---|
+| C | `enemyResMult` con shred | **1,05** (GO 1,05) |
+| B | 1,39 % del HP máx | **568,86** (GO 568,86) |
+| B | el plano va antes del crítico | dano > 2 × plano |
+| A | efecto sobre el daño | **1,052** |
+| — | 1er golpe | **1145,26** vs 1144,70 → **0,049 %** |
+| — | Eula no se movió | **3574,80**, intacta |
+
+**Mutación:** se rompió cada pieza a propósito y la prueba falló las tres veces
+(C: 2 pruebas, B: 3, A: 3). Con el código bueno, 6/6.
+
+Suite completa: **1832 pasan, 0 fallan**. Typecheck a 0.
+
+## Lo que queda
+
+- **La curación.** El mecanismo está listo; los perfiles declarados son **1 de 131**
+  (Zhongli). Eula no necesita nada porque no tiene efectos.
+- **El A4 de Zhongli declara también 1,9 % para la skill**, pero **no está verificado**
+  contra GO: no se ha medido su daño de habilidad. Queda marcado en la propia plantilla.
+- Los `allyResShred` siguen sin consumir. Es deuda aparte, ahora más cerca: `enemyResMult`
+  ya resta un shred, solo que del propio personaje.

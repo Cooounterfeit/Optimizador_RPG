@@ -30,12 +30,41 @@ export interface Requisito {
   constellation?: number;
 }
 
-/** Un efecto sobre una estadistica del motor. */
+/**
+ * Un efecto de una pasiva o constelacion.
+ *
+ * DOS CLASES, Y NO SON LO MISMO
+ * -----------------------------
+ * `stat`: suma o multiplica una estadistica. Acaba en `finalStats` y recibe el
+ * critico como todo lo demas. Es el caso de "ATK +20 %".
+ *
+ * `flatDamage`: un valor que se SUMA al dano del golpe antes del critico, colgando
+ * de una estadistica. Es el caso de la A4 de Zhongli: 1,39 % del HP maximo sumado al
+ * dano normal. No es una estadistica: si se tratara como tal, se acumularia y
+ * ademas se aplicaria a golpes que no le tocan.
+ */
 export interface Efecto {
-  /** Id de la estadistica (`normal_dmg_`, `atk_`, `critRate_`...). */
-  statId: string;
+  /** `stat` (por defecto), `flatDamage` o `resShred`. */
+  kind?: 'stat' | 'flatDamage' | 'resShred';
+  /** Id de la estadistica (`normal_dmg_`, `atk_`, `critRate_`...). Solo `stat`. */
+  statId?: string;
   /** Valor en las unidades de esa estadistica (porcentaje, no fraccion). */
-  value: number;
+  value?: number;
+  /**
+   * Solo `flatDamage`: fraccion del HP maximo que se suma al golpe.
+   *
+   * 0.0139 = 1,39 %, la A4 de Zhongli.
+   */
+  hpScalePct?: number;
+  /**
+   * Solo `resShred`: cuanto baja la resistencia enemiga, en puntos de porcentaje.
+   *
+   * 20 = el escudo de Zhongli. Se resta a `enemy_res` ANTES de la formula de
+   * resistencia, porque con RES negativa el multiplicador cambia de forma.
+   */
+  resShredPct?: number;
+  /** Solo `flatDamage`: a que golpes aplica. Sin esto, a todos. */
+  abilities?: string[];
   /**
    * Condicional que lo activa, si lo tiene.
    *
@@ -89,7 +118,14 @@ export function revisarDeclaradas(
         avisos.push(`${perfil}.${h.id}: no declara ningun efecto`);
       }
       for (const e of h.effects ?? []) {
-        if (!statsValidas.has(e.statId)) {
+        /** El efecto plano no toca una estadistica: se valida aparte. */
+        if (e.kind === 'flatDamage') {
+          if (!Number.isFinite(e.hpScalePct)) {
+            avisos.push(`${perfil}.${h.id}: efecto plano sin \`hpScalePct\``);
+          }
+          continue;
+        }
+        if (!e.statId || !statsValidas.has(e.statId)) {
           avisos.push(`${perfil}.${h.id}: "${e.statId}" no es una estadistica de la plantilla`);
         }
         if (!Number.isFinite(e.value)) {
@@ -111,15 +147,71 @@ export function revisarDeclaradas(
 }
 
 /**
- * Formulas que una declaracion produce.
+ * Formulas que una declaracion produce como STATS.
  *
  * Una pasiva con condicional y otra sin el se escriben distinto: la primera solo
  * suma cuando `cond_<x>` vale 1, la segunda siempre. Convertirlo en formula aqui
  * evita que cada consumidor reinvente esa regla.
+ *
+ * Los efectos `flatDamage` NO salen por aqui: no son stats, se suman al golpe antes
+ * del critico. Para esos esta `terminosPlanosDe`.
  */
 export function formulasDe(h: HabilidadDeclarada): { statId: string; formula: string }[] {
-  return (h.effects ?? []).map((e) => ({
-    statId: e.statId,
-    formula: e.conditional ? `cond_${e.conditional} * ${e.value}` : String(e.value),
-  }));
+  return (h.effects ?? [])
+    .filter((e) => (e.kind ?? 'stat') === 'stat')
+    .map((e) => ({
+      statId: e.statId as string,
+      formula: e.conditional ? `cond_${e.conditional} * ${e.value}` : String(e.value ?? 0),
+    }));
+}
+
+/**
+ * El RES shred que un personaje impone al enemigo, sumando sus efectos.
+ *
+ * Se aplica como valor de contexto (`char_res_shred`), que `enemyResMult` resta a
+ * `enemy_res` ANTES de calcular el multiplicador. Ese orden importa: el juego lleva
+ * la resistencia a -10 % y el multiplicador de negativo es distinto (1 - res/200 en
+ * vez de 1 - res/100).
+ *
+ * Devuelve 0 si el personaje no tiene ninguno, para no declarar contexto que no se
+ * usa.
+ */
+export function resShredDe(declaradas: HabilidadDeclarada[] | undefined): number {
+  let total = 0;
+  for (const d of declaradas ?? []) {
+    for (const e of d.effects ?? []) {
+      if (e.kind === 'resShred' && Number.isFinite(e.resShredPct)) total += e.resShredPct as number;
+    }
+  }
+  return total;
+}
+
+/**
+ * Los terminos de DANO PLANO de una declaracion, como trozos de formula.
+ *
+ * QUE SON
+ * -------
+ * Un valor que se suma al dano del golpe ANTES del critico, proporcional a un stat.
+ * El caso medido es la A4 de Zhongli: 1,39 % del HP maximo sumado al ataque normal,
+ * cargado y descendente.
+ *
+ * POR QUE DEVUELVE FORMULA Y NO UN NUMERO
+ * ---------------------------------------
+ * El valor depende del stat final de la build (`totalHp` cambia con cada pieza), asi
+ * que no se puede precalcular aqui. Se devuelve `0.0139 * totalHp` y el motor lo
+ * evalua en su contexto.
+ *
+ * `stat` dice de que estadistica cuelga. Hoy solo hace falta `hp`, pero el campo se
+ * llama `hpScalePct` por el caso real; si aparece otro stat se anade un `stat` al
+ * esquema en vez de interpretar el nombre.
+ */
+export function terminosPlanosDe(
+  h: HabilidadDeclarada,
+): { formula: string; abilities?: string[] }[] {
+  return (h.effects ?? [])
+    .filter((e) => e.kind === 'flatDamage' && typeof e.hpScalePct === 'number')
+    .map((e) => ({
+      formula: `${e.conditional ? `cond_${e.conditional} * ` : ''}${e.hpScalePct} * totalHp`,
+      ...(e.abilities?.length ? { abilities: e.abilities } : {}),
+    }));
 }

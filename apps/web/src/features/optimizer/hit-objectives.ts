@@ -2,6 +2,7 @@ import type { GameTemplate, ObjectiveDef } from '@zenith/shared-types';
 import {
   dmgBonusFormula,
   talentContextValues,
+  terminosPlanosDe,
   type ScalingStat,
   type TalentVar,
 } from '@zenith/datasets';
@@ -50,28 +51,64 @@ const STAT_FORMULA: Record<ScalingStat, string> = {
  * del PERSONAJE. Aqui se escribe el del ELEMENTO DEL GOLPE, que es lo que pasa en
  * el juego: el normal de Eula no recibe el bono criogenico de su burst.
  *
- *   dano = stat * critMult * (1 + bono/100) * multiplicador * defensaEnemiga * resistencia
+ *   dano = (stat * multiplicador + planos) * critMult * (1 + bono/100) * def * res
  *
- * POR QUE LOS DOS ULTIMOS FACTORES
- * --------------------------------
- * Sin ellos el numero no es dano, es dano "en crudo", y estaba mal por partida
- * doble. Medido contra el panel de GO (Nahida nivel 12, enemigo 12, C2 activa):
+ * POR QUE LOS TERMINOS PLANOS VAN DENTRO DEL PARENTESIS
+ * -----------------------------------------------------
+ * Un efecto como el de la A4 de Zhongli ("+1,39 % del HP maximo al ataque normal")
+ * se SUMA al dano base y despues recibe el critico. Medido contra su panel de GO:
  *
- *   GO: 129,07    ZO: 144,73    -> +12,2 %
+ *   (33.3% * 1580.6 + 568.86) * (1 + 104.4%) * 0.487 * 1.05 = 1144.70
  *
- * Con la defensa sola la diferencia era peor (+88,9 %), porque a igual nivel el
- * factor de defensa es 0,5 y GO aplica ademas la resistencia del 10 %.
- *
- * Los dos derivados existian desde antes (`enemyDefMult`, `enemyResMult`), pero
- * NINGUN objetivo los usaba: `enemyDefMult` aparecia una sola vez en toda la
- * plantilla, en su propia definicion. Las reacciones si los usaban; los golpes de
- * personaje no.
+ * Si se metiera como estadistica, se acumularia en `finalStats` y el critico la
+ * multiplicaria igual, pero ademas se aplicaria a golpes que no le tocan y en el
+ * orden equivocado. El numero saldria plausible y unas dos veces alto.
  */
-const formulaDeGolpe = (v: TalentVar): string =>
-  `${STAT_FORMULA[v.scaling]} * critMult * (1 + (${dmgBonusFormula(v.element, v.ability)})/100) * ctx_${v.id} * enemyDefMult * enemyResMult`;
+const formulaDeGolpe = (v: TalentVar, planos: string[] = []): string => {
+  const base = `${STAT_FORMULA[v.scaling]} * ctx_${v.id}`
+  const conPlanos = planos.length ? `(${base} + ${planos.join(' + ')})` : base
+  return `${conPlanos} * critMult * (1 + (${dmgBonusFormula(v.element, v.ability)})/100) * enemyDefMult * enemyResMult`
+};
 
 /** Etiqueta legible para el selector: el golpe, y de que habilidad sale. */
 const nombreDeGolpe = (v: TalentVar): string => v.hit;
+
+/**
+ * Los terminos de dano plano que le tocan a un perfil, ya como formula.
+ *
+ * POR QUE AQUI Y NO EN EL MOTOR
+ * -----------------------------
+ * El dano plano no es una estadistica: se escribe DENTRO de la formula del golpe, y
+ * el unico sitio que escribe esas formulas es este modulo. El motor no puede saber a
+ * que golpe aplica cada efecto.
+ *
+ * FILTRO POR `requires`
+ * ---------------------
+ * Una pasiva A4 solo existe si el personaje tiene ascension 4 o mas; una C2, si tiene
+ * la constelacion. Declarar el efecto y aplicarlo siempre daria numeros altos en
+ * builds que no deberian tenerlo, sin ningun error.
+ */
+function planosDePerfil(
+  template: GameTemplate,
+  profileId: string | undefined,
+): { formula: string; abilities?: string[] }[] {
+  if (!profileId) return [];
+  const declaradas = template.declaradas?.[profileId];
+  if (!declaradas?.length) return [];
+
+  const perfil = template.baseProfiles.find((p) => p.id === profileId);
+  const ascension = Number(perfil?.base?.ascension ?? 0);
+  const constelacion = Number(perfil?.base?.constellation ?? 0);
+
+  const out: { formula: string; abilities?: string[] }[] = [];
+  for (const declarada of declaradas) {
+    const req = declarada.requires;
+    if (req?.ascension !== undefined && ascension < req.ascension) continue;
+    if (req?.constellation !== undefined && constelacion < req.constellation) continue;
+    out.push(...terminosPlanosDe(declarada));
+  }
+  return out;
+}
 
 /**
  * Objetivos de dano para un personaje.
@@ -81,33 +118,44 @@ const nombreDeGolpe = (v: TalentVar): string => v.hit;
  * existiendo en el contexto, porque una formula puede necesitarlas; lo que no
  * se ofrece es elegirlos como objetivo.
  *
+ * `planos` son los terminos de dano plano del personaje, ya en forma de formula
+ * (`0.0139 * totalHp`). Se aplican solo a las habilidades que el efecto declara: la
+ * A4 de Zhongli suma al ataque normal, cargado y descendente, no a la habilidad ni a
+ * la definitiva. Pasarlo a todos los golpes seria un 30 % de error en los que no
+ * llevan.
+ *
  * Devuelve `[]` si no hay variables: sin multiplicador no hay nada que calcular,
  * y un objetivo que siempre da 0 es peor que no ofrecerlo.
  */
 export function hitObjectivesOf(
   variables: TalentVar[] | null,
   profileId: string | undefined,
+  planos: { formula: string; abilities?: string[] }[] = [],
 ): ObjectiveDef[] {
   if (!variables?.length || !profileId) return [];
 
   const golpes = variables.filter((v) => v.isHit);
   if (golpes.length === 0) return [];
 
-  return golpes.map((v) => ({
-    id: `hit_${v.id}`,
-    name: nombreDeGolpe(v),
-    description: v.label,
-    kind: 'nonlinear',
-    /**
-     * El dano sube con el stat y con el critico, pero un multiplicador fijo no
-     * cambia la direccion. Se declara monotono porque la cota optimista sigue
-     * siendo valida: es lo que permite podar.
-     */
-    monotonic: true,
-    decimals: 0,
-    formula: formulaDeGolpe(v),
-    scope: { profiles: [profileId] },
-  }));
+  return golpes.map((v) => {
+    /** Un efecto sin `abilities` aplica a todos los golpes. */
+    const aplicables = planos.filter((p) => !p.abilities?.length || p.abilities.includes(v.ability));
+    return {
+      id: `hit_${v.id}`,
+      name: nombreDeGolpe(v),
+      description: v.label,
+      kind: 'nonlinear' as const,
+      /**
+       * El dano sube con el stat y con el critico, pero un multiplicador fijo no
+       * cambia la direccion. Se declara monotono porque la cota optimista sigue
+       * siendo valida: es lo que permite podar.
+       */
+      monotonic: true,
+      decimals: 0,
+      formula: formulaDeGolpe(v, aplicables.map((p) => p.formula)),
+      scope: { profiles: [profileId] },
+    };
+  });
 }
 
 /**
@@ -134,7 +182,13 @@ export function withHitObjectives(
   variables: TalentVar[] | null,
   profileId: string | undefined,
 ): GameTemplate {
-  const generados = hitObjectivesOf(variables, profileId);
+  /**
+   * Los terminos de dano plano del personaje salen de `template.declaradas`, que es
+   * donde viven las pasivas y constelaciones. Se filtran por `requires`: una A4 solo
+   * cuenta si el perfil tiene la ascension que la desbloquea.
+   */
+  const planos = planosDePerfil(template, profileId);
+  const generados = hitObjectivesOf(variables, profileId, planos);
   if (generados.length === 0) return template;
 
   /** Si ya estan puestos (mismo personaje), no se duplican al re-renderizar. */
@@ -144,6 +198,10 @@ export function withHitObjectives(
   /**
    * El contexto solo se escribe si la plantilla declaro la regla: sin ella no
    * hay dataset del que sacar el valor y las variables quedarian a 0.
+   *
+   * El RES shred NO se escribe aqui: lo resuelve el motor desde `declaradas`, igual
+   * que el nivel del personaje. Si se escribiera en dos sitios, la app y el motor
+   * podrian dar valores distintos.
    */
   const regla = template.talentVars;
   const nuevosValores = regla ? talentContextValues(regla, variables!) : {};

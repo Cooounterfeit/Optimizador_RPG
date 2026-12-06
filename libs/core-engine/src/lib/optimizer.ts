@@ -60,7 +60,7 @@ import {
   clampContextValue, condVar, ctxVar, LIMITE_PARTICIONES, type ContextDef,
 } from '@zenith/shared-types'
 import type {
-  BuildResult, Item, SkillSelection, SolveRequest, SolveResponse, SolveStats,
+  BuildResult, GameTemplate, Item, SkillSelection, SolveRequest, SolveResponse, SolveStats,
 } from '@zenith/shared-types'
 
 /** Modo de acumulacion de una estadistica. */
@@ -262,6 +262,44 @@ function talentValueAt(serie: number[] | undefined, nivel: number): number | und
  */
 const NIVEL_DE_PERSONAJE = 'char_level'
 
+/**
+ * Clave de contexto que lleva el RES shred del propio personaje.
+ *
+ * Zhongli: el escudo baja 20 % la resistencia. La consume `enemyResMult`, que la
+ * resta a `enemy_res` antes de calcular el multiplicador.
+ */
+const SHRED_DE_PERSONAJE = 'char_res_shred'
+
+/**
+ * Suma el RES shred declarado para un perfil.
+ *
+ * Devuelve `null` cuando no declara ninguno, para que `contextValuesOf` use el
+ * `default` de la plantilla y no fuerce un 0 que taparia un valor declarado.
+ */
+function resShredDelPerfil(template: GameTemplate, profileId: string): number | null {
+  const declaradas = template.declaradas?.[profileId]
+  if (!declaradas?.length) return null
+
+  const perfil = template.baseProfiles.find((p) => p.id === profileId)
+  const ascension = Number(baseOf(perfil ?? { base: {} })['ascension'] ?? 0)
+  const constelacion = Number(baseOf(perfil ?? { base: {} })['constellation'] ?? 0)
+
+  let total = 0
+  let encontrado = false
+  for (const d of declaradas) {
+    const req = d.requires
+    if (req?.ascension !== undefined && ascension < req.ascension) continue
+    if (req?.constellation !== undefined && constelacion < req.constellation) continue
+    for (const e of d.effects ?? []) {
+      if (e.kind === 'resShred' && typeof e.resShredPct === 'number') {
+        total += e.resShredPct
+        encontrado = true
+      }
+    }
+  }
+  return encontrado ? total : null
+}
+
 function contextValuesOf(
   def: ContextDef | undefined,
   requested: Record<string, number> | undefined,
@@ -280,6 +318,19 @@ function contextValuesOf(
    * no ve el perfil, y darle la plantilla entera seria mas de lo que necesita.
    */
   profileLevel?: number | null,
+  /**
+   * RES shred que impone el propio personaje, en puntos de porcentaje.
+   *
+   * POR QUE VIENE DEL PERFIL
+   * ------------------------
+   * El escudo de Zhongli baja 20 % la resistencia de todos los elementos. Eso no es
+   * una eleccion del jugador ni un valor del enemigo: es un efecto del personaje, y
+   * como `char_level`, el motor lo resuelve solo.
+   *
+   * Si llegara por `request.context` habria que enviarlo desde cada llamante, y la
+   * app y el motor podrian discrepar. Es el mismo fallo que tenia `char_level`.
+   */
+  profileResShred?: number | null,
 ): Record<string, number> {
   const out: Record<string, number> = {}
   if (!def) return out
@@ -323,6 +374,12 @@ function contextValuesOf(
      */
     if (id === NIVEL_DE_PERSONAJE && typeof profileLevel === 'number' && Number.isFinite(profileLevel)) {
       out[ctxVar(id)] = clampContextValue(value, profileLevel)
+      continue
+    }
+
+    /** El RES shred del personaje, misma regla: el perfil manda sobre el `default`. */
+    if (id === SHRED_DE_PERSONAJE && typeof profileResShred === 'number' && Number.isFinite(profileResShred)) {
+      out[ctxVar(id)] = clampContextValue(value, profileResShred)
       continue
     }
 
@@ -398,7 +455,13 @@ function buildLayout(req: SolveRequest): Layout {
    */
   const claveNivel = template.leveling?.levelKey
   const nivelPerfil = claveNivel ? basePerfil[claveNivel] : undefined
-  const contextValues = contextValuesOf(contextDef, req.context, req.talentValues, nivelPerfil)
+  const contextValues = contextValuesOf(
+    contextDef,
+    req.context,
+    req.talentValues,
+    nivelPerfil,
+    resShredDelPerfil(template, profileId),
+  )
   const contextVars = Object.keys(contextValues)
   const contextBase = skillBase + skillVars.length
   contextVars.forEach((name, j) => varIndex.set(name, contextBase + j))
@@ -925,6 +988,8 @@ function solveCore(req: SolveRequest, hooks: SolveHooks = {}): SolveResponse {
     req.talentValues,
     /** Mismo criterio que `buildLayout`: el nivel del perfil, no su `default`. */
     template.leveling?.levelKey ? baseDelPerfil[template.leveling.levelKey] : undefined,
+    /** Y el RES shred del personaje, por la misma razon. */
+    resShredDelPerfil(template, profileId),
   )
 
   /** Requisitos que se miran contra la build final (y no contra la base). */

@@ -1482,3 +1482,40 @@ investiga, no la encuentra y deja de fiarse del resto del documento.
 aportaciones planas por stat. Los totales son los derivados (`totalHp`, `totalAtk`,
 `totalDef`), que es lo que el panel de GO muestra. Antes de reportar una diferencia, comprobar
 que las dos cifras son de la misma familia.
+
+---
+
+## 80. Escribí el shred de RES en la app y salió `NaN`
+
+**Qué pasó.** Puse el RES shred del personaje en `withHitObjectives`, como valor del contexto
+que se pasa al motor. La plantilla lo declaraba, la fórmula lo restaba... y `ctx_char_res_shred`
+llegaba **`NaN`**, con el golpe entero a `undefined`.
+
+**La causa.** El motor no recibe el contexto que construye la app: **solo indexa las claves
+declaradas en `template.context.values`** (`optimizer.ts:302`) y las rellena con el valor pedido
+o su `default`. Un valor escrito después de ese bucle no existe para el compilador de fórmulas.
+
+**El arreglo.** Que lo resuelva el motor desde `declaradas`, igual que `char_level` desde el
+perfil. Así hay una sola fuente y la app no puede discrepar.
+
+**Regla.** El contexto tiene dos partes, y no son intercambiables: lo que el jugador elige
+(`request.context`) y lo que se deriva del perfil. Si un valor se calcula, va al motor; si se
+elige, va a la petición. Mezclarlos da `NaN` silencioso, porque `ctx_<x>` de una clave no
+declarada no falla, devuelve indeterminado.
+
+---
+
+## 81. Mi aserto de la mutación estaba mal, no el código
+
+**Qué pasó.** Afirmé que el 4-piece de Tenacity (+20 % ATK) subía el daño de Zhongli un
+**11,5 %**. La prueba falló con **1,052**.
+
+**Quién tenía razón.** El código. El ATK **sí** sube un 11,5 % (1417,17 → 1580,36), pero el
+**daño solo un 5,2 %**: el término plano de la A4 (568,86) **no depende del ATK**, así que se
+queda igual y diluye el efecto relativo.
+
+**Cómo lo detecté.** La prueba falló con el número exacto, lo reproduje a mano y vi que mi
+1,115 salía de dividir el ATK consigo mismo, no el daño.
+
+**Regla.** Cuando una prueba falla contra un número que creía correcto, lo primero es
+recalcular el número, no tocar el código. Un aserto es una hipótesis más.
