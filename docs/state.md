@@ -3,9 +3,130 @@
 Foto del trabajo en curso. Se actualiza al cerrar cada bloque, no al final de cada sesion.
 Si algo de aqui contradice al codigo, manda el codigo: este archivo es una ayuda, no una fuente.
 
-Ultima actualizacion: 2026-12-04 (tarde: planes de presentacion y auditoria del repositorio).
-Ultimo bloque cerrado: **efectos de personaje** (pasivas, sets, dano plano y RES shred).
-**Zhongli: 1145,26 frente a 1144,70 de GO — 0,049 %.** Ver abajo.
+Ultima actualizacion: 2026-12-07.
+Ultimo bloque cerrado: **motor generico** y **PR #52 abierto**. Ver abajo.
+
+## FOTO DEL 2026-12-07: donde esta el proyecto
+
+Todo lo medido, no estimado:
+
+| Pieza | Estado |
+|---|---|
+| Curva de nivel | **4 tablas** de 100 niveles, de ambr |
+| Tablas de ascension | **4**, constantes por tipo de curva |
+| Armas con curva y ascension | **253 de 253** |
+| Armas con pasiva de refinamiento | **145 de 253** |
+| Personajes con efectos declarados | **1 de 138** |
+| Sets con bono de 4 piezas | **8 de 63** |
+| Personajes medidos contra GO | **2** (Eula, Zhongli) de **35** comparables |
+| Pruebas | **1844 pasan, 0 fallan** |
+| `check:genres` | **OK**, 469 archivos |
+| Auditor | **sin fallos**, 52 comprobaciones |
+
+### Lo que esta solido
+
+La **formula** esta. Para una build sin efectos activos, ZO acierta al **0,02 %** contra GO:
+Eula 3574,80 frente a 3575,7. Eso incluye nivel, ascension, defensa enemiga, resistencia y
+critico. No es una suposicion: esta medido y con prueba de mutacion.
+
+Para un personaje con efectos y con esos efectos declarados, tambien: Zhongli **1145,26**
+frente a 1144,70, un **0,049 %**.
+
+### Lo que falta, por impacto
+
+1. **Curation: 1 de 138.** Decide si cada personaje cuadra. 135 tienen texto numerico en sus
+   constelaciones. Eula funciona **porque no tiene efectos activos**, no porque este curada.
+2. **Sets: 55 de 63 sin 4pc.** Un equipo de 4 piezas de Gladiator's o Noblesse calcula de
+   menos **hoy**.
+3. **Grupos de golpes (clase A2): sin mecanismo.** El A2 de Alhaitham afecta a los
+   Projection Attacks pero no al Rush Attack. Improvisarlo da **16,3 % de error**.
+4. **Medidos: 2 de 35.** Faltan 33 para tener una muestra que diga algo.
+
+### El alcance de lo verificado, dicho sin adornos
+
+El 0,049 % de Zhongli mide **el primer golpe del ataque normal**. NO mide el dano de su
+habilidad ni de su definitiva (aunque su A4 ya los declara), ni la resonancia de la cresta,
+ni reacciones, ni el escudo como absorcion. Eula al 0,025 % es el caso mas facil posible.
+
+### Valoracion de tiempo para cubrir lo que falta
+
+Escrita el 2026-12-07. **Estimacion, no medicion** — lo unico medido es lo ya hecho.
+
+**El dato que la ancla:** 2 semanas produjeron 1 personaje curado y 2 medidos. Pero esas 2
+semanas **no se fueron en curation, se fueron en construir la formula**. Con la formula ya
+hecha, la aritmetica cambia.
+
+**El reparto de efectos que importa** (medido con Eula, Alhaitham y Zhongli):
+
+| Clase | Proporcion | Estado |
+|---|---|---|
+| A. Stat del personaje | ~17 % | se puede hoy |
+| A2. Stat de un grupo de golpes | ~6 % | falta el mecanismo |
+| B. Mecanica (stacks, CD, enemigo herido) | ~76 % | falta el estado |
+
+Con 135 personajes y ~8 efectos cada uno (~1.100 totales), la clase B son ~840. **La clase B
+no es curation: es disenar estado en el motor.**
+
+**Los tres escenarios, dichos los tres porque la incertidumbre es real:**
+
+| Escenario | Alcance | Tiempo |
+|---|---|---|
+| Minimo | Los 35 comparables del GOOD, solo clase A | **1-2 semanas** |
+| Realista | Los 35 completos + mecanismo A2 | **4-6 semanas** |
+| Completo | 138 personajes, incluidas mecanicas B | **3-4 meses** |
+
+**Desglose del camino recomendado (~3-4 semanas):**
+
+1. **Sets: 55 sin 4pc.** Son bonos estaticos del tipo que ya funciona. Mecanico y no bloquea
+   a nadie. **2-3 dias** con verificacion.
+2. **Mecanismo A2** (stat por grupo de golpes). Desbloquea ~6 %. **3-5 dias.**
+3. **Los 35 del GOOD, medidos uno a uno.** Verificable cada uno. **1-2 semanas.**
+4. **Clase B solo por demanda**, no por catalogo. Es el muro de verdad.
+
+**La advertencia, que va en serio:** cada personaje medido destapo un defecto distinto (la
+ascension, la defensa enemiga, `char_level`, el dano plano). Los 33 que faltan es probable
+que destapen mas. Las 3-4 semanas asumen que las fabricas ya son correctas, **y durante 2
+semanas crei eso y me equivoque cuatro veces.**
+
+**No perseguir el 100 %.** El valor esta en que un jugador abra su personaje y el numero
+cuadre. Con los 35 comparables se cubre el caso de uso real.
+
+---
+
+## CERRADO: motor generico (los datos de juego fuera de libs/)
+
+La guardia `check:genres` fallaba con **43 violaciones** que introduje en la rama. En `main`
+pasaba limpia, asi que el defecto era mio.
+
+**Que estaba mal:**
+
+1. `hit-element.ts` declaraba un tipo cerrado con nueve elementos y dos mapas fijos. Servir
+   otro juego obligaba a **editar `libs/`**.
+2. `game-template.ts` tenia un `z.enum` de elementos en el **contrato**: una plantilla de
+   otro juego era **rechazada por el validador**.
+3. `hitElement` preguntaba por `wt_catalyst`: el motor sabia el nombre de un tipo de arma.
+4. Comentarios y el nombre de un fixture tambien nombraban el juego.
+
+**Como queda:** todo se deriva de lo que la plantilla declara. `sel_<clave>` para el
+elemento, `<clave>_dmg_` para su bono, `dmg_<habilidad>_` para el tipo de golpe, y el campo
+nuevo **`alwaysElemental`** para los flags que implican "nunca pega fisico". `hit-element.ts`
+no tiene ninguna lista de elementos.
+
+**La leccion, que es la mas importante de la sesion:** 1844 pruebas pasaban con las 43
+violaciones dentro. Prueban **numeros**; ninguna probaba **fronteras**. La unica herramienta
+que lo cazo fue `check:genres`, que ya existia y no se habia corrido en toda la sesion.
+
+---
+
+## ABIERTO: PR #52
+
+`feat/curva-nivel-real` → `main`. `main` esta protegida: exige PR y 3 status checks, y
+rechaza el push directo aunque todo este en verde.
+
+Pendiente antes de mergear: correr `npx nx affected -t lint typecheck test build` completo
+(se corto por tiempo) y decidir el CHANGELOG.
+
+---
 
 ## CERRADO: efectos de personaje
 
