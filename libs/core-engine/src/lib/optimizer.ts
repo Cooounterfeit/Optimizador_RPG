@@ -199,6 +199,14 @@ interface Layout {
   /** Maximo del objetivo cuando cada estadistica puede estar en [lo, hi]. */
   evaluateUpper: (lo: Float64Array, hi: Float64Array) => number
   fillAllDerived: () => void
+  /**
+   * Bonos de pasiva y constelacion del perfil, como `[posicion, valor]`.
+   *
+   * Son constantes de la build. La busqueda los suma al vector de totales en la hoja,
+   * junto a los efectos de conjunto, y `evaluateUpper` los suma a los dos extremos de
+   * la caja. No van en `vars` porque `evaluateFull` la reescribe con `totals`.
+   */
+  efectosDeclarados: [number, number][]
   baseOf: (i: number) => number
   varIndex: Map<string, number>
   derivedIds: string[]
@@ -576,28 +584,38 @@ function buildLayout(req: SolveRequest): Layout {
    * una copia.
    */
   /**
-   * Los efectos de STAT de `declaradas` se suman al aporte de la build.
+   * Los bonos de pasiva y constelacion del perfil.
    *
-   * Se aplican en `evaluateFull` y no una sola vez en `vars`, porque `vars[i]` se
-   * REESCRIBE con `totals` en cada hoja: un bono escrito antes se perderia en la
-   * primera evaluacion. Se guardan como posicion + valor para que sea una suma.
+   * DONDE VAN, Y POR QUE COSTO ENCONTRARLO
+   * --------------------------------------
+   * `evaluateFull` es la UNICA puerta por la que pasa una build: la usa la busqueda
+   * (via `evalCompact`), la evaluacion directa y la explicacion. Si el bono se suma
+   * solo en la hoja de la busqueda, la evaluacion directa no lo ve — se probo y el
+   * golpe no cambiaba aunque `vars` si lo mostrara.
+   *
+   * Y no puede quedarse sumado en `vars`: `evaluateFull` la reescribe con `totals` en
+   * cada llamada, asi que un bono escrito antes se pierde, y uno sumado dentro sin
+   * deshacerlo se acumula entre llamadas.
+   *
+   * La forma que cubre las tres: sumar al principio, evaluar, deshacer al final. Asi
+   * cada llamada ve el bono exactamente una vez, pase quien pase.
    */
   const efectosDeclarados = efectosStatDe(template, profileId, contextValues)
-  const efectoPos: number[] = []
-  const efectoValor: number[] = []
-  for (const [statId, valor] of efectosDeclarados) {
-    const full = statIndex.get(statId)
-    const pos = full === undefined ? undefined : full
-    if (pos === undefined) continue
-    efectoPos.push(pos)
-    efectoValor.push(valor)
-  }
+    .map(([statId, valor]): [number, number] | null => {
+      const pos = statIndex.get(statId)
+      return pos === undefined ? null : [pos, valor]
+    })
+    .filter((x): x is [number, number] => x !== null)
 
   const evaluateFull = (totals: Float64Array): number => {
     for (let i = 0; i < S; i++) vars[i] = totals[i]
-    for (let q = 0; q < efectoPos.length; q++) vars[efectoPos[q]] += efectoValor[q]
-    for (let q = 0; q < active.length; q++) { const i = active[q]; vars[2 * S + i] = derivedFns[i](vars) }
-    return objectiveFn(vars)
+    for (const [pos, valor] of efectosDeclarados) vars[pos] += valor
+    try {
+      for (let q = 0; q < active.length; q++) { const i = active[q]; vars[2 * S + i] = derivedFns[i](vars) }
+      return objectiveFn(vars)
+    } finally {
+      for (const [pos, valor] of efectosDeclarados) vars[pos] -= valor
+    }
   }
 
   // Version por intervalos: mismas variables, dos arreglos (extremo inferior y
@@ -612,8 +630,12 @@ function buildLayout(req: SolveRequest): Layout {
   const box = { hi: 0, nan: false, varNaN }
   const evaluateUpper = (lo: Float64Array, hi: Float64Array): number => {
     for (let i = 0; i < S; i++) { varsLo[i] = lo[i]; varsHi[i] = hi[i] }
-    /** El bono de la pasiva es una constante: se suma igual en los dos extremos. */
-    for (let q = 0; q < efectoPos.length; q++) { varsLo[efectoPos[q]] += efectoValor[q]; varsHi[efectoPos[q]] += efectoValor[q] }
+    /**
+     * El bono de la pasiva es una constante de la build, asi que va igual en los dos
+     * extremos de la caja. `lo` y `hi` llegan SIN el, porque se acumularon antes de
+     * esta capa.
+     */
+    for (const [pos, valor] of efectosDeclarados) { varsLo[pos] += valor; varsHi[pos] += valor }
     for (let q = 0; q < active.length; q++) {
       const i = active[q]
       varsLo[2 * S + i] = derivedI[i](varsLo, varsHi, box)
@@ -627,17 +649,19 @@ function buildLayout(req: SolveRequest): Layout {
   /**
    * Evalua TODOS los derivados con los totales actuales (para explicar una build).
    *
-   * Aplica el bono de las pasivas igual que `evaluateFull`: sin esto el diagrama
+   * Aplica el bono de las pasivas igual que la busqueda: sin esto el diagrama
    * explicaria la formula sin el `+20 %` que si lleva el numero.
    */
   const fillAllDerived = () => {
-    for (let q = 0; q < efectoPos.length; q++) vars[efectoPos[q]] += efectoValor[q]
+    for (const [pos, valor] of efectosDeclarados) vars[pos] += valor
     for (let i = 0; i < D; i++) vars[2 * S + i] = derivedFns[i](vars)
-    for (let q = 0; q < efectoPos.length; q++) vars[efectoPos[q]] -= efectoValor[q]
+    for (const [pos, valor] of efectosDeclarados) vars[pos] -= valor
   }
 
   return {
     statIds, S, statIndex, mode, neutral, vars, derivedCount: D, evaluateFull, evaluateUpper, fillAllDerived,
+    /** Los bonos de pasiva, para que la busqueda los sume igual que los de conjunto. */
+    efectosDeclarados,
     baseOf: (i: number) => vars[S + i],
     varIndex, derivedIds: derived.map((d) => d.id), derived,
     context: contextForStats(contextValues),
