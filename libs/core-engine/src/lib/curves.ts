@@ -13,6 +13,7 @@
  * intervalos del optimizador.
  */
 import type { CurveDef, DerivedDef, GameTemplate } from '@zenith/shared-types'
+import { baseOf } from './base.js'
 
 /**
  * Expresion de entrada: el valor del perfil, mas la estadistica homonima si
@@ -89,7 +90,7 @@ export function checkCurves(t: Pick<GameTemplate, 'stats' | 'derived' | 'basePro
     // Una entrada de contexto no vive en el perfil, asi que no tenerla ahi no
     // es un problema: es justo lo que se pretende.
     const esContexto = c.input.startsWith('ctx_') || c.input.startsWith('cond_')
-    const sinAtributo = esContexto ? [] : t.baseProfiles.filter((p) => typeof p.base[c.input] !== 'number')
+    const sinAtributo = esContexto ? [] : t.baseProfiles.filter((p) => typeof baseOf(p)[c.input] !== 'number')
     if (sinAtributo.length > 0) {
       warnings.push(`La curva "${nombre}" usa "${c.input}", que no tienen: ${sinAtributo.map((p) => p.name).join(', ')} (cuenta como 0).`)
     }

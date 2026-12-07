@@ -13,6 +13,13 @@ export type InventoryCatalog = z.infer<typeof InventoryCatalogSchema>;
 
 const cache = new Map<string, Promise<InventoryCatalog>>();
 
+/** `sha256` del texto publicado, en hexadecimal minuscula. */
+async function sha256Of(text: string): Promise<string> {
+  const bytes = new TextEncoder().encode(text);
+  const digest = await crypto.subtle.digest('SHA-256', bytes);
+  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
 /** Limpia la cache en memoria (tests y cambios de version). */
 export function clearInventoryCatalogCache(): void {
   cache.clear();
@@ -57,7 +64,36 @@ export function loadInventoryCatalog(
       throw new Error(`The inventory catalog is not available (${response.status}).`);
     }
 
-    const parsed = InventoryCatalogSchema.safeParse(await response.json());
+    /**
+     * Se lee como TEXTO y no como JSON porque el hash se calcula sobre los bytes
+     * publicados: `response.json()` normaliza espacios y el `sha256` dejaria de
+     * cuadrar con el archivo que hay en el CDN.
+     *
+     * `text()` es lo normal, pero se acepta una respuesta que solo traiga `json()`
+     * (dobles de prueba y algunos entornos): sin hash no hace falta el texto, y
+     * con hash no se puede comprobar, asi que se dice en vez de dar por bueno.
+     */
+    const text = typeof response.text === 'function' ? await response.text() : null;
+    const body = text ?? JSON.stringify(await response.json());
+
+    if (pointer.catalogSha256) {
+      if (text === null) {
+        throw new Error('The inventory catalog could not be read as text, so its checksum cannot be verified.');
+      }
+      const actual = await sha256Of(text);
+      if (actual !== pointer.catalogSha256.toLowerCase()) {
+        throw new Error('The inventory catalog does not match its published checksum.');
+      }
+    }
+
+    let raw: unknown;
+    try {
+      raw = JSON.parse(body);
+    } catch {
+      throw new Error('The inventory catalog is not valid JSON.');
+    }
+
+    const parsed = InventoryCatalogSchema.safeParse(raw);
     if (!parsed.success) {
       throw new Error('The inventory catalog is not valid.');
     }

@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 
-import type { Ally, Equipment, GameTemplate, Item } from '@zenith/shared-types';
+import { baseOf, type Ally, type Equipment, type GameTemplate, type Item } from '@zenith/shared-types';
 
 import { ItemGlyph } from '../../inventory/ItemGlyph';
 import { itemIconUrls } from '../../../lib/images';
@@ -39,12 +39,29 @@ interface TeamPickerProps {
   disabled?: boolean;
 }
 
-/** Los aliados que la plantilla declara, con su nombre visible. */
-export const declaredAllies = (template: GameTemplate): { ally: Ally; name: string }[] =>
-  (template.allies ?? []).map((ally) => ({
-    ally,
-    name: template.baseProfiles.find((p) => p.id === ally.profileId)?.name ?? ally.profileId,
+/**
+ * Los aliados que el jugador puede elegir, con su nombre visible.
+ *
+ * Dos formas de plantilla, mismo resultado:
+ *
+ *  - `allies`: el formato viejo, que nombra a cada uno y le da sus buffs.
+ *  - `allyBuffs`: solo formulas. Entonces CUALQUIER perfil puede ser aliado, y
+ *    el que no pueda alimentar una formula aporta 0. Asi un personaje nuevo del
+ *    dataset entra sin editar el JSON.
+ */
+export const declaredAllies = (template: GameTemplate): { ally: Ally; name: string }[] => {
+  if (template.allies?.length) {
+    return template.allies.map((ally) => ({
+      ally,
+      name: template.baseProfiles.find((p) => p.id === ally.profileId)?.name ?? ally.profileId,
+    }));
+  }
+  if (!template.allyBuffs?.length) return [];
+  return template.baseProfiles.map((p) => ({
+    ally: { profileId: p.id, buffs: [...template.allyBuffs!] },
+    name: p.name,
   }));
+};
 
 /**
  * Limita la eleccion a lo que cabe en el equipo.
@@ -77,7 +94,7 @@ export function piecesFor(
     const enRanura = item.slot === slotId || (item.slots ?? []).includes(slotId);
     if (!enRanura) return false;
     for (const [key, value] of Object.entries(item.requires ?? {})) {
-      if ((perfil.base[key] ?? 0) < value) return false;
+      if ((baseOf(perfil)[key] ?? 0) < value) return false;
     }
     return true;
   });

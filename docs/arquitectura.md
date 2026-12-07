@@ -117,6 +117,56 @@ graph LR
 La consecuencia es directa: agregar un juego no requiere modificar el motor ni el backend. Solo
 requiere un archivo que cumpla el contrato.
 
+## Quien hace que
+
+Cuatro papeles, con responsabilidades que no se solapan. Confundirlos es lo que hace que la
+plantilla engorde y el producto pierda su forma.
+
+| Papel | Que hace | Que NO hace |
+|---|---|---|
+| **Desarrollador** | Potencia el core, da herramientas a los maestros, responde a los usuarios | No escribe plantillas de juegos |
+| **Maestro** | Crea y configura una plantilla; reparte herramientas y front a su gusto | No mantiene datos del juego a mano |
+| **Comunidad** | Mantiene datasets, datamine y actualizaciones del juego | No toca la plantilla |
+| **Cliente** | Consume un optimizador ya publicado | Nada |
+
+**Excepcion declarada:** la plantilla de Genshin la mantenemos nosotros. Es la primera y sirve
+de demostracion de que el sistema funciona. No es la norma.
+
+### La plantilla es CONFIGURACION, no datos
+
+Esto es una regla, no una preferencia. Una plantilla describe **como se calcula** un juego:
+
+```
+stats, slots, sets, derived, objectives, baseProfiles, context, formulas
+```
+
+Todo lo que es **contenido** vive fuera y se enlaza por `id`:
+
+| Contenido | Donde vive | Como se enlaza |
+|---|---|---|
+| Texto (codex) | dataset | `template.datasets[id].url` + `sha256` |
+| Catalogo de objetos | dataset o `catalogUrl` | `template.extensions.inventory` |
+| Curvas, talentos, tablas | dataset | igual |
+| Imagenes | URLs | `template.assets.sources` |
+
+Si esa separacion se rompe, el archivo deja de ser un contrato ligero y pasa a ser una copia
+de la base de datos del juego. Medido en la plantilla de Genshin antes de corregirlo: **970 KB,
+de los cuales 853 KB eran datos** (codex 684 KB, catalogo 169 KB) y solo 117 KB configuracion.
+
+**Regla practica:** si un bloque crece cuando el juego publica contenido nuevo, no va en la
+plantilla.
+
+### El maestro trabaja en la web, no en la terminal
+
+Las herramientas de `tools/` son la biblioteca de transformaciones del producto, no scripts de
+desarrollador. Un maestro no instala Node: entra en la web, sube sus archivos y las ejecuta desde
+ahi.
+
+Consecuencia de diseno: **la logica de cada transformacion vive en `libs/`, sin `node:fs`**. El
+`.mjs` de `tools/` es solo un adaptador de disco para CI y para quien quiera automatizar. La web
+importa la misma funcion. Si la logica se escribe directamente en el `.mjs`, el maestro no puede
+usarla y la herramienta queda fuera del producto.
+
 ## Datos
 
 - **Datos del jugador:** IndexedDB mediante Dexie (`libs/data-access`). Almacena el inventario, el

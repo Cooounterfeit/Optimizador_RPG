@@ -1,4 +1,5 @@
 export * from './lib/version.js';
+export * from './lib/base.js';
 export * from './lib/ids.js';
 export * from './lib/game-template.js';
 export * from './lib/context.js';

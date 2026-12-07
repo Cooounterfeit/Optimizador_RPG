@@ -3,6 +3,7 @@
  * de personaje y la evolucion por nivel. Mismos numeros que el optimizador.
  */
 import type { GameTemplate, Item, SkillSelection } from '@zenith/shared-types'
+import { baseOf } from './base.js'
 import { explainBuild, solve } from './optimizer.js'
 import type { Equipment } from '@zenith/shared-types'
 
@@ -17,7 +18,25 @@ export interface Evaluacion {
 }
 
 /** Evalua un equipo concreto con el motor. Cada ranura lleva su pieza o va vacia. */
-export function evaluar(t: GameTemplate, items: Item[], eq: Equipment, profileId: string, skills: SkillSelection): Evaluacion | string {
+export function evaluar(
+  t: GameTemplate,
+  items: Item[],
+  eq: Equipment,
+  profileId: string,
+  skills: SkillSelection,
+  /**
+   * Talentos y contexto de la busqueda.
+   *
+   * HACEN FALTA. Un objetivo que declara `context.values[].from` resuelve su
+   * multiplicador con `talentValues`; sin el cae a su `default`, que es 0, y el
+   * golpe sale 0 sin ningun error. La hoja de personaje los recibia de nadie, asi
+   * que cualquier objetivo de golpe daba cero ahi.
+   */
+  extra: {
+    talentValues?: Record<string, number[]>;
+    context?: Record<string, number>;
+  } = {},
+): Evaluacion | string {
   const byId = new Map(items.map((i) => [i.id, i]))
   // Cada pieza solo puede ir en la ranura donde el jugador la puso; las ranuras sin
   // pieza se vuelven opcionales. Sin presupuestos ni requisitos: la hoja muestra lo
@@ -32,7 +51,20 @@ export function evaluar(t: GameTemplate, items: Item[], eq: Equipment, profileId
     const objetivos: Record<string, number> = {}
     let primera: ReturnType<typeof solve>['builds'][number] | undefined
     for (const o of t.objectives) {
-      const r = solve({ template: tpl, items: piezas, profileId, objectiveId: o.id, constraints: [], topN: 1, skills }, { deadlineMs: 2000 })
+      const r = solve(
+        {
+          template: tpl,
+          items: piezas,
+          profileId,
+          objectiveId: o.id,
+          constraints: [],
+          topN: 1,
+          skills,
+          ...(extra.context ? { context: extra.context } : {}),
+          ...(extra.talentValues ? { talentValues: extra.talentValues } : {}),
+        },
+        { deadlineMs: 2000 },
+      )
       const b = r.builds[0]
       if (!b) continue
       objetivos[o.id] = b.score
@@ -49,7 +81,7 @@ export function evaluar(t: GameTemplate, items: Item[], eq: Equipment, profileId
 export const conDelta = (t: GameTemplate, profileId: string, delta: Record<string, number>): GameTemplate => ({
   ...t,
   baseProfiles: t.baseProfiles.map((p) => (p.id !== profileId ? p : {
-    ...p, base: Object.fromEntries(Object.entries(p.base).map(([k, v]) => [k, v + (delta[k] ?? 0)])),
+    ...p, base: Object.fromEntries(Object.entries(baseOf(p)).map(([k, v]) => [k, v + (delta[k] ?? 0)])),
   })),
 })
 
@@ -75,7 +107,7 @@ export function scorer(
   return (base) => {
     // Si un atributo es tambien una estadistica, su valor final se mueve con la base.
     const fin = { ...e.finalStats }
-    for (const k of Object.keys(base)) if (statIds.has(k)) fin[k] = (fin[k] ?? 0) + (base[k] - (p0.base[k] ?? 0))
+    for (const k of Object.keys(base)) if (statIds.has(k)) fin[k] = (fin[k] ?? 0) + (base[k] - (baseOf(p0)[k] ?? 0))
     const v = explainBuild(conBase(t, profileId, base), profileId, objectiveId, fin, skills).get(objectiveId)
     return v === undefined || !Number.isFinite(v) ? -Infinity : v
   }

@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 import { ContextDefSchema } from './context.js';
 import { DatasetRefsSchema } from './datasets.js';
-import { AllySchema, TeamDefSchema } from './team.js';
+import { AllyBuffDefSchema, AllySchema, TeamDefSchema } from './team.js';
 import { EnemiesDefSchema } from './enemies.js';
 import { ItemSchema } from './item.js';
 import { LevelingDefSchema } from './leveling.js';
@@ -33,6 +33,23 @@ export const StatDefSchema = z.object({
    * "Defensa"...). El motor lo ignora.
    */
   group: z.string().optional(),
+  /**
+   * PRESENTACION: el derivado que representa a esta estadistica cuando se
+   * ensena al jugador.
+   *
+   * `finalStats` guarda el acumulado interno, que no siempre es el numero que
+   * el jugador llama por ese nombre: una estadistica puede ser "lo que suman
+   * las piezas" mientras el valor real se obtiene aplicando la base y un
+   * porcentaje, que es justo lo que hace un derivado.
+   *
+   * Sin este campo, el panel pinta el acumulado y el jugador ve una cifra que
+   * no reconoce; comparar con otra herramienta parece entonces una diferencia
+   * enorme que no existe.
+   *
+   * Vive aqui, junto a las formulas, porque es el mismo tipo de dato: que stat
+   * significa que cosa lo sabe la plantilla, no la interfaz. El motor lo ignora.
+   */
+  displayAs: z.string().optional(),
 });
 
 export type StatDef = z.infer<typeof StatDefSchema>;
@@ -214,14 +231,172 @@ export const ObjectiveDefSchema = z.object({
 
 export type ObjectiveDef = z.infer<typeof ObjectiveDefSchema>;
 
+/**
+ * Regla para materializar un contexto por cada parametro de talento.
+ *
+ * Un personaje no tiene un multiplicador: tiene ~22 por habilidad. Escribirlos
+ * en la plantilla serian ~3.100 variables con datos de personaje dentro, que es
+ * lo que este proyecto quito. Asi que la plantilla declara la REGLA y la app la
+ * expande con el dataset del personaje que se este mirando.
+ *
+ * Sin este bloque no se genera nada y todo se comporta como antes.
+ */
+export const TalentVarsSchema = z.object({
+  /** Clave del dataset en `datasets` (normalmente `talents`). */
+  dataset: z.string().min(1),
+  /** Contexto que lleva el nivel de talento (1-based). */
+  levelContext: z.string().min(1),
+  /** Habilidades a materializar. El orden es el del selector. */
+  abilities: z.array(z.string().min(1)).min(1),
+  /** Prefijo de los ids generados, para no chocar con contexto escrito a mano. */
+  prefix: z.string().min(1),
+});
+
+export type TalentVars = z.infer<typeof TalentVarsSchema>;
+
+/**
+ * Con que estadistica escala el dano de cada habilidad, por perfil.
+ *
+ * Es la EXCEPCION, no la norma. El dataset ya lo declara en el texto de cada
+ * parametro ("Max HP", "Max DEF", "Elemental Mastery") y la mayoria escala con
+ * ataque sin decir nada. Esto existe para cuando el autor sabe mas que el texto:
+ * un escudo que menciona HP, o un personaje cuya habilidad no lo dice.
+ *
+ * Gana sobre el texto del dataset.
+ */
+export const StatScalingSchema = z.record(
+  z.string(),
+  z.record(z.string(), z.enum(['atk', 'hp', 'def', 'em'])),
+);
+
+export type StatScaling = z.infer<typeof StatScalingSchema>;
+
+/**
+ * Infusion de elemento declarada por el autor, por perfil.
+ *
+ * POR QUE SE DECLARA Y NO SE DEDUCE
+ * ---------------------------------
+ * Si un personaje infunde vive en el texto de su pasiva, en prosa, y ademas es
+ * una DECISION del jugador: Ayaka puede pegar fisico si no usa su dash. Asi que
+ * no se infiere del dataset; se declara cuando el jugador la tiene puesta.
+ *
+ * Sin este bloque, los golpes fisicos de un personaje que infunde se calculan
+ * con el bono fisico, que es el default correcto.
+ */
+export const InfusionsSchema = z.record(
+  z.string(),
+  z.enum(['physical', 'pyro', 'hydro', 'electro', 'cryo', 'anemo', 'geo', 'dendro']),
+);
+
+export type Infusions = z.infer<typeof InfusionsSchema>;
+
+/**
+ * Una pasiva o constelacion declarada, con sus numeros.
+ *
+ * El dataset solo trae estas en prosa ("deal 30% increased DMG for 6s"), y no
+ * todas las frases con un porcentaje sirven: "12% chance to obtain double the
+ * product" es cocina. Asi que no se extraen del texto: se declaran.
+ */
+export const DeclaradaSchema = z.object({
+  id: z.string().min(1),
+  name: z.string().min(1),
+  source: z.string().optional(),
+  requires: z
+    .object({
+      ascension: z.number().int().min(1).max(6).optional(),
+      constellation: z.number().int().min(1).max(6).optional(),
+    })
+    .optional(),
+  effects: z
+    .array(
+      z
+        .object({
+          /**
+           * QUE CLASE DE EFECTO ES.
+           *
+           * `stat` (por defecto, lo de siempre): suma o multiplica una estadistica.
+           * Acaba en `finalStats` y por tanto recibe el critico como todo lo demas.
+           *
+           * `flatDamage`: un valor PLANO que se suma al golpe ANTES de multiplicar
+           * por el critico. No es un stat. Ejemplo medido: la A4 de Zhongli suma el
+           * 1,39 % de su HP maximo al dano del ataque normal.
+           *
+           * POR QUE NO PUEDE SER UN STAT
+           * ----------------------------
+           * Un stat se acumula y luego se multiplica por el critico. Este termino va
+           * DENTRO del parentesis de la formula, antes del critico:
+           *
+           *   (atk * multiplicador + 0.0139 * totalHp) * critMult * ...
+           *
+           * Meterlo como stat daria un numero plausible y aproximadamente el doble
+           * de alto, sin ningun error.
+           */
+          kind: z.enum(['stat', 'flatDamage', 'resShred']).default('stat'),
+          /** Solo para `kind: 'stat'`. */
+          statId: z.string().min(1).optional(),
+          value: z.number().optional(),
+          /**
+           * Solo para `kind: 'flatDamage'`: fraccion del stat que se suma.
+           *
+           * 0.0139 = 1,39 % del HP maximo, que es la A4 de Zhongli. Se guarda en
+           * fraccion y no en tanto por ciento para no tener dos convenciones en el
+           * mismo campo.
+           */
+          hpScalePct: z.number().optional(),
+          /**
+           * Solo para `kind: 'resShred'`: cuanto baja la resistencia enemiga, en
+           * puntos de porcentaje.
+           *
+           * 20 = el escudo de Zhongli. Se resta ANTES de aplicar la formula de
+           * resistencia, que es el orden que usa el juego: RES 10 % - 20 % = -10 %,
+           * y con resistencia negativa el multiplicador es 1 - (-10)/200 = 1,05.
+           */
+          resShredPct: z.number().optional(),
+          /** A que golpes aplica (`normal`, `skill`, `burst`, ...). Sin esto, todos. */
+          abilities: z.array(z.string()).optional(),
+          conditional: z.string().optional(),
+          note: z.string().optional(),
+        })
+        .refine(
+          (e) => {
+            if (e.kind === 'flatDamage') return e.hpScalePct !== undefined
+            if (e.kind === 'resShred') return e.resShredPct !== undefined
+            return e.statId !== undefined
+          },
+          {
+            message:
+              'Un efecto `stat` necesita `statId`, uno `flatDamage` necesita `hpScalePct` y uno `resShred` necesita `resShredPct`.',
+          },
+        ),
+    )
+    .min(1),
+});
+
+export type Declarada = z.infer<typeof DeclaradaSchema>;
+
+/** Pasivas y constelaciones por perfil. Sin perfiles: el juego no declara ninguna. */
+export const DeclaradasSchema = z.record(z.string(), z.array(DeclaradaSchema));
+
+export type Declaradas = z.infer<typeof DeclaradasSchema>;
+
 /** Estado base del personaje antes de equipar nada. */
 export const BaseProfileSchema = z.object({
   id: z.string(),
   name: z.string(),
   /** Clave del juego para buscar el icono (opcional, solo presentacion). */
   assetKey: z.string().optional(),
-  /** Se exponen a las formulas con el prefijo `base_` (ej: base_atk). */
-  base: z.record(z.string(), z.number()),
+  /**
+   * Se exponen a las formulas con el prefijo `base_` (ej: base_atk).
+   *
+   * OPCIONAL a proposito: los numeros del personaje son DATOS y pueden vivir en
+   * un dataset (`characters.json`) en vez de en la plantilla. La plantilla lleva
+   * la identidad y la app rellena esto al cargar (`hidratarPerfiles`).
+   *
+   * Que falte no es un error del contrato: es como se publica una plantilla
+   * ligera. Que el juego funcione sin ellos SI es un error, y lo detecta la
+   * validacion al no haber nada que calcular.
+   */
+  base: z.record(z.string(), z.number()).optional(),
   /**
    * PRESENTACION: claves de `base` que el jugador sube de nivel (Vigor,
    * Fuerza...). La hoja de personaje deja simularlas con + y −, como el menu
@@ -431,6 +606,48 @@ export const GameTemplateSchema = z.object({
    * receptor: eso es lo que evita la circularidad.
    */
   allies: z.array(AllySchema).optional(),
+  /**
+   * Buffs que cualquier perfil puede aportar como aliado, sin nombrar a nadie.
+   *
+   * Sustituye a `allies` cuando el autor no quiere que la plantilla sepa quien
+   * es Bennett: aqui solo hay formulas, y el jugador elige el perfil. Un perfil
+   * cuyos talentos no expongan el parametro que la formula pide da 0.
+   *
+   * Las dos formas conviven: `allies` (formato viejo, con nombres) se sigue
+   * leyendo para no romper lo ya publicado.
+   */
+  allyBuffs: z.array(AllyBuffDefSchema).optional(),
+  /**
+   * Regla para exponer cada parametro de talento como contexto.
+   *
+   * Con esto, un objetivo puede escribir `ctx_t_burst_param1` y recibir el
+   * multiplicador real del burst del personaje que se esta optimizando. Sin
+   * esto, los multiplicadores siguen viviendo solo en el dataset y ningun
+   * objetivo puede nombrarlos.
+   */
+  talentVars: TalentVarsSchema.optional(),
+  /**
+   * Excepciones al stat de escalado, por perfil y habilidad.
+   *
+   * Sin esto, todo golpe escala con ataque salvo que el texto del dataset diga
+   * otra cosa. Con esto, el autor corrige los casos que el texto no cubre.
+   */
+  statScaling: StatScalingSchema.optional(),
+  /**
+   * Infusion de elemento por perfil.
+   *
+   * Un personaje que infunde convierte sus golpes fisicos en elementales. Es una
+   * decision del jugador, no un dato del dataset, asi que se declara aqui.
+   */
+  infusions: InfusionsSchema.optional(),
+  /**
+   * Pasivas y constelaciones con sus numeros, por perfil.
+   *
+   * El dataset solo las trae en prosa, y no toda prosa con un porcentaje es
+   * dano. Declararlas es curacion incremental: el auditor cuenta cuantos
+   * perfiles tienen algo, para que la cobertura sea visible.
+   */
+  declaradas: DeclaradasSchema.optional(),
   notes: z.string().optional(),
   /**
    * PRESENTACION. Nada de esto entra en el calculo: el motor ignora estos tres

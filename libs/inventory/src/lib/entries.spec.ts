@@ -9,7 +9,7 @@ import {
   listEntries,
   type InventoryEntry,
 } from './entries';
-import { InventoryRulesSchema, type InventoryRules } from './rules';
+import { InventoryRulesSchema, mainStatValue, type InventoryRules } from './rules';
 
 const rules: InventoryRules = InventoryRulesSchema.parse({
   format: 'good',
@@ -105,6 +105,24 @@ describe('entryItem', () => {
   it('devuelve null si la entrada no existe', () => {
     expect(entryItem(catalog, rules, 'nope', 10)).toBeNull();
   });
+
+  /**
+   * El catalogo usa el nombre visible (`Star Blade`) y los formatos de
+   * importacion usan el id del juego de origen (`StarBlade`). Comparar en crudo
+   * descartaba 401 de 449 armas de un GOOD real —todas las espadas— y el
+   * optimizador devolvia cero builds porque el slot `weapon` es obligatorio.
+   */
+  it('encuentra la entrada aunque el formato de origen no lleve espacios', () => {
+    const item = entryItem(catalog, rules, 'StarBlade', 10);
+
+    expect(item).not.toBeNull();
+    /** Guarda la clave CANONICA del catalogo, no la que llego. */
+    expect(item?.key).toBe('star-blade');
+  });
+
+  it('acepta la clave exacta antes que la normalizada', () => {
+    expect(entryItem(catalog, rules, 'star-blade', 10)?.key).toBe('star-blade');
+  });
 });
 
 describe('InventoryEntrySchema', () => {
@@ -115,5 +133,142 @@ describe('InventoryEntrySchema', () => {
     });
 
     expect(result.success).toBe(false);
+  });
+});
+
+/**
+ * LAS STATS SECUNDARIAS DE ARMA: `percent` lo decide el id de destino.
+ *
+ * POR QUE ESTAS PRUEBAS
+ * ---------------------
+ * El extractor marcaba `percent: true` en TODAS las stats secundarias
+ * (`tools/extract-game-data.mjs`), y el motor multiplica por 100 cuando lo ve.
+ * Vale para los ids que acaban en `_`, pero el EM es PLANO: la Espada de Hierro
+ * Negro daba 3060 de EM en vez de 30,6, y el error tocaba a las 30 armas con EM.
+ */
+describe('armas: una stat plana no se multiplica por 100', () => {
+  const catalogoArmas: InventoryCatalog = {
+    kind: 'inventory',
+    entries: [
+      {
+        key: 'iron-sword',
+        name: 'Iron Sword',
+        rarity: 3,
+        type: 'weapon',
+        slot: 'weapon',
+        maxLevel: 90,
+        stats: {
+          weaponAtk: { base: 38.7413, curve: 'GROW_CURVE_ATTACK_101' },
+          /** Plana: sin `percent`. 30.6 de EM es 30.6, no 3060. */
+          eleMas: { base: 30.6, curve: 'GROW_CURVE_CRITICAL_101' },
+        },
+        requires: {},
+      },
+      {
+        key: 'atk-sword',
+        name: 'Atk Sword',
+        rarity: 3,
+        type: 'weapon',
+        slot: 'weapon',
+        maxLevel: 90,
+        stats: {
+          weaponAtk: { base: 38.7413, curve: 'GROW_CURVE_ATTACK_101' },
+          /** Porcentual: con `percent`, 0.0766 es 7.66 %. */
+          atk_: { base: 0.0766, curve: 'GROW_CURVE_CRITICAL_101', percent: true },
+        },
+        requires: {},
+      },
+    ],
+    /** La tabla real de ambr, recortada: nivel 1 -> 1, nivel 90 -> 4.594. */
+    curves: {
+      '1': { GROW_CURVE_ATTACK_101: 1, GROW_CURVE_CRITICAL_101: 1 },
+      '90': { GROW_CURVE_ATTACK_101: 7.346, GROW_CURVE_CRITICAL_101: 4.594 },
+    },
+  };
+
+  const reglasArmas = InventoryRulesSchema.parse({
+    format: 'good',
+    weaponSlot: 'weapon',
+    rarities: [1, 2, 3, 4, 5],
+    artifactLevelRange: { min: 0, max: 20 },
+    itemLevelRange: { min: 0, max: 99 },
+    ascensionLevels: [20, 40, 50, 60, 70, 80],
+  });
+
+  it('el EM se queda en 30,6 y no en 3060', () => {
+    const s = entryStatsByKey(catalogoArmas, reglasArmas, 'iron-sword', 1);
+    expect(s.eleMas, `eleMas ${s.eleMas}`).toBeCloseTo(30.6, 1);
+  });
+
+  it('el EM a nivel 90 sigue la curva y no lleva ascension', () => {
+    /** El juego: 30.6 x 4.594 = 140.6. Ninguna arma con EM tiene ascension de EM. */
+    const s = entryStatsByKey(catalogoArmas, reglasArmas, 'iron-sword', 90);
+    expect(s.eleMas, `eleMas ${s.eleMas}`).toBeCloseTo(140.6, 1);
+  });
+
+  it('el %ATK si se multiplica por 100: 0,0766 -> 7,7', () => {
+    /**
+     * El motor redondea a UN decimal, asi que 7.66 se publica como 7.7. Es a
+     * proposito: GOOD guarda un decimal y el juego muestra uno.
+     */
+    const s = entryStatsByKey(catalogoArmas, reglasArmas, 'atk-sword', 1);
+    expect(s.atk_, `atk_ ${s.atk_}`).toBeCloseTo(7.7, 1);
+  });
+
+  it('y el ATK del arma usa la tabla, no una recta', () => {
+    /** 38.7413 x 7.346 = 284.6, el ATK de un arma de 3* a nivel 90. */
+    const s = entryStatsByKey(catalogoArmas, reglasArmas, 'iron-sword', 90);
+    expect(s.weaponAtk, `weaponAtk ${s.weaponAtk}`).toBeCloseTo(284.6, 0);
+  });
+});
+
+/**
+ * ARTEFACTOS: los techos por stat, contra los del juego.
+ *
+ * El motor interpola entre los 21 puntos de la tabla de 5* (niveles 0..20), asi
+ * que un techo mal puesto se ve en el valor final.
+ */
+describe('artefactos: techos de 5 estrellas', () => {
+  const techos: Array<[string, number]> = [
+    ['hp', 4780],
+    ['atk', 311],
+    ['hp_', 46.6],
+    ['atk_', 46.6],
+    ['def_', 58.3],
+    ['critRate_', 31.1],
+    ['critDMG_', 62.2],
+    ['eleMas', 186.5],
+    ['enerRech_', 51.8],
+  ];
+
+  const reglasArtefacto = InventoryRulesSchema.parse({
+    format: 'good',
+    weaponSlot: 'weapon',
+    rarities: [1, 2, 3, 4, 5],
+    artifactLevelRange: { min: 0, max: 20 },
+    itemLevelRange: { min: 0, max: 99 },
+    ascensionLevels: [20, 40, 50, 60, 70, 80],
+    mainStats: Object.fromEntries(techos.map(([stat, techo]) => [stat, { '5': [[0, 0], [20, techo]] }])),
+  });
+
+  for (const [stat, techo] of techos) {
+    it(`${stat} llega a ${techo} al nivel 20`, () => {
+      const v = mainStatValue(reglasArtefacto, stat, 5, 20);
+      expect(v, `${stat} = ${v}`).toBeCloseTo(techo, 1);
+    });
+  }
+
+  it('un nivel fuera del rango de la rareza se recorta al tope', () => {
+    /**
+     * Un artefacto de 1* llega a nivel 4, no a 20. Pedir 20 no inventa un valor:
+     * devuelve el del tope. El importador deberia rechazarlo (deuda declarada en
+     * docs/escalado-armas-artefactos.md), pero el calculo al menos no dispara.
+     */
+    const reglas = InventoryRulesSchema.parse({
+      ...reglasArtefacto,
+      mainStats: { hp: { '1': [[0, 129], [4, 324]] } },
+    });
+    expect(mainStatValue(reglas, 'hp', 1, 4)).toBe(324);
+    expect(mainStatValue(reglas, 'hp', 1, 20), 'recorta al tope').toBe(324);
   });
 });

@@ -42,7 +42,20 @@ export const ItemSchema = z.object({
   mainStatKey: z.string().optional(),
   /** Subestadisticas del formato original, con su valor tal como venian. */
   sourceSubstats: z
-    .array(z.object({ key: z.string(), value: z.number() }))
+    .array(
+      z.object({
+        key: z.string(),
+        value: z.number(),
+        /**
+         * La tirada base de esa estadistica, tal como la da el GOOD.
+         *
+         * Hace falta para el roll value: sin ella no se sabe cuantas tiradas
+         * lleva una linea. Se guarda porque el importador la recibe y perderla
+         * obligaria a volver a importar para poder puntuar la pieza.
+         */
+        initialValue: z.number().optional(),
+      }),
+    )
     .optional(),
   /** El objeto estaba bloqueado en el juego. */
   lock: z.boolean().optional(),

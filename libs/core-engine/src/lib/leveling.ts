@@ -10,13 +10,14 @@
 
 import { compileFormula, FormulaError, formulaVariables } from './formula.js'
 import type { BaseProfile, GameTemplate, LevelingDef } from '@zenith/shared-types'
+import { baseOf } from './base.js'
 
 export const levelKeyOf = (l: LevelingDef) => l.levelKey
 
 /** Nivel actual del perfil, o null si el juego no tiene niveles o el perfil no lo declara. */
 export function currentLevel(t: Pick<GameTemplate, 'leveling'>, p: BaseProfile): number | null {
   if (!t.leveling) return null
-  const v = p.base[levelKeyOf(t.leveling)]
+  const v = baseOf(p)[levelKeyOf(t.leveling)]
   return typeof v === 'number' && Number.isFinite(v) ? v : null
 }
 
@@ -24,7 +25,8 @@ export function currentLevel(t: Pick<GameTemplate, 'leveling'>, p: BaseProfile):
 export function growingKeys(t: Pick<GameTemplate, 'leveling'>, p: BaseProfile): string[] {
   if (!t.leveling) return []
   const keys = [...pointAttributes(t), ...Object.keys(t.leveling.growth ?? {})]
-  return [...new Set(keys)].filter((k) => typeof p.base[k] === 'number')
+  const base = baseOf(p)
+  return [...new Set(keys)].filter((k) => typeof base[k] === 'number')
 }
 
 /** Atributos en los que se reparten puntos (vacio si el juego no sube por puntos). */
@@ -51,11 +53,12 @@ export const allocated = (a: Allocation = {}) => Object.values(a).reduce((x, y) 
  * (con su valor ACTUAL).
  */
 function compileGrowth(l: LevelingDef, p: BaseProfile) {
-  const keys = Object.keys(p.base)
+  const base = baseOf(p)
+  const keys = Object.keys(base)
   const varIndex = new Map<string, number>([[levelKeyOf(l), 0]])
   keys.forEach((k, i) => varIndex.set(`base_${k}`, i + 1))
   const vars = new Float64Array(keys.length + 1)
-  keys.forEach((k, i) => { vars[i + 1] = p.base[k] })
+  keys.forEach((k, i) => { vars[i + 1] = base[k] })
   const fns = Object.entries(l.growth ?? {}).map(([k, f]) => ({ k, fn: compileFormula(String(f), varIndex) }))
   return { vars, fns }
 }
@@ -63,6 +66,172 @@ function compileGrowth(l: LevelingDef, p: BaseProfile) {
 export type Projection =
   | { ok: true; level: number; base: Record<string, number> }
   | { ok: false; error: string }
+
+/**
+ * Que tabla de curva usar para un stat de un perfil.
+ *
+ * EL PROBLEMA
+ * -----------
+ * El dataset guarda `base.curve_hp` como NUMERO (`ratio - 1`: 11.845 para un 5*),
+ * no como el nombre de la tabla. Y el nombre no se puede deducir del nombre del
+ * stat: hay dos curvas de HP (S4 y S5) y elegir mal da un error del 4 % a nivel 90.
+ *
+ * COMO SE RESUELVE
+ * ----------------
+ * 1. Si el perfil declara el nombre (`curveType_hp`), se usa. Es el camino bueno.
+ * 2. Si no, se busca la tabla cuyo factor en el nivel maximo coincide con el ratio
+ *    del perfil. Es exacto porque el ratio ES el factor final de la curva, y no
+ *    depende de la rareza: el Viajero es 5* y usa S4.
+ *
+ * Cuando ninguna coincide (plantilla sin tablas, o un ratio que no esta en ninguna),
+ * se devuelve `null` y el llamante sigue con `growth`.
+ */
+function curveNameOf(l: LevelingDef, clave: string, perfil: BaseProfile): string | null {
+  const base = baseOf(perfil)
+
+  /** 1. El nombre, si el perfil lo declara. */
+  const declarado = base[`curveType_${clave}`]
+  if (typeof declarado === 'string' && l.curves?.[declarado]) return declarado
+
+  /**
+   * 2. Deducirlo del ratio. `curve_<stat>` guarda `ratio - 1`, y ese ratio ES el
+   *    factor total del NIVEL MAXIMO: la curva MAS la ascension.
+   *
+   *    Dos trampas que costaron un fallo cada una:
+   *    - La tabla puede tener mas niveles que el personaje (ambr publica 100 y el
+   *      personaje llega a 90). Se compara en `l.max`, no en el ultimo valor.
+   *    - El ultimo valor de la tabla es solo la curva (8.739 en S5); hay que sumarle
+   *      la ascension de la fase final (4.1065) para llegar a 12.845.
+   *
+   *    No vale mirar la rareza: el Viajero es 5* y usa la curva S4.
+   */
+  const ratio = base[`curve_${clave}`]
+  if (typeof ratio !== 'number' || !l.curves) return null
+  const objetivo = ratio + 1
+
+  /**
+   * La familia de la tabla sale de `curveOf` (`stat -> familia`), y si no esta, del
+   * nombre del stat.
+   *
+   * POR QUE NO VALE BUSCAR EL NOMBRE DEL STAT DENTRO DEL DE LA CURVA
+   * ---------------------------------------------------------------
+   * "ATK" NO es subcadena de "ATTACK" (falta la C). Se probo asi y el ATK caia a
+   * `growth`: daba 57,35 en vez de 44,66, un 28 % alto, sin ningun error. HP
+   * funcionaba por casualidad y eso ocultaba el fallo.
+   */
+  const familia = l.curveOf?.[clave] ?? clave
+
+  let mejor: string | null = null
+  let mejorError = Infinity
+  for (const [nombre, tabla] of Object.entries(l.curves)) {
+    if (!nombre.toUpperCase().includes(familia.toUpperCase())) continue
+
+    const min = tabla.minLevel ?? 1
+    const i = Math.min(tabla.values.length - 1, Math.max(0, l.max - min))
+    const curvaFinal = tabla.values[i]
+    if (!Number.isFinite(curvaFinal)) continue
+
+    /** La ascension de la fase final, si la tabla la declara. */
+    const fases = l.ascension?.[nombre]
+    const ascFinal = fases?.length ? (fases[fases.length - 1] ?? 0) : 0
+    if (!Number.isFinite(ascFinal)) continue
+
+    const error = Math.abs(curvaFinal + ascFinal - objetivo)
+    if (error < mejorError) {
+      mejorError = error
+      mejor = nombre
+    }
+  }
+
+  /** Margen: el ratio trae 9 decimales y el factor publicado 3. */
+  return mejorError < 0.01 ? mejor : null
+}
+
+/**
+ * El factor de ascension de un tipo de curva en una fase.
+ *
+ * LA FASE NO SE DERIVA DEL NIVEL. Medido contra GO, con Eula a nivel 80:
+ *
+ *   GO usa fase 6 (su ascension real) -> Char. ATK 317.98
+ *   derivar del nivel daba fase 5     -> 301.76
+ *
+ * 16,22 de ATK base, que con los multiplicadores de equipo acaba siendo un 48 % de
+ * error en el ATK total. Un personaje puede estar a nivel 80 y ya ascendido a 90
+ * (fase 6); el nivel NO dice en que fase esta.
+ *
+ * Orden:
+ *   1. `perfil.base.ascension`, que es el dato real y lo trae el GOOD.
+ *   2. Derivar del nivel, SOLO si el perfil no lo declara. Es una aproximacion
+ *      razonable ("ascendido al maximo que permite el nivel") y mejor que nada.
+ */
+function faseDeNivel(l: LevelingDef, nivel: number, perfil?: BaseProfile): number {
+  const delPerfil = perfil ? baseOf(perfil)['ascension'] : undefined
+  if (typeof delPerfil === 'number' && Number.isFinite(delPerfil)) {
+    /** Se recorta a las fases que la tabla realmente tiene. */
+    return Math.max(0, Math.round(delPerfil))
+  }
+
+  const cortes = l.ascensionLevels ?? [20, 40, 50, 60, 70, 80, 90]
+  for (let i = 0; i < cortes.length; i++) {
+    if (nivel <= cortes[i]) return i
+  }
+  return cortes.length
+}
+
+/**
+ * El factor total de un stat en un nivel: `curva + ascension`, o `null` sin tablas.
+ *
+ * Los dos sumandos salen del MISMO nombre de curva, porque en el juego van juntos:
+ * el Viajero es 5* y usa S4 tanto en la curva como en la ascension.
+ */
+function factorDeTabla(
+  l: LevelingDef,
+  clave: string,
+  perfil: BaseProfile,
+  nivel: number,
+): number | null {
+  const nombreCurva = curveNameOf(l, clave, perfil)
+  if (!nombreCurva || !l.curves) return null
+  const tabla = l.curves[nombreCurva]
+  if (!tabla?.values.length) return null
+
+  /** `values[nivel - minLevel]`, recortado: un nivel fuera de rango usa el borde. */
+  const min = tabla.minLevel ?? 1
+  const i = Math.min(tabla.values.length - 1, Math.max(0, nivel - min))
+  const curva = tabla.values[i]
+  if (!Number.isFinite(curva)) return null
+
+  /**
+   * La ascension es opcional: una plantilla puede declarar solo curvas (un juego
+   * sin fases de ascension). Sin ella, el valor es `base * curva`, que es correcto
+   * para ese juego.
+   */
+  const fases = l.ascension?.[nombreCurva]
+  const ascension = fases?.length ? (fases[faseDeNivel(l, nivel, perfil)] ?? 0) : 0
+  if (!Number.isFinite(ascension)) return null
+
+  return curva + ascension
+}
+
+/**
+ * Valor de un stat en un nivel usando las tablas, si las hay.
+ *
+ * Devuelve `null` cuando no hay tabla para ese stat, y entonces el llamante usa
+ * `growth` como siempre.
+ */
+export function statFromTable(
+  l: LevelingDef | undefined,
+  clave: string,
+  perfil: BaseProfile,
+  nivel: number,
+): number | null {
+  if (!l?.curves) return null
+  const factor = factorDeTabla(l, clave, perfil, nivel)
+  if (factor === null) return null
+  const base1 = baseOf(perfil)[clave]
+  if (typeof base1 !== 'number') return null
+  return base1 * factor
+}
 
 /**
  * Valores base del perfil al nivel `target`, partiendo de su nivel actual.
@@ -81,9 +250,24 @@ export function projectProfile(t: Pick<GameTemplate, 'leveling'>, p: BaseProfile
   if (target < actual) return { ok: false, error: 'El nivel elegido debe ser mayor al actual' }
   if (target > l.max) return { ok: false, error: `El nivel máximo de este juego es ${l.max}.` }
 
+  /**
+   * LAS TABLAS MANDAN CUANDO EXISTEN.
+   *
+   * `growth` reparte el incremento en pasos iguales y solo acierta en el nivel
+   * maximo. Si la plantilla declara `curves`, cada stat con tabla se calcula como
+   * `base * tabla[nivel]`, que es lo que hace el juego. Los stats SIN tabla
+   * siguen por `growth`, para que una plantilla a medio migrar no se rompa.
+   */
+  const porTabla: Record<string, number> = {}
+  for (const k of Object.keys(baseOf(p))) {
+    const v = statFromTable(l, k, p, target)
+    if (v !== null) porTabla[k] = v
+  }
+
   const { vars, fns } = compileGrowth(l, p)
-  const keys = Object.keys(p.base)
-  const base: Record<string, number> = { ...p.base }
+  const baseInicial = baseOf(p)
+  const keys = Object.keys(baseInicial)
+  const base: Record<string, number> = { ...baseInicial }
   /**
    * El valor de partida de cada clave, CONGELADO.
    *
@@ -102,12 +286,23 @@ export function projectProfile(t: Pick<GameTemplate, 'leveling'>, p: BaseProfile
     keys.forEach((k, i) => { vars[i + 1] = inicial[k] })
     vars[0] = n
     for (const { k, fn } of fns) {
+      /**
+       * Un stat con tabla NO pasa por `growth`: su valor ya lo da la tabla, y
+       * sumarle ademas el incremento de la formula lo contaria dos veces.
+       */
+      if (k in porTabla) continue
       if (typeof base[k] !== 'number') continue
       const d = fn(vars)
       if (!Number.isFinite(d)) return { ok: false, error: `La curva de "${k}" no da un número válido en el nivel ${n}.` }
       base[k] += d
     }
   }
+  /**
+   * La tabla da el valor ABSOLUTO en el nivel destino, asi que se escribe encima
+   * de lo que haya. Es el paso que corrige el 28,4 %: `growth` reparte en linea
+   * recta y la tabla sigue la curva real.
+   */
+  Object.assign(base, porTabla)
   // Puntos repartidos por el jugador (modo por puntos).
   const disponibles = pointsBetween(t, actual, target)
   const permitidos = new Set(pointAttributes(t))
@@ -168,7 +363,8 @@ export function checkLeveling(t: Pick<GameTemplate, 'leveling' | 'baseProfiles'>
       errors.push('Los puntos por nivel deben ser un entero mayor que 0.')
     }
     for (const p of t.baseProfiles) {
-      for (const k of at) if (typeof p.base[k] !== 'number') warnings.push(`El perfil "${p.name}" no tiene "${k}": no podrá subirlo.`)
+      const base = p.base ?? {}
+      for (const k of at) if (typeof base[k] !== 'number') warnings.push(`El perfil "${p.name}" no tiene "${k}": no podrá subirlo.`)
     }
     if (at.includes(levelKeyOf(l))) errors.push(`"${levelKeyOf(l)}" es el nivel: no puede recibir puntos.`)
   }
@@ -178,10 +374,23 @@ export function checkLeveling(t: Pick<GameTemplate, 'leveling' | 'baseProfiles'>
     return { errors, warnings }
   }
   const key = levelKeyOf(l)
+  /**
+   * Un perfil sin `base` no es un error de la plantilla: los numeros pueden
+   * venir de un dataset (`characters.json`) que la app hidrata al cargar. Se
+   * avisa en vez de romper, porque validar la plantilla no debe exigir red.
+   */
+  const sinBase = t.baseProfiles.filter((p) => !p.base)
+  if (sinBase.length) {
+    warnings.push(
+      `${sinBase.length} perfil(es) sin stats base: se rellenan desde el dataset al cargar.`,
+    )
+  }
   for (const p of t.baseProfiles) {
-    const nv = p.base[key]
+    const base = p.base ?? {}
+    const nv = base[key]
     if (typeof nv !== 'number') {
-      errors.push(`El perfil "${p.name}" no tiene su nivel actual ("${key}").`)
+      /** Sin `base` ya se aviso arriba; repetirlo por perfil seria ruido. */
+      if (p.base) errors.push(`El perfil "${p.name}" no tiene su nivel actual ("${key}").`)
       continue
     }
     if (nv < l.min || nv > l.max) errors.push(`El perfil "${p.name}" está en el nivel ${nv}, fuera de ${l.min}–${l.max}.`)
@@ -190,7 +399,7 @@ export function checkLeveling(t: Pick<GameTemplate, 'leveling' | 'baseProfiles'>
   // cada personaje asciende en una estadistica distinta). Solo es sospechoso que
   // ninguna la tenga: ahi la curva no hace nada.
   for (const k of Object.keys(growth)) {
-    if (t.baseProfiles.every((p) => typeof p.base[k] !== 'number')) {
+    if (t.baseProfiles.every((p) => typeof (p.base ?? {})[k] !== 'number')) {
       warnings.push(`Ningún perfil tiene "${k}": esa curva no se usará.`)
     }
   }
@@ -198,7 +407,7 @@ export function checkLeveling(t: Pick<GameTemplate, 'leveling' | 'baseProfiles'>
   // Cada curva tiene que compilar con la clave de nivel y las claves del primer perfil.
   const p0 = t.baseProfiles[0]
   if (p0) {
-    const disponibles = new Set([key, ...Object.keys(p0.base).map((k) => `base_${k}`)])
+    const disponibles = new Set([key, ...Object.keys(p0.base ?? {}).map((k) => `base_${k}`)])
     for (const [k, f] of Object.entries(growth)) {
       try {
         for (const v of formulaVariables(String(f))) {
@@ -246,11 +455,11 @@ export function allocatePoints(
 ): AllocationResult {
   const actual = currentLevel(t, p) ?? 0
   const total = pointsBetween(t, actual, target)
-  const attrs = pointAttributes(t).filter((k) => typeof p.base[k] === 'number')
+  const attrs = pointAttributes(t).filter((k) => typeof baseOf(p)[k] === 'number')
   const tope = t.leveling?.points?.maxValue ?? Infinity
   // Base ya proyectada sin puntos (lo que sube solo).
   const sin = projectProfile(t, p, target)
-  const base0 = sin.ok ? sin.base : { ...p.base }
+  const base0 = sin.ok ? sin.base : { ...baseOf(p) }
   const alloc: Allocation = Object.fromEntries(attrs.map((k) => [k, 0]))
   let restantes = total
   const unmet: string[] = []
@@ -338,9 +547,10 @@ export function maxReachable(t: Pick<GameTemplate, 'leveling'>, p: BaseProfile):
   const sin = projectProfile(t, p, l.max)
   if (sin.ok) for (const k of growingKeys(t, p)) out[k] = sin.base[k]
   const pts = pointsBetween(t, actual, l.max)
+  const baseAhora = baseOf(p)
   for (const k of pointAttributes(t)) {
-    if (typeof p.base[k] !== 'number') continue
-    out[k] = Math.min((sin.ok ? sin.base[k] : p.base[k]) + pts, l.points?.maxValue ?? Infinity)
+    if (typeof baseAhora[k] !== 'number') continue
+    out[k] = Math.min((sin.ok ? sin.base[k] : baseAhora[k]) + pts, l.points?.maxValue ?? Infinity)
   }
   return out
 }

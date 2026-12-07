@@ -111,16 +111,6 @@ const OBJETIVOS = {
     description:
       'Damage of one physical hit: total ATK times expected crit, with the character physical bonus.',
   },
-  hitChargedBloom: {
-    name: 'Charged attack explosion (per hit)',
-    description:
-      'The charged attack explosion (the Bloom), against an enemy with level and resistance. Talent multiplier as context.',
-  },
-  hitChargedFull: {
-    name: 'Charged attack: arrow + explosion',
-    description:
-      'The charged arrow and its explosion added together. The game shows them separately, so this number does not appear as such in its interface.',
-  },
   reaction_overloaded: { name: 'Overloaded (per proc)' },
   reaction_superconduct: { name: 'Superconduct (per proc)' },
   reaction_electrocharged: { name: 'Electro-Charged (per proc)' },

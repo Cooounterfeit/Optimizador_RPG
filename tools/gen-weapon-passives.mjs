@@ -15,7 +15,7 @@
  *
  * Escribe los dos archivos en el sitio.
  */
-import { readFileSync, writeFileSync } from 'node:fs';
+import { loadTemplate, loadCatalog, saveCatalog } from './lib/template-io.mjs';
 
 const [, , armasPath, zenithPath] = process.argv;
 if (!armasPath || !zenithPath) {
@@ -28,7 +28,7 @@ if (!armasPath || !zenithPath) {
  * por simetria con los otros generadores, pero las pasivas se declaran aqui: no
  * salen de la DM porque son formulas, no numeros.
  */
-const pkg = JSON.parse(readFileSync(zenithPath, 'utf8'));
+const pkg = loadTemplate(zenithPath);
 const template = pkg.template;
 
 /**
@@ -119,7 +119,8 @@ for (const [id, label] of Object.entries(CONDICIONALES)) {
 }
 
 // --- pasivas en el catalogo ---
-const entradas = template.extensions.inventory.catalog.entries;
+const origen = loadCatalog(pkg, zenithPath);
+const entradas = origen.catalog.entries;
 let conPasiva = 0;
 const noModeladas = [];
 
@@ -149,8 +150,9 @@ for (const entrada of entradas) {
   conPasiva++;
 }
 
-writeFileSync(zenithPath, `${JSON.stringify(pkg, null, 2)}\n`, 'utf8');
+const destino = saveCatalog(pkg, zenithPath, origen.catalog, origen);
 console.log(`armas con pasiva: ${conPasiva}`);
+console.log(`catalogo guardado: ${destino}`);
 console.log(`condicionales: ${Object.keys(CONDICIONALES).length}`);
 if (noModeladas.length) {
   console.log('');
