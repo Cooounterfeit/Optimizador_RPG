@@ -1571,3 +1571,67 @@ hay que extenderla. Y un mensaje como `algo:undefined` no dice "el valor es unde
 qué está mirando.
 
 **Estado final:** auditor **sin fallos, 52 comprobaciones**.
+
+---
+
+## 84. El instrumento de medición medía otra cosa que la app
+
+**Qué pasó.** `tools/compare-go-batch.mjs` daba **Eula 3018,00** mientras el spec de
+paridad daba **3574,80**: un **18 %** entre dos formas de medir el mismo producto. El
+state publicaba el número del spec, así que el script contradecía al documento y
+cualquiera que lo corriera veía otra cifra.
+
+**La causa.** El script proyectaba el perfil **del catálogo** (`ascension: 0`) en vez de la
+ficha del jugador. `projectProfile` lee `base.ascension` para sumar la constante de
+ascensión, así que Eula a nivel 80 salía con 208,65 de ATK base en vez de 317,98:
+**34,38 % abajo**, sin ningún error.
+
+Y encima `tools/go-panel.json` tenía **los diez personajes vacíos** (`"Eula": {}`), así que
+el script no podía comparar nada. Dos averías en el mismo instrumento.
+
+**Cómo se detectó.** Corriendo el script, que llevaba sin ejecutarse desde que se escribió.
+El state decía 3574,80; el script decía 3018. La contradicción saltó sola al ponerlos
+delante.
+
+**Regla.** Un script de comparación es parte del producto, no un accesorio: se corre al
+cerrar el bloque, igual que el typecheck. Y su número tiene que coincidir con el del test
+que verifica lo mismo — si divergen, uno de los dos miente, y el que se ejecutó menos
+veces suele ser el que miente.
+
+**Cómo queda.** Un test (`comparacion-sincronizada.spec.ts`) lanza el script real y exige
+que reproduzca el número que el spec ya verifica contra GO. Verificado por mutación:
+proyectando el perfil crudo, el test sale rojo con 3018 vs 3575,7.
+
+---
+
+## 85. `evaluar` daba el contexto al objetivo y no a las variables
+
+**Qué pasó.** Zhongli salía con daño **1145,26** (correcto) y `totalAtk` **1417,16** (sin
+el +20 % del 4-piece de Tenacity). El golpe se había calculado **con otro contexto** que
+las estadísticas que se mostraban al lado.
+
+**La causa.** `evaluar` llamaba así:
+
+```ts
+solve({ ..., context: extra.context })                        // sí lo recibe
+explainBuild(tpl, profileId, id, primera.finalStats, skills)  // no lo recibe
+```
+
+`explainBuild` **ya aceptaba** un `context` como sexto parámetro, y su propio comentario
+explica por qué: *"sin esto el diagrama explica el número con los valores por defecto
+aunque la búsqueda usara otros"*. El parámetro existía y nadie se lo pasaba.
+
+Medido: con `tenacityBuff: 1`, `cond_tenacityBuff` valía **0**.
+
+**Cómo se detectó.** Al intentar que el script de comparación reprodujera el ATK de GO:
+el script daba 10,34 % abajo y el sospechoso no era la fórmula, sino que el condicional no
+llegaba.
+
+**Regla.** Cuando una función del motor tiene un parámetro que explica su propio propósito
+en un comentario, hay que comprobar **quién se lo pasa**. Un parámetro opcional que nadie
+usa es una capacidad declarada y no implementada, como el `noElement` del error 38.
+
+**Deuda que destapó.** `finalStats` sigue siendo el mismo objeto en las dos ramas, así que
+el reparto de qué se calcula con contexto y qué sin él merece revisarse entero.
+
+---

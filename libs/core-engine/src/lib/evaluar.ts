@@ -71,7 +71,17 @@ export function evaluar(
       primera ??= b
     }
     if (!primera) return 'No se pudo evaluar este equipo.'
-    const vars = explainBuild(tpl, profileId, t.objectives[0].id, primera.finalStats, skills)
+    /**
+     * EL CONTEXTO VIAJA HASTA `explainBuild`, NO SOLO HASTA `solve`.
+     *
+     * `solve` lo recibia y el objetivo salia bien, pero las `vars` se calculaban sin
+     * el: `totalAtk` valia 1417,16 (sin el 4-piece de Tenacity) mientras el golpe de
+     * al lado ya llevaba el +20 %. La hoja de personaje ensenaba un ATK y el dano se
+     * habia hecho con otro.
+     *
+     * Medido con Zhongli: cond_tenacityBuff daba 0 con `tenacityBuff: 1` pasado.
+     */
+    const vars = explainBuild(tpl, profileId, t.objectives[0].id, primera.finalStats, skills, extra.context)
     return { finalStats: primera.finalStats, vars, objetivos, conjuntos: primera.activeSets }
   } catch (e) {
     return (e as Error).message

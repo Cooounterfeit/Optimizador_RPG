@@ -1,16 +1,37 @@
 {
-  "_como": "Numeros que muestra GO en su panel, copiados a mano. NO se estiman: un personaje sin numero aqui sale como NO MEDIDO en vez de inventarse.",
+  "_como": "Numeros que muestra GO en su panel. NO se estiman. Un personaje con \"dano\": null sale como NO MEDIDO en vez de inventarse.",
   "_pasos": "En GO: carga el GOOD, elige el personaje, pestana de golpe critico + sin reacciones, y lee (1) el dano del primer golpe del ataque normal y (2) Basic Stats.",
   "_setup": "Tiene que coincidir con el GOOD: mismo nivel, misma arma, mismos artefactos, constelacion 0. Si GO trae otra cosa, el numero no es comparable.",
-  "_formato": "{ \"dano\": numero, \"golpe\": \"texto\", \"stats\": { \"hp\": n, \"atk\": n, \"def\": n } }",
-  "Neuvillette": {},
-  "Zhongli": {},
-  "Alhaitham": {},
-  "Citlali": {},
-  "Chiori": {},
-  "Yoimiya": {},
-  "Eula": {},
-  "Skirk": {},
-  "Wanderer": {},
-  "Navia": {}
+  "_formato": "{ \"dano\": numero|null, \"golpe\": \"texto\", \"stats\": { \"hp\": n, \"atk\": n, \"def\": n } }",
+  "_fuente_eula": "apps/web/src/features/optimizer/eula-parity.spec.ts (const GO). Copiados del panel de GO el 2026-12-04.",
+  "_fuente_zhongli": "apps/web/src/features/optimizer/zhongli-parity.spec.ts (const GO). Copiados del panel de GO el 2026-12-07.",
+  "Eula": {
+    "dano": 3575.7,
+    "golpe": "1-Hit DMG (normal)",
+    "stats": {
+      "hp": 17064,
+      "atk": 1286.4,
+      "def": 698.09,
+      "critRate_": 46.2,
+      "critDMG_": 131.9,
+      "eleMas": 111.89
+    }
+  },
+  "Zhongli": {
+    "dano": 1144.7,
+    "golpe": "1-Hit DMG (normal)",
+    "_activos_nota": "GO tiene marcado el 4-piece de Tenacity en esta build. La casilla es del jugador; aqui se declara para poder reproducir el mismo escenario.",
+    "activos": { "tenacityBuff": 1 },
+    "stats": {
+      "atk": 1580.6
+    }
+  },
+  "Neuvillette": { "dano": null },
+  "Alhaitham": { "dano": null },
+  "Citlali": { "dano": null },
+  "Chiori": { "dano": null },
+  "Yoimiya": { "dano": null },
+  "Skirk": { "dano": null },
+  "Wanderer": { "dano": null },
+  "Navia": { "dano": null }
 }

@@ -3,8 +3,41 @@
 Foto del trabajo en curso. Se actualiza al cerrar cada bloque, no al final de cada sesion.
 Si algo de aqui contradice al codigo, manda el codigo: este archivo es una ayuda, no una fuente.
 
-Ultima actualizacion: 2026-12-07.
-Ultimo bloque cerrado: **motor generico** y **PR #52 abierto**. Ver abajo.
+Ultima actualizacion: 2026-12-07 (tarde: el instrumento de medicion reparado).
+Ultimo bloque cerrado: **el instrumento de medicion**. Ver abajo.
+
+## CERRADO: el instrumento de medicion estaba roto, y ahora no
+
+Antes de seguir curando personajes habia que comprobar la balanza. Estaba rota por dos
+sitios y nadie lo sabia porque el script llevaba sin correrse desde que se escribio.
+
+| Averia | Sintoma | Causa |
+|---|---|---|
+| Proyectaba el perfil del catalogo | Eula **3018** en vez de 3574,80 (**18 %**) | `ascension: 0` del catalogo, no la ficha del jugador |
+| `tools/go-panel.json` vacio | Los 10 personajes salian "NO MEDIDO" | `"Eula": {}`, sin numeros |
+
+Ademas, `evaluar` daba el contexto a `solve` y **no** a `explainBuild`: con el 4-piece de
+Tenacity activo, el daño de Zhongli salia bien (1145,26) y su `totalAtk` salia sin el +20 %
+(1417,16). La misma pantalla usaba dos contextos distintos.
+
+**Como queda, medido con el script real:**
+
+| Personaje | ZO | GO | Diferencia |
+|---|---|---|---|
+| Eula | 3574,80 | 3575,70 | **0,025 %** |
+| Eula HP / ATK / DEF | 17070,55 / 1286,70 / 698,09 | 17064 / 1286,4 / 698,09 | 0,038 % / 0,023 % / 0,0003 % |
+| Zhongli | 1145,26 | 1144,70 | **0,049 %** |
+| Zhongli ATK (con Tenacity) | 1580,34 | 1580,60 | **0,016 %** |
+
+Los numeros del state anterior eran correctos: **lo que mentia era el script**. Ahora los dos
+coinciden, y hay un test (`comparacion-sincronizada.spec.ts`) que lanza el script real y
+exige que reproduzca el numero del spec. Verificado por mutacion: proyectando el perfil
+crudo, sale rojo con 3018.
+
+**Lo que esto cambia para la valoracion de tiempo:** la balanza ya pesa. La curation de
+personajes puede hacerse contra numeros que no hay que volver a dudar.
+
+---
 
 ## FOTO DEL 2026-12-07: donde esta el proyecto
 
@@ -19,8 +52,8 @@ Todo lo medido, no estimado:
 | Personajes con efectos declarados | **1 de 138** |
 | Sets con bono de 4 piezas | **8 de 63** |
 | Personajes medidos contra GO | **2** (Eula, Zhongli) de **35** comparables |
-| Pruebas | **1844 pasan, 0 fallan** |
-| `check:genres` | **OK**, 469 archivos |
+| Pruebas | **1850 pasan, 0 fallan** |
+| `check:genres` | **OK**, 471 archivos |
 | Auditor | **sin fallos**, 52 comprobaciones |
 
 ### Lo que esta solido

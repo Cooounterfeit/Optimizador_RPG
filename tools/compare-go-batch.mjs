@@ -30,7 +30,7 @@ import { evaluar } from '../libs/core-engine/src/lib/evaluar.ts';
 import { projectProfile } from '../libs/core-engine/src/lib/leveling.ts';
 import { hidratarPerfiles, talentVarsOf, talentContextValues } from '../libs/datasets/src/index.ts';
 import { importGood } from '../libs/inventory/src/lib/formats/good.ts';
-import { hitObjectivesOf } from '../apps/web/src/features/optimizer/hit-objectives.ts';
+import { hitObjectivesOf, withHitObjectives } from '../apps/web/src/features/optimizer/hit-objectives.ts';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const RAIZ = path.resolve(__dirname, '..');
@@ -53,8 +53,13 @@ const catalogo = leer(CATALOGO);
 const cruda = leer(PLANTILLA).template;
 const { template: plantilla } = hidratarPerfiles(cruda, personajes);
 
-/** Medir UN personaje. Devuelve el numero de ZO o el motivo por el que no hay. */
-function medirZo(nombre) {
+/**
+ * Medir UN personaje. Devuelve el numero de ZO o el motivo por el que no hay.
+ *
+ * `panelGo` es la entrada del panel para este personaje: de ahi salen los `activos`
+ * (casillas marcadas en GO) que hay que reproducir del lado de ZO.
+ */
+function medirZo(nombre, panelGo = {}) {
   const enGood = (good.characters ?? []).find((c) => norm(c.key) === norm(nombre));
   if (!enGood) return { error: 'no esta en el GOOD' };
 
@@ -63,10 +68,44 @@ function medirZo(nombre) {
   );
   if (!perfil) return { error: 'no esta en la plantilla' };
 
+  /**
+   * LA FICHA DEL JUGADOR VA ANTES DE PROYECTAR.
+   *
+   * `projectProfile` lee `base.ascension` para sumar la constante de ascension, y el
+   * catalogo publica a todo el mundo con `ascension: 0`. Proyectando el perfil crudo,
+   * Eula a nivel 80 sale con 208,65 de ATK base en vez de 317,98: **34,38 % abajo**, y
+   * sin ningun error.
+   *
+   * Se escribe antes lo que NO depende del nivel (ascension, constelacion, talentos) y
+   * se proyecta despues, que es el orden de `ImportPanel.tsx`. Es el mismo orden del
+   * spec de paridad; si aqui se invierte, este script mide otra cosa que aquel.
+   */
+  const conFicha = {
+    ...perfil,
+    base: {
+      ...perfil.base,
+      ...(Number.isFinite(enGood.ascension) ? { ascension: enGood.ascension } : {}),
+      ...(Number.isFinite(enGood.constellation) ? { constellation: enGood.constellation } : {}),
+    },
+  };
+
   const nivel = enGood.level ?? 90;
-  const proy = projectProfile(plantilla, perfil, nivel);
+  const proy = projectProfile(plantilla, conFicha, nivel);
   if (!proy.ok) return { error: proy.error };
-  const base = proy.base;
+
+  /** La ficha manda tambien sobre lo que la proyeccion no toca. */
+  const base = {
+    ...proy.base,
+    ...(Number.isFinite(enGood.ascension) ? { ascension: enGood.ascension } : {}),
+    ...(Number.isFinite(enGood.constellation) ? { constellation: enGood.constellation } : {}),
+    ...(enGood.talent
+      ? {
+          talent_auto: enGood.talent.auto,
+          talent_skill: enGood.talent.skill,
+          talent_burst: enGood.talent.burst,
+        }
+      : {}),
+  };
 
   const variables = talentVarsOf(talentos, perfil.name.split('·')[0].trim(), plantilla.talentVars, {
     perfilId: perfil.id,
@@ -74,6 +113,22 @@ function medirZo(nombre) {
     base,
     infusions: plantilla.infusions,
   });
+
+  /**
+   * LA PLANTILLA CON LA FICHA, ANTES DE GENERAR LOS GOLPES.
+   *
+   * `withHitObjectives` filtra los efectos declarados por `requires.ascension` y
+   * `requires.constellation`, y los lee del PERFIL. Si se le pasa la plantilla del
+   * catalogo (ascension 0), la A4 de Zhongli no cumple `ascension >= 4` y **se cae sin
+   * avisar**: el golpe sale 550,07 en vez de 1145,26.
+   *
+   * El orden importa y es el de la app: primero la ficha del jugador, despues los
+   * objetivos. Si se invierte, se mide una build que no existe.
+   */
+  const conFichaTemplate = {
+    ...plantilla,
+    baseProfiles: plantilla.baseProfiles.map((p) => (p.id === perfil.id ? { ...p, base } : p)),
+  };
 
   const objetivos = hitObjectivesOf(variables, perfil.id);
   const primerGolpe = objetivos.find((o) => o.id.includes('_normal_'));
@@ -87,14 +142,19 @@ function medirZo(nombre) {
     if (p?.values?.length) talentValues[v.path] = p.values;
   }
 
+  /**
+   * `withHitObjectives`, NO `hitObjectivesOf`.
+   *
+   * `hitObjectivesOf` escribe la formula del golpe sin los efectos de personaje.
+   * `withHitObjectives` lee `template.declaradas` y METE el dano plano dentro del
+   * parentesis: la A4 de Zhongli suma `0.0139 * totalHp`. La app usa la segunda.
+   */
+  const conEfectos = withHitObjectives(conFichaTemplate, variables, perfil.id);
+  const golpeConEfectos = conEfectos.objectives.find((o) => o.id === primerGolpe.id) ?? primerGolpe;
+
   const template = {
-    ...plantilla,
-    objectives: [primerGolpe, ...plantilla.objectives],
-    context: {
-      values: { ...(plantilla.context?.values ?? {}), ...talentContextValues(plantilla.talentVars, variables) },
-      conditionals: plantilla.context?.conditionals ?? {},
-    },
-    baseProfiles: plantilla.baseProfiles.map((p) => (p.id === perfil.id ? { ...p, base } : p)),
+    ...conEfectos,
+    objectives: [golpeConEfectos, ...conEfectos.objectives.filter((o) => o.id !== golpeConEfectos.id)],
   };
 
   /**
@@ -141,6 +201,17 @@ function medirZo(nombre) {
       /** Los same que GO usa por defecto: enemigo 100, resistencia 10 %. */
       enemy_level: 100,
       enemy_res: 10,
+      /**
+       * LOS CONDICIONALES DE LA BUILD SE ACTIVAN DESDE EL PANEL.
+       *
+       * Un condicional (el 4-piece de Tenacity, por ejemplo) no lo adivina el motor: es
+       * una casilla del jugador. Si GO la tiene marcada y aqui no, el ATK sale 10,34 %
+       * abajo y la diferencia parece un defecto de formula cuando es una casilla.
+       *
+       * Se leen de `go.activos`, que se escribe a mano junto al numero de GO. Asi el
+       * script no decide por su cuenta que buffs estan puestos.
+       */
+      ...(panelGo?.activos ?? {}),
     },
   });
   if (typeof ev === 'string') return { error: ev };
@@ -148,11 +219,21 @@ function medirZo(nombre) {
   return {
     dano: ev.objetivos?.[primerGolpe.id],
     golpe: primerGolpe.name,
+    /**
+     * LOS TOTALES SON LOS DERIVADOS, NO `finalStats`.
+     *
+     * `finalStats` es la suma de las aportaciones PLANAS por stat: no incluye los
+     * porcentuales. Compararla contra el "Total HP" de GO da un 3,78 % que no existe
+     * (error 79 de `docs/errores-cometidos.md`). Los totales que pinta GO son
+     * `totalHp`, `totalAtk` y `totalDef`.
+     */
     stats: {
-      hp: ev.finalStats?.hp,
-      atk: ev.finalStats?.atk,
-      def: ev.finalStats?.def,
+      hp: ev.vars?.get('totalHp'),
+      atk: ev.vars?.get('totalAtk'),
+      def: ev.vars?.get('totalDef'),
+      critRate_: ev.finalStats?.critRate_,
       critDMG_: ev.finalStats?.critDMG_,
+      eleMas: ev.vars?.get('emTotal'),
     },
     nivel,
   };
@@ -170,7 +251,7 @@ if (nombres.length === 0) {
 console.log('=== Fase 8: ZO contra GO, en lote ===\n');
 const filas = [];
 for (const nombre of nombres) {
-  const zo = medirZo(nombre);
+  const zo = medirZo(nombre, panel[nombre] ?? {});
   const go = panel[nombre];
 
   if (zo.error) {
