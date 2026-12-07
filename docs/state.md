@@ -627,9 +627,9 @@ nodos del arbol de talentos con los porcentajes en la descripcion.
 >
 > | | |
 > |---|---|
-> | Claves por entrada | **28** (7 son `stats`, 21 son extra) |
-> | De las 21 extra, el dataset trae **como número** | **21** |
-> | Como string | **0** — las 3 curvas se generan ya como número |
+> | Claves por entrada | **32** (26 son `stats`, 25 son extra) |
+> | De las 25 extra, el dataset trae **como número** | **22** |
+> | Como string | **3** — `curveType_hp`, `curveType_atk` y `curveType_def`, que son nombres de tabla, no numeros |
 > | Ausentes | **0** — `sel_physical` se emite en las 138 |
 > | Peso de la plantilla | **129 KB → 75 KB** |
 >

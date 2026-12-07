@@ -695,7 +695,22 @@ if (t.declaradas) {
     total += lista.length;
     for (const h of lista) {
       for (const e of h.effects ?? []) {
-        if (!statsValidas.has(e.statId)) statsRotas.push(`${perfil}.${h.id}:${e.statId}`);
+        /**
+         * Solo los efectos `stat` tienen `statId`. Los otros dos no: `flatDamage` cuelga
+         * de `hpScalePct` y `resShred` de `resShredPct`. Validarlos como stats daba
+         * `Zhongli.a4:undefined`, que parece un id mal escrito y era un tipo de efecto
+         * que el auditor no conocia.
+         */
+        const tipo = e.kind ?? 'stat';
+        if (tipo === 'stat') {
+          if (!e.statId || !statsValidas.has(e.statId)) statsRotas.push(`${perfil}.${h.id}:${e.statId}`);
+        } else if (tipo === 'flatDamage') {
+          if (!Number.isFinite(e.hpScalePct)) statsRotas.push(`${perfil}.${h.id}: flatDamage sin hpScalePct`);
+        } else if (tipo === 'resShred') {
+          if (!Number.isFinite(e.resShredPct)) statsRotas.push(`${perfil}.${h.id}: resShred sin resShredPct`);
+        } else {
+          statsRotas.push(`${perfil}.${h.id}: tipo de efecto desconocido "${tipo}"`);
+        }
         if (e.conditional && !condicionales.has(e.conditional)) {
           statsRotas.push(`${perfil}.${h.id}:cond_${e.conditional} inexistente`);
         }

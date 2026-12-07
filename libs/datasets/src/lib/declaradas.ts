@@ -118,10 +118,22 @@ export function revisarDeclaradas(
         avisos.push(`${perfil}.${h.id}: no declara ningun efecto`);
       }
       for (const e of h.effects ?? []) {
-        /** El efecto plano no toca una estadistica: se valida aparte. */
+        /**
+         * Los efectos que NO son stats se validan aparte.
+         *
+         * Es facil olvidar una rama aqui: `resShred` caia en la de stat y el auditor lo
+         * reportaba como `statId: undefined`, que parece un id mal escrito pero es un
+         * tipo de efecto nuevo. Se listan los tres explicitamente.
+         */
         if (e.kind === 'flatDamage') {
           if (!Number.isFinite(e.hpScalePct)) {
             avisos.push(`${perfil}.${h.id}: efecto plano sin \`hpScalePct\``);
+          }
+          continue;
+        }
+        if (e.kind === 'resShred') {
+          if (!Number.isFinite(e.resShredPct)) {
+            avisos.push(`${perfil}.${h.id}: efecto resShred sin \`resShredPct\``);
           }
           continue;
         }
