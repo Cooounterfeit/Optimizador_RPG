@@ -1547,3 +1547,27 @@ verificar» era falsa. Y al buscar el resto del texto apareció el 33 %.
 transcribir ninguna. Un párrafo con tres porcentajes no es un efecto: son tres. Y una etiqueta
 de «sin verificar» es una afirmación fuerte — si el dato está delante, es peor que no ponerla,
 porque desactiva la comprobación.
+
+---
+
+## 83. El auditor marcaba mis tipos nuevos como ids mal escritos
+
+**Qué pasó.** Tras añadir `flatDamage` y `resShred`, el auditor reportó cuatro veces
+`Zhongli.a4:undefined`. Lo leí como un id mal escrito — el formato del mensaje lo sugiere — y
+fui a buscarlo en la plantilla, donde no había nada malo.
+
+**La causa.** El auditor validaba **todo** efecto como si tuviera `statId`. Los tipos nuevos no
+lo tienen: `flatDamage` cuelga de `hpScalePct` y `resShred` de `resShredPct`. Y en
+`declaradas.ts` pasaba lo mismo: `resShred` caía en la rama de `stat`.
+
+**Y un síntoma encadenado.** Al arreglar `map.curves` añadí `source`/`path`/`minLevel`, y el
+auditor pasó a quejarse de que el extractor no los lee. **Tenía razón:** esa tabla se emite
+aparte y se lee de `map.characters.curves`. Cambié un fallo por tres, y el segundo era *más
+ruidoso* que el primero.
+
+**Regla.** Cuando una herramienta de validación crece con el esquema, la herramienta también
+hay que extenderla. Y un mensaje como `algo:undefined` no dice "el valor es undefined": dice
+"el validador no conoce esta forma". Antes de buscar el dato, mirar si el que lo busca sabe
+qué está mirando.
+
+**Estado final:** auditor **sin fallos, 52 comprobaciones**.
