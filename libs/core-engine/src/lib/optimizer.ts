@@ -2006,6 +2006,19 @@ function solveCore(req: SolveRequest, hooks: SolveHooks = {}): SolveResponse {
       }
       active.sort((a, b2) => b2.pieces - a.pieces)
 
+      /**
+       * Los bonos de pasiva entran en el vector del que sale `finalStats`.
+       *
+       * El SCORE ya los lleva: `evalCompact` llama a `evaluateFull`, que los suma. Pero
+       * `finalStats` se construia solo con las piezas, asi que las estadisticas que ve el
+       * usuario no incluian la pasiva aunque el daño si. Dos cifras del mismo personaje
+       * que no cuadran entre ellas.
+       *
+       * Todos los stats de esta plantilla son de SUMA (`aggregate` sin declarar), asi que
+       * se acumula el valor tal cual; el porcentaje lo aplica el derivado (`atk_/100`).
+       */
+      for (const [pos, valor] of L.efectosDeclarados) totals[pos] += valor
+
       const finalStats: Record<string, number> = {}
       statIds.forEach((id, i) => {
         finalStats[id] = mode[i] === MUL ? totals[i] * L.baseOf(i) : totals[i] + L.baseOf(i)
