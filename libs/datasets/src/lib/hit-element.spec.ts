@@ -14,6 +14,13 @@ import { dmgBonusFormula, hitElement, tieneGolpesFisicos } from './hit-element.j
 const ayaka = { sel_cryo: 1, sel_pyro: 0, wt_sword: 1, wt_catalyst: 0 };
 const huTao = { sel_pyro: 1, sel_cryo: 0, wt_polearm: 1, wt_catalyst: 0 };
 const klee = { sel_pyro: 1, wt_catalyst: 1, wt_sword: 0 };
+
+/**
+ * Que flags implican "nunca pega fisico" en estos datos de prueba.
+ *
+ * El motor no lo sabe: lo declara la plantilla. Aqui se declara para los tests.
+ */
+const FLAGS_SIEMPRE_ELEMENTAL = ['wt_catalyst'];
 const eula = { sel_cryo: 1, sel_physical: 1, wt_claymore: 1, wt_catalyst: 0 };
 const noelle = { sel_geo: 1, wt_claymore: 1, wt_catalyst: 0 };
 
@@ -38,9 +45,9 @@ describe('hitElement: la regla del juego', () => {
    * Sin esta regla, el normal de Klee recibiria bonus fisico y no piro.
    */
   it('un catalizador hace dano elemental incluso con el normal', () => {
-    expect(hitElement('normal', klee)).toBe('pyro');
-    expect(hitElement('charged', klee)).toBe('pyro');
-    expect(hitElement('plunge', klee)).toBe('pyro');
+    expect(hitElement('normal', klee, null, FLAGS_SIEMPRE_ELEMENTAL)).toBe('pyro');
+    expect(hitElement('charged', klee, null, FLAGS_SIEMPRE_ELEMENTAL)).toBe('pyro');
+    expect(hitElement('plunge', klee, null, FLAGS_SIEMPRE_ELEMENTAL)).toBe('pyro');
   });
 
   /**
@@ -62,7 +69,7 @@ describe('hitElement: la regla del juego', () => {
 
   /** La infusion tambien manda sobre un catalizador, que ya era elemental. */
   it('la infusion manda sobre el arma', () => {
-    expect(hitElement('normal', klee, 'hydro')).toBe('hydro');
+    expect(hitElement('normal', klee, 'hydro', FLAGS_SIEMPRE_ELEMENTAL)).toBe('hydro');
   });
 
   /** Sin infusion declarada no se inventa nada. */
@@ -96,7 +103,7 @@ describe('dmgBonusFormula', () => {
 
 describe('tieneGolpesFisicos', () => {
   it('un catalizador no tiene', () => {
-    expect(tieneGolpesFisicos(klee)).toBe(false);
+    expect(tieneGolpesFisicos(klee, FLAGS_SIEMPRE_ELEMENTAL)).toBe(false);
   });
 
   it('el resto si', () => {
@@ -132,6 +139,6 @@ describe('plantilla cruda vs hidratada', () => {
   /** Y el caso que mas duele: un catalizador sin `base` parece fisico. */
   it('un catalizador sin `base` pierde su elemento', () => {
     expect(hitElement('normal', undefined)).toBe('physical');
-    expect(hitElement('normal', klee)).toBe('pyro');
+    expect(hitElement('normal', klee, null, FLAGS_SIEMPRE_ELEMENTAL)).toBe('pyro');
   });
 });

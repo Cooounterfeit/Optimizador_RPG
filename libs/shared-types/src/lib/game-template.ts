@@ -276,19 +276,42 @@ export type StatScaling = z.infer<typeof StatScalingSchema>;
  *
  * POR QUE SE DECLARA Y NO SE DEDUCE
  * ---------------------------------
- * Si un personaje infunde vive en el texto de su pasiva, en prosa, y ademas es
- * una DECISION del jugador: Ayaka puede pegar fisico si no usa su dash. Asi que
- * no se infiere del dataset; se declara cuando el jugador la tiene puesta.
+ * Si un personaje infunde vive en el texto de su pasiva, en prosa, y ademas es una
+ * DECISION del jugador: puede pegar fisico si no usa su dash. Asi que no se infiere del
+ * dataset; se declara cuando el jugador la tiene puesta.
  *
- * Sin este bloque, los golpes fisicos de un personaje que infunde se calculan
- * con el bono fisico, que es el default correcto.
+ * Sin este bloque, los golpes fisicos de un personaje que infunde se calculan con el
+ * bono fisico, que es el default correcto.
+ *
+ * La clave es TEXTO LIBRE, no una lista de elementos.
+ *
+ * Antes era una lista cerrada de elementos, que es el dato de un juego concreto dentro
+ * del contrato generico. El motor no puede saber que elementos existen: lo declara la
+ * plantilla con sus flags `sel_<clave>` y sus stats `<clave>_dmg_`. Un juego con tres
+ * elementos usa las mismas piezas.
  */
-export const InfusionsSchema = z.record(
-  z.string(),
-  z.enum(['physical', 'pyro', 'hydro', 'electro', 'cryo', 'anemo', 'geo', 'dendro']),
-);
+export const InfusionsSchema = z.record(z.string(), z.string().min(1));
 
 export type Infusions = z.infer<typeof InfusionsSchema>;
+
+/**
+ * Flags del perfil que significan "este personaje nunca pega fisico".
+ *
+ * Casi todo personaje tiene golpes fisicos (su ataque normal), pero algunos usan un arma
+ * que convierte todo su dano en elemental. **Que arma haga eso es dato del juego**, no del
+ * motor: por eso la plantilla declara la lista de flags y el motor solo pregunta si alguno
+ * esta encendido.
+ *
+ * Sin esta lista, el motor tendria que conocer el nombre del tipo de arma, que es
+ * exactamente lo que la guardia `check:genres` prohibe.
+ *
+ * Ejemplo: si el arma que nunca pega fisico se marca con `wt_algo` en el perfil, se
+ * declara `["wt_algo"]`. En un juego sin esa regla, se omite y todos los perfiles pueden
+ * pegar fisico.
+ */
+export const AlwaysElementalSchema = z.array(z.string().min(1));
+
+export type AlwaysElemental = z.infer<typeof AlwaysElementalSchema>;
 
 /**
  * Una pasiva o constelacion declarada, con sus numeros.
@@ -640,6 +663,14 @@ export const GameTemplateSchema = z.object({
    * decision del jugador, no un dato del dataset, asi que se declara aqui.
    */
   infusions: InfusionsSchema.optional(),
+  /**
+   * Flags del perfil que implican "nunca pega fisico".
+   *
+   * El motor no conoce tipos de arma: la plantilla dice que flags significan eso y el
+   * motor solo comprueba si alguno esta encendido. Sin esto, `hit-element` tendria que
+   * saber el nombre del arma, que es dato de un juego concreto.
+   */
+  alwaysElemental: AlwaysElementalSchema.optional(),
   /**
    * Pasivas y constelaciones con sus numeros, por perfil.
    *

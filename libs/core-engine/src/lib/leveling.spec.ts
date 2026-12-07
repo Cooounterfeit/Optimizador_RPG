@@ -304,7 +304,7 @@ describe('9. ejemplo ARPG (niveles por puntos y curvas)', () => {
  *
  * DE DONDE SALE CADA NUMERO
  * -------------------------
- * - Las tablas y las ascensiones: del fixture `genshin-curves.json`, que es el
+ * - Las tablas y las ascensiones: del fixture `curvas-de-referencia.json`, que es el
  *   bloque `leveling` de la plantilla real. Medidas en ambr y validadas en 48
  *   personajes (peor desvio de la ascension normalizada: 1,3e-5 %, su redondeo).
  * - Nahida 12 = 1547.6901953: el motor de GO. Es el mismo caso de su suite de
@@ -317,7 +317,7 @@ describe('9. ejemplo ARPG (niveles por puntos y curvas)', () => {
  */
 describe('CURVA REAL DEL JUEGO: tabla + ascension', () => {
   const fx = JSON.parse(
-    readFileSync(new URL('../../test-fixtures/genshin-curves.json', import.meta.url), 'utf8'),
+    readFileSync(new URL('../../test-fixtures/curvas-de-referencia.json', import.meta.url), 'utf8'),
   ) as {
     leveling: LevelingDef;
     profiles: Record<'nahida' | 'furina' | 'bennett', BaseProfile>;

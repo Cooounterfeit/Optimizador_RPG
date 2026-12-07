@@ -7276,6 +7276,7 @@
       "maxSize": 4,
       "stacking": "max"
     },
+    "alwaysElemental": ["wt_catalyst"],
     "declaradas": {
       "Zhongli": [
         {

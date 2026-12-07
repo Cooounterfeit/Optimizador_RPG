@@ -29,7 +29,7 @@
 
 import { resolveScaling, scalingFromAbility, type ScalingStat, type StatScalingConfig } from './talent-scaling.js';
 import { isHitDamage } from './talent-classify.js';
-import { hitElement, infusionDe, type HitElement, type InfusionConfig } from './hit-element.js';
+import { hitElement, infusionDe, type InfusionConfig } from './hit-element.js';
 
 /** Forma laxa de una entrada de `talents.json`, para no atarse a un esquema. */
 interface TalentsEntry {
@@ -96,7 +96,8 @@ export interface TalentVar {
    * elemento del personaje. Un catalizador nunca pega fisico, y el normal de una
    * espada si.
    */
-  element: HitElement;
+  /** Clave del elemento, derivada del perfil. El motor no conoce la lista. */
+  element: string;
 }
 
 const normalizar = (texto: string): string =>
@@ -154,6 +155,8 @@ export function talentVarsOf(
      * dos se olvide.
      */
     infusions?: InfusionConfig;
+    /** Flags del perfil que implican "nunca pega fisico". Los declara la plantilla. */
+    alwaysElemental?: readonly string[];
   } = {},
 ): TalentVar[] {
   if (!nombrePersonaje) return [];
@@ -200,7 +203,7 @@ export function talentVarsOf(
         scaling,
         isHit: isHitDamage(parametro),
         ...(parametro.unit ? { unit: parametro.unit } : {}),
-        element: hitElement(habilidad, opciones.base, infusion),
+        element: hitElement(habilidad, opciones.base, infusion, opciones.alwaysElemental),
       });
     }
   }

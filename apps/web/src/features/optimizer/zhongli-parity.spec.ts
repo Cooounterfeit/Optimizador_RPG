@@ -8,6 +8,7 @@ import { hidratarPerfiles, talentVarsOf } from '@zenith/datasets';
 import { importGood } from '@zenith/inventory';
 
 import { withHitObjectives } from './hit-objectives';
+import { rutaDatosDelJuego, rutaPlantillaDeReferencia } from './referencia';
 
 /**
  * ZHONGLI: LOS EFECTOS DE PERSONAJE.
@@ -36,7 +37,7 @@ import { withHitObjectives } from './hit-objectives';
  */
 describe('Zhongli contra el panel de GO', () => {
   const RAIZ = resolve(process.cwd(), '..');
-  const DATOS = resolve(RAIZ, 'Zenith_Optimizer_Datasets', 'genshin');
+  const DATOS = rutaDatosDelJuego();
   const leer = (p: string) => JSON.parse(readFileSync(p, 'utf8'));
   const norm = (t: unknown) => String(t ?? '').toLowerCase().replace(/\s+/g, '');
 
@@ -55,7 +56,7 @@ describe('Zhongli contra el panel de GO', () => {
     const talentos = leer(resolve(DATOS, 'talents.json'));
     const personajes = leer(resolve(DATOS, 'characters.json'));
     const catalogo = leer(resolve(DATOS, 'catalog.json'));
-    const cruda = leer(resolve(process.cwd(), 'apps/web/public/examples/genshin.zenith.json')).template;
+    const cruda = leer(rutaPlantillaDeReferencia()).template;
 
     const enGood = good.characters.find((c: { key: string }) => norm(c.key) === 'zhongli');
 
@@ -87,6 +88,7 @@ describe('Zhongli contra el panel de GO', () => {
       scaling: plantilla.statScaling,
       base,
       infusions: plantilla.infusions,
+      alwaysElemental: plantilla.alwaysElemental,
     });
 
     /** El camino de la app: lee `declaradas` y añade el dano plano a los golpes. */
@@ -228,9 +230,9 @@ describe('Zhongli contra el panel de GO', () => {
    */
   it('cada habilidad recibe su propio porcentaje de la A4', () => {
     const raiz = resolve(process.cwd(), '..');
-    const personajes = leer(resolve(raiz, 'Zenith_Optimizer_Datasets', 'genshin', 'characters.json'));
-    const talentos = leer(resolve(raiz, 'Zenith_Optimizer_Datasets', 'genshin', 'talents.json'));
-    const cruda = leer(resolve(process.cwd(), 'apps/web/public/examples/genshin.zenith.json')).template;
+    const personajes = leer(resolve(rutaDatosDelJuego(), 'characters.json'));
+    const talentos = leer(resolve(rutaDatosDelJuego(), 'talents.json'));
+    const cruda = leer(rutaPlantillaDeReferencia()).template;
     const { template } = hidratarPerfiles(cruda, personajes);
 
     const perfil = template.baseProfiles.find((p: { id: string }) => p.id === 'Zhongli');
@@ -245,6 +247,7 @@ describe('Zhongli contra el panel de GO', () => {
       scaling: plantilla.statScaling,
       base,
       infusions: plantilla.infusions,
+      alwaysElemental: plantilla.alwaysElemental,
     });
     const conGolpes = withHitObjectives(plantilla, variables, 'Zhongli');
 

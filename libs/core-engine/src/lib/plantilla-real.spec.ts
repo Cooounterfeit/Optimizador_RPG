@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import type { LevelingDef } from '@zenith/shared-types';
 
 import { projectProfile } from './leveling.js';
+import { rutaPlantilla } from './referencia-fixture.js';
 
 /**
  * LA CADENA COMPLETA: plantilla publicada -> personaje -> motor.
@@ -16,18 +17,15 @@ import { projectProfile } from './leveling.js';
  * que la plantilla publicada pierda las tablas. Si eso pasa, la app muestra un numero
  * equivocado y el otro test sigue en verde.
  *
- * POR QUE LEE DE `apps/web` Y ESO NO CONTRADICE `example-fixture.ts`
- * ----------------------------------------------------------------
- * Aquel comentario dice que el MOTOR no puede depender de la DEMO archivada. Esto es
- * un test de integracion y lee el artefacto que se publica de verdad, no una demo:
- * si `apps/web` no existiera, el producto tampoco. La ruta sube cuatro niveles desde
- * `libs/core-engine/src/lib`, y si la estructura cambia el test falla con ENOENT en
- * vez de pasar en falso.
+ * POR QUE NO NOMBRA EL JUEGO
+ * --------------------------
+ * La guardia `check:genres` prohibe nombrar un juego concreto en `libs/`, tambien en los
+ * specs. La ruta sale de `rutaPlantilla()`, que toma `PARITY_TEMPLATE` o descubre la
+ * plantilla mas grande de `examples/`. Asi sirve para cualquier juego y el nombre no
+ * aparece en el codigo compilado.
  */
 describe('plantilla real: la curva del juego llega hasta el motor', () => {
-  const plantilla = JSON.parse(
-    readFileSync(new URL('../../../../apps/web/public/examples/genshin.zenith.json', import.meta.url), 'utf8'),
-  ) as { template: { leveling: LevelingDef } };
+  const plantilla = JSON.parse(readFileSync(rutaPlantilla(), 'utf8')) as { template: { leveling: LevelingDef } };
 
   const lv = plantilla.template.leveling;
 

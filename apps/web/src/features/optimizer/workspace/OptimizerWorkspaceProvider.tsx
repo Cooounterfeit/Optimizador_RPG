@@ -247,6 +247,7 @@ export function OptimizerWorkspaceProvider({
         scaling: plantilla?.statScaling,
         base: perfil?.base,
         infusions: plantilla?.infusions,
+        alwaysElemental: plantilla?.alwaysElemental,
       });
       return variables.length ? variables : null;
     },

@@ -16,11 +16,11 @@
  * EL CASO DEL VIAJERO
  * -------------------
  * `Traveler` aparece CATORCE veces en el dataset: uno por elemento y por gemelo
- * (`10000005-pyro`, `10000005-hydro`...). Sus stats base son iguales, pero el flag
- * de elemento NO: elegir el primero daba siempre Pyro, y un Viajero Dendro se
- * calculaba como si fuera Pyro.
+ * (`<id>-<elementoA>`, `<id>-<elementoB>`...). Sus stats base son iguales, pero el flag
+ * de elemento NO: elegir el primero daba siempre el mismo elemento, y una variante de
+ * otro elemento se calculaba como la primera.
  *
- * Por eso los perfiles con variante llevan el sufijo en el id (`Traveler-dendro`)
+ * Por eso los perfiles con variante llevan el sufijo en el id (`<personaje>-<elemento>`)
  * y aqui se exige que coincida con el del dataset. Es una regla general, no un
  * caso especial del Viajero: si un juego tiene perfiles que se distinguen por un
  * sufijo, el mismo sufijo elige la entrada.
@@ -35,9 +35,9 @@ const normalizar = (texto: string): string =>
     .toLowerCase();
 
 /**
- * Sufijo que distingue variantes del mismo personaje (`Traveler-dendro`).
+ * Sufijo que distingue variantes del mismo personaje (`<personaje>-<elemento>`).
  *
- * El id del dataset lo lleva pegado al numero (`10000005-dendro`): se toma lo que
+ * El id del dataset lo lleva pegado al numero (`<id>-<elemento>`): se toma lo que
  * va despues del ultimo guion. Si el id no tiene guion, el perfil no declara
  * variante y se empareja solo por nombre.
  */
@@ -127,9 +127,9 @@ export function hidratarPerfiles<T extends { baseProfiles?: PerfilConBase[] }>(
     }
 
     /**
-     * Si el perfil lleva sufijo (`Traveler-dendro`), se queda solo con la entrada
-     * cuyo id termine igual. Sin esto, un Viajero Dendro se hidrataba con los
-     * flags del Pyro, porque las 14 variantes comparten nombre.
+     * Si el perfil lleva sufijo (`<personaje>-<elemento>`), se queda solo con la entrada
+     * cuyo id termine igual. Sin esto, una variante se hidrataba con los flags de la
+     * primera, porque todas comparten nombre.
      */
     if (candidatos.length > 1) {
       const sufijo = varianteDe(p.id);

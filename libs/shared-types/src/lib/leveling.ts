@@ -92,7 +92,7 @@ export const LevelingDefSchema = z.object({
   /**
    * Que curva usa cada stat: `stat -> clave de `curves``.
    *
-   * En Genshin, DEF no tiene curva propia: comparte la de HP. Por eso es un mapa y
+   * Hay juegos donde una estadistica no tiene curva propia y comparte la de otra; por eso es un mapa y
    * no una regla fija.
    */
   curveOf: z.record(z.string(), z.string()).optional(),

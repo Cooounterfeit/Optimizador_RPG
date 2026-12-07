@@ -8,6 +8,7 @@ import { hidratarPerfiles, talentVarsOf, talentContextValues } from '@zenith/dat
 import { importGood } from '@zenith/inventory';
 
 import { hitObjectivesOf } from './hit-objectives';
+import { rutaDatosDelJuego, rutaPlantillaDeReferencia } from './referencia';
 
 /**
  * EULA: LA REGRESION CONTRA EL PANEL DE GO.
@@ -39,7 +40,7 @@ import { hitObjectivesOf } from './hit-objectives';
  */
 describe('Eula contra el panel de GO', () => {
   const RAIZ = resolve(process.cwd(), '..');
-  const DATOS = resolve(RAIZ, 'Zenith_Optimizer_Datasets', 'genshin');
+  const DATOS = rutaDatosDelJuego();
   const leer = (p: string) => JSON.parse(readFileSync(p, 'utf8'));
   const norm = (t: unknown) => String(t ?? '').toLowerCase().replace(/\s+/g, '');
 
@@ -59,7 +60,7 @@ describe('Eula contra el panel de GO', () => {
     const talentos = leer(resolve(DATOS, 'talents.json'));
     const personajes = leer(resolve(DATOS, 'characters.json'));
     const catalogo = leer(resolve(DATOS, 'catalog.json'));
-    const cruda = leer(resolve(process.cwd(), 'apps/web/public/examples/genshin.zenith.json')).template;
+    const cruda = leer(rutaPlantillaDeReferencia()).template;
 
     const enGood = good.characters.find((c: { key: string }) => norm(c.key) === 'eula');
 
@@ -123,6 +124,7 @@ describe('Eula contra el panel de GO', () => {
       scaling: hidratada.statScaling,
       base,
       infusions: hidratada.infusions,
+      alwaysElemental: hidratada.alwaysElemental,
     });
 
     /** El objetivo REAL de la app: asi el defecto 3 tambien se caza. */
@@ -253,7 +255,7 @@ describe('Eula contra el panel de GO', () => {
    */
   it('al rehidratar una plantilla con ficha guardada, la ficha sobrevive', () => {
     const personajes = leer(resolve(DATOS, 'characters.json'));
-    const cruda = leer(resolve(process.cwd(), 'apps/web/public/examples/genshin.zenith.json')).template;
+    const cruda = leer(rutaPlantillaDeReferencia()).template;
 
     /** La plantilla ya guardada: el perfil lleva los numeros del jugador. */
     const guardada = {

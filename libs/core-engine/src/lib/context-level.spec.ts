@@ -24,7 +24,7 @@ import { solve } from './optimizer.js';
  */
 describe('el nivel del personaje entra en el contexto', () => {
   /**
-   * Plantilla minima con el mismo `char_level` que la de Genshin y un objetivo
+   * Plantilla minima con el mismo `char_level` que la de referencia y un objetivo
    * que lo expone directamente: asi se mide el valor que recibe la formula.
    */
   const plantilla = (defaultNivel: number): GameTemplate =>

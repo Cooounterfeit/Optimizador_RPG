@@ -264,7 +264,7 @@ function talentValueAt(serie: number[] | undefined, nivel: number): number | und
 /**
  * Clave de contexto que lleva el nivel del personaje.
  *
- * Es la misma que usa la plantilla de Genshin (`char_level`) y la que nombran sus
+ * Es la misma que usa la plantilla de referencia (`char_level`) y la que nombran sus
  * formulas (`ctx_char_level` en `enemyDefMult`). Se declara aqui una vez para que
  * el motor y la plantilla no la escriban por separado y se desincronicen.
  */
