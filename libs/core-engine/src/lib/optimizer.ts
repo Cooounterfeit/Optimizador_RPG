@@ -55,6 +55,7 @@ import {
   type CompiledFormula, type IntervalFormula,
 } from './formula.js'
 import { checkSelection, skillContribution, skillVariables } from './skills.js'
+import { prepareRequest } from './resolve.js'
 import {
   clampContextValue, condVar, ctxVar, LIMITE_PARTICIONES, type ContextDef,
 } from '@zenith/shared-types'
@@ -509,11 +510,15 @@ export function repartoDelPlazo(restante: number, quedan: number): number {
 }
 
 export function solve(req: SolveRequest, hooks: SolveHooks = {}): SolveResponse {
-  const w = withSkills(req)
+  const w = withSkills(prepareRequest(req))
   // La peticion con habilidades trae TAMBIEN su pieza sintetica. Tomar solo la
   // plantilla dejaba la ranura `__skills` sin candidato y el arbol no encontraba
   // build: se veian "Cannot read properties of undefined" y podios vacios.
-  const base = w.active ? w.req : req
+  //
+  // `w.req` es la peticion ya pasada por `prepareRequest`: con habilidades es la
+  // que lleva la ranura sintetica, y sin ellas es la MISMA referencia. Usar `req`
+  // aqui dejaba fuera los modificadores resueltos cuando no habia habilidades.
+  const base = w.req
   /**
    * Particion por configuracion de conjunto (fase 12).
    *
@@ -2063,7 +2068,7 @@ function solveCore(req: SolveRequest, hooks: SolveHooks = {}): SolveResponse {
  * fusion de ejes no pueda esconderse en las dos implementaciones a la vez.
  */
 export function solveBruteForceTop(req: SolveRequest): { score: number; itemIds: string[] }[] {
-  const w = withSkills(req)
+  const w = withSkills(prepareRequest(req))
   return bruteForceCore(w.req).map(w.strip)
 }
 

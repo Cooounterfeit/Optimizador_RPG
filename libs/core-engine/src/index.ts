@@ -15,6 +15,7 @@ export type { Issue, Severity, SelfTestResult, ValidationReport } from './lib/va
 
 export { evaluar, scorer, conBase, conDelta } from './lib/evaluar.js';
 export type { Evaluacion } from './lib/evaluar.js';
+export { prepareRequest, resolveModifiers } from './lib/resolve.js';
 export { teamContext, compileSimple } from './lib/team.js';
 export type { TeamContext } from './lib/team.js';
 
