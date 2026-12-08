@@ -44,8 +44,14 @@ export interface Requisito {
  * ademas se aplicaria a golpes que no le tocan.
  */
 export interface Efecto {
-  /** `stat` (por defecto), `flatDamage` o `resShred`. */
-  kind?: 'stat' | 'flatDamage' | 'resShred';
+  /**
+   * `stat` (por defecto), `flatDamage`, `resShred` o `dmgBonus`.
+   *
+   * `dmgBonus` es un bono de dano en puntos de porcentaje que escala con una estadistica y
+   * admite tope. La A2 de Alhaitham: "cada punto de EM aumenta el dano de las Projection
+   * Attacks y de la Burst un 0,1 %, hasta un maximo de 100 %".
+   */
+  kind?: 'stat' | 'flatDamage' | 'resShred' | 'dmgBonus';
   /** Id de la estadistica (`normal_dmg_`, `atk_`, `critRate_`...). Solo `stat`. */
   statId?: string;
   /** Valor en las unidades de esa estadistica (porcentaje, no fraccion). */
@@ -63,7 +69,23 @@ export interface Efecto {
    * resistencia, porque con RES negativa el multiplicador cambia de forma.
    */
   resShredPct?: number;
-  /** Solo `flatDamage`: a que golpes aplica. Sin esto, a todos. */
+  /**
+   * Solo para `dmgBonus`: estadistica de la que cuelga el bono (`eleMas`, `def`...).
+   *
+   * Se nombra la estadistica BASE, no el total derivado: el termino que se escribe es
+   * `min(0.1 * eleMas, 100)` y `eleMas` ya incluye lo que aporta el equipo.
+   */
+  scaleStat?: string;
+  /** Solo para `dmgBonus`: puntos de porcentaje por cada punto del stat. */
+  perPoint?: number;
+  /** Solo para `dmgBonus`: tope del bono, en puntos de porcentaje. Sin tope, no se recorta. */
+  cap?: number;
+  /**
+   * A que golpes aplica. Sin esto, a todos.
+   *
+   * Acepta `"skill"` (toda la habilidad) o `"skill:projection"` (solo los golpes de `skill`
+   * cuyo nombre contenga "projection"). Ver `aplicaA` en `hit-objectives.ts`.
+   */
   abilities?: string[];
   /**
    * Condicional que lo activa, si lo tiene.
@@ -105,6 +127,15 @@ export function revisarDeclaradas(
   perfiles: ReadonlySet<string>,
   statsValidas: ReadonlySet<string>,
   condicionales: ReadonlySet<string>,
+  /**
+   * Nombres de los DERIVADOS de la plantilla (`emTotal`, `totalHp`...).
+   *
+   * `dmgBonus.scaleStat` puede apuntar a un derivado y no solo a un stat: la A2 de
+   * Alhaitham escala con el EM TOTAL (base + equipo), que es `emTotal`, no `eleMas`.
+   * Sin este conjunto, el validador la rechazaba como "id inexistente" aunque fuera
+   * correcta. Va al final y con valor por defecto para no romper a quien ya la llama.
+   */
+  derivadosValidos: ReadonlySet<string> = new Set(),
 ): string[] {
   const avisos: string[] = [];
 
@@ -134,6 +165,24 @@ export function revisarDeclaradas(
         if (e.kind === 'resShred') {
           if (!Number.isFinite(e.resShredPct)) {
             avisos.push(`${perfil}.${h.id}: efecto resShred sin \`resShredPct\``);
+          }
+          continue;
+        }
+        /**
+         * `dmgBonus` se valida aparte por el mismo motivo que los otros dos: no tiene
+         * `statId` ni `value`, asi que sin esta rama caeria en la validacion de stats y el
+         * auditor lo reportaria como un id mal escrito (error 83 otra vez).
+         */
+        if (e.kind === 'dmgBonus') {
+          /** Vale tanto un stat como un derivado (`emTotal` es un derivado). */
+          if (!e.scaleStat || (!statsValidas.has(e.scaleStat) && !derivadosValidos.has(e.scaleStat))) {
+            avisos.push(`${perfil}.${h.id}: \`scaleStat\` "${e.scaleStat}" no es un stat ni un derivado de la plantilla`);
+          }
+          if (!Number.isFinite(e.perPoint)) {
+            avisos.push(`${perfil}.${h.id}: efecto dmgBonus sin \`perPoint\``);
+          }
+          if (e.cap !== undefined && !Number.isFinite(e.cap)) {
+            avisos.push(`${perfil}.${h.id}: \`cap\` de dmgBonus no es numero`);
           }
           continue;
         }
@@ -226,4 +275,42 @@ export function terminosPlanosDe(
       formula: `${e.conditional ? `cond_${e.conditional} * ` : ''}${e.hpScalePct} * totalHp`,
       ...(e.abilities?.length ? { abilities: e.abilities } : {}),
     }));
+}
+
+/**
+ * Los BONOS DE DANO que escalan con una estadistica, como trozos de formula.
+ *
+ * QUE SON
+ * -------
+ * Un bono en puntos de porcentaje que sube con una estadistica del personaje y, casi
+ * siempre, tiene tope. La A2 de Alhaitham es el caso medido: 0,1 % de dano por punto de EM,
+ * con un maximo de 100 % (o sea, deja de subir a partir de EM 1000).
+ *
+ * POR QUE SE EMITEN APARTE DE `terminosPlanosDe`
+ * ---------------------------------------------
+ * `flatDamage` se suma al golpe ANTES del critico, dentro del parentesis. Un `dmgBonus` es
+ * un bono de dano: entra donde entra `dmg_normal_`, o sea, en el factor `(1 + bono/100)`.
+ * Confundirlos daria un numero plausible y muy distinto.
+ *
+ * LA FORMULA QUE PRODUCE
+ * ----------------------
+ *   min(perPoint * <stat>, cap)     con tope
+ *   perPoint * <stat>               sin tope
+ *
+ * El tope se aplica CON `min` y no recortando despues porque la formula se evalua dentro del
+ * motor: un valor ya recortado fuera seria un numero fijo, y el EM cambia con cada pieza.
+ */
+export function bonosDeDanoDe(
+  h: HabilidadDeclarada,
+): { formula: string; abilities?: string[] }[] {
+  return (h.effects ?? [])
+    .filter((e) => e.kind === 'dmgBonus' && typeof e.perPoint === 'number' && e.scaleStat)
+    .map((e) => {
+      const base = `${e.conditional ? `cond_${e.conditional} * ` : ''}${e.perPoint} * ${e.scaleStat}`;
+      const conTope = typeof e.cap === 'number' ? `min(${base}, ${e.cap})` : base;
+      return {
+        formula: conTope,
+        ...(e.abilities?.length ? { abilities: e.abilities } : {}),
+      };
+    });
 }

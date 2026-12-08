@@ -7377,6 +7377,29 @@
             }
           ]
         }
+      ],
+      "Alhaitham": [
+        {
+          "id": "a2",
+          "name": "Mysteries Laid Bare",
+          "source": "Ascension 4 passive",
+          "requires": {
+            "ascension": 4
+          },
+          "effects": [
+            {
+              "kind": "dmgBonus",
+              "scaleStat": "emTotal",
+              "perPoint": 0.1,
+              "cap": 100,
+              "abilities": [
+                "skill:projection",
+                "burst"
+              ],
+              "note": "Texto del codex: 'Each point of Elemental Mastery will increase the DMG dealt by Projection Attacks and Particular Field: Fetters of Phenomena by 0.1%. The DMG of both can be increased by a maximum of 100% this way.' Escala con el EM TOTAL (base del personaje + equipo), no solo con lo que dan las piezas. Aplica a las Projection y NO al Rush Attack, aunque los dos son 'skill'."
+            }
+          ]
+        }
       ]
     },
     "assets": {

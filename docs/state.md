@@ -30,19 +30,29 @@ fijar el pin: **pendiente de aprobacion**, toca el otro repo.
 
 ---
 
-## En curso: Fase 3, mecanismo A2
+## Fase 3: A2 implementado de punta a punta, con un bloqueo nuevo debajo
 
-**El mecanismo está hecho y probado:** `abilities` acepta `"<habilidad>:<subgrupo>"`, y el filtro
-compara contra el nombre del golpe. Sin tocar el esquema ni el motor.
-`a2-subgrupo-golpes.spec.ts` (5 casos, mutación comprobada).
+**Lo que funciona, probado:**
 
-**Pero el A2 real de Alhaitham no cabe en él.** Su texto dice: *"cada punto de EM aumenta el DMG
-de Projection Attacks y de la Burst un 0,1 %, hasta un máximo de 100 %"*. Eso es un **bono de
-daño % que escala con EM y tiene tope**, y el contrato solo tiene `stat` (valor fijo) y
-`flatDamage` (plano sobre el HP).
+1. **Subgrupo de golpes**: `abilities` acepta `"skill:projection"`. Filtra por el nombre del
+   golpe. 5 casos, mutación comprobada.
+2. **`kind: 'dmgBonus'`** (nuevo, en el contrato): bono de daño % que escala con una estadística
+   y admite tope. Produce `min(0.1 * emTotal, 100)`. 4 casos, mutación comprobada: quitando el
+   `min`, el test falla con `expected '0.1 * emTotal' to contain 'min('`.
+3. **A2 de Alhaitham declarada** con las dos piezas anteriores.
 
-**Bloqueado, no disimulado.** Tres opciones en `docs/a2-bloqueo-contrato.md`. La recomendada
-exige tocar `libs/shared-types`, y el plan dice que eso necesita aprobación.
+**Los tres defectos que salieron al intentar verificarlo:**
+
+- **`emTotal = base_eleMas + eleMas`, y `base_eleMas` no existe** en 0 de 131 perfiles ni en 0 de
+  138 entradas del dataset. Da el resultado correcto por casualidad (todos los personajes tienen
+  0 de EM base). Ver `docs/emTotal-campo-inexistente.md`.
+- **Los golpes de Alhaitham escalan con ATK + EM sumados**, y el clasificador se queda con uno
+  y tira el otro. Afecta a **7 personajes**. Ver `docs/escalado-doble-bloqueo.md`.
+- **No se puede validar la A2 contra nada** hasta arreglar el anterior: el daño del golpe está
+  mal por la base, así que comparar contra GO mide dos errores a la vez.
+
+**El mecanismo está hecho; el personaje no se puede dar por bueno.** Esa distinción es la que
+importa y no se disimula.
 
 ---
 

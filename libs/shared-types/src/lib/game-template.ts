@@ -337,15 +337,15 @@ export const DeclaradaSchema = z.object({
           /**
            * QUE CLASE DE EFECTO ES.
            *
-           * `stat` (por defecto, lo de siempre): suma o multiplica una estadistica.
+           * `stat` (por defecto): suma o multiplica una estadistica con valor FIJO.
            * Acaba en `finalStats` y por tanto recibe el critico como todo lo demas.
            *
            * `flatDamage`: un valor PLANO que se suma al golpe ANTES de multiplicar
            * por el critico. No es un stat. Ejemplo medido: la A4 de Zhongli suma el
            * 1,39 % de su HP maximo al dano del ataque normal.
            *
-           * POR QUE NO PUEDE SER UN STAT
-           * ----------------------------
+           * POR QUE `flatDamage` NO PUEDE SER UN STAT
+           * ----------------------------------------
            * Un stat se acumula y luego se multiplica por el critico. Este termino va
            * DENTRO del parentesis de la formula, antes del critico:
            *
@@ -353,8 +353,20 @@ export const DeclaradaSchema = z.object({
            *
            * Meterlo como stat daria un numero plausible y aproximadamente el doble
            * de alto, sin ningun error.
+           *
+           * `dmgBonus`: un BONO DE DANO en puntos de porcentaje que escala con una
+           * estadistica y admite un tope. Es el caso de la A2 de Alhaitham: "cada punto
+           * de EM aumenta el dano de las Projection Attacks y de la Burst un 0,1 %, hasta
+           * un maximo de 100 %".
+           *
+           * POR QUE NO SIRVE `stat` PARA ESTO
+           * --------------------------------
+           * `stat` exige un valor fijo, y aqui el valor depende del EM de la build. Con
+           * un valor fijo habria que elegir un EM concreto y mentir para las demas builds.
+           * El termino que produce es una FORMULA (`min(0.1 * emTotal, 100)`), que el motor
+           * ya sabe evaluar porque compila formulas arbitrarias.
            */
-          kind: z.enum(['stat', 'flatDamage', 'resShred']).default('stat'),
+          kind: z.enum(['stat', 'flatDamage', 'resShred', 'dmgBonus']).default('stat'),
           /** Solo para `kind: 'stat'`. */
           statId: z.string().min(1).optional(),
           value: z.number().optional(),
@@ -375,6 +387,22 @@ export const DeclaradaSchema = z.object({
            * y con resistencia negativa el multiplicador es 1 - (-10)/200 = 1,05.
            */
           resShredPct: z.number().optional(),
+          /**
+           * Solo para `kind: 'dmgBonus'`: estadistica de la que cuelga el bono.
+           *
+           * `eleMas` en la A2 de Alhaitham ("cada punto de EM"). Se nombra la estadistica
+           * BASE (la que aporta el equipo), no el total derivado.
+           */
+          scaleStat: z.string().min(1).optional(),
+          /** Solo para `kind: 'dmgBonus'`: puntos de porcentaje por cada punto del stat. */
+          perPoint: z.number().optional(),
+          /**
+           * Solo para `kind: 'dmgBonus'`: tope del bono, en puntos de porcentaje.
+           *
+           * 100 en la A2 de Alhaitham: a partir de EM 1000 deja de subir. Sin tope, la
+           * formula daria un bono que el juego no da y el error creceria con el EM.
+           */
+          cap: z.number().optional(),
           /** A que golpes aplica (`normal`, `skill`, `burst`, ...). Sin esto, todos. */
           abilities: z.array(z.string()).optional(),
           conditional: z.string().optional(),
@@ -384,11 +412,14 @@ export const DeclaradaSchema = z.object({
           (e) => {
             if (e.kind === 'flatDamage') return e.hpScalePct !== undefined
             if (e.kind === 'resShred') return e.resShredPct !== undefined
+            if (e.kind === 'dmgBonus') {
+              return e.scaleStat !== undefined && e.perPoint !== undefined
+            }
             return e.statId !== undefined
           },
           {
             message:
-              'Un efecto `stat` necesita `statId`, uno `flatDamage` necesita `hpScalePct` y uno `resShred` necesita `resShredPct`.',
+              'Un efecto `stat` necesita `statId`, uno `flatDamage` necesita `hpScalePct`, uno `resShred` necesita `resShredPct` y uno `dmgBonus` necesita `scaleStat` y `perPoint`.',
           },
         ),
     )

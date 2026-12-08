@@ -1,5 +1,6 @@
 import type { GameTemplate, ObjectiveDef } from '@zenith/shared-types';
 import {
+  bonosDeDanoDe,
   dmgBonusFormula,
   talentContextValues,
   terminosPlanosDe,
@@ -64,10 +65,18 @@ const STAT_FORMULA: Record<ScalingStat, string> = {
  * multiplicaria igual, pero ademas se aplicaria a golpes que no le tocan y en el
  * orden equivocado. El numero saldria plausible y unas dos veces alto.
  */
-const formulaDeGolpe = (v: TalentVar, planos: string[] = []): string => {
+const formulaDeGolpe = (v: TalentVar, planos: string[] = [], bonos: string[] = []): string => {
   const base = `${STAT_FORMULA[v.scaling]} * ctx_${v.id}`
   const conPlanos = planos.length ? `(${base} + ${planos.join(' + ')})` : base
-  return `${conPlanos} * critMult * (1 + (${dmgBonusFormula(v.element, v.ability)})/100) * enemyDefMult * enemyResMult`
+  /**
+   * Los `bonos` (un `dmgBonus` como el de la A2 de Alhaitham) van DENTRO del factor de
+   * bono de dano, no del parentesis: son un +X % de dano, no un daño plano. Y entran
+   * junto a los de elemento y habilidad, que es donde el juego los suma.
+   */
+  const bonoDeDano = bonos.length
+    ? `(${dmgBonusFormula(v.element, v.ability)}) + ${bonos.join(' + ')}`
+    : dmgBonusFormula(v.element, v.ability)
+  return `${conPlanos} * critMult * (1 + (${bonoDeDano})/100) * enemyDefMult * enemyResMult`
 };
 
 /** Etiqueta legible para el selector: el golpe, y de que habilidad sale. */
@@ -131,9 +140,10 @@ function aplicaA(abilities: string[], v: TalentVar): boolean {
  * la constelacion. Declarar el efecto y aplicarlo siempre daria numeros altos en
  * builds que no deberian tenerlo, sin ningun error.
  */
-function planosDePerfil(
+function efectosDePerfil(
   template: GameTemplate,
   profileId: string | undefined,
+  extraer: (d: Parameters<typeof terminosPlanosDe>[0]) => { formula: string; abilities?: string[] }[],
 ): { formula: string; abilities?: string[] }[] {
   if (!profileId) return [];
   const declaradas = template.declaradas?.[profileId];
@@ -148,10 +158,18 @@ function planosDePerfil(
     const req = declarada.requires;
     if (req?.ascension !== undefined && ascension < req.ascension) continue;
     if (req?.constellation !== undefined && constelacion < req.constellation) continue;
-    out.push(...terminosPlanosDe(declarada));
+    out.push(...extraer(declarada));
   }
   return out;
 }
+
+/** Los terminos de daño PLANO (se suman al golpe antes del critico). */
+const planosDePerfil = (template: GameTemplate, profileId: string | undefined) =>
+  efectosDePerfil(template, profileId, terminosPlanosDe);
+
+/** Los BONOS DE DANO en % (entran en el factor `1 + bono/100`). */
+const bonosDePerfil = (template: GameTemplate, profileId: string | undefined) =>
+  efectosDePerfil(template, profileId, bonosDeDanoDe);
 
 /**
  * Objetivos de dano para un personaje.
@@ -174,6 +192,12 @@ export function hitObjectivesOf(
   variables: TalentVar[] | null,
   profileId: string | undefined,
   planos: { formula: string; abilities?: string[] }[] = [],
+  /**
+   * Bonos de dano en % (`dmgBonus`), ya como formula. Van al factor `1 + bono/100`, no al
+   * parentesis del golpe: son un +X % de dano, no un daño plano. Confundirlos cambia el
+   * numero y el orden respecto al critico.
+   */
+  bonos: { formula: string; abilities?: string[] }[] = [],
 ): ObjectiveDef[] {
   if (!variables?.length || !profileId) return [];
 
@@ -183,6 +207,7 @@ export function hitObjectivesOf(
   return golpes.map((v) => {
     /** Un efecto sin `abilities` aplica a todos los golpes. */
     const aplicables = planos.filter((p) => !p.abilities?.length || aplicaA(p.abilities, v));
+    const bonosAplicables = bonos.filter((b) => !b.abilities?.length || aplicaA(b.abilities, v));
     return {
       id: `hit_${v.id}`,
       name: nombreDeGolpe(v),
@@ -195,7 +220,11 @@ export function hitObjectivesOf(
        */
       monotonic: true,
       decimals: 0,
-      formula: formulaDeGolpe(v, aplicables.map((p) => p.formula)),
+      formula: formulaDeGolpe(
+        v,
+        aplicables.map((p) => p.formula),
+        bonosAplicables.map((b) => b.formula),
+      ),
       scope: { profiles: [profileId] },
     };
   });
@@ -231,7 +260,8 @@ export function withHitObjectives(
    * cuenta si el perfil tiene la ascension que la desbloquea.
    */
   const planos = planosDePerfil(template, profileId);
-  const generados = hitObjectivesOf(variables, profileId, planos);
+  const bonos = bonosDePerfil(template, profileId);
+  const generados = hitObjectivesOf(variables, profileId, planos, bonos);
   if (generados.length === 0) return template;
 
   /** Si ya estan puestos (mismo personaje), no se duplican al re-renderizar. */

@@ -708,6 +708,21 @@ if (t.declaradas) {
           if (!Number.isFinite(e.hpScalePct)) statsRotas.push(`${perfil}.${h.id}: flatDamage sin hpScalePct`);
         } else if (tipo === 'resShred') {
           if (!Number.isFinite(e.resShredPct)) statsRotas.push(`${perfil}.${h.id}: resShred sin resShredPct`);
+        } else if (tipo === 'dmgBonus') {
+          /**
+           * `dmgBonus` cuelga de `scaleStat` y `perPoint`. El stat tiene que existir en la
+           * plantilla: un nombre mal escrito daria un termino que no compila y el motor lo
+           * rechazaria AL OPTIMIZAR, que es el peor momento. Se caza aqui.
+           */
+          /**
+           * Vale un stat o un derivado. `emTotal` (base + equipo) es un derivado, y la A2
+           * de Alhaitham escala con el TOTAL de EM, no solo con lo que dan las piezas.
+           */
+          const derivados = new Set((t.derived ?? []).map((d) => d.id));
+          if (!e.scaleStat || (!statsValidas.has(e.scaleStat) && !derivados.has(e.scaleStat))) {
+            statsRotas.push(`${perfil}.${h.id}: dmgBonus con scaleStat "${e.scaleStat}" inexistente`);
+          }
+          if (!Number.isFinite(e.perPoint)) statsRotas.push(`${perfil}.${h.id}: dmgBonus sin perPoint`);
         } else {
           statsRotas.push(`${perfil}.${h.id}: tipo de efecto desconocido "${tipo}"`);
         }
