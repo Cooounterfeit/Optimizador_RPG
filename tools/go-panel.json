@@ -5,6 +5,19 @@
   "_formato": "{ \"dano\": numero|null, \"golpe\": \"texto\", \"stats\": { \"hp\": n, \"atk\": n, \"def\": n } }",
   "_fuente_eula": "apps/web/src/features/optimizer/eula-parity.spec.ts (const GO). Copiados del panel de GO el 2026-12-04.",
   "_fuente_zhongli": "apps/web/src/features/optimizer/zhongli-parity.spec.ts (const GO). Copiados del panel de GO el 2026-12-07.",
+  "_fuente_alhaitham": "Panel de GO del usuario, 2026-12-08. Nivel 80, ascension 6, talentos 8/9/9, Wolf-Fang R1, Gladiator 4pc.",
+  "Alhaitham": {
+    "_golpe_nota": "Se usa el RUSH ATTACK, no el primer golpe normal: es el golpe de skill que escala con ATK + EM sumados, y el que ejercita el escalado doble.",
+    "dano": 10570,
+    "golpe": "Rush Attack DMG (1/2)",
+    "stats": {
+      "atk": 1811.0,
+      "eleMas": 226.13,
+      "critRate_": 76.9,
+      "critDMG_": 126.9,
+      "dmgBonus": 91.4
+    }
+  },
   "Eula": {
     "dano": 3575.7,
     "golpe": "1-Hit DMG (normal)",
@@ -27,7 +40,6 @@
     }
   },
   "Neuvillette": { "dano": null },
-  "Alhaitham": { "dano": null },
   "Citlali": { "dano": null },
   "Chiori": { "dano": null },
   "Yoimiya": { "dano": null },
