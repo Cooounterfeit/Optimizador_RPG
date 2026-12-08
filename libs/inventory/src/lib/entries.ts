@@ -46,6 +46,10 @@ export const InventoryEntrySchema = z.object({
   stats: z.record(z.string(), EntryStatSchema).default({}),
   /** Pasivas del arma. Se resuelven a numero al crear la pieza. */
   passives: z.array(EntryPassiveSchema).optional(),
+  /** Cuántos modificadores (encantamientos, prefijos...) admite esta pieza. */
+  modifierSlots: z.number().int().min(0).optional(),
+  /** Pools de modificadores que puede recibir esta pieza. */
+  modifierPools: z.array(z.string()).optional(),
   requires: z.record(z.string(), z.number()).optional(),
   iconKey: z.string().optional(),
 });

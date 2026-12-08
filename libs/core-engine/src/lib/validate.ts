@@ -17,7 +17,13 @@
  * y avisa.
  */
 
-import { LIMITE_PARTICIONES, particionesDe } from '@zenith/shared-types'
+import {
+  LIMITE_PARTICIONES,
+  MODIFIER_VARIANT_LIMIT,
+  modifierPointer,
+  modifierVariantBound,
+  particionesDe,
+} from '@zenith/shared-types'
 import { statIdProblem } from './ids.js'
 import { compileFormula, formulaVariables, FormulaError } from './formula.js'
 import { findMonotonicViolation, SKILL_SLOT, solve, topoSortDerived } from './optimizer.js'
@@ -26,7 +32,7 @@ import { checkLeveling, maxReachable } from './leveling.js'
 import { checkCurves } from './curves.js'
 import { compileSimple } from './team.js'
 import { contextDefaults, contextVariables } from '@zenith/shared-types'
-import type { GameTemplate, Item, SelfTest } from '@zenith/shared-types'
+import type { GameTemplate, Item, ModifierDef, SelfTest } from '@zenith/shared-types'
 
 export type Severity = 'error' | 'warning' | 'info'
 
@@ -456,6 +462,147 @@ export function validateTemplate(raw: unknown, items?: Item[]): ValidationReport
         if (!statIds.has(k)) err('E_SET_STAT', `Otorga "${k}", que no es una estadistica declarada.`, s.id)
       }
     }
+  }
+
+  // ------------------------------------------- 5b. modificadores de item
+  /*
+   * Modificadores (encantamientos, prefijos, runas, gemas).
+   *
+   * Es una extensión opcional: si la plantilla no la declara, no se revisa nada
+   * y el resultado es el de siempre. Los chequeos cubren lo que rompe en
+   * silencio: una estadística inexistente, un pool que apunta a un modificador
+   * que no existe, un ítem con un modificador desconocido, un rango fuera de
+   * límite o dos modificadores del mismo grupo exclusivo en la misma pieza.
+   */
+  type RawCatalogEntry = { key?: string; modifierSlots?: number; modifierPools?: string[] }
+  const rawExtensions = (t.extensions ?? {}) as Record<string, unknown>
+  const rawInventory = rawExtensions.inventory as
+    | { catalog?: { entries?: unknown } }
+    | undefined
+  const catalogEntries: RawCatalogEntry[] = Array.isArray(rawInventory?.catalog?.entries)
+    ? (rawInventory?.catalog?.entries as RawCatalogEntry[])
+    : []
+
+  const modifiers = modifierPointer(t)
+  if (modifiers) {
+    const defs = modifiers.definitions
+    const defById = new Map<string, ModifierDef>()
+    for (const def of defs) {
+      if (defById.has(def.id)) {
+        err('E_MODIFICADOR_ID', `El modificador "${def.id}" esta repetido.`, def.id)
+        continue
+      }
+      defById.set(def.id, def)
+    }
+
+    for (const def of defs) {
+      if (!Number.isInteger(def.maxRank) || def.maxRank < 1) {
+        err('E_MODIFICADOR_RANGO', `El modificador "${def.id}" debe tener maxRank entero y >= 1.`, def.id)
+      }
+
+      const effects = Object.entries(def.effectsPerRank ?? {})
+      if (effects.length === 0) {
+        info('I_MODIFICADOR_VACIO', `El modificador "${def.name}" no mueve ninguna estadistica; solo sirve como etiqueta.`, def.id)
+      }
+      for (const [stat, value] of effects) {
+        if (!statIds.has(stat)) {
+          err('E_MODIFICADOR_STAT', `El modificador "${def.id}" aporta a "${stat}", que no es una estadistica declarada.`, def.id)
+        } else if (mulStats.has(stat) && value <= -100) {
+          warn('W_MULTIPLICA_NEGATIVO', `El modificador "${def.id}" da ${value}% a "${stat}", que acumula multiplicando: el factor queda en cero o negativo.`, def.id)
+        }
+      }
+
+      if (def.cost !== undefined && !statIds.has(def.cost)) {
+        err('E_MODIFICADOR_COSTO', `El coste de "${def.id}" apunta a "${def.cost}", que no es una estadistica declarada.`, def.id)
+      }
+      for (const key of Object.keys(def.requires ?? {})) {
+        if (!statIds.has(key) && !(key in (profile.base ?? {}))) {
+          err('E_MODIFICADOR_REQUISITO', `El modificador "${def.id}" exige "${key}", que no es una estadistica ni una clave del perfil base.`, def.id)
+        }
+      }
+    }
+
+    const poolIds = new Set(Object.keys(modifiers.pools))
+    for (const [pool, ids] of Object.entries(modifiers.pools)) {
+      if (ids.length === 0) warn('W_MODIFICADOR_POOL_VACIO', `El pool "${pool}" esta vacio.`, pool)
+      const seen = new Set<string>()
+      for (const id of ids) {
+        if (!defById.has(id)) err('E_MODIFICADOR_POOL', `El pool "${pool}" referencia "${id}", que no existe.`, pool)
+        else if (seen.has(id)) warn('W_MODIFICADOR_POOL_DUP', `El pool "${pool}" repite "${id}".`, pool)
+        seen.add(id)
+      }
+    }
+
+    const groupCount = new Map<string, number>()
+    for (const def of defs) {
+      if (def.exclusiveGroup) groupCount.set(def.exclusiveGroup, (groupCount.get(def.exclusiveGroup) ?? 0) + 1)
+    }
+    for (const [group, count] of groupCount) {
+      if (count < 2) {
+        info('I_MODIFICADOR_GRUPO_SOLO', `El grupo exclusivo "${group}" tiene un solo modificador, asi que no excluye nada.`, group)
+      }
+    }
+
+    for (const entry of catalogEntries) {
+      const slots = entry.modifierSlots
+      if (slots !== undefined && (!Number.isInteger(slots) || slots < 0)) {
+        err('E_MODIFICADOR_SLOTS', `La entrada "${entry.key ?? '?'}" tiene modifierSlots invalido (${slots}).`, entry.key)
+      }
+      for (const pool of entry.modifierPools ?? []) {
+        if (!poolIds.has(pool)) {
+          err('E_MODIFICADOR_ENTRADA_POOL', `La entrada "${entry.key ?? '?'}" usa el pool "${pool}", que no existe.`, entry.key)
+        }
+      }
+      if (slots && slots > 0) {
+        const allowed = new Set<string>()
+        for (const pool of entry.modifierPools ?? []) {
+          for (const id of modifiers.pools[pool] ?? []) allowed.add(id)
+        }
+        if (allowed.size === 0) {
+          warn('W_MODIFICADOR_ENTRADA_VACIA', `La entrada "${entry.key ?? '?'}" acepta modificadores pero no declara un pool con modificadores.`, entry.key)
+        } else if (modifierVariantBound(entry, modifiers) > MODIFIER_VARIANT_LIMIT) {
+          const bound = Math.round(modifierVariantBound(entry, modifiers))
+          warn('W_MODIFICADORES', `La entrada "${entry.key ?? '?'}" puede generar ~${bound} variantes (tope ${MODIFIER_VARIANT_LIMIT}). Expande solo lo que el jugador posee.`, entry.key)
+        }
+      }
+    }
+
+    const entryByKey = new Map<string, RawCatalogEntry>()
+    for (const entry of catalogEntries) {
+      if (typeof entry.key === 'string') entryByKey.set(entry.key, entry)
+    }
+
+    for (const item of items ?? []) {
+      const applied = item.modifiers ?? []
+      if (applied.length === 0) continue
+
+      const groups = new Map<string, string>()
+      for (const modifier of applied) {
+        const def = defById.get(modifier.id)
+        if (!def) {
+          err('E_MODIFICADOR_DESCONOCIDO', `La pieza "${item.name}" lleva el modificador "${modifier.id}", que la plantilla no define.`, item.id)
+          continue
+        }
+        if (!Number.isInteger(modifier.rank) || modifier.rank < 1 || modifier.rank > def.maxRank) {
+          err('E_MODIFICADOR_RANGO_ITEM', `La pieza "${item.name}" lleva "${modifier.id}" en rango ${modifier.rank}; el maximo es ${def.maxRank}.`, item.id)
+        }
+        if (def.exclusiveGroup) {
+          const other = groups.get(def.exclusiveGroup)
+          if (other) {
+            err('E_MODIFICADOR_EXCLUSIVO', `La pieza "${item.name}" lleva "${other}" y "${modifier.id}", del mismo grupo exclusivo "${def.exclusiveGroup}".`, item.id)
+          } else {
+            groups.set(def.exclusiveGroup, modifier.id)
+          }
+        }
+      }
+
+      const entry = item.key ? entryByKey.get(item.key) : undefined
+      if (entry?.modifierSlots !== undefined && applied.length > entry.modifierSlots) {
+        err('E_MODIFICADOR_SLOTS_ITEM', `La pieza "${item.name}" lleva ${applied.length} modificadores; su entrada admite ${entry.modifierSlots}.`, item.id)
+      }
+    }
+  } else if ((items ?? []).some((item) => (item.modifiers ?? []).length > 0)) {
+    warn('W_MODIFICADOR_SIN_DECLARACION', 'Hay piezas con modificadores, pero la plantilla no declara extensions.modifiers: se ignoran.')
   }
 
   // ------------------------------------- 6. sanidad numerica y monotonia
