@@ -1093,6 +1093,11 @@
         "formula": "reactionFactor * (1 + (2.78 * emTotal) / (emTotal + 1400))"
       },
       {
+        "id": "catalyzeBonus",
+        "name": "Catalyze reaction bonus (Aggravate / Spread)",
+        "formula": "5 * emTotal / (emTotal + 1200)"
+      },
+      {
         "id": "enemyDefMult",
         "name": "Enemy DEF multiplier",
         "formula": "min(1, (ctx_char_level + 100) / (ctx_char_level + 100 + (ctx_enemy_level + 100) * (1 - min(ctx_enemy_def_red / 100, 0.9))))"
@@ -1176,8 +1181,8 @@
         "kind": "nonlinear",
         "monotonic": true,
         "decimals": 0,
-        "description": "HU03 - Adds the real Elemental Mastery curve, with diminishing returns. Doubly nonlinear.",
-        "formula": "totalAtk * critMult * (1 + dmgBonus/100) * reactionMult"
+        "description": "Amplifying reaction (Melt / Vaporize): the hit is multiplied by the reaction factor (1.5x or 2x) and the EM curve applies on top. Uses reactionBonus, not reactionMult: the latter is the transformative curve and ignores ctx_reaction_type, so the selector had no effect.",
+        "formula": "totalAtk * critMult * (1 + dmgBonus/100) * reactionBonus"
       },
       {
         "id": "hitPhysical",
@@ -1252,16 +1257,16 @@
       {
         "id": "reaction_aggravate",
         "name": "Aggravate (per proc)",
-        "description": "Damage of one Aggravate proc. Scales with character level and EM, not ATK. Does not model internal cooldowns or how many procs a rotation lands.",
+        "description": "Damage of one Aggravate proc. Catalytic: the EM term uses 5*EM/(EM+1200), not the transformative 2.78*EM/(EM+1400). Does not model internal cooldowns or how many procs a rotation lands.",
         "kind": "nonlinear",
-        "formula": "ctx_level_multiplier * 1.15 * (1 + 2.78 * emTotal / (emTotal + 1400)) * (1 + dmgBonus / 100) * enemyResMult"
+        "formula": "ctx_level_multiplier * 1.15 * (1 + catalyzeBonus) * (1 + dmgBonus / 100) * enemyResMult"
       },
       {
         "id": "reaction_spread",
         "name": "Spread (per proc)",
-        "description": "Damage of one Spread proc. Scales with character level and EM, not ATK. Does not model internal cooldowns or how many procs a rotation lands.",
+        "description": "Damage of one Spread proc. Catalytic: the EM term uses 5*EM/(EM+1200), not the transformative 2.78*EM/(EM+1400). Does not model internal cooldowns or how many procs a rotation lands.",
         "kind": "nonlinear",
-        "formula": "ctx_level_multiplier * 1.25 * (1 + 2.78 * emTotal / (emTotal + 1400)) * (1 + dmgBonus / 100) * enemyResMult"
+        "formula": "ctx_level_multiplier * 1.25 * (1 + catalyzeBonus) * (1 + dmgBonus / 100) * enemyResMult"
       }
     ],
     "baseProfiles": [

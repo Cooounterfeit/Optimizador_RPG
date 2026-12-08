@@ -30,6 +30,45 @@ fijar el pin: **pendiente de aprobacion**, toca el otro repo.
 
 ---
 
+## CERRADO: Fase 2, las dos reacciones con la constante equivocada
+
+Dos defectos del mismo tipo: **usar la constante de una familia de reacción en otra**.
+
+### Aggravate y Spread son catalíticas, no transformativas
+
+| | Constante | Con EM 400 |
+|---|---|---|
+| Transformativa (Overloaded, Swirl…) | `2.78*EM/(EM+1400)` | 61,78 % |
+| **Catalítica (Aggravate, Spread)** | `5*EM/(EM+1200)` | **125 %** |
+
+La plantilla usaba la transformativa, así que el proc salía **28,1 % corto**. Y el error
+**crecía con el EM**: 0 % a EM 0, −21 % a 200, −28 % a 400, **−34 % a 1000**.
+
+Esto invalida lo que dije en la valoración: dije que el motor estaba al ~90 % y las reacciones
+al 75 %. Estaba suponiendo sin medir; el error real era mayor y direccional.
+
+Corregido en la plantilla: derivado `catalyzeBonus = 5 * emTotal / (emTotal + 1200)` y las dos
+fórmulas lo usan. **Sin tocar el motor.**
+
+### El selector de reacción no hacía nada
+
+`dpsReaction` (Melt / Vaporize) usaba `reactionMult`, la curva **transformativa**, que **no lee
+`ctx_reaction_type`**. Consecuencia medida: pasar de "sin reacción" a "Melt x2" no cambiaba el
+número. Con EM 400 y golpe de 1000, las tres opciones daban **1618, 1618, 1618**; el correcto
+para Melt es **3236**.
+
+Corregido: usa `reactionBonus = reactionFactor * (1 + curva)`, que sí lleva el 1,5/2.
+
+### Verificación
+
+- `reacciones-cataliticas.spec.ts`: 8 casos, por `evaluar`. Mutación comprobada: restaurando la
+  fórmula vieja, salta con `2691,78 vs 3743,72` — exactamente los valores calculados a mano.
+- `reaccion-amplificadora.spec.ts`: 5 casos. Mutación comprobada: las tres opciones vuelven a dar
+  `49.264, 49.264, 49.264`.
+- Paridad intacta (Eula 0,025 %, Zhongli 0,049 %), auditor sin fallos.
+
+---
+
 ## EN CURSO: Fase 1, sets
 
 | Pieza | Estado |

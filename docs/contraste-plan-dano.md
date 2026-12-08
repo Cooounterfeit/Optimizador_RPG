@@ -10,6 +10,45 @@ difieren, **manda la medición**, y la diferencia se anota aquí en vez de disim
 
 ---
 
+## Auditoría de los 17 objetivos (2026-12-08)
+
+Revisión de las constantes de reacción contra el juego. Dos defectos, los dos del mismo tipo:
+**usar la constante de una familia de reacción en otra**.
+
+| Objetivo | Familia | Constante que usa | Veredicto |
+|---|---|---|---|
+| `reaction_overloaded` | transformativa | 2.78 / 1400 | correcto |
+| `reaction_superconduct` | transformativa | 2.78 / 1400 | correcto |
+| `reaction_electrocharged` | transformativa | 2.78 / 1400 | correcto |
+| `reaction_shattered` | transformativa | 2.78 / 1400 | correcto |
+| `reaction_swirl` | transformativa | 2.78 / 1400 | correcto |
+| `reaction_burning` | transformativa | 2.78 / 1400 | correcto |
+| `reaction_bloom` | transformativa | 2.78 / 1400 | correcto |
+| `reaction_burgeon` | transformativa | 2.78 / 1400 | correcto |
+| `reaction_hyperbloom` | transformativa | 2.78 / 1400 | correcto |
+| `reaction_aggravate` | **catalítica** | usaba 2.78 / 1400 | **corregido → `catalyzeBonus` (5 / 1200)** |
+| `reaction_spread` | **catalítica** | usaba 2.78 / 1400 | **corregido → `catalyzeBonus`** |
+| `dpsReaction` | **amplificadora** | usaba `reactionMult` | **corregido → `reactionBonus`** |
+| `reactionMult` | transformativa | 2.78 / 1400 | correcto, pero **no era el que tocaba** en `dpsReaction` |
+| `reactionFactor` | factor 1,5 / 2 | — | correcto |
+| `reactionBonus` | amplificadora | factor × curva | correcto; ahora sí se usa |
+| `transReactionDamage` | transformativa genérica | 2.78 / 1400 | correcto |
+| `dps`, `hitPhysical`, `maxHp/Atk/Def` | — | — | no son reacciones |
+
+**Error medido antes de corregir:** Aggravate 28,1 % corto con EM 400 (−34 % con EM 1000); el
+selector de Melt/Vaporize no cambiaba el número.
+
+**Cómo se detectó:** clasificar cada objetivo por familia de reacción y comprobar que la
+constante de la fórmula es la de SU familia. El mismo patrón que destapó el error de los sets
+con `allDmg_` en vez de `dmg_burst_`.
+
+**Lo que esta auditoría NO verifica:** que los multiplicadores base (2, 0,5, 1,2, 1,5, 0,6,
+0,25, 3, 1,15, 1,25) sean los oficiales del juego. Se heredaron del fixture y no se han
+contrastado uno a uno contra una fuente primaria. **Declarado como no verificado**, no como
+correcto.
+
+---
+
 ## Resumen del avance
 
 | Fase | Plan | Estado | Diferencia con lo planeado |
