@@ -1,56 +1,77 @@
-# Sets con contexto: el coste real medido
+# Sets con contexto: el coste real, medido dos veces
 
-Fecha: 2026-12-08. Medido con `particionesDe` del propio repo, no con una estimación.
+Fecha: 2026-12-08 (rev. 2 — la rev. 1 estaba mal explicada).
 
-## El dato
+## Qué es una casilla
 
-Un set cuyo bono se declara con `context` (una casilla que el jugador enciende) **no es gratis**:
-obliga al motor a repetir la búsqueda por cada estado posible. `particionesDe` lo cuenta.
+Un set puede dar su bono de dos formas:
 
-Medido hoy sobre la plantilla real (6 ranuras, 63 sets, **1 set con contexto**):
+- **Fijo.** "ATK +18 %". Se suma. No hay pregunta.
+- **Condicional.** "Tras usar la skill, +30 % al ataque cargado". El bono depende de algo que el
+  optimizador no puede saber de tu build, así que se declara con un `context`: una casilla que
+  el jugador enciende.
 
-| Sets con contexto | Particiones | Tiempo del conteo |
+## Por qué cuesta, y qué cuesta exactamente
+
+El motor no prueba una vez: **prueba cada estado por separado**. Una casilla son dos mundos
+(apagada, encendida); dos casillas, cuatro; k casillas, 2^k.
+
+Ahí hay **dos costes distintos**, y en la rev. 1 los mezclé:
+
+| Coste | Cómo crece | Quién lo paga |
 |---|---|---|
-| 1 (hoy) | 2 | 0 ms |
-| 2 | 4 | 1 ms |
-| 8 | 10 | 5 ms |
-| 16 | 18 | 23 ms |
-| 20 | 22 | 238 ms |
-| 24 | 26 | **4 134 ms** |
+| **Enumerar** las combinaciones | 2^k | Una vez, antes de buscar |
+| **Buscar** | Por cada combinación *alcanzable* | La optimización entera |
 
-## Lo que significa
+## La medida que corrige la rev. 1
 
-El **número** de particiones crece de forma lineal (n + 2), y por eso el tope de 256 parece
-holgado. Pero el **tiempo** de calcularlas crece de forma explosiva: entre 20 y 24 sets se pasa de
-238 ms a 4 segundos, un factor de 17 al añadir cuatro ejes.
+Casillas declaradas en escalones de **4 piezas**, con la plantilla real (6 ranuras):
 
-Y `particionesDe` es solo **contar** los estados alcanzables. Cada partición es además una
-búsqueda completa del optimizador, que con un inventario real son segundos. O sea:
+| Casillas | Producto 2^k | Particiones que se buscan | Tiempo de enumerar |
+|---|---|---|---|
+| 4 | 16 | 6 | 1 ms |
+| 8 | 256 | 10 | 0 ms |
+| 12 | 4 096 | 14 | 4 ms |
+| 16 | 65 536 | 18 | 16 ms |
+| 20 | 1 048 576 | 22 | 218 ms |
+| 24 | 16 777 216 | 26 | **> 3 000 ms** |
 
-**Declarar 20 sets con casilla manual multiplicaría por 22 el trabajo de cada optimización.**
+**El número de búsquedas crece casi de uno en uno** (n + 2), no como 2^k. La razón es de dominio:
+dos sets de 4 piezas no caben en 6 ranuras, así que de las 16 millones de combinaciones de 24
+casillas solo **26** son alcanzables. El motor descarta el resto.
 
-## Qué cambia en el plan
+Lo que crece como 2^k es **recorrer** las combinaciones para descartarlas. Eso es lo que se va a
+3 segundos con 24 casillas.
 
-La Fase 1 decía "41 de 55 sets se pueden declarar sin tocar el motor, muchos con casilla". Eso
-sigue siendo cierto **mecánicamente**, pero no es gratis en rendimiento, y el plan no lo tenía
-en cuenta.
+## Qué se había dicho mal
 
-Reparto corregido, por coste:
+La rev. 1 decía "24 casillas → 4 segundos" y lo presentaba como el coste de optimizar. Era el
+coste de **enumerar**, no de buscar. Y concluía un presupuesto de ~8 casillas, que era demasiado
+conservador.
 
-| Forma de declarar | Cuántos | Coste en búsquedas |
-|---|---|---|
-| `effects` numérico, sin condición | los que casen | **cero** (no crea ejes) |
-| Condición que se cumple SIEMPRE para un personaje dado | según el caso | cero si se resuelve en el derivado |
-| Casilla manual (`context`) | **pocos** | +1 eje por set |
+**Corregido:** hasta **~16 casillas** el recuento es instantáneo (16 ms) y las búsquedas pasan de
+6 a 18. El límite práctico está hacia **20**, y lo que se degrada primero es el recuento, no la
+calidad de la búsqueda.
 
-## Decisión propuesta
+## La excepción: escalones de 2 piezas
 
-1. **Priorizar `effects` puro.** Un bono sin condición no cuesta nada. Es la mayoría del 2pc y
-   algunos 4pc.
-2. **Las casillas, con presupuesto.** No pasar de **~8 sets con `context`** en total. A partir de
-   ahí el coste de cada optimización se nota. Hoy hay 1 (Tenacity).
-3. **Lo que necesite casilla y no entre en el presupuesto** va a `docs/sets-no-modelados.md` con
-   su error, o se espera a un mecanismo que no cueste un eje por set.
+Un 2pc condicional sí permite llevar varios a la vez, y ahí la cosa empeora rápido:
 
-El punto 2 es una decisión de producto, no técnica: dice cuánto rendimiento vale la pena gastar
-en precisión. **Necesita tu aprobación antes de declarar sets con casilla en masa.**
+| Casillas de 2pc | Particiones |
+|---|---|
+| 8 | 102 |
+| 12 | 312 |
+| 16 | 714 |
+
+Con 16 casillas de 2pc son **714 búsquedas**, no 18. Pero **ninguno de los 55 sets pendientes es
+un 2pc condicional**: todos los condicionales son de 4 piezas. Hoy no aplica; queda anotado para
+cuando alguien proponga uno.
+
+## Conclusión para el plan
+
+- **Se pueden declarar las 7 prioritarias y más, hasta ~16, sin coste perceptible.** No hay que
+  elegir entre precisión y velocidad como decía la rev. 1.
+- El presupuesto no es "8 casillas": es **"ninguna plantilla con más de ~20 casillas de 4pc"**, y
+  el validador ya avisa por encima de 256 particiones (`W_PARTICIONES`).
+- Si algún día se proponen casillas de **2 piezas**, ese es otro presupuesto y hay que medirlo
+  aparte.

@@ -112,11 +112,21 @@ describe('ningun set del dataset se queda sin decision', () => {
    */
   it('alarma: más de un tercio de los sets sigue sin modelar', () => {
     const total = artefactos.entries.length;
-    const ratio = declarados.size / total;
+    /**
+     * La cobertura se mide por lo que hay en la PLANTILLA, no por lo que hay en el
+     * documento. El documento incluye una seccion "DECLARADOS" con los sets que ya
+     * funcionan, y contarlos como no modelados daba 59 cuando eran 55 (error 47 otra vez:
+     * restar totales no es enumerar).
+     */
+    const sinModelar = (artefactos.entries as { name: string }[]).filter(
+      (a) => !conCuatro.has(norm(a.name)),
+    ).length;
+    const ratio = sinModelar / total;
+    const cubiertos = total - sinModelar;
     expect(
       ratio,
-      `${declarados.size} de ${total} sets sin modelar (${(ratio * 100).toFixed(0)} %). ` +
-        'Umbral de producto: 33 %. Sigue en rojo hasta que la Fase 1 declare mas sets.',
+      `${sinModelar} de ${total} sets sin 4pc (${(ratio * 100).toFixed(0)} %). ` +
+        `Cubiertos: ${cubiertos}. Umbral de producto: 33 %.`,
     ).toBeLessThanOrEqual(1 / 3);
   });
 });

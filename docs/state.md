@@ -52,27 +52,41 @@ equivocados**, que sobrevaloraban el dano:
 
 Los dos primeros subian el dano normal un 20 % y un 15 % que no les corresponde.
 
-### El dato que reordena la fase: las casillas cuestan busquedas
+### El coste de las casillas (medido, y corregido una vez)
 
-Medido con `particionesDe` del propio repo:
+Una casilla (`context`) hace que el motor pruebe cada estado por separado. Hay **dos costes** y
+los mezcle en la primera medicion:
 
-| Sets con contexto | Tiempo del conteo |
-|---|---|
-| 1 (hoy) | 0 ms |
-| 20 | 238 ms |
-| 24 | **4 134 ms** |
+| Casillas de 4pc | Combinaciones 2^k | Busquedas reales | Enumerar |
+|---|---|---|---|
+| 8 | 256 | 10 | 0 ms |
+| 16 | 65 536 | 18 | 16 ms |
+| 20 | 1 048 576 | 22 | 218 ms |
+| 24 | 16 777 216 | 26 | **> 3 s** |
 
-El numero de particiones crece lineal (n+2), pero el **tiempo** es explosivo. Y cada particion
-es ademas una busqueda completa. Declarar 20 sets con casilla multiplicaria por 22 el trabajo de
-cada optimizacion.
+Las busquedas crecen **de una en una** (n+2), no como 2^k: dos 4pc no caben en 6 ranuras, asi que
+el motor descarta casi todas las combinaciones. Lo que se dispara es **enumerarlas**.
 
-**Consecuencia:** hay presupuesto para ~8 casillas en total, no una por set. Las 7 que mas valen
-la pena estan señaladas por prioridad en `docs/sets-no-modelados.md`. **Es una decision de
-producto y necesita tu aprobacion antes de declararlas.**
+**Consecuencia:** hasta ~16 casillas no se nota nada; el limite practico esta en ~20. La version
+anterior de este documento decia "presupuesto de 8", que era demasiado conservador. Detalle y
+excepcion de los 2pc en `docs/sets-contexto-coste.md`.
+
+### Declarados los 4 primeros sets condicionales (por el patron de Tenacity)
+
+`Heart of Depth`, `Retracing Bolide`, `Martial Artist` y `Berserker`. Cada uno: un tier de 4
+piezas que **solo enciende un condicional**, y el bono en la formula derivada con `if()`.
+
+Por que asi y no con `effects`: el motor lee `tier.effects` como un numero **fijo**
+(`optimizer.ts:1173`), no pregunta por el contexto. Poner un bono condicional ahi lo aplicaria
+siempre, que es peor que no tenerlo.
+
+Verificado con `compileFormula` antes de escribir (0 apagado, 30 encendido) y con prueba propia
+en `sets-condicionales.spec.ts`, **verificada por mutacion**: quitando el `if` de Heart of Depth
+el test sale rojo con `0 - 0: expected 0 to be close to 30`.
 
 ### La cobertura real, sin adornos
 
-**8 de 63 sets tienen 4pc declarado. 59 de 63 sin modelar (94 %).**
+**12 de 63 sets tienen 4pc declarado (antes 8). 51 sin modelar (81 %).**
 
 El test de alarma esta **en rojo a proposito** con esa cifra. No se sube el umbral para que
 pase: un test rojo con el numero real es informacion, uno verde con el umbral movido es una

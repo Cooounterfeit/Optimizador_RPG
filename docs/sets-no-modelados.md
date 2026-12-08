@@ -62,17 +62,28 @@ El optimizador no pregunta cómo está el enemigo, y el plan no contempla esa pr
 
 ---
 
-## Necesitan una casilla manual (7)
+## DECLARADOS: casillas ya en la plantilla (4)
 
-Se podrían declarar con `context`, como Tenacity, pero **cada uno suma un eje de búsqueda**. Hay
-presupuesto para pocos: el plan fija el tope en ~8 en total y hoy hay 1.
+Estos ya **no** están sin modelar. Se declararon por el patrón de Tenacity (el tier enciende el
+condicional y la fórmula de daño lo lee) y tienen prueba propia en `sets-condicionales.spec.ts`,
+verificada por mutación.
+
+| Set | Condicional | Aporte |
+|---|---|---|
+| Heart of Depth | `depthBuff` | +30 % a normal y cargado |
+| Retracing Bolide | `bolideBuff` | +40 % a normal y cargado |
+| Martial Artist | `martialBuff` | +25 % a normal y cargado |
+| Berserker | `berserkerBuff` | +24 % CRIT Rate |
+
+---
+
+## Necesitan una casilla manual (3 restantes)
+
+Podrían declararse igual que los cuatro de arriba. Se dejan para después porque su condición es
+más ambigua o el set se usa menos.
 
 | Set | Bono de 4 piezas (del dataset) | Prioridad |
 |---|---|---|
-| Heart of Depth | Tras la skill: +30 % a normal y cargado | alta (muy usado) |
-| Retracing Bolide | Con escudo: +40 % a normal y cargado | media |
-| Martial Artist | Tras la skill: +25 % a normal y cargado | baja (set 4★) |
-| Berserker | Con HP bajo 70 %: +24 % CRIT Rate | baja (set 4★) |
 | Nighttime Whispers in the Echoing Woods | +20 % Geo tras la skill, ×2,5 con escudo | media |
 | Finale of the Deep Galleries | Con 0 de energía: +60 % a normal y definitiva | media |
 | Scarlet Proof | +16 % CRIT tras un Stellar Swirl | baja |
