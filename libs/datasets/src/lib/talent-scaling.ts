@@ -29,6 +29,62 @@
 
 export type ScalingStat = 'atk' | 'hp' | 'def' | 'em';
 
+/** Un termino del template: que coeficiente multiplica a que stat. */
+export interface TerminoDeTemplate {
+  /** Nombre del parametro tal como lo nombra el texto (`param4`). */
+  param: string;
+  stat: ScalingStat;
+}
+
+/**
+ * Los TERMINOS de un template, en orden.
+ *
+ * POR QUE HACE FALTA LEER EL TEMPLATE
+ * -----------------------------------
+ * Un golpe puede escalar con DOS stats sumados, y el texto lo dice:
+ *
+ *   "{param4:F1P} ATK+{param5:F1P} Elemental Mastery"
+ *
+ * O sea: `param4` multiplica al ATK y `param5` al EM. El dataset trae los dos
+ * coeficientes (0.672 y 1.344) y el extractor los etiqueto como "(1/2)" y "(2/2)", que
+ * suena a dos mitades de un ataque y en realidad son los dos sumandos de la misma
+ * formula. Verificado contra GO: `mirrorDmgAtk` y `mirrorDmgEm` leen esos dos indices.
+ *
+ * Sin leer el template, el clasificador ve "Elemental Mastery" y decide `em`, tirando el
+ * ATK: el golpe pierde su termino principal y da un numero plausible y falso.
+ *
+ * El stat de cada termino es el que aparece DESPUES de su `{param}`, no el de la frase
+ * entera. Esa distincion es todo el asunto.
+ */
+export function terminosDeTemplate(template: string | undefined): TerminoDeTemplate[] {
+  const texto = String(template ?? '');
+  const out: TerminoDeTemplate[] = [];
+  /**
+   * `{paramN:formato}` seguido del nombre del stat. El nombre puede ser "ATK", "Max HP",
+   * "DEF" o "Elemental Mastery".
+   *
+   * El corte es perezoso y termina en el SIGUIENTE `{param`, en un `+` que abre otro
+   * termino, o al final. No vale cortar en cualquier `}`: "Max HP" lleva espacio y el
+   * `\s*` del lookahead se comia el nombre corto.
+   */
+  const re = /\{param(\d+)[^}]*\}\s*([A-Za-z][A-Za-z ]*?)(?=\s*\+\s*\{param|\s*[})]\s*[+\u00d7x]|\s*$|\s*\/)/g;
+  for (const m of texto.matchAll(re)) {
+    const stat = statDeNombre(m[2]);
+    if (stat) out.push({ param: `param${m[1]}`, stat });
+  }
+  return out;
+}
+
+/** Traduce el nombre de stat que escribe el texto a la clave interna. */
+function statDeNombre(nombre: string): ScalingStat | null {
+  const t = nombre.trim().toLowerCase();
+  if (/elemental mastery/.test(t)) return 'em';
+  if (/max hp|\bhp\b/.test(t)) return 'hp';
+  if (/max def|\bdef\b/.test(t)) return 'def';
+  if (/\batk\b/.test(t)) return 'atk';
+  return null;
+}
+
 /** Estadisticas con las que puede escalar un golpe, para validar configuracion. */
 export const SCALING_STATS: readonly ScalingStat[] = ['atk', 'hp', 'def', 'em'];
 

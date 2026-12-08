@@ -27,7 +27,13 @@
  * recargar el jugador veria el mismo numero.
  */
 
-import { resolveScaling, scalingFromAbility, type ScalingStat, type StatScalingConfig } from './talent-scaling.js';
+import {
+  resolveScaling,
+  scalingFromAbility,
+  terminosDeTemplate,
+  type ScalingStat,
+  type StatScalingConfig,
+} from './talent-scaling.js';
 import { isHitDamage } from './talent-classify.js';
 import { hitElement, infusionDe, type InfusionConfig } from './hit-element.js';
 
@@ -80,6 +86,17 @@ export interface TalentVar {
    * `totalHp` o `totalAtk` y adivinarlo despues obligaria a releer el dataset.
    */
   scaling: ScalingStat;
+  /**
+   * TODOS los sumandos del golpe, cuando escala con mas de un stat.
+   *
+   * `{param4:F1P} ATK+{param5:F1P} Elemental Mastery` -> dos terminos: ATK y EM.
+   * El dataset trae los dos coeficientes y el extractor los etiqueto como "(1/2)" y
+   * "(2/2)", que suena a dos mitades del ataque y son los dos sumandos.
+   *
+   * `scaling` se mantiene como el PRIMER termino por compatibilidad: quien solo mira un
+   * stat sigue viendo lo de siempre. Quien quiera el golpe entero usa esto.
+   */
+  terms?: { param: string; stat: ScalingStat }[];
   /**
    * Si es un golpe de dano y no un enfriamiento, un coste o un bono.
    *
@@ -190,6 +207,18 @@ export function talentVarsOf(
       const declarado = resolveScaling(opciones.perfilId, habilidad, parametro, opciones.scaling);
       const scaling = declarado !== 'atk' ? declarado : scalingFromAbility(parametro, bloque.params ?? []);
 
+      /**
+       * Los sumandos del golpe, leidos del TEMPLATE.
+       *
+       * Cuando el texto une dos stats (`{param4:...} ATK+{param5:...} Elemental Mastery`),
+       * el segundo parametro no es otro golpe: es el otro coeficiente del mismo. Se guardan
+       * los dos para que el objetivo pueda escribir la suma.
+       *
+       * Con un solo termino no se rellena: el caso comun no gana nada y no ensucia la var.
+       */
+      const terminos = terminosDeTemplate(parametro.template);
+      const terms = terminos.length > 1 ? terminos : undefined;
+
       out.push({
         id: `${regla.prefix}_${slug}_${claveLimpia}`,
         path: `${habilidad}.${parametro.id}`,
@@ -201,6 +230,7 @@ export function talentVarsOf(
          * parametro solo no lo dice (Hu Tao: "ATK Increase -> Max HP").
          */
         scaling,
+        ...(terms ? { terms } : {}),
         isHit: isHitDamage(parametro),
         ...(parametro.unit ? { unit: parametro.unit } : {}),
         element: hitElement(habilidad, opciones.base, infusion, opciones.alwaysElemental),

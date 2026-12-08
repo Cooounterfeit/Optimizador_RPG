@@ -62,6 +62,26 @@ Parámetros de **daño** cuyo template declara dos stats sumados:
 Hay otros 122 parámetros con el mismo patrón que son **curas y escudos**
 (`{param3:F2P} ATK+{param4:I}`), donde el segundo término es un valor plano. Esos no son daño.
 
+## HECHO (2026-12-08)
+
+Implementado y probado:
+
+- `terminosDeTemplate()` lee los términos del template: `{param4:...} ATK` → ATK,
+  `{param5:...} Elemental Mastery` → EM. 8 casos en `terminos-template.spec.ts`.
+- `TalentVar.terms` lleva los sumandos. `scaling` se queda como el primero, por compatibilidad.
+- `formulaDeGolpe` escribe `(totalAtk * ctx_param4 + emTotal * ctx_param5)` — con paréntesis,
+  para que el crítico multiplique a la **suma**.
+- El golpe **no se duplica**: `param4` y `param5` son el mismo ataque. La clave de deduplicación
+  incluye la habilidad; sin eso, el Rush (`skill`) y la definitiva (`burst`) colisionaban porque
+  cada habilidad numera sus parámetros desde uno, y **el burst desaparecía del selector**.
+
+**Medido con Alhaitham** (nivel 80, asc 6, talentos 8/9/9, equipo del GOOD):
+ATK 1316,09, EM 226,5 → Rush Attack **7294,87**, proyección **2991,75**. La proporción 2,44
+coincide con los coeficientes (1,936 / 0,672 = 2,88) una vez aplicado el bono de dano.
+
+Mutaciones comprobadas: sin paréntesis, el test falla; sin deduplicar, salen 2 objetivos para
+un golpe; sin incluir la habilidad en la clave, el burst desaparece.
+
 ## El arreglo, sin tocar el dataset ni el motor
 
 1. **Emparejar los dos coeficientes.** Cuando el `template` de un parámetro nombra otro `param`

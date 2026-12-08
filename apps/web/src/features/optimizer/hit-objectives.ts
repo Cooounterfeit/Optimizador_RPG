@@ -66,7 +66,21 @@ const STAT_FORMULA: Record<ScalingStat, string> = {
  * orden equivocado. El numero saldria plausible y unas dos veces alto.
  */
 const formulaDeGolpe = (v: TalentVar, planos: string[] = [], bonos: string[] = []): string => {
-  const base = `${STAT_FORMULA[v.scaling]} * ctx_${v.id}`
+  /**
+   * LA BASE PUEDE TENER VARIOS SUMANDOS.
+   *
+   * Cuando el template del golpe declara dos stats (`"{param4:F1P} ATK+{param5:F1P} Elemental
+   * Mastery"`), `v.terms` trae los dos y cada coeficiente va con SU stat:
+   *
+   *   totalAtk * ctx_t_skill_param4 + emTotal * ctx_t_skill_param5
+   *
+   * Es lo que hace GO con `splitScaleDmgNode(['atk','eleMas'], [...])`. Sin esto el golpe se
+   * calculaba con un solo stat y perdia el otro: el termino de ATK de Alhaitham desaparecia
+   * por completo.
+   */
+  const base = v.terms?.length
+    ? `(${v.terms.map((t) => `${STAT_FORMULA[t.stat]} * ctx_${idDeParam(v, t.param)}`).join(' + ')})`
+    : `${STAT_FORMULA[v.scaling]} * ctx_${v.id}`;
   const conPlanos = planos.length ? `(${base} + ${planos.join(' + ')})` : base
   /**
    * Los `bonos` (un `dmgBonus` como el de la A2 de Alhaitham) van DENTRO del factor de
@@ -81,6 +95,21 @@ const formulaDeGolpe = (v: TalentVar, planos: string[] = [], bonos: string[] = [
 
 /** Etiqueta legible para el selector: el golpe, y de que habilidad sale. */
 const nombreDeGolpe = (v: TalentVar): string => v.hit;
+
+/**
+ * El id de contexto del OTRO coeficiente de un golpe.
+ *
+ * `v.terms` nombra los parametros del template (`param5`), pero la variable de contexto se
+ * llama `t_skill_param5`. El prefijo y la habilidad salen de la propia variable, que ya los
+ * lleva en su id (`t_skill_param4` -> `t_skill_param5`), y NO del template: el template
+ * escribe `param5` sin saber como se llama su contexto.
+ *
+ * Si el parametro no tiene variable propia (pasa en algun dataset incompleto), se cae al
+ * `ctx_` del nombre crudo, que es lo que el validador reportara como variable desconocida
+ * en vez de dar un numero mal sin avisar.
+ */
+const idDeParam = (v: TalentVar, param: string): string =>
+  v.id.replace(/param\d+$/, param) || param;
 
 /** Minusculas y solo letras o digitos, para comparar nombres escritos distinto. */
 function normalizar(t: string): string {
@@ -201,7 +230,31 @@ export function hitObjectivesOf(
 ): ObjectiveDef[] {
   if (!variables?.length || !profileId) return [];
 
-  const golpes = variables.filter((v) => v.isHit);
+  /**
+   * UN GOLPE CON DOS COEFICIENTES ES UN SOLO GOLPE.
+   *
+   * El dataset trae `param4` y `param5`, que son el ATK y el EM del MISMO ataque, pero
+   * llegan como dos parametros y cada uno genera su variable. Sin deduplicar, el selector
+   * ofrece "1-Mirror Projection Attack DMG (1/2)" y "(2/2)" como si fueran dos golpes, y
+   * los dos calculan lo mismo.
+   *
+   * La clave es la lista de terminos, que es identica en las dos mitades. La primera
+   * gana: es el orden del dataset, el mismo que usa GO.
+   *
+   * LA CLAVE INCLUYE LA HABILIDAD. Sin eso, el Rush Attack y la definitiva de Alhaitham
+   * colisionan: los dos declaran `param1:atk + param2:em` porque cada habilidad numera sus
+   * parametros desde uno, y el burst desaparecia del selector. Detectado al ver que
+   * Alhaitham solo tenia 15 objetivos y ninguno de burst.
+   */
+  const vistos = new Set<string>();
+  const golpes = variables.filter((v) => {
+    if (!v.isHit) return false;
+    if (!v.terms?.length) return true;
+    const clave = `${v.ability}|${v.terms.map((t) => `${t.param}:${t.stat}`).join('|')}`;
+    if (vistos.has(clave)) return false;
+    vistos.add(clave);
+    return true;
+  });
   if (golpes.length === 0) return [];
 
   return golpes.map((v) => {
