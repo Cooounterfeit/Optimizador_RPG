@@ -1970,7 +1970,42 @@ function solveCore(req: SolveRequest, hooks: SolveHooks = {}): SolveResponse {
 
   const idToItem = new Map(items.map((i) => [i.id, i]))
 
-  /** Reconstruye las builds completas (estadisticas finales y conjuntos activos). */
+  /**
+   * Suma una pieza a `totals`: sus stats y sus pasivas.
+   *
+   * POR QUE LAS PASIVAS VAN AQUI
+   * ----------------------------
+   * El vector del candidato ya las sumaba (`:1588`), pero los dos sitios que RECONSTRUYEN los
+   * totales a partir de las piezas no: `materializar` y la hoja de la fuerza bruta. Resultado:
+   * el `score` llevaba la pasiva y `finalStats` no, asi que la ficha del personaje decia
+   * `dmg_skill_: 0` con un arma que da 16. Dos cifras del mismo personaje que no cuadraban.
+   *
+   * Se respeta `cond` y `porCarga` igual que `:1588`, para que la hoja y el candidato no
+   * puedan volver a dar numeros distintos.
+   *
+   * Es generico: `passives` es campo del contrato (`{statId, value, cond?, porCarga?}`), no
+   * una nocion de ningun juego. Un bono permanente del objeto, un modificador del arma o un
+   * efecto estatico de un accesorio se expresan con el mismo campo.
+   */
+  const sumarPasivas = (it: Item, totals: Float64Array) => {
+    for (const pasiva of it.passives ?? []) {
+      let mult = 1
+      if (pasiva.cond) {
+        const declarado = ctxParaPasivas[condVar(pasiva.cond)] ?? ctxParaPasivas[ctxVar(pasiva.cond)]
+        if (declarado !== undefined) {
+          if (pasiva.porCarga) mult = Math.max(0, declarado)
+          else if (declarado < 0.5) continue
+        }
+      }
+      if (mult === 0) continue
+      const i = statIndex.get(pasiva.statId)
+      if (i === undefined) continue
+      const valor = pasiva.value * mult
+      if (mode[i] === MUL) totals[i] *= 1 + valor / 100
+      else totals[i] += valor
+    }
+  }
+
   function materializar(found: Found[]): BuildResult[] {
     return found.map((b) => {
       const totals = new Float64Array(S)
@@ -1985,6 +2020,8 @@ function solveCore(req: SolveRequest, hooks: SolveHooks = {}): SolveResponse {
           if (mode[i] === MUL) totals[i] *= 1 + v / 100
           else totals[i] += v
         }
+        /** Las pasivas de la pieza, que antes se quedaban fuera de `finalStats`. */
+        sumarPasivas(it, totals)
         if (it.setId) counts.set(it.setId, (counts.get(it.setId) ?? 0) + 1)
       }
       const active: BuildResult['activeSets'] = []
@@ -2425,6 +2462,43 @@ function bruteForceCore(req: SolveRequest): { score: number; itemIds: string[] }
   const totals = new Float64Array(S)
 
   /**
+   * Las pasivas de la pieza, para `totals`.
+   *
+   * Este bucle reconstruye los totales desde las piezas y se dejaba `it.passives` fuera, igual
+   * que `materializar`. El resultado es que la fuerza bruta —el juez de los tests de particion—
+   * puntuaba un arma con pasiva como si no la tuviera, y no coincidia con `solve`.
+   *
+   * Duplica la logica de `sumarPasivas` a proposito: esta funcion no esta dentro de `solve` y no
+   * puede verla. Si algun dia se unifican, este es el sitio que hay que mover.
+   */
+  const ctxBruto = contextValuesOf(
+    template.context,
+    req.context,
+    req.talentValues,
+    /** Mismo criterio que `buildLayout`: el nivel del perfil, no su `default`. */
+    template.leveling?.levelKey ? baseDelPerfil[template.leveling.levelKey] : undefined,
+    resShredDelPerfil(template, profileId),
+  )
+  const sumarPasivasBruto = (it: Item) => {
+    for (const pasiva of it.passives ?? []) {
+      let mult = 1
+      if (pasiva.cond) {
+        const declarado = ctxBruto[condVar(pasiva.cond)] ?? ctxBruto[ctxVar(pasiva.cond)]
+        if (declarado !== undefined) {
+          if (pasiva.porCarga) mult = Math.max(0, declarado)
+          else if (declarado < 0.5) continue
+        }
+      }
+      if (mult === 0) continue
+      const i = statIndex.get(pasiva.statId)
+      if (i === undefined) continue
+      const valor = pasiva.value * mult
+      if (mode[i] === MUL) totals[i] *= 1 + valor / 100
+      else totals[i] += valor
+    }
+  }
+
+  /**
    * Layout por contexto, calculado la primera vez que aparece.
    *
    * Una hoja con el conjunto activo se evalua con SU formula, no con la del
@@ -2463,6 +2537,7 @@ function bruteForceCore(req: SolveRequest): { score: number; itemIds: string[] }
           if (i === undefined) continue
           if (mode[i] === MUL) totals[i] *= 1 + v / 100; else totals[i] += v
         }
+        sumarPasivasBruto(it)
         if (it.setId) counts.set(it.setId, (counts.get(it.setId) ?? 0) + 1)
       }
       for (const [sid, cnt] of counts) {
