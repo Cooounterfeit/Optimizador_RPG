@@ -1,78 +1,78 @@
-# Las pasivas de arma sobre `dmg_*` se pierden en `finalStats`
+# `materializar` no suma las pasivas de la pieza a `finalStats`
 
-Fecha: 2026-12-08 (rev. 2 — la rev. 1 mezclaba dos cosas y una era falsa).
+Fecha: 2026-12-08 (rev. 3 — las dos anteriores daban una causa equivocada).
 
-## Lo que SÍ está bien (corregido respecto a la rev. 1)
+## Verificado leyendo el código, no midiendo
 
-La rev. 1 decía que el bono elemental del personaje no entraba en las fórmulas. **Era falso**, o
-al menos no era el motor: la plantilla usaba solo `dendro_dmg_` y omitía `base_dendro_dmg_`. El
-motor separa a propósito:
+La rev. 1 decía "el bono elemental del personaje no entra". La rev. 2 decía "la pasiva del arma se
+pierde y hace falta una línea". **Las dos apuntaban a sitios distintos.**
 
-| Variable | Contenido |
+Lo que hay, con las líneas delante:
+
+**`materializar` (`optimizer.ts:1974-2007`)** reconstruye `totals` desde cero para cada build:
+
+```ts
+for (const id of b.ids) {
+  const it = idToItem.get(id)
+  for (const [k, v] of Object.entries(it.stats)) { ... totals[i] += v }   // stats de la pieza
+  if (it.setId) counts.set(...)                                          // conjuntos
+}
+```
+
+Después suma los efectos de conjunto (1998) y los **del personaje** (2020):
+
+```ts
+for (const [pos, valor] of L.efectosDeclarados) totals[pos] += valor
+```
+
+Y `efectosDeclarados` se construye así (`:603`):
+
+```ts
+const efectosDeclarados = efectosStatDe(template, profileId, contextValues)
+```
+
+**`profileId`**: son las pasivas del PERSONAJE. Nunca se recorre `it.passives` en `materializar`.
+
+## El resultado
+
+| Pieza del bono | Dónde se suma |
 |---|---|
-| `dendro_dmg_` | lo que da el **equipo** (46,6) |
-| `base_dendro_dmg_` | lo que da el **personaje** (28,8) |
-| `finalStats.dendro_dmg_` | la **suma** (75,4) |
+| Stats de la pieza (goblet 46,6) | `materializar:1982` ✓ |
+| Efectos de conjunto | `materializar:1998` ✓ |
+| Pasivas del PERSONAJE | `materializar:2020` ✓ |
+| **Pasivas de la PIEZA (Wolf-Fang 16)** | **en ningún sitio** ✗ |
 
-**Corregido en la plantilla** (6 fórmulas): ahora `(dendro_dmg_ + base_dendro_dmg_) * base_sel_dendro`.
-Medido después del cambio: `dmgBonusSkill` pasó de 46,6 a **75,4**. Y el dato es real: **18 de 138**
-personajes traen bono elemental en el dataset (Klee, Zhongli, Albedo, Alhaitham…).
+Por eso `finalStats.dmg_skill_` sale **0** con Wolf-Fang equipada, aunque la pieza declare
+`{ statId: 'dmg_skill_', value: 16 }`.
 
-## El defecto que queda, y está en el motor
+## Lo que SÍ está descartado, y conviene decirlo
 
-`solve` devuelve `finalStats.dmg_skill_ = 0` **con Wolf-Fang equipada**, aunque la pieza trae:
+Para no volver a acusar a lo que no toca, comprobado una por una:
 
-```json
-{ "statId": "dmg_skill_", "value": 16 }
-```
+- **`dmg_skill_` es relevante** para el objetivo: `analyzeDirections` lo marca. No se descarta en
+  `:1622`.
+- **La pasiva llega al candidato**: `optimizer.ts:1588` la suma al vector del candidato, y con eso
+  el **score** sí la lleva. El daño del golpe es correcto; lo que falta es la estadística que se
+  muestra.
+- **El importador la trae bien**: `arma.passives = [{statId: 'dmg_skill_', value: 16}]`.
+- **La fórmula la nombra**: `(1 + (allDmg_ + dendro_dmg_ + dmg_skill_)/100)`.
 
-Medido así, en la fuente (no a través de `evaluar`):
+El fallo es solo en la reconstrucción que produce `finalStats`.
 
-```
-builds: 1
-finalStats.dmg_skill_  = 0        <- la pasiva de 16 no esta
-finalStats.dendro_dmg_ = 75.4     <- esto sí
-piezas de la build: weapon_177@weapon, ...
-```
+## Consecuencia
 
-Y sin embargo, cuando el objetivo **es solo** `dmg_skill_`, sí vale 16. O sea: el valor existe en
-algun camino y no en el que construye `finalStats`. Dos caminos para el mismo dato.
+- El **número del golpe** ya es correcto: el score usa el vector con la pasiva. Medido: Alhaitham
+  Rush da 10315,14 frente a 10570 de GO (−2,4 %), y esa diferencia es por otra cosa (la
+  proyección lleva la A2).
+- Lo que está mal es **`finalStats`**: la pantalla que muestra las estadísticas del personaje
+  enseña `dmg_skill_ = 0` cuando debería enseñar 16.
 
-### Por qué importa
+Es el error 79 con otra cara: **`finalStats` y el vector que se usa para calcular no son el mismo
+número**.
 
-GO: `Total DMG Bonus 91.4 % = Skill 16 (Wolf-Fang) + Dendro 75.4`. Sin el 16, ZO da 75,4: **15,6
-puntos de bono de daño**, que multiplican todo el golpe. Medido en Alhaitham: Rush −2,4 %,
-proyección −12,7 % (la proyección lleva además la A2).
+## Arreglo
 
-**Alcance:** cualquier arma con pasiva sobre `dmg_skill_`, `dmg_burst_`, `dmg_normal_` o un
-`*_dmg_`. Son 145 de 253 armas con pasiva en el catálogo.
+En `materializar`, sumar `it.passives` igual que se suman `it.stats`, respetando `cond` y
+`porCarga` como hace `:1588`. Es una línea en un bucle que ya existe.
 
-## Dónde está
-
-`libs/core-engine/src/lib/optimizer.ts`, entre el vector de cada candidato (`:1588`, donde la
-pasiva se suma) y la construcción de `finalStats` (`:2024`, que usa `totals`).
-
-## Lo que NO hago
-
-- **No lo compenso** en la plantilla ni en `hit-objectives.ts`: sería duplicar el cálculo para
-  tapar la pérdida y volvería a divergir.
-- **No sigo cambiando `optimizer.ts`** sin aprobación: la regla del plan lo exige, y este es
-  justo el caso que contempla.
-
-## Nota del auditor
-
-Tras la corrección, el auditor avisa (`AUD-VAR-03`): los 8 `*_dmg_` están en solo 1-5 de 138
-perfiles. No es un defecto nuevo: **solo 18 personajes del dataset traen bono elemental**
-(Razor 30 físico, Klee 28,8 pyro, Zhongli 28,8 geo, Alhaitham 28,8 dendro…). Los otros 120 no lo
-traen, así que `base_*_dmg_` vale 0 para ellos.
-
-La fórmula es correcta para los 18. Para los otros 120 el término no cambia nada, que es lo
-esperado: no tienen ese bono.
-
-## Corrección de método
-
-En esta sesión di **tres diagnósticos distintos** para este mismo número, y dos eran falsos:
-primero "el bono elemental no entra", después "la pasiva del arma no llega", después "el bono
-está bien y falta el arma". La causa de los tres bandazos: medía a través de `evaluar`, que
-recalcula las variables, en vez de mirar `solve` directamente. El dato bueno salió al bajar un
-nivel.
+**Vive en `libs/core-engine`.** No lo hago sin aprobación, y no lo compenso en la plantilla.
