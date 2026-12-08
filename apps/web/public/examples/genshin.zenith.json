@@ -1069,7 +1069,7 @@
       {
         "id": "dmgBonus",
         "name": "DMG bonus (elemental and general only)",
-        "formula": "allDmg_ + physical_dmg_ * base_sel_physical + pyro_dmg_ * base_sel_pyro + hydro_dmg_ * base_sel_hydro + electro_dmg_ * base_sel_electro + cryo_dmg_ * base_sel_cryo + anemo_dmg_ * base_sel_anemo + geo_dmg_ * base_sel_geo + dendro_dmg_ * base_sel_dendro"
+        "formula": "allDmg_ + (physical_dmg_ + base_physical_dmg_) * base_sel_physical + (pyro_dmg_ + base_pyro_dmg_) * base_sel_pyro + (hydro_dmg_ + base_hydro_dmg_) * base_sel_hydro + (electro_dmg_ + base_electro_dmg_) * base_sel_electro + (cryo_dmg_ + base_cryo_dmg_) * base_sel_cryo + (anemo_dmg_ + base_anemo_dmg_) * base_sel_anemo + (geo_dmg_ + base_geo_dmg_) * base_sel_geo + (dendro_dmg_ + base_dendro_dmg_) * base_sel_dendro"
       },
       {
         "id": "reactionMult",
@@ -1110,27 +1110,27 @@
       {
         "id": "dmgBonusNormal",
         "name": "DMG bonus (normal attack)",
-        "formula": "allDmg_ + physical_dmg_ * base_sel_physical + pyro_dmg_ * base_sel_pyro + hydro_dmg_ * base_sel_hydro + electro_dmg_ * base_sel_electro + cryo_dmg_ * base_sel_cryo + anemo_dmg_ * base_sel_anemo + geo_dmg_ * base_sel_geo + dendro_dmg_ * base_sel_dendro + dmg_normal_ + if(cond_depthBuff, 30, 0) + if(cond_bolideBuff, 40, 0) + if(cond_martialBuff, 25, 0)"
+        "formula": "allDmg_ + (physical_dmg_ + base_physical_dmg_) * base_sel_physical + (pyro_dmg_ + base_pyro_dmg_) * base_sel_pyro + (hydro_dmg_ + base_hydro_dmg_) * base_sel_hydro + (electro_dmg_ + base_electro_dmg_) * base_sel_electro + (cryo_dmg_ + base_cryo_dmg_) * base_sel_cryo + (anemo_dmg_ + base_anemo_dmg_) * base_sel_anemo + (geo_dmg_ + base_geo_dmg_) * base_sel_geo + (dendro_dmg_ + base_dendro_dmg_) * base_sel_dendro + dmg_normal_ + if(cond_depthBuff, 30, 0) + if(cond_bolideBuff, 40, 0) + if(cond_martialBuff, 25, 0)"
       },
       {
         "id": "dmgBonusCharged",
         "name": "DMG bonus (charged attack)",
-        "formula": "allDmg_ + physical_dmg_ * base_sel_physical + pyro_dmg_ * base_sel_pyro + hydro_dmg_ * base_sel_hydro + electro_dmg_ * base_sel_electro + cryo_dmg_ * base_sel_cryo + anemo_dmg_ * base_sel_anemo + geo_dmg_ * base_sel_geo + dendro_dmg_ * base_sel_dendro + dmg_charged_ + if(cond_depthBuff, 30, 0) + if(cond_bolideBuff, 40, 0) + if(cond_martialBuff, 25, 0)"
+        "formula": "allDmg_ + (physical_dmg_ + base_physical_dmg_) * base_sel_physical + (pyro_dmg_ + base_pyro_dmg_) * base_sel_pyro + (hydro_dmg_ + base_hydro_dmg_) * base_sel_hydro + (electro_dmg_ + base_electro_dmg_) * base_sel_electro + (cryo_dmg_ + base_cryo_dmg_) * base_sel_cryo + (anemo_dmg_ + base_anemo_dmg_) * base_sel_anemo + (geo_dmg_ + base_geo_dmg_) * base_sel_geo + (dendro_dmg_ + base_dendro_dmg_) * base_sel_dendro + dmg_charged_ + if(cond_depthBuff, 30, 0) + if(cond_bolideBuff, 40, 0) + if(cond_martialBuff, 25, 0)"
       },
       {
         "id": "dmgBonusPlunge",
         "name": "DMG bonus (plunge attack)",
-        "formula": "allDmg_ + physical_dmg_ * base_sel_physical + pyro_dmg_ * base_sel_pyro + hydro_dmg_ * base_sel_hydro + electro_dmg_ * base_sel_electro + cryo_dmg_ * base_sel_cryo + anemo_dmg_ * base_sel_anemo + geo_dmg_ * base_sel_geo + dendro_dmg_ * base_sel_dendro + dmg_plunge_"
+        "formula": "allDmg_ + (physical_dmg_ + base_physical_dmg_) * base_sel_physical + (pyro_dmg_ + base_pyro_dmg_) * base_sel_pyro + (hydro_dmg_ + base_hydro_dmg_) * base_sel_hydro + (electro_dmg_ + base_electro_dmg_) * base_sel_electro + (cryo_dmg_ + base_cryo_dmg_) * base_sel_cryo + (anemo_dmg_ + base_anemo_dmg_) * base_sel_anemo + (geo_dmg_ + base_geo_dmg_) * base_sel_geo + (dendro_dmg_ + base_dendro_dmg_) * base_sel_dendro + dmg_plunge_"
       },
       {
         "id": "dmgBonusSkill",
         "name": "DMG bonus (elemental skill)",
-        "formula": "allDmg_ + physical_dmg_ * base_sel_physical + pyro_dmg_ * base_sel_pyro + hydro_dmg_ * base_sel_hydro + electro_dmg_ * base_sel_electro + cryo_dmg_ * base_sel_cryo + anemo_dmg_ * base_sel_anemo + geo_dmg_ * base_sel_geo + dendro_dmg_ * base_sel_dendro + dmg_skill_"
+        "formula": "allDmg_ + (physical_dmg_ + base_physical_dmg_) * base_sel_physical + (pyro_dmg_ + base_pyro_dmg_) * base_sel_pyro + (hydro_dmg_ + base_hydro_dmg_) * base_sel_hydro + (electro_dmg_ + base_electro_dmg_) * base_sel_electro + (cryo_dmg_ + base_cryo_dmg_) * base_sel_cryo + (anemo_dmg_ + base_anemo_dmg_) * base_sel_anemo + (geo_dmg_ + base_geo_dmg_) * base_sel_geo + (dendro_dmg_ + base_dendro_dmg_) * base_sel_dendro + dmg_skill_"
       },
       {
         "id": "dmgBonusBurst",
         "name": "DMG bonus (elemental burst)",
-        "formula": "allDmg_ + physical_dmg_ * base_sel_physical + pyro_dmg_ * base_sel_pyro + hydro_dmg_ * base_sel_hydro + electro_dmg_ * base_sel_electro + cryo_dmg_ * base_sel_cryo + anemo_dmg_ * base_sel_anemo + geo_dmg_ * base_sel_geo + dendro_dmg_ * base_sel_dendro + dmg_burst_"
+        "formula": "allDmg_ + (physical_dmg_ + base_physical_dmg_) * base_sel_physical + (pyro_dmg_ + base_pyro_dmg_) * base_sel_pyro + (hydro_dmg_ + base_hydro_dmg_) * base_sel_hydro + (electro_dmg_ + base_electro_dmg_) * base_sel_electro + (cryo_dmg_ + base_cryo_dmg_) * base_sel_cryo + (anemo_dmg_ + base_anemo_dmg_) * base_sel_anemo + (geo_dmg_ + base_geo_dmg_) * base_sel_geo + (dendro_dmg_ + base_dendro_dmg_) * base_sel_dendro + dmg_burst_"
       },
       {
         "id": "transReactionDamage",

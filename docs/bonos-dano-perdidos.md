@@ -1,77 +1,78 @@
-# Los bonos de daño se pierden entre `finalStats` y las fórmulas
+# Las pasivas de arma sobre `dmg_*` se pierden en `finalStats`
 
-Fecha: 2026-12-08. Encontrado al comparar Alhaitham contra el panel de GO.
+Fecha: 2026-12-08 (rev. 2 — la rev. 1 mezclaba dos cosas y una era falsa).
 
-## El caso medido
+## Lo que SÍ está bien (corregido respecto a la rev. 1)
 
-Con Alhaitham (nivel 80, asc 6, talentos 9/9/9, Wolf-Fang R1, Gladiator 4pc), GO dice:
+La rev. 1 decía que el bono elemental del personaje no entraba en las fórmulas. **Era falso**, o
+al menos no era el motor: la plantilla usaba solo `dendro_dmg_` y omitía `base_dendro_dmg_`. El
+motor separa a propósito:
 
-> **Total DMG Bonus 91.4 % = Total Ele. Skill DMG Bonus 16 % + Total Dendro DMG Bonus 75.4 %**
+| Variable | Contenido |
+|---|---|
+| `dendro_dmg_` | lo que da el **equipo** (46,6) |
+| `base_dendro_dmg_` | lo que da el **personaje** (28,8) |
+| `finalStats.dendro_dmg_` | la **suma** (75,4) |
 
-y `75.4 = Char. Dendro 28.8 + Art. Dendro 46.6`.
+**Corregido en la plantilla** (6 fórmulas): ahora `(dendro_dmg_ + base_dendro_dmg_) * base_sel_dendro`.
+Medido después del cambio: `dmgBonusSkill` pasó de 46,6 a **75,4**. Y el dato es real: **18 de 138**
+personajes traen bono elemental en el dataset (Klee, Zhongli, Albedo, Alhaitham…).
 
-El motor de ZO, para esa misma build:
+## El defecto que queda, y está en el motor
 
-| Dato | Valor | ¿Bien? |
-|---|---|---|
-| `finalStats.dendro_dmg_` | **75,4** | **sí** (28,8 + 46,6) |
-| variable `dendro_dmg_` que lee la fórmula | **46,6** | **no**: pierde el 28,8 del personaje |
-| `finalStats.dmg_skill_` | **0** | **no**: la pasiva de Wolf-Fang no está |
-| variable `dmg_skill_` | **0** | **no** |
-| derivado `dmgBonusSkill` | **46,6** | **no**: le faltan 44,8 puntos de 91,4 |
-
-## Los dos defectos
-
-### 1. La pasiva del arma no llega a `finalStats`
-
-Wolf-Fang R1 da `dmg_skill_: 16` y `dmg_burst_: 16`. La pieza **sí** trae la pasiva:
+`solve` devuelve `finalStats.dmg_skill_ = 0` **con Wolf-Fang equipada**, aunque la pieza trae:
 
 ```json
 { "statId": "dmg_skill_", "value": 16 }
 ```
 
-Pero `finalStats.dmg_skill_` sale **0**. El bono de daño de la habilidad desaparece, y eso
-son 16 puntos de 91,4 en TODOS los golpes de habilidad.
-
-**Afectados:** cualquier arma con pasiva sobre un stat `dmg_*` o `*_dmg_`. No solo Wolf-Fang.
-
-### 2. El bono elemental del PERSONAJE no entra en la fórmula
-
-El perfil trae `base.dendro_dmg_ = 28.8` (la ascensión del personaje). `finalStats` lo cuenta,
-pero la **variable** que lee `dmgBonusSkill` vale 46,6: solo el goblet.
-
-La fórmula es:
+Medido así, en la fuente (no a través de `evaluar`):
 
 ```
-dmgBonusSkill = allDmg_ + ... + dendro_dmg_ * base_sel_dendro + dmg_skill_
+builds: 1
+finalStats.dmg_skill_  = 0        <- la pasiva de 16 no esta
+finalStats.dendro_dmg_ = 75.4     <- esto sí
+piezas de la build: weapon_177@weapon, ...
 ```
 
-Y `dendro_dmg_` ahí vale 46,6, no 75,4. O sea: **`finalStats` y la variable no son el mismo
-número**. Dos fuentes para el mismo dato, que es el patrón que este proyecto ya pagó con
-`finalStats.hp` (error 79).
+Y sin embargo, cuando el objetivo **es solo** `dmg_skill_`, sí vale 16. O sea: el valor existe en
+algun camino y no en el que construye `finalStats`. Dos caminos para el mismo dato.
 
-## Por qué importa
+### Por qué importa
 
-El `dmgBonus` es un factor multiplicativo de **todo** el daño. Un error de 44,8 puntos sobre 91,4
-es un **23 % de daño de menos** en cada golpe. Medido: Alhaitham Rush −26 %, proyección −32 %.
+GO: `Total DMG Bonus 91.4 % = Skill 16 (Wolf-Fang) + Dendro 75.4`. Sin el 16, ZO da 75,4: **15,6
+puntos de bono de daño**, que multiplican todo el golpe. Medido en Alhaitham: Rush −2,4 %,
+proyección −12,7 % (la proyección lleva además la A2).
 
-Y no es cosa de Alhaitham: cualquier personaje con bono elemental de ascensión (casi todos) o con
-un arma de pasiva `dmg_*` está afectado. Eso es prácticamente el catálogo entero.
+**Alcance:** cualquier arma con pasiva sobre `dmg_skill_`, `dmg_burst_`, `dmg_normal_` o un
+`*_dmg_`. Son 145 de 253 armas con pasiva en el catálogo.
 
-## Dónde está el arreglo, y por qué no lo hago ahora
+## Dónde está
 
-Los dos viven en `libs/core-engine` (`optimizer.ts`): es donde se construyen el vector de stats
-por candidato y las variables que leen las fórmulas.
+`libs/core-engine/src/lib/optimizer.ts`, entre el vector de cada candidato (`:1588`, donde la
+pasiva se suma) y la construcción de `finalStats` (`:2024`, que usa `totals`).
 
-**La regla del plan dice que `libs/core-engine` no se toca sin justificación y aprobación.** Este
-es exactamente el caso que la regla contempla: no es un defecto de la plantilla, es el motor
-perdiendo datos entre dos de sus propias salidas.
+## Lo que NO hago
 
-## Lo que hace falta decidir
+- **No lo compenso** en la plantilla ni en `hit-objectives.ts`: sería duplicar el cálculo para
+  tapar la pérdida y volvería a divergir.
+- **No sigo cambiando `optimizer.ts`** sin aprobación: la regla del plan lo exige, y este es
+  justo el caso que contempla.
 
-1. **¿Se autoriza tocar `optimizer.ts`** para que las variables de bono de daño y `finalStats`
-   lean la misma fuente? Es el arreglo de fondo.
-2. O bien: **¿se documenta como deuda** y se sigue con lo que sí se puede hacer sin el motor?
+## Nota del auditor
 
-Lo que **no** se hace: compensar el número en la plantilla o en `hit-objectives.ts`. Sería
-duplicar el cálculo para tapar la pérdida, y volvería a divergir.
+Tras la corrección, el auditor avisa (`AUD-VAR-03`): los 8 `*_dmg_` están en solo 1-5 de 138
+perfiles. No es un defecto nuevo: **solo 18 personajes del dataset traen bono elemental**
+(Razor 30 físico, Klee 28,8 pyro, Zhongli 28,8 geo, Alhaitham 28,8 dendro…). Los otros 120 no lo
+traen, así que `base_*_dmg_` vale 0 para ellos.
+
+La fórmula es correcta para los 18. Para los otros 120 el término no cambia nada, que es lo
+esperado: no tienen ese bono.
+
+## Corrección de método
+
+En esta sesión di **tres diagnósticos distintos** para este mismo número, y dos eran falsos:
+primero "el bono elemental no entra", después "la pasiva del arma no llega", después "el bono
+está bien y falta el arma". La causa de los tres bandazos: medía a través de `evaluar`, que
+recalcula las variables, en vez de mirar `solve` directamente. El dato bueno salió al bajar un
+nivel.
