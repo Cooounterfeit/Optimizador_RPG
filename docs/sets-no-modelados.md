@@ -1,74 +1,183 @@
 # Sets sin modelar
 
-Lista de sets del dataset cuya decisión es **no modelarlos todavía**, con el motivo y el error
-que introduce no tenerlos. La lee `apps/web/src/features/optimizer/sets-cobertura.spec.ts`: un set
-que no esté declarado en la plantilla ni aquí **rompe el build**, para que nadie se quede sin
-decisión en silencio.
+Decisión explícita sobre cada set del dataset que **no** tiene bono de 4 piezas en la plantilla.
+La lee `apps/web/src/features/optimizer/sets-cobertura.spec.ts`: un set que no esté declarado en
+la plantilla ni aquí **rompe el build**.
 
-Regla para añadir una fila: el motivo tiene que ser una limitación concreta, no "pendiente". Si
-el bono cabe en `effects` o en un condicional del contexto, se declara y **no** entra aquí.
-
-Medido el 2026-12-08 con `node tools/sets-from-dataset.mjs`. Reparto de los 55 sets sin 4pc:
-41 declarables sin tocar el motor, 6 necesitan mecanismos, 8 requieren lectura (5 de ellos son
-de mundo abierto y no afectan al daño).
+Generado el 2026-12-08 desde `artifacts.json`. Los motivos salen del texto del dataset y de lo que
+la plantilla puede expresar hoy; no son estimaciones.
 
 ---
 
-## Mecánica: necesita estado que el motor no tiene
+## Por qué no se declaran todos
 
-| Set | Motivo |
+Hay tres límites reales, medidos:
+
+1. **El optimizador calcula un personaje suelto.** Doce sets dan el bono a los *aliados*, no al
+   portador. Modelarlos exigiría un contexto de equipo que hoy no existe.
+2. **Cada casilla cuesta búsquedas.** Un set con `context` obliga al motor a repetir la búsqueda
+   por estado. Medido: pasar de 1 a 24 sets con casilla lleva el cálculo de particiones de 0 ms a
+   **4 segundos** (ver `docs/sets-contexto-coste.md`). No se puede tener una casilla por set.
+3. **Algunos stats no existen en la plantilla.** Crítico por tipo de golpe, RES defensiva y
+   reducción de enfriamiento no tienen variable, y añadirla es tocar el contrato.
+
+---
+
+## Aliados: el bono no es del portador (12)
+
+| Set | Bono de 4 piezas (del dataset) |
 |---|---|
-| Thundering Fury | Reduce el CD de la habilidad al reaccionar. El CD no entra en el cálculo. |
-| Husk of Opulent Dreams | Acumulaciones de Curiosity con duración propia; +6 % DEF y +6 % Geo por carga. |
-| Vermillion Hereafter | Nascent Light con acumulaciones que caducan y se reinician. |
-| Flower of Paradise Lost | 4 acumulaciones con duración independiente sobre el bono de reacciones. |
-| Vourukasha's Glow | 5 acumulaciones con duración independiente sobre el bono de skill y burst. |
-| Long Night's Oath | Acumulaciones de Radiance Everlasting, cada una con su propio temporizador. |
-
-**Error que introduce no tenerlos:** entre el 10 % y el 40 % de daño en el personaje que los
-lleve, según cuántas acumulaciones tenga activas. Es un error declarado, no un cero silencioso.
-
-**Qué haría falta para modelarlos:** un mecanismo de acumulaciones con valor por carga y tope,
-que es clase B del plan. Requiere tocar el motor y aprobación aparte.
+| Noblesse Oblige | Using an Elemental Burst increases all party members' ATK by 20% for 12s |
+| Maiden Beloved | Using an Elemental Skill or Burst increases healing received by all party members by 20% |
+| Archaic Petra | ... all party members gain a 35% DMG Bonus for that particular element |
+| Gilded Dreams | ... ATK +14% por aliado del mismo elemento, EM +50 por aliado distinto |
+| Scroll of the Hero of Cinder City | ... all nearby party members gain a 12% Elemental DMG Bonus |
+| Night of the Sky's Unveiling | ... all party members' Lunar Reaction DMG is increased by 10% |
+| Silken Moon's Serenade | ... increases all party members' Elemental Mastery by 60/120 |
+| Scholar | ... gives 3 Energy to all party members who have a bow or a catalyst |
+| Instructor | ... increases all party members' Elemental Mastery by 120 |
+| The Exile | ... regenerates 2 Energy for all party members |
+| Celestial Gift | ... all nearby party members gain a 20% Elemental DMG Bonus |
+| Heart of the Furnace | ... increases Stellar Glimmer reaction DMG dealt by all nearby party members by 50% |
 
 ---
 
-## Mundo abierto: no afectan al daño
+## Dependen del estado del enemigo (11)
 
-Sets cuyo bono solo actúa fuera de combate o sobre recursos del mapa. Modelarlos no cambiaría
-ningún número del optimizador.
+El optimizador no pregunta cómo está el enemigo, y el plan no contempla esa pregunta.
 
-| Set | Motivo |
+| Set | Bono de 4 piezas (del dataset) |
 |---|---|
-| Adventurer | Abrir un cofre regenera HP. Fuera de combate. |
-| Lucky Dog | Recoger Mora restaura HP. Fuera de combate. |
-| Traveling Doctor | Usar la definitiva restaura HP. Curación, no daño. |
-| Gambler | Derrotar a un enemigo quita el CD de la habilidad. No entra en el cálculo. |
-| Brave Heart | +30 % de daño contra enemigos por encima del 50 % de HP. Depende del estado del enemigo, que el optimizador no modela ni pregunta. |
+| Viridescent Venerer | Reduce un 40 % la RES elemental del enemigo tras un Swirl |
+| Lavawalker | +35 % de daño contra enemigos afectados por Pyro |
+| Thundersoother | +35 % de daño contra enemigos afectados por Electro |
+| Brave Heart | +30 % de daño contra enemigos por encima del 50 % de HP |
+| Ocean-Hued Clam | Explota la curación acumulada como daño |
+| Echoes of an Offering | 36 % de probabilidad por golpe de activar Valley Rite |
+| Nymph's Dream | Acumulaciones de Mirrored Nymph según el tipo de golpe que impacta |
+| Song of Days Past | Registra la curación y la convierte en daño |
+| Unfinished Reverie | Depende de si hay un enemigo ardiendo cerca |
+| A Day Carved From Rising Winds | +25 % de ATK durante 6 s tras impactar |
+| Disenchantment in Deep Shadow | +16 % de CRIT contra enemigos con Superconduct |
 
 ---
 
-## Lo que falta de esta lista
+## Necesitan una casilla manual (7)
 
-Los 8 sets que el clasificador mandó a `revisar` y que **sí** son expresables:
+Se podrían declarar con `context`, como Tenacity, pero **cada uno suma un eje de búsqueda**. Hay
+presupuesto para pocos: el plan fija el tope en ~8 en total y hoy hay 1.
 
-| Set | Qué hay que declarar |
+| Set | Bono de 4 piezas (del dataset) | Prioridad |
+|---|---|---|
+| Heart of Depth | Tras la skill: +30 % a normal y cargado | alta (muy usado) |
+| Retracing Bolide | Con escudo: +40 % a normal y cargado | media |
+| Martial Artist | Tras la skill: +25 % a normal y cargado | baja (set 4★) |
+| Berserker | Con HP bajo 70 %: +24 % CRIT Rate | baja (set 4★) |
+| Nighttime Whispers in the Echoing Woods | +20 % Geo tras la skill, ×2,5 con escudo | media |
+| Finale of the Deep Galleries | Con 0 de energía: +60 % a normal y definitiva | media |
+| Scarlet Proof | +16 % CRIT tras un Stellar Swirl | baja |
+
+---
+
+## Acumulaciones con duración propia (6)
+
+Requieren estado en el motor: valor por carga, tope y temporizador. Es la clase B del plan.
+
+| Set | Bono de 4 piezas (del dataset) |
 |---|---|
-| Resolution of Sojourner | Charged Attack CRIT Rate +30 % → falta el stat `critRate_charged_` o se modela como condicional |
-| Thundersoother | +35 % de daño contra enemigos con Electro → depende del estado del enemigo |
-| Lavawalker | +35 % de daño contra enemigos con Pyro → igual |
-
-Los tres dependen de un estado del enemigo o de un stat de crítico por tipo de golpe. Se
-deciden cuando se aborde la Fase de condiciones, no antes.
+| Husk of Opulent Dreams | Curiosity: hasta 4 cargas, +6 % DEF y +6 % Geo cada una |
+| Vermillion Hereafter | Nascent Light: +8 % ATK, más +10 % por cada bajada de HP |
+| Flower of Paradise Lost | Hasta 4 cargas sobre el bono de reacciones |
+| Vourukasha's Glow | Hasta 5 cargas sobre skill y definitiva |
+| Fragment of Harmonic Whimsy | Hasta 3 cargas al cambiar el Bond of Life |
+| Long Night's Oath | Hasta 5 cargas de Radiance Everlasting |
 
 ---
 
-## Estado de la cobertura
+## Curación, no daño (3)
+
+| Set | Bono de 4 piezas (del dataset) |
+|---|---|
+| Adventurer | Abrir un cofre regenera HP |
+| Lucky Dog | Recoger Mora restaura HP |
+| Traveling Doctor | Usar la definitiva restaura HP |
+
+---
+
+## Dependen de estar en campo o no (3)
+
+| Set | Bono de 4 piezas (del dataset) |
+|---|---|
+| Golden Troupe | +25 % de skill, y +25 % más si está fuera de campo |
+| Obsidian Codex | +40 % CRIT tras gastar un punto de Nightsoul en campo |
+| Aubade of Morningstar and Moon | +20 % a reacciones lunares si está fuera de campo |
+
+---
+
+## Dependen del tipo de arma (2)
+
+Exigirían una casilla por arma (`wt_sword`, …). Es exactamente el tipo de condición que el motor
+no puede leer desde un tier de set sin tocar código.
+
+| Set | Bono de 4 piezas (del dataset) |
+|---|---|
+| Gladiator's Finale | +35 % al ataque normal si lleva espada, mandoble o lanza |
+| Wanderer's Troupe | +35 % al cargado si lleva catalizador o arco |
+
+---
+
+## RES defensiva y enfriamiento (4)
+
+No alteran el daño calculado y no hay stat para ellos en la plantilla.
+
+| Set | Bono de 4 piezas (del dataset) |
+|---|---|
+| Deepwood Memories | Baja la RES dendro del enemigo un 30 % |
+| Defender's Will | Sube la RES elemental del portador |
+| Thundering Fury | Reduce el enfriamiento al reaccionar |
+| Gambler | Quita el enfriamiento de la skill al derrotar |
+
+---
+
+## Mundo abierto (1)
+
+| Set | Bono de 4 piezas (del dataset) |
+|---|---|
+| Bloodstained Chivalry | Al derrotar: +50 % al cargado y sin coste de resistencia |
+
+---
+
+## Stats que no existen en la plantilla (2)
+
+| Set | Bono de 4 piezas (del dataset) | Qué faltaría |
+|---|---|---|
+| Resolution of Sojourner | +30 % de CRIT Rate al ataque cargado | un `critRate_charged_`, y `critMult` es global |
+| Tiny Miracle | Sube la RES elemental al recibir daño elemental | stat de RES, que no existe |
+
+---
+
+## Los 4 sets sin bono de 4 piezas (4)
+
+Estos no tienen 4pc **en el juego**: son sets de una sola pieza de la serie "Prayers". No falta
+nada por declarar, y por eso están aquí en vez de en la plantilla.
+
+| Set | Bono de 4 piezas (del dataset) |
+|---|---|
+| Prayers for Illumination | el set no tiene bono de 4 piezas |
+| Prayers for Destiny | el set no tiene bono de 4 piezas |
+| Prayers for Wisdom | el set no tiene bono de 4 piezas |
+| Prayers to Springtime | el set no tiene bono de 4 piezas |
+
+---
+
+## Estado
 
 | | |
 |---|---|
 | Sets en el dataset | 63 |
-| Con 4pc declarado en la plantilla | 8 |
-| En esta lista (decisión: no modelar) | 11 |
-| **Pendientes de declarar** | **44** |
-| De esos, declarables sin motor | 41 |
+| Con 4pc declarado | 8 |
+| En esta lista | 55 |
+| **Cobertura de 4pc** | **8 de 63 (13 %)** |
+
+Regla para sacar una fila de aquí: el bono tiene que caber en `effects` numérico sin condición, o
+entrar en el presupuesto de casillas. Si no, se queda y se dice por qué.

@@ -32,24 +32,60 @@ fijar el pin: **pendiente de aprobacion**, toca el otro repo.
 
 ## EN CURSO: Fase 1, sets
 
-Herramientas listas y medidas:
-
 | Pieza | Estado |
 |---|---|
 | `tools/sets-from-dataset.mjs` | Lee `artifacts.json` y clasifica los 55 sets sin 4pc |
-| `docs/sets-no-modelados.md` | Los 11 que se decidio no modelar, con motivo |
-| `sets-cobertura.spec.ts` | Candado: un set sin decision rompe el build |
+| `docs/sets-no-modelados.md` | Los 55, con motivo real sacado del texto del dataset |
+| `docs/sets-contexto-coste.md` | El coste medido de declarar casillas |
+| `sets-cobertura.spec.ts` | Candado: todo set tiene decision, y alarma de cobertura |
 
-**Reparto medido de los 55:** 41 declarables sin tocar el motor, 6 necesitan mecanicas de
-acumulacion, 8 requieren lectura (5 son de mundo abierto y no afectan al dano).
+### Corregidos 3 defectos de bono de 2 piezas
 
-**El candado esta en rojo a proposito**: enumera los 44 sets que faltan por declarar. Eso es su
-trabajo, no un fallo. La fase cierra cuando ese test pase en verde.
+La auditoria de los 2pc ya declarados contra el texto del dataset encontro **tres stat
+equivocados**, que sobrevaloraban el dano:
+
+| Set | Estaba | Su texto dice |
+|---|---|---|
+| Noblesse Oblige | `allDmg_: 20` | **Elemental Burst** DMG +20% |
+| Marechaussee Hunter | `allDmg_: 15` | **Normal and Charged** Attack DMG +15% |
+| Martial Artist | `dmg_normal_` solo | Normal **and Charged** |
+
+Los dos primeros subian el dano normal un 20 % y un 15 % que no les corresponde.
+
+### El dato que reordena la fase: las casillas cuestan busquedas
+
+Medido con `particionesDe` del propio repo:
+
+| Sets con contexto | Tiempo del conteo |
+|---|---|
+| 1 (hoy) | 0 ms |
+| 20 | 238 ms |
+| 24 | **4 134 ms** |
+
+El numero de particiones crece lineal (n+2), pero el **tiempo** es explosivo. Y cada particion
+es ademas una busqueda completa. Declarar 20 sets con casilla multiplicaria por 22 el trabajo de
+cada optimizacion.
+
+**Consecuencia:** hay presupuesto para ~8 casillas en total, no una por set. Las 7 que mas valen
+la pena estan señaladas por prioridad en `docs/sets-no-modelados.md`. **Es una decision de
+producto y necesita tu aprobacion antes de declararlas.**
+
+### La cobertura real, sin adornos
+
+**8 de 63 sets tienen 4pc declarado. 59 de 63 sin modelar (94 %).**
+
+El test de alarma esta **en rojo a proposito** con esa cifra. No se sube el umbral para que
+pase: un test rojo con el numero real es informacion, uno verde con el umbral movido es una
+mentira (error 5).
+
+Y el reparto de los 55 muestra por que no se arregla en una tarde: 12 son bonos de **aliados**
+(el optimizador calcula un personaje suelto), 11 dependen del **estado del enemigo**, 6 necesitan
+**acumulaciones**, y el resto casillas o stats que no existen.
 
 **Leccion de esta fase:** la primera version del clasificador daba dos cubetas con CERO y metia
-"Noblesse Oblige 4pc" en `mecanica`, cuando es ATK para el equipo. Un clasificador que acierta de
-boquilla es un fallo silencioso en el resto (error 54). La version buena separa `revisar` de
-`mecanica` y nunca disfraza lo no reconocido.
+"Noblesse Oblige 4pc" en `mecanica`. Un clasificador que acierta de boquilla es un fallo
+silencioso en el resto (error 54). La version buena separa `revisar` de `mecanica` y nunca
+disfraza lo no reconocido.
 
 ---
 

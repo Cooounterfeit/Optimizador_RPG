@@ -206,7 +206,7 @@
             "pieces": 2,
             "label": "2-Piece",
             "effects": {
-              "allDmg_": 20
+              "dmg_burst_": 20
             }
           }
         ]
@@ -555,7 +555,8 @@
             "pieces": 2,
             "label": "2-Piece",
             "effects": {
-              "allDmg_": 15
+              "dmg_normal_": 15,
+              "dmg_charged_": 15
             }
           },
           {

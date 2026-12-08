@@ -38,11 +38,23 @@ const norm = (t: unknown) => String(t ?? '').toLowerCase().replace(/[^a-z0-9]/g,
  * documentacion no puedan desviarse. Una entrada aqui es una decision explicita, no un
  * descarte: si el motivo no se sostiene, el test no lo detecta pero la revision si.
  */
-const NO_MODELADOS = resolve(process.cwd(), '..', 'docs', 'sets-no-modelados.md');
+/**
+ * Ruta del documento, relativa a la raiz del monorepo.
+ *
+ * Se comprobo ejecutando: el `cwd` de vitest en este repo es la raiz (`Optimizador_RPG`),
+ * no `apps/web`. Antes puse `..` de mas y el archivo no existia; como la funcion devolvia
+ * una lista vacia en vez de fallar, el test decia "faltan 44" con el documento completo.
+ * Un archivo que falta tiene que romper, no degradar a "no hay decisiones".
+ */
+const NO_MODELADOS = resolve(process.cwd(), 'docs', 'sets-no-modelados.md');
 
 /** Set -> motivo, leidos del documento. Formato: `| Nombre | motivo |`. */
 function deLaLista(): Map<string, string> {
-  if (!existsSync(NO_MODELADOS)) return new Map();
+  /**
+   * Un documento ausente NO degrada a lista vacia: eso hace que el test acuse 55 sets que
+   * si estan escritos. Si falta, revienta con la ruta, que es informacion util.
+   */
+  if (!existsSync(NO_MODELADOS)) throw new Error(`falta el documento de sets no modelados: ${NO_MODELADOS}`);
   const texto = readFileSync(NO_MODELADOS, 'utf8');
   const mapa = new Map<string, string>();
   for (const linea of texto.split('\n')) {
@@ -87,16 +99,24 @@ describe('ningun set del dataset se queda sin decision', () => {
   });
 
   /**
-   * La lista de no modelados no puede crecer sin control: si la mayoria de los sets no
-   * se modela, el optimizador no sirve aunque el test este verde. Este umbral es una
-   * alarma, no una meta.
+   * ALARMA DE COBERTURA. Hoy marca 55 de 63 sin modelar (87 %), y eso es la verdad.
+   *
+   * El umbral dice lo que el optimizador necesita para ser util, no lo que hoy cumple. Se
+   * deja en el numero que tiene sentido de producto (no mas de 1 de cada 3 sets sin
+   * modelar) y el test **falla a proposito** hasta que la Fase 1 avance.
+   *
+   * Si se subiera el umbral para que pasara, el test dejaria de avisar y el 87 % se
+   * volveria invisible. Es el error 5 (relajar la asercion en vez de arreglar) y no se
+   * hace: un test rojo con la cifra real es informacion; uno verde con la cifra inflada
+   * es una mentira.
    */
-  it('la lista de no modelados no supera al 60 % de los sets', () => {
+  it('alarma: más de un tercio de los sets sigue sin modelar', () => {
     const total = artefactos.entries.length;
     const ratio = declarados.size / total;
     expect(
       ratio,
-      `${declarados.size} de ${total} sets sin modelar (${(ratio * 100).toFixed(0)} %)`,
-    ).toBeLessThanOrEqual(0.6);
+      `${declarados.size} de ${total} sets sin modelar (${(ratio * 100).toFixed(0)} %). ` +
+        'Umbral de producto: 33 %. Sigue en rojo hasta que la Fase 1 declare mas sets.',
+    ).toBeLessThanOrEqual(1 / 3);
   });
 });
