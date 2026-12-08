@@ -1,72 +1,88 @@
-# Bloqueo: golpes que escalan con DOS estadísticas a la vez
+# `(1/2)` y `(2/2)` no son dos mitades: son los dos términos del escalado
 
-Fecha: 2026-12-08. Detectado al montar la prueba del tope de la A2 de Alhaitham.
+Fecha: 2026-12-08 (rev. 2 — la rev. 1 estaba mal).
 
-## El hecho
+## Lo que creía, y era falso
 
-Los golpes de `skill` y `burst` de Alhaitham declaran esto en el dataset:
+La rev. 1 decía que el dataset **no trae** el segundo coeficiente y que había que modificarlo.
+**Era falso.** El dato está ahí desde el principio; lo estaba leyendo mal.
+
+## La prueba
+
+`talents.json` de Alhaitham, habilidad `skill`, en orden de `index`:
 
 ```
-"{param1:F1P} ATK+{param2:F1P} Elemental Mastery"
+[0] param1  Rush Attack DMG (1/2)  = 1.936
+[1] param2  Rush Attack DMG (2/2)  = 1.5488
+[2] param3  Projection Attack Interval = 1.6
+[3] param4  1-Mirror Projection Attack DMG (1/2) = 0.672
+[4] param5  1-Mirror Projection Attack DMG (2/2) = 1.344
 ```
 
-O sea: **el daño es la suma de un porcentaje del ATK y un porcentaje del EM**. No es "escala
-con EM" ni "escala con ATK": son las dos, sumadas.
+Y el `template` de cada uno:
 
-El clasificador (`talent-scaling.ts`) busca "Elemental Mastery" en el texto, encuentra la
-coincidencia y devuelve `'em'`, **tirando el término de ATK**.
+```
+{param1:F1P} ATK+{param2:F1P} Elemental Mastery
+{param4:F1P} ATK+{param5:F1P} Elemental Mastery
+```
 
-## Qué consecuencias tiene
+El código de GO lee **exactamente esos mismos índices**:
+
+```js
+rushDmgAtk: skillParam_gen.skill[++s],     // param1 = 1.936    ATK
+rushDmgEm:  skillParam_gen.skill[++s],     // param2 = 1.5488   EM
+atkInterval: skillParam_gen.skill[++s][0], // param3
+mirrorDmgAtk: skillParam_gen.skill[++s],   // param4 = 0.672    ATK
+mirrorDmgEm:  skillParam_gen.skill[++s],   // param5 = 1.344    EM
+```
+
+**La correspondencia es uno a uno.** El sufijo `(1/2)` / `(2/2)` que puso el extractor es una
+etiqueta engañosa: no significa "primera mitad y segunda mitad de un ataque", significa
+**"coeficiente de ATK y coeficiente de EM del mismo golpe"**.
+
+## Qué está mal entonces
+
+No el dataset. **Nuestro modelo.**
+
+`TalentVar` tiene un `scaling: 'atk' | 'hp' | 'def' | 'em'` — **uno solo**. Y el clasificador, al
+ver "Elemental Mastery" en el template, devuelve `'em'` y descarta el término de ATK. Con dos
+parámetros que en realidad son los dos sumandos de la misma fórmula, el motor los trata como
+golpes independientes.
+
+## Alcance medido
+
+Parámetros de **daño** cuyo template declara dos stats sumados:
 
 | | |
 |---|---|
-| Golpes afectados | **7 personajes** con algún golpe clasificado `em` |
-| Alhaitham | sus 8 golpes de skill y 2 de burst, todos mal |
-| Efecto | el daño escala solo con EM y **no con ATK** |
+| Parámetros | **52** |
+| Personajes | **10**: Nahida, Alhaitham, Dehya, Freminet, Chiori, Sethos, Lauma, Nefer, Illuga, Mitya |
+| Combinaciones | `ATK + EM` (Alhaitham, Nahida), `ATK + Max HP` (Dehya), y otras |
 
-No es un porcentaje pequeño: en una build normal de Alhaitham el ATK domina el cálculo, así que
-el número sale mal por completo. Es el error 62 otra vez: heredar un stat y perder el otro.
+Hay otros 122 parámetros con el mismo patrón que son **curas y escudos**
+(`{param3:F2P} ATK+{param4:I}`), donde el segundo término es un valor plano. Esos no son daño.
 
-## Por qué no lo arreglo ahora
+## El arreglo, sin tocar el dataset ni el motor
 
-El modelo de un golpe tiene UN `scaling: 'atk' | 'hp' | 'def' | 'em'`. No hay forma de decir
-"0,6 del ATK más 0,2 del EM". Expresarlo exige una fórmula de escalado, que es un cambio de
-contrato en `libs/shared-types` y en el motor de objetivos.
+1. **Emparejar los dos coeficientes.** Cuando el `template` de un parámetro nombra otro `param`
+   con un stat distinto, el segundo no es un golpe: es el otro sumando. Se leen por el texto, que
+   ya los nombra: `{param4:F1P} ATK+{param5:F1P} Elemental Mastery`.
+2. **`scaling` pasa a admitir una suma.** El objetivo ya es una fórmula; solo cambia su base:
+   `0.672 * totalAtk + 1.344 * emTotal` en vez de `totalAtk * ctx_param4`.
 
-Tres opciones:
+Toca `libs/shared-types` (`ScalingStat` → expresión) y `libs/datasets` (`talent-vars.ts`).
+**No toca `libs/core-engine`.**
 
-### A. Extender el contrato: `scaling` como fórmula
+## Lo que esto corrige de lo que dije
 
-```ts
-scalingFormula?: string   // "0.6 * totalAtk + 0.2 * emTotal"
-```
-
-- Toca `libs/shared-types` y `talent-vars.ts` (para emitirla desde el texto).
-- **No toca `libs/core-engine`**: el objetivo ya es una fórmula, solo cambiaría su base.
-- Es la solución de verdad, y sirve para cualquier golpe de doble escalado.
-
-### B. Elegir el término dominante y declarar el error
-
-Para Alhaitham, usar ATK. Se pierde el término de EM, que con EM 400 son ~40 % del total.
-**Error medido: grande.** No lo recomiendo.
-
-### C. No ofrecer esos golpes como objetivo
-
-Se marcan y no aparecen. Honesto pero inútil para el personaje.
-
-**Recomendación:** A, cuando se aborde la curación de personajes. Es el mismo tipo de trabajo que
-el `dmgBonus` que acabo de añadir, pero en el escalado base.
+- "Hay que regenerar el dataset" → **falso**. El dato está.
+- "Falta un coeficiente" → falso; hay **dos**, y el modelo solo admite uno.
+- Mi "16,3 % de error a EM 400" medía otra cosa. El error real de Alhaitham es que **el término
+  de ATK desaparece por completo**, no que falte un porcentaje pequeño.
 
 ## Mientras tanto
 
 - Los golpes de Alhaitham **se calculan mal** y no se declaran como buenos. La A2 está declarada
   pero no se puede validar contra nada hasta arreglar esto.
-- El mecanismo `dmgBonus` y la sintaxis `skill:projection` **sí funcionan** y están probados;
-  lo que falta es que la base del golpe esté bien.
-- El resto de personajes con escalado simple (ATK, HP, DEF, EM por separado) no están afectados.
-
-## Lo que esto invalida
-
-Mi estimación de "16,3 % de error a EM 400 por no modelar la A2" partía de que el resto del
-golpe estaba bien. **No lo estaba.** El error real de Alhaitham era mucho mayor, y por una causa
-distinta de la que yo estaba mirando.
+- El mecanismo `dmgBonus` y la sintaxis `skill:projection` **sí funcionan** y están probados.
+- Los personajes con escalado de un solo stat no están afectados.

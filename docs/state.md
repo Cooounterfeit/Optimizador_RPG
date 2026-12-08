@@ -47,7 +47,13 @@ fijar el pin: **pendiente de aprobacion**, toca el otro repo.
   138 entradas del dataset. Da el resultado correcto por casualidad (todos los personajes tienen
   0 de EM base). Ver `docs/emTotal-campo-inexistente.md`.
 - **Los golpes de Alhaitham escalan con ATK + EM sumados**, y el clasificador se queda con uno
-  y tira el otro. Afecta a **7 personajes**. Ver `docs/escalado-doble-bloqueo.md`.
+  y tira el otro. Afecta a **10 personajes, 52 parámetros**.
+
+  **El dataset NO hay que tocarlo: el dato ya está.** Los pares `(1/2)` / `(2/2)` que puso el
+  extractor no son dos mitades del ataque, son **el coeficiente de ATK y el de EM del mismo
+  golpe**. Verificado contra el código de GO: `rushDmgAtk`/`rushDmgEm` leen exactamente los
+  índices `param1`/`param2`. El fallo es del **modelo**, que admite un solo `scaling`.
+  Ver `docs/escalado-doble-bloqueo.md`.
 - **No se puede validar la A2 contra nada** hasta arreglar el anterior: el daño del golpe está
   mal por la base, así que comparar contra GO mide dos errores a la vez.
 
