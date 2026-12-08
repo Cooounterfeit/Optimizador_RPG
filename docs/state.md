@@ -3,8 +3,57 @@
 Foto del trabajo en curso. Se actualiza al cerrar cada bloque, no al final de cada sesion.
 Si algo de aqui contradice al codigo, manda el codigo: este archivo es una ayuda, no una fuente.
 
-Ultima actualizacion: 2026-12-07 (tarde: el instrumento de medicion reparado).
-Ultimo bloque cerrado: **el instrumento de medicion**. Ver abajo.
+Ultima actualizacion: 2026-12-08 (Fase 0 del plan de paridad + Fase 1 arrancada).
+Ultimo bloque cerrado: **Fase 0**. Ver abajo.
+
+## CERRADO: Fase 0 del plan (desbloquear)
+
+**Los e2e existen y pasan.** Nunca se habian ejecutado en las sesiones anteriores y no sabia si
+funcionaban:
+
+```
+27 passed (2.0m)   <- chromium, los 27 casos
+```
+
+Los 7 archivos (`auth`, `damage`, `example`, `inventory`, `inventory-import`, `optimizer`,
+`skills`) son 27 casos. **Firefox y WebKit no se pudieron correr**: falta el binario
+(`ms-playwright/firefox-1543`), que es entorno y no un fallo de la app. Queda dicho, no tapado.
+
+Nota de tiempo: Playwright tarda porque compila el preview con Nx (`--skip-nx-cache`). Un primer
+intento parecia colgado a los 20 minutos y era compilacion. Si se relanza, darle 15-20 minutos
+antes de sospechar.
+
+**Y un hallazgo que cambia el orden de trabajo:** ver `docs/dataset-desactualizado.md`. El CDN
+sirve `ascension: undefined` en **los 138 personajes**; el disco lo tiene en todos. Lo detecto
+`tools/check-dataset-pin.mjs`, escrito en esta fase. Requiere regenerar el dataset y volver a
+fijar el pin: **pendiente de aprobacion**, toca el otro repo.
+
+---
+
+## EN CURSO: Fase 1, sets
+
+Herramientas listas y medidas:
+
+| Pieza | Estado |
+|---|---|
+| `tools/sets-from-dataset.mjs` | Lee `artifacts.json` y clasifica los 55 sets sin 4pc |
+| `docs/sets-no-modelados.md` | Los 11 que se decidio no modelar, con motivo |
+| `sets-cobertura.spec.ts` | Candado: un set sin decision rompe el build |
+
+**Reparto medido de los 55:** 41 declarables sin tocar el motor, 6 necesitan mecanicas de
+acumulacion, 8 requieren lectura (5 son de mundo abierto y no afectan al dano).
+
+**El candado esta en rojo a proposito**: enumera los 44 sets que faltan por declarar. Eso es su
+trabajo, no un fallo. La fase cierra cuando ese test pase en verde.
+
+**Leccion de esta fase:** la primera version del clasificador daba dos cubetas con CERO y metia
+"Noblesse Oblige 4pc" en `mecanica`, cuando es ATK para el equipo. Un clasificador que acierta de
+boquilla es un fallo silencioso en el resto (error 54). La version buena separa `revisar` de
+`mecanica` y nunca disfraza lo no reconocido.
+
+---
+
+## ANTERIOR: el instrumento de medicion estaba roto, y ahora no
 
 ## CERRADO: el instrumento de medicion estaba roto, y ahora no
 

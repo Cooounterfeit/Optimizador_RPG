@@ -1635,3 +1635,48 @@ usa es una capacidad declarada y no implementada, como el `noElement` del error 
 el reparto de qué se calcula con contexto y qué sin él merece revisarse entero.
 
 ---
+
+## 86. Escribí un clasificador que acertaba de boquilla
+
+**Qué pasó.** El primer `tools/sets-from-dataset.mjs`, que reparte los 55 sets sin 4pc en
+cubetas, devolvió dos cubetas con **CERO** (`estatica` y `golpe`). Pero en la lista apareció
+"Noblesse Oblige 4pc" clasificado como `mecanica`, cuando su texto dice *"increases all party
+members' ATK by 20%"*: es un bono de equipo, no una mecánica.
+
+**Por qué es el error 54 otra vez.** Un clasificador sobre prosa que acierta la mayoría deja el
+resto en silencio. Y peor: yo lo iba a usar para decidir el alcance real de la fase ("41 se
+pueden sin motor"), que es exactamente el número que iba a darte.
+
+**Cómo se detectó.** Por los dos ceros. Un reparto de 55 sets sin un solo set estático es
+imposible por dominio: `atk_`+18 y `hp_`+20 son la mitad del catálogo.
+
+**Corregido.** Reescrito con dos cambios de diseño:
+1. `revisar` es una cubeta propia, no un cajón que se llama `mecanica`. "No reconocido" no se
+   disfraza de diagnóstico.
+2. Cada cubeta se decide por el patrón **y** por lo que el texto dice que afecta (aliado vs
+   portador), no solo por números.
+
+Resultado: 41 declarables / 6 con mecánica / 8 por leer, y los tres casos que motivaron el
+cambio caen donde deben.
+
+**Regla.** Un clasificador se juzga por las entradas que deja **sin clasificar**, no por las que
+acierta. Si un reparto por cubetas devuelve un cero donde el dominio dice que no puede haberlo,
+el clasificador está mal, no el dato.
+
+---
+
+## 87. Di dos veces por muerta una suite que estaba compilando
+
+**Qué pasó.** Lancé `npx playwright test` en segundo plano con `| tail -40`. El pipe bufferiza
+todo hasta el final, así que el log quedaba en **0 bytes**. A los 20 minutos supuse que estaba
+colgada, la maté, y la relancé. Al ejecutarla en primer plano: **27 pasan en 2 minutos**, después
+de una compilación de Nx que es lo que tardaba.
+
+**Cómo se detectó.** Redirigiendo a un archivo en vez de a un pipe y leyendo al terminar.
+
+**Regla.** Un proceso en segundo plano se redirige a un **archivo**, no a un pipe: con un pipe no
+hay forma de ver el progreso, y la ausencia de salida se confunde con un cuelgue. Y antes de
+declarar algo colgado, mirar si el proceso hijo está trabajando (aquí: el servidor de preview
+compilando) en vez de solo el reloj.
+
+---
