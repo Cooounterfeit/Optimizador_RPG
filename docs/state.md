@@ -30,6 +30,22 @@ fijar el pin: **pendiente de aprobacion**, toca el otro repo.
 
 ---
 
+## En curso: Fase 3, mecanismo A2
+
+**El mecanismo está hecho y probado:** `abilities` acepta `"<habilidad>:<subgrupo>"`, y el filtro
+compara contra el nombre del golpe. Sin tocar el esquema ni el motor.
+`a2-subgrupo-golpes.spec.ts` (5 casos, mutación comprobada).
+
+**Pero el A2 real de Alhaitham no cabe en él.** Su texto dice: *"cada punto de EM aumenta el DMG
+de Projection Attacks y de la Burst un 0,1 %, hasta un máximo de 100 %"*. Eso es un **bono de
+daño % que escala con EM y tiene tope**, y el contrato solo tiene `stat` (valor fijo) y
+`flatDamage` (plano sobre el HP).
+
+**Bloqueado, no disimulado.** Tres opciones en `docs/a2-bloqueo-contrato.md`. La recomendada
+exige tocar `libs/shared-types`, y el plan dice que eso necesita aprobación.
+
+---
+
 ## CERRADO: Fase 2, las dos reacciones con la constante equivocada
 
 Dos defectos del mismo tipo: **usar la constante de una familia de reacción en otra**.

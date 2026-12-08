@@ -73,6 +73,49 @@ const formulaDeGolpe = (v: TalentVar, planos: string[] = []): string => {
 /** Etiqueta legible para el selector: el golpe, y de que habilidad sale. */
 const nombreDeGolpe = (v: TalentVar): string => v.hit;
 
+/** Minusculas y solo letras o digitos, para comparar nombres escritos distinto. */
+function normalizar(t: string): string {
+  return String(t ?? '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, '');
+}
+
+/**
+ * Si un efecto declarado aplica a un golpe concreto.
+ *
+ * DOS FORMAS DE DECLARARLO
+ * ------------------------
+ * `"skill"`          toda la habilidad: el Rush Attack y las tres proyecciones.
+ * `"skill:projection"` SOLO los golpes cuyo nombre contenga "projection".
+ *
+ * POR QUE HACE FALTA LA SEGUNDA
+ * -----------------------------
+ * La A2 de Alhaitham da 0,1 % de EM a las **Projection Attacks**, y no al **Rush Attack**,
+ * pero los dos son `skill`. Declararlo como `"skill"` metia el bono tambien en el Rush:
+ * **16,3 % de error** medido a EM 400.
+ *
+ * POR QUE NO UN STAT NUEVO (`dmg_projection_`)
+ * --------------------------------------------
+ * Habria que declarar un stat por cada subgrupo de cada personaje en toda la plantilla, y
+ * eso es "que la plantilla crezca con el contenido". Con la sintaxis en el valor, el
+ * subgrupo vive donde vive el efecto.
+ *
+ * El prefijo se compara contra el NOMBRE del golpe, normalizado, no contra su id: el id es
+ * `t_skill_param7` y no dice nada del golpe.
+ */
+function aplicaA(abilities: string[], v: TalentVar): boolean {
+  const nombre = normalizar(v.hit);
+  return abilities.some((regla) => {
+    const [habilidad, subgrupo] = regla.split(':');
+    if (habilidad !== v.ability) return false;
+    /** Sin subgrupo: toda la habilidad. */
+    if (!subgrupo) return true;
+    return nombre.includes(normalizar(subgrupo));
+  });
+}
+
 /**
  * Los terminos de dano plano que le tocan a un perfil, ya como formula.
  *
@@ -139,7 +182,7 @@ export function hitObjectivesOf(
 
   return golpes.map((v) => {
     /** Un efecto sin `abilities` aplica a todos los golpes. */
-    const aplicables = planos.filter((p) => !p.abilities?.length || p.abilities.includes(v.ability));
+    const aplicables = planos.filter((p) => !p.abilities?.length || aplicaA(p.abilities, v));
     return {
       id: `hit_${v.id}`,
       name: nombreDeGolpe(v),
