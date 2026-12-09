@@ -150,3 +150,38 @@ describe('buildSolveRequest y el contexto', () => {
     expect(withContext({})!.context).toBeUndefined();
   });
 });
+
+describe('buildSolveRequest y los efectos', () => {
+  const conEfectos = {
+    ...template,
+    extensions: {
+      effects: {
+        kind: 'effects',
+        definitions: [{ id: 'strength', name: 'Strength', maxLevel: 2, perLevel: [] }],
+      },
+    },
+  } as unknown as GameTemplate;
+
+  const withEffects = (effects?: { id: string; level: number }[]) =>
+    buildSolveRequest({
+      template: conEfectos,
+      profileId: 'p',
+      profileBase: { level: 20, power: 100 },
+      items,
+      objectiveId: 'damage',
+      constraints: [],
+      skills: {},
+      ...(effects ? { effects } : {}),
+    });
+
+  it('pasa la seleccion al motor', () => {
+    expect(withEffects([{ id: 'strength', level: 2 }])!.effects).toEqual([
+      { id: 'strength', level: 2 },
+    ]);
+  });
+
+  it('sin efectos no inventa el campo', () => {
+    expect(withEffects()!.effects).toBeUndefined();
+    expect(withEffects([])!.effects).toBeUndefined();
+  });
+});

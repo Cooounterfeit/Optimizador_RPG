@@ -328,6 +328,16 @@ export const gameCopy = {
     title: 'Context',
     presets: (count: number) => `${count} preset${count === 1 ? '' : 's'}`,
   },
+  /**
+   * Efectos temporales (pociones, buffs). Los nombres y las etiquetas de nivel
+   * salen de la plantilla; esto es solo el respaldo cuando no los declara.
+   */
+  effects: {
+    title: 'Effects',
+    level: 'Level',
+    active: (count: number) => `${count} active`,
+    ignored: (by: string) => `Ignored while ${by} is active`,
+  },
   errors: {
     missing: 'No optimizer was requested.',
     notFound: 'This optimizer does not exist or is not published.',

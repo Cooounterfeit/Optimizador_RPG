@@ -482,6 +482,37 @@ describe('OptimizerPage con juego real', () => {
     await waitForResultCleared();
   });
 
+  it('pasa los efectos al motor y limpia el resultado al cambiarlos', async () => {
+    vi.stubGlobal('Worker', FakeWorker as unknown as typeof Worker);
+    const conEfectos = {
+      ...seed.template,
+      extensions: {
+        ...(seed.template.extensions ?? {}),
+        effects: {
+          kind: 'effects',
+          definitions: [{ id: 'strength', name: 'Strength', maxLevel: 2, perLevel: [] }],
+        },
+      },
+    } as GameTemplate;
+    useTemplate(conEfectos);
+
+    renderPage();
+    await runAndFinish();
+
+    // Activar un efecto invalida el podio viejo: se calculo sin el.
+    fireEvent.click(screen.getByLabelText('Strength'));
+    await waitForResultCleared();
+
+    await waitFor(
+      () => {
+        const boton = screen.queryByRole('button', { name: gameCopy.cockpit.run });
+        if (boton && !(boton as HTMLButtonElement).disabled) fireEvent.click(boton);
+        expect(sentOf('solve').request.effects).toEqual([{ id: 'strength', level: 1 }]);
+      },
+      { timeout: 15_000 },
+    );
+  });
+
   it('limpia el resultado cuando un objeto cambia de stats sin cambiar de id', async () => {
     vi.stubGlobal('Worker', FakeWorker as unknown as typeof Worker);
     useTemplate();
