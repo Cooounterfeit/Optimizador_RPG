@@ -1,4 +1,4 @@
-import type { Equipment, SkillSelection } from '@zenith/shared-types';
+import type { EffectSelection, Equipment, SkillSelection } from '@zenith/shared-types';
 
 /**
  * Builds guardadas
@@ -40,6 +40,13 @@ export interface SavedBuild {
   context?: Record<string, number>;
   /** Talentos, que cambian el numero igual que un artefacto. */
   skills?: SkillSelection;
+  /**
+   * Efectos activos con los que se calculo (pociones, buffs).
+   *
+   * Se guardan igual que `context`: la build tiene que volver a dar el mismo
+   * numero aunque el jugador cambie de pocion despues.
+   */
+  effects?: EffectSelection[];
   /** Valor del objetivo cuando se guardo. */
   score?: number;
   createdAt: number;

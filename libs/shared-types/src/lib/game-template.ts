@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 import { ContextDefSchema } from './context.js';
 import { DatasetRefsSchema } from './datasets.js';
+import { EffectSelectionSchema } from './effects.js';
 import { AllySchema, TeamDefSchema } from './team.js';
 import { EnemiesDefSchema } from './enemies.js';
 import { ItemSchema } from './item.js';
@@ -254,6 +255,16 @@ export const SelfTestSchema = z.object({
   tolerance: z.number().optional(),
   /** Habilidades elegidas durante la prueba (opcional). */
   skills: SkillSelectionSchema.optional(),
+  /**
+   * Contexto con el que corre la prueba, si el resultado depende de el.
+   *
+   * Sin esto, una autoprueba que depende de un efecto activo o de un enemigo no
+   * se podia escribir: `validateTemplate` corria con los defaults, y el numero
+   * esperado nunca cuadraba.
+   */
+  context: z.record(z.string(), z.number()).optional(),
+  /** Efectos activos durante la prueba (opcional). */
+  effects: z.array(EffectSelectionSchema).optional(),
 });
 
 export type SelfTest = z.infer<typeof SelfTestSchema>;
