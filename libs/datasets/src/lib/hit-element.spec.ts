@@ -86,18 +86,29 @@ describe('hitElement: la regla del juego', () => {
 });
 
 describe('dmgBonusFormula', () => {
-  /** El bono elemental y el de tipo de ataque son cosas distintas y se suman. */
-  it('suma el bono elemental y el del tipo de ataque', () => {
-    expect(dmgBonusFormula('cryo', 'burst')).toBe('allDmg_ + cryo_dmg_ + dmg_burst_');
+  /**
+   * EL BONO ELEMENTAL VIENE DE DOS SITIOS.
+   *
+   * El motor separa lo que da el EQUIPO (`cryo_dmg_`, el goblet) de lo que da el PERSONAJE
+   * (`base_cryo_dmg_`, su ascension). La formula tiene que sumar los dos, o el dano pierde el
+   * de la ascension.
+   *
+   * Medido con Alhaitham: sin `base_dendro_dmg_` el golpe usaba 62,6 % de bono donde GO
+   * muestra 91,4 %, un 24 % de dano de menos.
+   */
+  it('suma el bono elemental del equipo, el del personaje y el del tipo de ataque', () => {
+    expect(dmgBonusFormula('cryo', 'burst')).toBe('allDmg_ + (cryo_dmg_ + base_cryo_dmg_) + dmg_burst_');
   });
 
-  it('un golpe fisico usa el bono fisico', () => {
-    expect(dmgBonusFormula('physical', 'normal')).toBe('allDmg_ + physical_dmg_ + dmg_normal_');
+  it('un golpe fisico usa el bono fisico, con sus dos mitades', () => {
+    expect(dmgBonusFormula('physical', 'normal')).toBe(
+      'allDmg_ + (physical_dmg_ + base_physical_dmg_) + dmg_normal_',
+    );
   });
 
   /** Para una habilidad sin bono propio no se inventa un termino. */
-  it('sin bono del tipo, solo el elemental', () => {
-    expect(dmgBonusFormula('pyro', 'otra')).toBe('allDmg_ + pyro_dmg_');
+  it('sin bono del tipo, solo el elemental (con sus dos mitades)', () => {
+    expect(dmgBonusFormula('pyro', 'otra')).toBe('allDmg_ + (pyro_dmg_ + base_pyro_dmg_)');
   });
 });
 

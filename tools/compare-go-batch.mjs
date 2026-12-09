@@ -131,8 +131,38 @@ function medirZo(nombre, panelGo = {}) {
   };
 
   const objetivos = hitObjectivesOf(variables, perfil.id);
-  const primerGolpe = objetivos.find((o) => o.id.includes('_normal_'));
+  /**
+   * QUE GOLPE SE MIDE.
+   *
+   * Por defecto el primer golpe del ataque normal, que es lo que el panel de GO muestra para
+   * casi todos. Pero `go-panel.json` puede declarar otro en `golpe` (p. ej. el Rush Attack de
+   * Alhaitham, que es el que ejercita el escalado doble). Sin esto el tool comparaba el normal
+   * contra un numero de skill y reportaba un 86 % de diferencia que no existe.
+   *
+   * El patron se busca en el NOMBRE, que es lo que el jugador reconoce.
+   */
+  const pedido = (panelGo?.golpe ?? '').toLowerCase();
+  const primerGolpe = pedido
+    ? objetivos.find((o) => String(o.name).toLowerCase().includes(pedido.replace(/ dmg.*$/, '')))
+      ?? objetivos.find((o) => o.id.includes('_normal_'))
+    : objetivos.find((o) => o.id.includes('_normal_'));
   if (!primerGolpe) return { error: 'sin golpes de ataque normal' };
+
+  /**
+   * De que habilidad es el golpe, para elegir SU nivel de talento.
+   *
+   * El id es `hit_<varId>` y la variable lleva la habilidad. Se busca la variable por id para
+   * no adivinar: un golpe de `skill` se lee con el nivel de skill, no con el del normal.
+   */
+  const varDelGolpe = variables.find((v) => `hit_${v.id}` === primerGolpe.id);
+  const golpeDeHabilidad = varDelGolpe?.ability ?? 'normal';
+
+  const nivelDeTalentoDe = (enGood, habilidad, objectiveId) => {
+    const t = enGood?.talent ?? {};
+    if (habilidad === 'skill') return t.skill ?? t.auto ?? 1;
+    if (habilidad === 'burst') return t.burst ?? t.auto ?? 1;
+    return t.auto ?? 1;
+  };
 
   const talentValues = {};
   for (const v of variables) {
@@ -196,8 +226,26 @@ function medirZo(nombre, panelGo = {}) {
      * promedio contra un critico da una diferencia del 50 % que no es un defecto.
      */
     context: {
-      talent_level: enGood.talent?.auto ?? 1,
-      crit_mode: 1,
+      /**
+       * EL NIVEL DE TALENTO ES EL DE LA HABILIDAD DEL GOLPE, NO EL DEL ATAQUE NORMAL.
+       *
+       * Antes ponia siempre `talent.auto`. Con un golpe de skill eso usa el nivel del normal
+       * (8 en Alhaitham) donde toca el de skill (9): el coeficiente pasa de 3,2912 a 3,0976,
+       * un 6,25 % de menos. Medido: 9951,52 en vez de 10570.
+       */
+      talent_level: nivelDeTalentoDe(enGood, golpeDeHabilidad, primerGolpe.id),
+      /**
+       * EL MODO DE CRITICO ES POR PERSONAJE, NO GLOBAL.
+       *
+       * Comprobado: con 0 (promedio) Eula da 2481 donde su panel dice 3574, o sea un 30 % de
+       * error. Su captura era de la pestana de GOLPE CRITICO. Alhaitham, en cambio, es de la
+       * pestana prometido: su desglose usa `1 + CR*CD`.
+       *
+       * Asi que se declara en `go-panel.json` con `"critMode"`, y el defecto es 1 (critico),
+       * que es lo que usaban todas las capturas anteriores. Ponerlo a 0 globalmente rompia a
+       * los dos personajes ya verificados.
+       */
+      crit_mode: panelGo?.critMode ?? 1,
       /** Los same que GO usa por defecto: enemigo 100, resistencia 10 %. */
       enemy_level: 100,
       enemy_res: 10,

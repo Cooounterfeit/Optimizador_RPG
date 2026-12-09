@@ -120,16 +120,31 @@ const HABILIDADES_CON_BONO = new Set(['normal', 'charged', 'plunge', 'skill', 'b
 /**
  * Formula del bono de dano de un golpe, dado su elemento y su habilidad.
  *
- * Las dos claves se DERIVAN de la convencion de la plantilla:
+ * TRES claves, y las tres se DERIVAN de la convencion de la plantilla:
  *
- *   `<elemento>_dmg_`   el bono del elemento (incluida la ausencia de elemento)
- *   `dmg_<habilidad>_`  el bono del tipo de golpe, solo si la habilidad lo tiene
+ *   `allDmg_`                el bono general
+ *   `<elemento>_dmg_`        el bono del elemento que da el EQUIPO
+ *   `base_<elemento>_dmg_`   el bono del elemento que da el PERSONAJE (su ascension)
+ *   `dmg_<habilidad>_`       el bono del tipo de golpe, solo si la habilidad lo tiene
+ *
+ * POR QUE HACE FALTA `base_<elemento>_dmg_`
+ * -----------------------------------------
+ * El motor separa a proposito lo que aporta el equipo de lo que aporta el personaje:
+ * `dendro_dmg_` es la pieza y `base_dendro_dmg_` es la ascension. Las formulas de los
+ * derivados (`dmgBonusSkill`) suman las dos, pero ESTA funcion escribe su propia lista de
+ * terminos para el golpe, y se dejaba la del personaje fuera.
+ *
+ * Medido: el golpe usaba 62,6 % de bono (16 de la pasiva del arma + 46,6 de la pieza) donde
+ * el panel de referencia muestra 91,4 % (los mismos mas 28,8 de la ascension). Un 24 % de
+ * dano de menos.
+ *
+ * A Eula y Zhongli no les afectaba porque sus golpes normales son fisicos, y el bono fisico
+ * del personaje vale 0: el termino que faltaba se anulaba solo.
  */
 export function dmgBonusFormula(elemento: string, habilidad: string): string {
-  const elementoStat = bonusStatDe(elemento);
-  return HABILIDADES_CON_BONO.has(habilidad)
-    ? `allDmg_ + ${elementoStat} + dmg_${habilidad}_`
-    : `allDmg_ + ${elementoStat}`;
+  const elementoStat = `(${bonusStatDe(elemento)} + base_${bonusStatDe(elemento)})`;
+  const bonoHabilidad = HABILIDADES_CON_BONO.has(habilidad) ? ` + dmg_${habilidad}_` : '';
+  return `allDmg_ + ${elementoStat}${bonoHabilidad}`;
 }
 
 /** Si el perfil puede tener golpes fisicos. Sirve para validar. */

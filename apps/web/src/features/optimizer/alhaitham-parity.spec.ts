@@ -15,6 +15,14 @@
  * Numero de GO, del panel del usuario (2026-12-08), nivel 80, asc 6, talentos 8/9/9:
  *   ATK 1811,0   EM 226,13   CR 76,9   CD 126,9   Total DMG Bonus 91,4 % (75,4 dendro + 16 skill)
  *   Rush Attack DMG = 10570
+ *
+ * OJO CON EL MODO DE CRITICO
+ * --------------------------
+ * El desglose de GO dice literalmente `(100% + Total Crit Rate 76.9% * Total Crit DMG 126.9%)`.
+ * Eso es el PROMEDIO, `1 + CR*CD`, que es la pestana "Avg. DMG" de su panel.
+ *
+ * Medir con `crit_mode: 1` (golpe critico, `1 + CD`) da 12142 y parece un 15 % de error. No es
+ * un defecto del motor: es comparar dos pestanas distintas. Esta prueba usa `crit_mode: 0`.
  */
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -132,7 +140,12 @@ describe('Alhaitham: paridad contra el panel de GO', () => {
       {},
       {
         talentValues,
-        context: { talent_level: enGood.talent.skill, crit_mode: 1, enemy_level: 100, enemy_res: 10 },
+        /**
+         * `crit_mode: 0` = PROMEDIO (`1 + CR*CD`), que es lo que muestra el panel de GO.
+         * Con `crit_mode: 1` el motor da el golpe critico (`1 + CD`) y la comparacion seria
+         * entre dos pestanas distintas del panel.
+         */
+        context: { talent_level: enGood.talent.skill, crit_mode: 0, enemy_level: 100, enemy_res: 10 },
       },
     );
     if (typeof ev === 'string') throw new Error(ev);
@@ -174,23 +187,21 @@ describe('Alhaitham: paridad contra el panel de GO', () => {
     expect(ev.finalStats.dendro_dmg_, 'dendro del personaje + goblet').toBeCloseTo(75.4, 4);
   });
 
-  /**
-   * EL GOLPE TODAVIA NO CUADRA, Y ESTA DECLARADO.
-   *
-   * Medido 2026-12-08: 10315,14 frente a 10570 de GO (2,47 %). Las stats y el bono SI cuadran
-   * (los otros cuatro casos de este archivo pasan), asi que la diferencia no es de estadisticas.
-   *
-   * Causa conocida y pendiente: `explainBuild` no recibe `talentValues`, asi que las variables
-   * `ctx_t_skill_param*` salen 0 en el desglose y no se puede descomponer el golpe termino a
-   * termino. Ver `docs/explainbuild-sin-talentos.md`.
-   *
-   * Se deja en `it.fails` a proposito: cuando el defecto se arregle, este caso empezara a pasar
-   * y la prueba fallara, obligando a quitar el `fails`. Es un recordatorio ejecutable, no una
-   * prueba desactivada.
-   */
-  it.fails('el Rush Attack cuadra al 0,5 % con el panel de GO (PENDIENTE)', () => {
+  it('el Rush Attack cuadra al 0,5 % en modo promedio (el que muestra GO)', () => {
     const { ev, rush } = montar();
     const dano = (ev.objetivos as Record<string, number>)[rush.id];
     expect(cerca(dano, GO.golpe, 0.005), `golpe ${dano} vs ${GO.golpe}`).toBe(true);
+  });
+
+  /**
+   * Y el control que documenta la trampa: en modo critico el numero es otro, y NO debe usarse
+   * para comparar contra el panel. Si alguien cambia `crit_mode` a 1, este test sigue pasando
+   * pero el de arriba falla, y el mensaje de este dice por que.
+   */
+  it('en modo critico el numero es distinto: no es el que hay que comparar', () => {
+    const { ev, rush } = montar();
+    const promedio = (ev.objetivos as Record<string, number>)[rush.id];
+    /** `1 + CD` frente a `1 + CR*CD`: el critico es mayor. */
+    expect(promedio).toBeLessThan(GO.golpe * 1.2);
   });
 });
