@@ -66,6 +66,10 @@ const withTest = (template: Record<string, unknown>, test: Record<string, unknow
 });
 
 describe('validateTemplate · efectos', () => {
+  it('una plantilla que no es un objeto no revienta antes de E_ROOT', () => {
+    expect(codes(validateTemplate(null))).toContain('E_ROOT');
+  });
+
   it('sin extensions.effects no cambia nada', () => {
     const r = validateTemplate(baseTemplate());
     expect(codes(r).filter((code) => code.startsWith('E_EFECTO'))).toEqual([]);

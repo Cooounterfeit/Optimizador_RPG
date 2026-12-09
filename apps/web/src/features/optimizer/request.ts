@@ -1,6 +1,7 @@
 import { conBase, currentLevel, sanitizeSelection, withSkillBudget } from '@zenith/core-engine';
 import type {
   Constraint,
+  EffectSelection,
   GameTemplate,
   Item,
   SkillSelection,
@@ -50,6 +51,13 @@ interface BuildSolveRequestInput {
    * motor no distingue un buff de equipo de un valor del contexto.
    */
   partyContext?: Record<string, number>;
+  /**
+   * Pociones, buffs y auras activos, con su nivel.
+   *
+   * Se pasa tal cual: el motor los resuelve a `stats`/`context` antes de buscar.
+   * Lo que la plantilla no declare se ignora, igual que un contexto viejo.
+   */
+  effects?: EffectSelection[];
 }
 
 /**
@@ -70,6 +78,7 @@ export function buildSolveRequest({
   slotRestriction,
   mainStatPin,
   partyContext,
+  effects,
 }: BuildSolveRequestInput): SolveRequest | null {
   const objective =
     template.objectives.find((entry) => entry.id === objectiveId) ?? template.objectives[0];
@@ -106,6 +115,7 @@ export function buildSolveRequest({
     topN,
     skills: sanitizeSelection(withBudget, skills),
     ...(Object.keys(merged).length ? { context: merged } : {}),
+    ...(effects && effects.length ? { effects } : {}),
     ...(slotRestriction && slotRestriction.ids.length ? { slotRestriction } : {}),
     ...(mainStatPin && Object.keys(mainStatPin).length ? { mainStatPin } : {}),
   };

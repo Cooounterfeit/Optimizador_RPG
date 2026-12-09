@@ -15,7 +15,16 @@
  * que antes de que existiera este modulo.
  */
 
-import { modifierPointer, type Item, type ModifierPointer, type SolveRequest } from '@zenith/shared-types'
+import {
+  activeEffects,
+  effectContributions,
+  effectPointer,
+  modifierPointer,
+  withEffectContext,
+  type Item,
+  type ModifierPointer,
+  type SolveRequest,
+} from '@zenith/shared-types'
 
 /**
  * Copias ya resueltas, por identidad.
@@ -69,18 +78,79 @@ export function resolveModifiers(items: Item[], pointer: ModifierPointer): Item[
   return changed ? out : items
 }
 
+/** Ranura y pieza sinteticas que llevan los efectos temporales. */
+export const EFFECT_SLOT = '__effects'
+
 /**
- * Peticion lista para el solver: modificadores ya materializados en `stats`.
+ * Aplica los efectos elegidos sobre la peticion.
  *
- * Sin `extensions.modifiers` devuelve la MISMA peticion (identidad), de modo que
- * las plantillas existentes no cambian en nada.
+ * Los efectos NO son un concepto del motor: se convierten en lo que el motor ya
+ * sabe leer, igual que las habilidades.
  *
- * El contexto se recibira aqui cuando FG4/FG5 introduzcan efectos condicionados;
- * hoy un modificador aporta numeros fijos y no depende de el.
+ *  - Una fila `stat` suma en una pieza fija `__effects`, en una ranura extra que
+ *    solo la admite a ella. Entra en las cotas, la dominancia y los requisitos
+ *    sin tocar una linea del buscador.
+ *  - Una fila `contextValue` escribe el valor en el contexto de la busqueda. Las
+ *    claves que el efecto `declares` se fusionan en `template.context` para que
+ *    las formulas puedan compilar `ctx_<id>`.
+ *
+ * Devuelve la MISMA peticion cuando no hay efectos ni `declares`: un juego sin
+ * efectos calcula exactamente igual que antes.
+ */
+export function applyEffects(req: SolveRequest): SolveRequest {
+  const pointer = effectPointer(req.template)
+  if (!pointer) return req
+
+  const declares = pointer.definitions.some((def) => (def.declares?.length ?? 0) > 0)
+  const active = activeEffects(pointer, req.effects)
+  if (active.length === 0 && !declares) return req
+
+  const template = declares ? withEffectContext(req.template) : req.template
+  const context: Record<string, number> = { ...(req.context ?? {}) }
+  const stats: Record<string, number> = {}
+
+  for (const { def, level } of active) {
+    for (const row of effectContributions(def, level)) {
+      if (row.stat !== undefined) {
+        stats[row.stat] = (stats[row.stat] ?? 0) + row.value
+      } else if (row.contextValue !== undefined) {
+        // El efecto es una eleccion explicita del jugador y su razon de ser es
+        // producir ese valor, asi que gana sobre un contexto fijado a mano.
+        context[row.contextValue] = row.value
+      }
+    }
+  }
+
+  const hasStats = Object.keys(stats).length > 0
+  if (!hasStats) return { ...req, template, context }
+
+  const items: Item[] = [
+    ...req.items,
+    { id: EFFECT_SLOT, slot: EFFECT_SLOT, setId: null, name: 'Effects', stats },
+  ]
+  return {
+    ...req,
+    template: { ...template, slots: [...template.slots, { id: EFFECT_SLOT, name: 'Effects' }] },
+    items,
+    context,
+  }
+}
+
+/**
+ * Peticion lista para el solver: modificadores ya materializados en `stats` y
+ * efectos convertidos en una pieza fija mas un contexto resuelto.
+ *
+ * Sin `extensions.modifiers` ni `extensions.effects` devuelve la MISMA peticion
+ * (identidad), de modo que las plantillas existentes no cambian en nada.
  */
 export function prepareRequest(req: SolveRequest): SolveRequest {
   const pointer = modifierPointer(req.template)
-  if (!pointer) return req
+  const withModifiers = pointer ? withResolvedModifiers(req, pointer) : req
+  return applyEffects(withModifiers)
+}
+
+/** Los modificadores ya sumados a `stats`, sin tocar efectos. */
+function withResolvedModifiers(req: SolveRequest, pointer: ModifierPointer): SolveRequest {
   const items = resolveModifiers(req.items, pointer)
   return items === req.items ? req : { ...req, items }
 }

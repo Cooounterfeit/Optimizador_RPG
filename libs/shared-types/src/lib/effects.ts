@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { type ContextValue } from './context.js';
+
 /**
  * Efectos temporales de un juego (pociones, buffs, auras, consumibles).
  *
@@ -116,6 +118,47 @@ export interface EffectCapableTemplate {
   extensions?: Record<string, unknown>;
 }
 
+/**
+ * Valores de contexto que aportan los efectos, como `ContextValue`.
+ *
+ * `declares` es la forma que tiene un efecto de decir "yo escribo esta clave".
+ * Para que una fórmula pueda leerla como `ctx_<id>`, esa clave tiene que existir
+ * en `template.context`; esto es lo que la fusiona antes de compilar, en vez de
+ * obligar al autor a declararla dos veces.
+ */
+export function effectContextValues(pointer: EffectPointer | null): Record<string, ContextValue> {
+  const out: Record<string, ContextValue> = {};
+  for (const def of pointer?.definitions ?? []) {
+    for (const declared of def.declares ?? []) {
+      out[declared.id] = { label: declared.label, default: declared.default };
+    }
+  }
+  return out;
+}
+
+/**
+ * La plantilla con los `declares` de sus efectos ya dentro de `context.values`.
+ *
+ * Idempotente y sin mutar la entrada. Si no hay efectos, `declares` ni contexto,
+ * devuelve la MISMA plantilla: es lo que garantiza que un juego sin efectos
+ * valide y calcule exactamente igual que antes.
+ */
+export function withEffectContext<T extends EffectCapableTemplate>(template: T): T {
+  // El validador recibe `unknown`: un JSON roto no puede reventar aqui antes de
+  // que se reporte `E_ROOT`.
+  if (!template || typeof template !== 'object') return template;
+  const extra = effectContextValues(effectPointer(template));
+  if (Object.keys(extra).length === 0) return template;
+  const context = (template as { context?: { values?: Record<string, ContextValue>; conditionals?: Record<string, unknown> } }).context;
+  return {
+    ...template,
+    context: {
+      ...(context ?? {}),
+      values: { ...extra, ...(context?.values ?? {}) },
+    },
+  } as T;
+}
+
 /** Lee los efectos desde `template.extensions.effects`. */
 export function effectPointer(template: EffectCapableTemplate): EffectPointer | null {
   const parsed = EffectPointerSchema.safeParse(template.extensions?.effects);
@@ -157,6 +200,56 @@ export function formatEffect(
   applied: { id: string; level: number },
 ): string {
   return `${effectName(pointer, applied.id)} ${applied.level}`;
+}
+
+/**
+ * Los efectos que de verdad quedan activos, ya resueltos.
+ *
+ * Tres reglas, todas de datos y ninguna del motor:
+ *
+ *  1. Un efecto que la plantilla no define se ignora, igual que un contexto
+ *     viejo: un guardado no puede romper una plantilla que cambió.
+ *  2. `immunityFrom` quita de la lista al efecto anulado. Si A anula a B y los
+ *     dos están elegidos, B no aporta nada.
+ *  3. `exclusiveGroup` deja pasar al PRIMERO de la lista y descarta al resto.
+ *     El orden de la selección es la intención del jugador; el motor no decide
+ *     por él cuál gana.
+ */
+export function activeEffects(
+  pointer: EffectPointer,
+  selection: readonly EffectSelection[] | undefined,
+): { def: EffectDef; level: number }[] {
+  if (!selection || selection.length === 0) return [];
+  const byId = new Map(pointer.definitions.map((def) => [def.id, def]));
+  const chosen: { def: EffectDef; level: number }[] = [];
+  const seen = new Set<string>();
+
+  for (const applied of selection) {
+    const def = byId.get(applied.id);
+    if (!def || seen.has(def.id)) continue;
+    seen.add(def.id);
+    chosen.push({
+      def,
+      level: Math.max(1, Math.min(Math.floor(applied.level) || 1, def.maxLevel)),
+    });
+  }
+
+  const immune = new Set<string>();
+  for (const { def } of chosen) {
+    for (const id of def.immunityFrom ?? []) if (id !== def.id) immune.add(id);
+  }
+
+  const groups = new Set<string>();
+  const out: { def: EffectDef; level: number }[] = [];
+  for (const entry of chosen) {
+    if (immune.has(entry.def.id)) continue;
+    if (entry.def.exclusiveGroup) {
+      if (groups.has(entry.def.exclusiveGroup)) continue;
+      groups.add(entry.def.exclusiveGroup);
+    }
+    out.push(entry);
+  }
+  return out;
 }
 
 /** Problema de una selección de efectos, con código estable para pruebas. */

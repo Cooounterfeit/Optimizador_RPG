@@ -140,6 +140,8 @@ scope.onmessage = (event: MessageEvent<WorkerIn>) => {
         message.equipment,
         message.request.profileId,
         message.request.skills ?? {},
+        message.request.context,
+        message.request.effects,
       );
       if (typeof evaluation === 'string') {
         scope.postMessage({ type: 'evaluateError', message: evaluation } satisfies WorkerOut);

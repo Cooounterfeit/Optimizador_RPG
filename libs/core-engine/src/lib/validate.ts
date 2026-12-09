@@ -22,7 +22,7 @@ import {
   modifierPointer,
   particionesDe,
 } from '@zenith/shared-types'
-import { checkEffectSelection, effectPointer } from '@zenith/shared-types'
+import { checkEffectSelection, effectPointer, withEffectContext } from '@zenith/shared-types'
 import { statIdProblem } from './ids.js'
 import { compileFormula, formulaVariables, FormulaError } from './formula.js'
 import { findMonotonicViolation, SKILL_SLOT, solve, topoSortDerived } from './optimizer.js'
@@ -70,7 +70,17 @@ export function validateTemplate(raw: unknown, items?: Item[]): ValidationReport
   const warn = (code: string, message: string, where?: string) => issues.push({ severity: 'warning', code, message, where })
   const info = (code: string, message: string, where?: string) => issues.push({ severity: 'info', code, message, where })
 
-  const t = raw as GameTemplate
+  const rawTemplate = raw as GameTemplate
+  /**
+   * Los `declares` de los efectos se fusionan en `context.values` ANTES de
+   * compilar las formulas. Sin esto, una plantilla que declara
+   * `contextValue: "resistanceLevel"` y lo usa en una formula fallaria con
+   * `E_VAR`: la clave existe para el efecto, pero no para el compilador.
+   *
+   * Se fusiona sobre una copia; el `raw` original se conserva para saber que
+   * declaro el autor de verdad (lo usa `W_EFECTO_DECLARA_DUP`).
+   */
+  const t = withEffectContext(rawTemplate)
   const empty: ValidationReport = {
     ok: false, issues, selfTests,
     summary: { stats: 0, slots: 0, sets: 0, objectives: 0, monotonicOk: 0, profiles: 0 },
@@ -684,7 +694,7 @@ export function validateTemplate(raw: unknown, items?: Item[]): ValidationReport
       }
 
       for (const declared of def.declares ?? []) {
-        const inTemplate = Object.keys(t.context?.values ?? {}).includes(declared.id)
+        const inTemplate = Object.keys(rawTemplate.context?.values ?? {}).includes(declared.id)
         if (inTemplate) {
           warn('W_EFECTO_DECLARA_DUP', `El efecto "${def.id}" declara "${declared.id}", que template.context ya declara. El valor del efecto lo sobreescribiria.`, def.id)
         }
