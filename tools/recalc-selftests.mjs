@@ -37,6 +37,8 @@ const nuevos = pruebas.map((prueba) => {
       constraints: [],
       topN: 1,
       ...(prueba.skills ? { skills: prueba.skills } : {}),
+      ...(prueba.context ? { context: prueba.context } : {}),
+      ...(prueba.effects ? { effects: prueba.effects } : {}),
     },
     {},
   );
