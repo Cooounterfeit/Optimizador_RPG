@@ -63,6 +63,9 @@ export interface EntrySummary {
   type: string | null;
   slot: string | null;
   maxLevel: number;
+  /** Capacidad de modificadores y pools legales, para el selector de la UI. */
+  modifierSlots?: number;
+  modifierPools?: string[];
 }
 
 /** Catalogo completo, ordenado por nombre, para la pantalla de catalogo. */
@@ -75,6 +78,8 @@ export function listEntries(catalog: InventoryCatalog): EntrySummary[] {
       type: entry.type ?? null,
       slot: entry.slot ?? null,
       maxLevel: entry.maxLevel,
+      ...(entry.modifierSlots === undefined ? {} : { modifierSlots: entry.modifierSlots }),
+      ...(entry.modifierPools === undefined ? {} : { modifierPools: entry.modifierPools }),
     }))
     .sort((a, b) => a.name.localeCompare(b.name));
 }
@@ -161,6 +166,7 @@ export function entryItem(
   slot?: string,
   ascension?: number,
   refinement?: number,
+  modifiers?: Item['modifiers'],
 ): Item | null {
   const entry = catalog.entries.find((candidate) => candidate.key === key);
   if (!entry) return null;
@@ -180,6 +186,7 @@ export function entryItem(
     stats,
     ...(passives ? { passives } : {}),
     ...(refinement === undefined ? {} : { refinement }),
+    ...(modifiers && modifiers.length > 0 ? { modifiers } : {}),
     requires: entry.requires,
   };
 }

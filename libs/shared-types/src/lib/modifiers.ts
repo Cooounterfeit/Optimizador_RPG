@@ -51,6 +51,21 @@ export const ModifierLabelsSchema = z.object({
 export type ModifierLabels = z.infer<typeof ModifierLabelsSchema>;
 
 /**
+ * Cuántos modificadores admite una ranura y de qué pools, para las piezas que
+ * no vienen del catálogo (creadas a mano).
+ *
+ * Es el fallback genérico: una pieza de catálogo ya declara su capacidad en la
+ * entrada; una pieza escrita a mano no tiene entrada, así que la plantilla dice
+ * "un casco acepta 3 encantamientos de este pool".
+ */
+export const ModifierSlotDefaultsSchema = z.object({
+  modifierSlots: z.number().int().min(0),
+  pools: z.array(z.string()).default([]),
+});
+
+export type ModifierSlotDefaults = z.infer<typeof ModifierSlotDefaultsSchema>;
+
+/**
  * Puntero a los modificadores del juego, dentro de `template.extensions`.
  *
  * Se valida de forma perezosa (como `extensions.inventory`): si la plantilla no
@@ -63,6 +78,8 @@ export const ModifierPointerSchema = z.object({
   definitions: z.array(ModifierDefSchema),
   /** Qué modificadores admite cada pool, por id. */
   pools: z.record(z.string(), z.array(z.string())).default({}),
+  /** Capacidad y pools por ranura, para piezas creadas a mano. */
+  slots: z.record(z.string(), ModifierSlotDefaultsSchema).default({}),
 });
 
 export type ModifierPointer = z.infer<typeof ModifierPointerSchema>;
@@ -78,37 +95,58 @@ export function modifierPointer(template: ModifierCapableTemplate): ModifierPoin
   return parsed.success ? parsed.data : null;
 }
 
-/**
- * Aviso de explosión combinatoria.
- *
- * No es un error: la variante se genera solo para lo que el jugador posee. Pero
- * una entrada con muchos slots y un pool grande es una señal de que conviene
- * recortar el pool o expandir solo lo poseído.
- */
-export const MODIFIER_VARIANT_LIMIT = 20000;
+/** Lo que una pieza declara sobre sus modificadores (entrada de catálogo). */
+export interface ModifierCapacitySource {
+  modifierSlots?: number;
+  modifierPools?: string[];
+}
 
 /**
- * Cota superior del número de variantes que una entrada podría generar.
+ * Capacidad de una pieza: primero lo que declara la entrada del catálogo y,
+ * si no, lo que la plantilla declara para su ranura.
  *
- * `(1 + Σ maxRank)^slots`: un slot puede quedar vacío (el `1`) o llevar
- * cualquiera de los modificadores permitidos con su rango. Es una cota tosca
- * pero segura: sirve para avisar antes de que la expansión explote.
+ * Devuelve `slots: 0` cuando nadie lo declara: una pieza no acepta
+ * modificadores por defecto. Es el default seguro, porque agregar capacidad que
+ * el autor no pidió rompería la validación (`E_MODIFICADOR_SLOTS_ITEM`).
  */
-export function modifierVariantBound(
-  entry: { modifierSlots?: number; modifierPools?: string[] },
+export function modifierCapacityFor(
   pointer: ModifierPointer,
-): number {
-  const slots = entry.modifierSlots ?? 0;
-  if (slots <= 0) return 1;
+  slotId: string,
+  entry?: ModifierCapacitySource | null,
+): { slots: number; pools: string[] } {
+  const slot = pointer.slots[slotId];
+  return {
+    slots: entry?.modifierSlots ?? slot?.modifierSlots ?? 0,
+    pools: entry?.modifierPools ?? slot?.pools ?? [],
+  };
+}
 
-  const defs = new Map(pointer.definitions.map((def) => [def.id, def]));
+/** Definiciones legales para una lista de pools, en el orden de la plantilla. */
+export function legalModifierDefs(
+  pointer: ModifierPointer,
+  pools: readonly string[],
+): ModifierDef[] {
   const allowed = new Set<string>();
-  for (const pool of entry.modifierPools ?? []) {
+  for (const pool of pools) {
     for (const id of pointer.pools[pool] ?? []) allowed.add(id);
   }
+  return pointer.definitions.filter((def) => allowed.has(def.id));
+}
 
-  let branch = 1;
-  for (const id of allowed) branch += defs.get(id)?.maxRank ?? 0;
+/** Nombre visible de un modificador, o su id si la plantilla no lo declara. */
+export function modifierName(pointer: ModifierPointer, id: string): string {
+  return pointer.definitions.find((def) => def.id === id)?.name ?? id;
+}
 
-  return Math.pow(branch, slots);
+/**
+ * Texto de una elección: "Protection 3".
+ *
+ * El rango va como número porque es genérico; un juego que quiera numerales
+ * puede nombrar el modificador como quiera, pero el rango siempre es el dato.
+ */
+export function formatModifier(
+  pointer: ModifierPointer,
+  applied: { id: string; rank: number },
+): string {
+  return `${modifierName(pointer, applied.id)} ${applied.rank}`;
 }

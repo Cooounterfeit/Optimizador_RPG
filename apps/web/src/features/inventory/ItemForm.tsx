@@ -1,11 +1,17 @@
 import { useState, type FormEvent } from 'react';
 
 import { inventoryRules } from '@zenith/inventory';
+import {
+  legalModifierDefs,
+  modifierCapacityFor,
+  modifierPointer,
+} from '@zenith/shared-types';
 import type { GameTemplate, Item } from '@zenith/shared-types';
 
 import { errorClass, fieldClass, labelClass } from '../../components/ui/form';
 
 import { inventoryCopy } from './copy';
+import { ModifierPicker } from './ModifierPicker';
 
 interface StatRow {
   key: number;
@@ -64,9 +70,21 @@ export function ItemForm({
    * siempre, y las pasivas del arma dependen de el.
    */
   const [refinement, setRefinement] = useState(String(initial?.refinement ?? 1));
+  /**
+   * Modificadores elegidos (procedencia). Solo aparecen si la plantilla declara
+   * `extensions.modifiers` y la ranura admite alguno.
+   */
+  const [modifiers, setModifiers] = useState<NonNullable<Item['modifiers']>>(
+    initial?.modifiers ?? [],
+  );
   const [rows, setRows] = useState<StatRow[]>(() => rowsFrom(initial));
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+
+  const modifierDefinitions = modifierPointer(template);
+  const modifierCapacity = modifierDefinitions
+    ? modifierCapacityFor(modifierDefinitions, slot)
+    : { slots: 0, pools: [] };
 
   const addRow = () => {
     setRows((current) => [
@@ -133,19 +151,57 @@ export function ItemForm({
       return { error: inventoryCopy.form.errors.refinement };
     }
 
-    return {
-      item: {
-        ...initial,
-        id: initial?.id ?? makeId(),
-        slot,
-        setId: setId || null,
-        name: trimmedName,
-        rarity: rarityValue,
-        level: levelValue,
-        stats,
-        ...(esArma ? { refinement: refinementValue } : {}),
-      },
+    /**
+     * Modificadores: solo si la plantilla los declara. Se revalidan contra la
+     * capacidad y los pools de ESTA ranura, no contra lo que la UI dejo elegir:
+     * un cambio de slot o una edicion pueden dejar una seleccion invalida.
+     */
+    let modifierValue: NonNullable<Item['modifiers']> | undefined;
+    if (modifierDefinitions && modifiers.length > 0) {
+      const legal = new Map(
+        legalModifierDefs(modifierDefinitions, modifierCapacity.pools).map((def) => [def.id, def]),
+      );
+      if (modifiers.length > modifierCapacity.slots) {
+        return { error: inventoryCopy.modifiers.errors.capacity };
+      }
+      const groups = new Set<string>();
+      for (const applied of modifiers) {
+        const def = legal.get(applied.id);
+        if (!def) return { error: inventoryCopy.modifiers.errors.unknown };
+        if (
+          !Number.isInteger(applied.rank) ||
+          applied.rank < 1 ||
+          applied.rank > def.maxRank
+        ) {
+          return { error: inventoryCopy.modifiers.errors.rank };
+        }
+        if (def.exclusiveGroup) {
+          if (groups.has(def.exclusiveGroup)) {
+            return { error: inventoryCopy.modifiers.errors.exclusive };
+          }
+          groups.add(def.exclusiveGroup);
+        }
+      }
+      modifierValue = modifiers.map((applied) => ({ id: applied.id, rank: applied.rank }));
+    }
+
+    const item: Item = {
+      ...initial,
+      id: initial?.id ?? makeId(),
+      slot,
+      setId: setId || null,
+      name: trimmedName,
+      rarity: rarityValue,
+      level: levelValue,
+      stats,
+      ...(esArma ? { refinement: refinementValue } : {}),
+      ...(modifierValue ? { modifiers: modifierValue } : {}),
     };
+    // Al editar y quitar todos los modificadores hay que borrar el campo que
+    // venia en `initial`; si no, se guardaria la seleccion anterior.
+    if (!modifierValue) delete item.modifiers;
+
+    return { item };
   };
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -209,7 +265,11 @@ export function ItemForm({
             id="item-slot"
             className={fieldClass}
             value={slot}
-            onChange={(event) => setSlot(event.target.value)}
+            onChange={(event) => {
+              setSlot(event.target.value);
+              // Cambiar de ranura cambia qué modificadores son legales.
+              setModifiers([]);
+            }}
           >
             <option value="">{inventoryCopy.form.chooseSlot}</option>
             {template.slots.map((definition) => (
@@ -297,6 +357,17 @@ export function ItemForm({
           </div>
         ) : null}
       </div>
+
+      {modifierDefinitions && modifierCapacity.slots > 0 ? (
+        <ModifierPicker
+          pointer={modifierDefinitions}
+          pools={modifierCapacity.pools}
+          capacity={modifierCapacity.slots}
+          value={modifiers}
+          onChange={setModifiers}
+          idPrefix="item"
+        />
+      ) : null}
 
       <fieldset className="mt-5">
         <legend className="label-caps mb-3">{inventoryCopy.form.stats}</legend>

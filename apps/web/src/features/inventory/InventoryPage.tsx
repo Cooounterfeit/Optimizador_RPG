@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 
 import { downloadJson, exportGame } from '@zenith/data-access';
 import { currentLevel } from '@zenith/core-engine';
+import { formatModifier, modifierPointer } from '@zenith/shared-types';
 import type { GameTemplate, Item } from '@zenith/shared-types';
 
 import { Button, buttonVariants } from '../../components/ui/Button';
@@ -91,6 +92,10 @@ export function InventoryPage() {
   const [selected, setSelected] = useState<Set<string>>(new Set());
 
   const items = inventory.items ?? [];
+  const modifierDefinitions = useMemo(
+    () => (template ? modifierPointer(template) : null),
+    [template],
+  );
 
   /**
    * Lo que el jugador tiene guardado: bases de perfil (nivel, talentos,
@@ -592,6 +597,13 @@ export function InventoryPage() {
 
                       <div className="min-w-0">
                         <p className="truncate text-[13px] font-semibold">{item.name}</p>
+                        {modifierDefinitions && item.modifiers?.length ? (
+                          <p className="truncate font-mono text-[9.5px] text-muted-foreground">
+                            {item.modifiers
+                              .map((applied) => formatModifier(modifierDefinitions, applied))
+                              .join(' · ')}
+                          </p>
+                        ) : null}
                         <p className="truncate font-mono text-[9.5px] text-muted-foreground md:hidden">
                           {slotName(template, item.slot)} · {setName(template, item.setId)} ·{' '}
                           {inventoryCopy.level(item.level ?? 0)}

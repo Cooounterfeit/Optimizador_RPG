@@ -1,4 +1,5 @@
 import type { GameTemplate, Item, StatDef } from '@zenith/shared-types';
+import { formatModifier, modifierPointer } from '@zenith/shared-types';
 
 import { cn } from '../../lib/cn';
 import { itemIconUrls } from '../../lib/images';
@@ -44,6 +45,8 @@ export function ItemCard({
   className,
 }: ItemCardProps) {
   const set = item.setId ? template.sets.find((entry) => entry.id === item.setId) : undefined;
+  const modifierDefinitions = modifierPointer(template);
+  const appliedModifiers = modifierDefinitions ? (item.modifiers ?? []) : [];
 
   /** Los dos stats con mas peso, que es lo que se mira de un vistazo. */
   const destacados = Object.entries(item.stats)
@@ -75,6 +78,13 @@ export function ItemCard({
               .filter(Boolean)
               .join(' · ')}
           </p>
+          {appliedModifiers.length > 0 ? (
+            <p className="m-0 mt-0.5 truncate font-mono text-[9px] text-muted-foreground">
+              {appliedModifiers
+                .map((applied) => formatModifier(modifierDefinitions!, applied))
+                .join(' · ')}
+            </p>
+          ) : null}
         </div>
       </div>
 

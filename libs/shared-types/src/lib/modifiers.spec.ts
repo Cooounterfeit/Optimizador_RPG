@@ -2,10 +2,12 @@ import { describe, expect, it } from 'vitest';
 
 import { ItemSchema } from './item.js';
 import {
-  MODIFIER_VARIANT_LIMIT,
   ModifierPointerSchema,
+  formatModifier,
+  legalModifierDefs,
+  modifierCapacityFor,
+  modifierName,
   modifierPointer,
-  modifierVariantBound,
 } from './modifiers.js';
 
 const pointer = () => ({
@@ -13,8 +15,10 @@ const pointer = () => ({
   definitions: [
     { id: 'protection', name: 'Protection', maxRank: 4, effectsPerRank: { protection: 1 }, exclusiveGroup: 'protection' },
     { id: 'blast_protection', name: 'Blast Protection', maxRank: 4, effectsPerRank: { protection: 1 }, exclusiveGroup: 'protection' },
+    { id: 'unbreaking', name: 'Unbreaking', maxRank: 3, effectsPerRank: { durability: 1 } },
   ],
-  pools: { armor: ['protection', 'blast_protection'] },
+  pools: { armor: ['protection', 'blast_protection'], utility: ['unbreaking'] },
+  slots: { helmet: { modifierSlots: 2, pools: ['armor', 'utility'] } },
 });
 
 describe('ModifierPointerSchema', () => {
@@ -23,15 +27,16 @@ describe('ModifierPointerSchema', () => {
     expect(parsed.pools.armor).toEqual(['protection', 'blast_protection']);
   });
 
-  it('deja pools como objeto vacio si no se declara', () => {
+  it('deja pools y slots como objetos vacios si no se declaran', () => {
     const parsed = ModifierPointerSchema.parse({ kind: 'modifiers', definitions: [] });
     expect(parsed.pools).toEqual({});
+    expect(parsed.slots).toEqual({});
   });
 });
 
 describe('modifierPointer', () => {
   it('lee extensions.modifiers', () => {
-    expect(modifierPointer({ extensions: { modifiers: pointer() } })?.definitions).toHaveLength(2);
+    expect(modifierPointer({ extensions: { modifiers: pointer() } })?.definitions).toHaveLength(3);
   });
 
   it('devuelve null si no hay extension', () => {
@@ -44,18 +49,49 @@ describe('modifierPointer', () => {
   });
 });
 
-describe('modifierVariantBound', () => {
+describe('modifierCapacityFor', () => {
   const parsed = ModifierPointerSchema.parse(pointer());
 
-  it('sin slots devuelve 1', () => {
-    expect(modifierVariantBound({}, parsed)).toBe(1);
+  it('la entrada del catalogo manda sobre la ranura', () => {
+    expect(
+      modifierCapacityFor(parsed, 'helmet', { modifierSlots: 1, modifierPools: ['utility'] }),
+    ).toEqual({ slots: 1, pools: ['utility'] });
   });
 
-  it('cuenta el slot vacio mas los rangos del pool', () => {
-    // 1 + maxRank(protection=4) + maxRank(blast=4) = 9
-    expect(modifierVariantBound({ modifierSlots: 1, modifierPools: ['armor'] }, parsed)).toBe(9);
-    expect(modifierVariantBound({ modifierSlots: 2, modifierPools: ['armor'] }, parsed)).toBe(81);
-    expect(MODIFIER_VARIANT_LIMIT).toBeGreaterThan(81);
+  it('sin entrada usa los defaults de la ranura', () => {
+    expect(modifierCapacityFor(parsed, 'helmet')).toEqual({
+      slots: 2,
+      pools: ['armor', 'utility'],
+    });
+  });
+
+  it('sin declaracion no acepta modificadores', () => {
+    expect(modifierCapacityFor(parsed, 'boots')).toEqual({ slots: 0, pools: [] });
+  });
+});
+
+describe('legalModifierDefs', () => {
+  it('devuelve solo los definidos en los pools pedidos', () => {
+    const parsed = ModifierPointerSchema.parse(pointer());
+    expect(legalModifierDefs(parsed, ['utility']).map((def) => def.id)).toEqual(['unbreaking']);
+    expect(legalModifierDefs(parsed, ['armor']).map((def) => def.id)).toEqual([
+      'protection',
+      'blast_protection',
+    ]);
+    expect(legalModifierDefs(parsed, ['nope'])).toEqual([]);
+  });
+});
+
+describe('modifierName / formatModifier', () => {
+  const parsed = ModifierPointerSchema.parse(pointer());
+
+  it('resuelve el nombre y cae al id', () => {
+    expect(modifierName(parsed, 'protection')).toBe('Protection');
+    expect(modifierName(parsed, 'missing')).toBe('missing');
+  });
+
+  it('formatea nombre y rango', () => {
+    expect(formatModifier(parsed, { id: 'protection', rank: 3 })).toBe('Protection 3');
   });
 });
 

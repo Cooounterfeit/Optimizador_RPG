@@ -19,9 +19,7 @@
 
 import {
   LIMITE_PARTICIONES,
-  MODIFIER_VARIANT_LIMIT,
   modifierPointer,
-  modifierVariantBound,
   particionesDe,
 } from '@zenith/shared-types'
 import { statIdProblem } from './ids.js'
@@ -484,6 +482,12 @@ export function validateTemplate(raw: unknown, items?: Item[]): ValidationReport
     : []
 
   const modifiers = modifierPointer(t)
+  if (!modifiers && rawExtensions.modifiers !== undefined) {
+    err(
+      'E_MODIFICADOR_FORMA',
+      'extensions.modifiers esta declarado pero no cumple el contrato: revisa definitions, maxRank, pools y slots.',
+    )
+  }
   if (modifiers) {
     const defs = modifiers.definitions
     const defById = new Map<string, ModifierDef>()
@@ -543,6 +547,14 @@ export function validateTemplate(raw: unknown, items?: Item[]): ValidationReport
       }
     }
 
+    for (const [slotId, defaults] of Object.entries(modifiers.slots)) {
+      for (const pool of defaults.pools) {
+        if (!poolIds.has(pool)) {
+          err('E_MODIFICADOR_ENTRADA_POOL', `La ranura "${slotId}" usa el pool "${pool}", que no existe.`, slotId)
+        }
+      }
+    }
+
     for (const entry of catalogEntries) {
       const slots = entry.modifierSlots
       if (slots !== undefined && (!Number.isInteger(slots) || slots < 0)) {
@@ -560,9 +572,6 @@ export function validateTemplate(raw: unknown, items?: Item[]): ValidationReport
         }
         if (allowed.size === 0) {
           warn('W_MODIFICADOR_ENTRADA_VACIA', `La entrada "${entry.key ?? '?'}" acepta modificadores pero no declara un pool con modificadores.`, entry.key)
-        } else if (modifierVariantBound(entry, modifiers) > MODIFIER_VARIANT_LIMIT) {
-          const bound = Math.round(modifierVariantBound(entry, modifiers))
-          warn('W_MODIFICADORES', `La entrada "${entry.key ?? '?'}" puede generar ~${bound} variantes (tope ${MODIFIER_VARIANT_LIMIT}). Expande solo lo que el jugador posee.`, entry.key)
         }
       }
     }

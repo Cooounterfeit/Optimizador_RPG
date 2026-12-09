@@ -170,6 +170,24 @@ export const inventoryCopy = {
       slots: 'None of the items fit the slots of this game.',
     },
   },
+  /**
+   * Modificadores (encantamientos, prefijos, runas). Los nombres visibles salen
+   * de `extensions.modifiers.labels`; esto es solo el respaldo genérico.
+   */
+  modifiers: {
+    singular: 'Modifier',
+    plural: 'Modifiers',
+    rank: 'Level',
+    add: 'Add modifier',
+    remove: 'Remove',
+    none: 'None',
+    errors: {
+      capacity: 'This piece accepts fewer modifiers than the ones selected.',
+      rank: 'A modifier level is out of range.',
+      exclusive: 'Two modifiers of the same group cannot be on the same piece.',
+      unknown: 'A selected modifier is not allowed for this piece.',
+    },
+  },
   form: {
     addTitle: 'New item',
     editTitle: 'Edit item',

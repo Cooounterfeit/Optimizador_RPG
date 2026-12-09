@@ -33,6 +33,7 @@ interface TestModifiers {
     exclusiveGroup?: string;
   }[];
   pools: Record<string, string[]>;
+  slots?: Record<string, { modifierSlots: number; pools: string[] }>;
 }
 
 const modifiers = (): TestModifiers => ({
@@ -144,5 +145,19 @@ describe('validateTemplate · modificadores', () => {
     const r = validateTemplate(baseTemplate(), [item([{ id: 'protection', rank: 1 }])]);
     expect(codes(r)).toContain('W_MODIFICADOR_SIN_DECLARACION');
     expect(errors(r), JSON.stringify(r.issues)).toHaveLength(0);
+  });
+
+  it('rechaza una ranura con un pool inexistente', () => {
+    const bad = modifiers();
+    bad.slots = { helmet: { modifierSlots: 2, pools: ['nope'] } };
+    const r = validateTemplate(baseTemplate({ modifiers: bad }), [item()]);
+    expect(codes(r)).toContain('E_MODIFICADOR_ENTRADA_POOL');
+  });
+
+  it('rechaza una extension declarada pero fuera de contrato', () => {
+    const bad = modifiers();
+    bad.slots = { helmet: { modifierSlots: -1, pools: ['armor'] } };
+    const r = validateTemplate(baseTemplate({ modifiers: bad }), [item()]);
+    expect(codes(r)).toContain('E_MODIFICADOR_FORMA');
   });
 });
