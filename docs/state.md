@@ -174,7 +174,40 @@ disfraza lo no reconocido.
 
 ---
 
-## ANTERIOR: el instrumento de medicion estaba roto, y ahora no
+## CERRADO 2026-12-09: Alhaitham al 0,033 %, y el catalogo entero pasa el barrido
+
+**El defecto:** `dmgBonusFormula` escribe su PROPIA lista de terminos para el golpe en vez de
+usar el derivado `dmgBonusSkill`, y se dejaba fuera el bono del PERSONAJE:
+
+```
+allDmg_ + dendro_dmg_ + dmg_skill_          antes  -> 62,6 % de bono
+allDmg_ + (dendro_dmg_ + base_dendro_dmg_) + dmg_skill_   ahora -> 91,4 %
+```
+
+Un 24 % de dano de menos. Eula y Zhongli no lo notaron porque sus golpes normales son fisicos
+y el bono fisico del personaje vale 0: el termino que faltaba se anulaba solo.
+
+**Los tres errores que lo escondieron estaban en el instrumento, no en el motor** (corregidos
+en `tools/compare-go-batch.mjs`):
+1. Medía siempre el primer golpe NORMAL. El panel era del **Rush Attack**, un golpe de skill.
+2. Usaba `crit_mode: 1` para todos. La captura era de **"Avg. DMG"** (`1 + CR*CD`). Ahora el
+   modo se declara por personaje en `go-panel.json` (`critMode`), porque **Eula si era critica**
+   y ponerlo global a 0 la rompia (2481 en vez de 3574).
+3. Usaba `talent.auto` siempre. Un golpe de skill se lee con el nivel de SKILL: 8 vs 9, y el
+   coeficiente pasa de 3,0976 a 3,2912 (6,25 %).
+
+| | ZO | GO | Dif |
+|---|---|---|---|
+| Alhaitham | **10573,49** | 10570 | **0,033 %** |
+| Eula | 3574,80 | 3575,70 | 0,025 % |
+| Zhongli | 1145,26 | 1144,70 | 0,049 % |
+
+**`tools/sweep-characters.mjs` (nuevo):** mide el primer golpe de **los 131 personajes** a
+nivel 90 y busca lo imposible (0, NaN, ATK invalido, dano > 60x el ATK). **131 de 131, cero
+problemas.** Es el control que habria cazado antes varios de los seis defectos de la sesion.
+
+**`explainBuild` sigue sin `talentValues`**: el desglose muestra `ctx_t_skill_param1/2 = 0`.
+Afecta a la explicacion, **no al numero**.
 
 ## CERRADO: el instrumento de medicion estaba roto, y ahora no
 

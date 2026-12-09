@@ -93,8 +93,23 @@ const formulaDeGolpe = (v: TalentVar, planos: string[] = [], bonos: string[] = [
   return `${conPlanos} * critMult * (1 + (${bonoDeDano})/100) * enemyDefMult * enemyResMult`
 };
 
-/** Etiqueta legible para el selector: el golpe, y de que habilidad sale. */
-const nombreDeGolpe = (v: TalentVar): string => v.hit;
+/**
+ * Etiqueta legible para el selector: el golpe, y de que habilidad sale.
+ *
+ * SIN EL SUFIJO `(1/2)` CUANDO EL GOLPE ES UNO SOLO
+ * ------------------------------------------------
+ * El dataset parte un golpe de doble escalado en dos parametros y los etiqueta `(1/2)` y
+ * `(2/2)`, que suenan a dos mitades de una secuencia. No lo son: son los dos coeficientes del
+ * mismo ataque, y la deduplicacion deja uno.
+ *
+ * Si se mostrara `(1/2)` sin que exista el `(2/2)`, el jugador buscaria un golpe que no esta.
+ * En los golpes NORMALES el sufijo si es real (el 3-Hit de muchos personajes son dos mitades),
+ * y ahi no se toca porque esos no llevan `terms`.
+ */
+const nombreDeGolpe = (v: TalentVar): string => {
+  if (!v.terms?.length) return v.hit;
+  return v.hit.replace(/\s*\(\d+\/\d+\)\s*$/, '').trim();
+};
 
 /**
  * El id de contexto del OTRO coeficiente de un golpe.

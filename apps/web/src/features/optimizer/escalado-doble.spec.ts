@@ -102,7 +102,35 @@ describe('golpes con dos coeficientes (Alhaitham)', () => {
     }
   });
 
-  it('el Rush Attack tambien lleva los dos', () => {
+  /**
+   * LA ETIQUETA NO PUEDE PROMETER UN GOLPE QUE NO EXISTE.
+   *
+   * Los golpes de doble escalado llegan partidos como `(1/2)` y `(2/2)`, y la deduplicacion
+   * deja uno. Si el selector muestra `Rush Attack DMG (1/2)` sin que haya un `(2/2)`, el
+   * jugador busca un golpe que no esta.
+   *
+   * En los golpes NORMALES el sufijo si es real (el 2-Hit de Alhaitham son dos mitades de
+   * verdad) y ahi NO se toca. Las dos cosas se comprueban: quitar donde sobra y respetar donde
+   * hace falta.
+   */
+  it('el golpe de doble escalado pierde el sufijo (x/y), y los normales lo conservan', () => {
+    const { objetivos } = golpesDe('Alhaitham');
+
+    const rush = objetivos.find((o) => /Rush Attack/.test(o.name) || /^Rush DMG/.test(o.name));
+    expect(rush, 'falta el Rush Attack').toBeDefined();
+    expect(rush!.name, 'el sufijo falso sigue ahi').not.toMatch(/\(\d+\/\d+\)$/);
+
+    /**
+     * Y las mitades REALES siguen enteras. En Alhaitham las tiene el 3-Hit del ataque normal,
+     * que son dos golpes de verdad y no dos coeficientes: se quedan las dos.
+     */
+    const mitades = objetivos.filter((o) => /\(\d\/\d\)$/.test(o.name));
+    expect(mitades.length, `se perdieron las mitades reales: ${mitades.map((o) => o.name).join(', ')}`).toBeGreaterThanOrEqual(2);
+    expect(mitades.some((o) => /3-Hit DMG \(1\/2\)/.test(o.name)), 'falta el 3-Hit (1/2)').toBe(true);
+    expect(mitades.some((o) => /3-Hit DMG \(2\/2\)/.test(o.name)), 'falta el 3-Hit (2/2)').toBe(true);
+  });
+
+  it('el Rush Attack lleva los dos terminos en su formula', () => {
     const { objetivos } = golpesDe('Alhaitham');
     const rush = objetivos.find((o) => /Rush Attack/.test(o.name));
     expect(rush?.formula).toContain('totalAtk * ctx_t_skill_param1');
