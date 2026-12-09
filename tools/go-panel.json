@@ -41,7 +41,29 @@
       "atk": 1580.6
     }
   },
-  "Neuvillette": { "dano": null },
+  "Neuvillette": {
+    "_fuente": "Panel de GO del usuario, 2026-12-09. Nivel 90/90, ascension 6, talentos 10/6/7, Tome of the Eternal Flow R1, Marechaussee Hunter 4pc.",
+    "_golpe_nota": "Charged Attack: Equitable Judgment. NO el 'Charged Attack DMG' (9735,0) ni el 1-Hit (3082,6).",
+    "_critMode_nota": "1 = golpe critico. El desglose dice literalmente '(100% + Total Crit DMG 269.9%)', sin multiplicar por CR.",
+    "critMode": 1,
+    "dano": 16054,
+    "golpe": "Charged Attack: Equitable Judgment",
+    "stats": {
+      "hp": 33606,
+      "atk": 1197.3,
+      "def": 618.08,
+      "eleMas": 55.95,
+      "critRate_": 80.3,
+      "critDMG_": 269.9,
+      "dmgBonus": 103.6
+    },
+    "_desglose": {
+      "hpTotal": "14695 * (1 + 16% arma + 76.9% artefactos) + 5258 artefactos",
+      "bono": "57.0 charged (3 * 14.0 + 15 del set) + 46.6 hydro",
+      "critDMG": "38.4 personaje + 88.2 arma + 50 + 93.3 artefactos",
+      "enemigo": "DEF 48.7%, RES hydro 10%"
+    }
+  },
   "Citlali": { "dano": null },
   "Chiori": { "dano": null },
   "Yoimiya": { "dano": null },

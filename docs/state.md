@@ -174,6 +174,28 @@ disfraza lo no reconocido.
 
 ---
 
+## ABIERTO 2026-12-09: Neuvillette destapa cuatro defectos (tres de datos)
+
+ATK **0,014 %** y DEF **0,054 %** contra el panel: el motor calcula bien. Pero:
+
+| Defecto | Sintoma | Donde vive |
+|---|---|---|
+| 1. El 16 % de HP del arma no esta en el dataset | HP **7,00 %** abajo | **Extractor** |
+| 2. "Charged Attack: Equitable Judgment" no se genera | El golpe del panel no esta en el selector | `libs/datasets` (clasificador) |
+| 3. `porCarga` sin casilla en la plantilla | 14 % donde GO usa 42 % | **Plantilla** |
+| 4. El tool midio "1-Hit DMG" | Comparo 57265,68 con 16054 (257 %) | Medicion |
+
+Detalle en `docs/neuvillette-hallazgos.md`.
+
+**Por que no salio antes:** los tres personajes medidos (Eula, Zhongli, Alhaitham) escalan
+con ATK. Neuvillette escala con **HP**, y es el primero que ejercita ese camino. Ademas su
+golpe principal no lleva "DMG" en el nombre, que es la unica condicion que hoy usa el
+clasificador para decidir que es un golpe.
+
+**Lo que NO es:** no es el motor. `totalHp`, `critMult` (3,699 = 1 + 269,9/100) y el bono
+salen de sus formulas. La HP que falta es un dato ausente; el 14 % frente a 42 % es una
+casilla que la plantilla no declara.
+
 ## CERRADO 2026-12-09: Alhaitham al 0,033 %, y el catalogo entero pasa el barrido
 
 **El defecto:** `dmgBonusFormula` escribe su PROPIA lista de terminos para el golpe en vez de
