@@ -649,12 +649,11 @@ apps/web/src/features/optimizer/referencia.ts
 .github/workflows/ci.yml
 ```
 
-**Lo que sigue en esta sesion:** el **3.3** (efectos de arma desde el texto de `weapons.json`) tiene
-el diseno en [`docs/3.3-efectos-de-arma.md`](./3.3-efectos-de-arma.md), pero la revision le encontro
-**5 defectos**: el retorno temprano de `entryPassives` perderia 93 armas, hay dos puntos de creacion,
-42 efectos que faltan son condicionales, el valor se emparejaba con la etiqueta equivocada
-(Festering Desire daba `critRate_=16`) y hay estaticos no expresables. **No se aplica** hasta
-corregir el parser y revisar el diff arma por arma. **No toca el dataset.**
+**3.3 aplicado** (2026-12-10, `7c4364a`): la app lee los efectos del texto de `weapons.json`. El
+lector clasifica en sumable / condicional / no-expresable y empareja cada numero con su etiqueta. Se
+suman **32 armas** revisadas a mano (el Tome recupera su 16 % de HP) y **8 quedan excluidas** con
+motivo en `extensions.inventory.weaponEffects.exclude`. Las condicionales y por carga siguen fuera:
+son el 3.4. **El dataset no se toca.** Detalle: [`docs/3.3-diff-propuesto.md`](./3.3-diff-propuesto.md).
 
 **Lo ultimo que se estaba haciendo:** cerrar la **curva de nivel real** (hecho, arriba). Lo
 siguiente por impacto es **cerrar la Fase 8** con un numero real de GO: su suite de paridad ya
