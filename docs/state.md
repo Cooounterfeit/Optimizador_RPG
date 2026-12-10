@@ -78,11 +78,6 @@ Revisados los 4 personajes medidos contra GO: 3 declarables y 2 bloqueos con lin
 `AUD-VAR-03` **no es de esta sesion**: las 8 variables son la familia elemental y el auditor da el
 mismo fallo sobre la plantilla de HEAD (comprobado con un stash puntual del fichero).
 
-> **Trabajo en paralelo (2026-12-10).** Varias sesiones comparten este arbol. El registro del
-> bloque de **personajes** (pasivas, `declaradas`, `AUD-VAR-03`) esta en
-> `docs/sesion-3-personajes.md`, con sus commits, medidas y bloqueos. Si un commit no cuadra con
-> su mensaje, ese documento explica por que.
-
 ## CERRADO: Fase 0 del plan (desbloquear)
 
 **Los e2e existen y pasan.** Nunca se habian ejecutado en las sesiones anteriores y no sabia si
@@ -1696,4 +1691,56 @@ recarga) -> cambio 3.4; `res_*` y `shield_` -> Sesion 5.
    OK: que `evaluar` derive el contexto de los sets equipados igual que `contextoDeConteos`.
 2. `apps/web/src/features/optimizer/fixtures/good.json` **rompe `check:genres`** (`slotKey` con
    ranuras de juego). La guardia pide `demo/` o exencion por regla, no por archivo.
+
+---
+
+### Sesion 3 - personajes (pasivas, `declaradas`, `baseProfiles`)
+
+Registro completo: [`docs/sesion-3-personajes.md`](./sesion-3-personajes.md).
+
+Commits: `de40f00`, `b3da6d1`, `fa43b56`, `acdd4e4`. Archivos: `docs/personajes-hallazgos.md`,
+`docs/sesion-3-personajes.md`, `tools/passives-inventory.mjs` y la entrada 88 de
+`docs/errores-cometidos.md`. **Ningun archivo de la plantilla, de `libs/` ni del dataset.** La
+rev. 2 de este bloque entro dentro de `e737ee9` (indice compartido); su contenido es el mismo.
+
+Medido, no heredado:
+
+| | |
+|---|---|
+| Pasivas en `codex.en.json` (`kind: "passive"`) | **370** en **125** fichas |
+| Personajes sin ficha de codex | **0** de 138 (125 nombres: `Traveler` se repite 14 veces) |
+| `declaradas` en la plantilla | **2 de 131** (Zhongli, Alhaitham) |
+| Pasivas en `characters.json` | **0**: ese archivo no trae efectos, solo stats y curvas |
+
+Reparto de las 370 (`node tools/passives-inventory.mjs`), suma exacta: 84 sin cifra util · 81 dano
+condicional · 65 pendientes de gramatica · 61 no dano · 40 stat % · 30 dano estatico · 9 stat plano.
+
+**Bloqueo declarado, no disimulado:** no se pasan las 370 a `declaradas` porque (a) el codex **no
+llega al motor** (solo lo leen `CharacterSheetPage.tsx:80` y el editor; el contexto se ata sincrono
+en `buildLayout`, `optimizer.ts:536-545`) y (b) no existe una gramatica `etiqueta -> statId`
+declarada en la plantilla. Ademas `taste.md` prohibe que la plantilla crezca por personaje. Necesita
+sesion 1 para (a) y el mismo patron del extractor de armas para (b).
+
+**Verificado que esta bien:** las `declaradas` de los 2 personajes estan completas (Zhongli: las
+tres magnitudes de su A4 y RES -20 %; Alhaitham: su A2), contrastadas con el codex y con GO.
+
+**`AUD-VAR-03` es un falso positivo, no un defecto de datos.** Las 8 claves `*_dmg_` aparecen
+exactamente en los personajes cuyo stat de ascension es ese bono (Razor fisico 30; Klee 28,8 /
+Yanfei 24; dendro Tighnari y Alhaitham 28,8...), y ausente se lee como **0** (`baseValue`,
+`shared-types/src/lib/base.ts:38-40`). Para cumplir la regla habria que escribir 136 ceros: decision
+de la **sesion 1** (o la regla distingue "falta" de "cero", o el dataset los emite).
+
+**Tres correcciones propias en este bloque** (entrada 88): "122 no son dano" (Ayaka da DMG y dice
+stamina), "112 sin clasificar" (era el patron con el orden invertido, `Max HP is increased by 6%`) y
+"40 son un `statId` directo" (ninguna lo es: 23 son de equipo). Regla que queda: un cubo de "no
+clasificado" es una pregunta, y toda tabla de reparto se suma antes de publicarse.
+
+**Pendiente de esta sesion, sin bloqueo:** aplicar en `declaradas` las **3 constelaciones
+declarables** del diff de la sesion 4 (`docs/constelaciones-diff.md`): Eula C1 `physical_dmg_ 30`,
+Eula C4 `dmg_burst_ 25`, Alhaitham C6 `critRate_ 10` + `critDMG_ 70`. Son `stat` con `requires`
+de constelacion, que el contrato ya soporta; no dependen del codex.
+
+Guardas al cerrar: auditor 51 OK + el fallo `AUD-VAR-03` de arriba (explicado); 20/20 en
+`alhaitham-a2`, `alhaitham-a2-tope`, `pasivas-en-finalstats` y `zhongli-parity`; `check:genres`
+rojo por `fixtures/good.json`, que es de la sesion 1.
 
