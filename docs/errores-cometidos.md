@@ -1697,10 +1697,27 @@ Plea for Justice` (Wriothesley).
 **Cómo se detectó.** Con el **control inverso** que el propio error 57 exige: recorrer lo aceptado
 buscando textos que deberían estar en la otra cubeta. Salió el caso de Ayaka a la primera.
 
-**Corregido.** La señal positiva de daño (`DMG Bonus`, `deals … DMG`) manda sobre la de no-daño. El
-reparto pasa a **32 estáticas / 72 condicionales / 112 dudosas / 61 no daño / 93 sin números**. Y
-la conclusión cambia de signo: 112 de 370 no se clasifican con un patrón, así que el dominio **no**
-se cierra declarando a mano. Está en `docs/personajes-hallazgos.md`.
+**Corregido, en dos pasadas, y la segunda también fue un fallo.** La primera (la señal positiva de
+daño manda sobre la de no-daño) bajó las "no daño" de 122 a 61. Pero publicó **112 dudosas** y lo
+atribuyó a que el texto no se puede clasificar: **falso otra vez**. 34 de esas 112 tenían una frase
+de bonus de stat, y casi todas las demás eran **el mismo patrón con el orden de palabras
+invertido** (`Max HP is increased by 6%`, `DEF is increased by 25%`). Con los dos órdenes cubiertos,
+el reparto final es:
+
+```
+93 sin numeros · 81 dano condicional · 30 dano estatico · 40 bonus de stat
+61 no dano · 65 pendientes de gramatica
+```
+
+Y la conclusión cambia de signo por tercera vez: las 65 no son ambiguas, son huecos de mi regex. El
+dominio **sigue** sin cerrarse a mano, pero por el motivo correcto —el codex no llega al motor y no
+hay gramática declarada—, no porque el texto sea ilegible. Está en `docs/personajes-hallazgos.md`.
+
+**Regla (la que faltaba).** Un cubo de "no clasificado" no es un resultado: es una pregunta
+pendiente. Antes de usarlo como conclusión se mira **por qué** cayó ahí cada entrada —y si la
+mayoría comparte forma, el defecto es el patrón, no el dato—. Y una cifra publicada en una
+conclusión se vuelve a medir cuando la herramienta cambia: aquí el mismo fenómeno dio 122, luego
+112 y luego 65.
 
 **Regla.** Una lista de exclusión nunca va sola: siempre con su control inverso, y la señal
 positiva (lo que el texto dice que *hace*) manda sobre la negativa (lo que menciona de pasada). Un

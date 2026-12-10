@@ -670,9 +670,7 @@
           {
             "pieces": 2,
             "label": "2-Piece",
-            "effects": {
-              "allDmg_": 12
-            }
+            "effects": {}
           }
         ]
       },
@@ -684,7 +682,7 @@
             "pieces": 2,
             "label": "2-Piece",
             "effects": {
-              "allDmg_": 25
+              "dmg_plunge_": 25
             }
           }
         ]
@@ -710,7 +708,7 @@
             "pieces": 2,
             "label": "2-Piece",
             "effects": {
-              "allDmg_": 12
+              "eleMas": 80
             }
           }
         ]
@@ -723,7 +721,7 @@
             "pieces": 2,
             "label": "2-Piece",
             "effects": {
-              "hp_": 20
+              "enerRech_": 20
             }
           }
         ]
@@ -808,7 +806,7 @@
             "pieces": 2,
             "label": "2-Piece",
             "effects": {
-              "def_": 18
+              "atk_": 18
             }
           }
         ]
@@ -821,7 +819,7 @@
             "pieces": 2,
             "label": "2-Piece",
             "effects": {
-              "hydro_dmg_": 80
+              "eleMas": 80
             }
           }
         ]
@@ -834,7 +832,7 @@
             "pieces": 2,
             "label": "2-Piece",
             "effects": {
-              "heal_": 20
+              "enerRech_": 20
             }
           }
         ]
@@ -847,7 +845,7 @@
             "pieces": 2,
             "label": "2-Piece",
             "effects": {
-              "def_": 18
+              "atk_": 18
             }
           }
         ]
@@ -860,7 +858,7 @@
             "pieces": 2,
             "label": "2-Piece",
             "effects": {
-              "def_": 18
+              "atk_": 18
             }
           }
         ]
@@ -873,7 +871,7 @@
             "pieces": 2,
             "label": "2-Piece",
             "effects": {
-              "def_": 18
+              "atk_": 18
             }
           }
         ]
@@ -1165,6 +1163,55 @@
         "decimals": 0,
         "description": "HU01 - Linear over base ATK + ATK% + flat ATK.",
         "formula": "totalAtk"
+      },
+      {
+        "id": "maxEm",
+        "name": "Max Elemental Mastery",
+        "kind": "linear",
+        "monotonic": true,
+        "decimals": 0,
+        "description": "Linear in Elemental Mastery. It is also the stat every reaction objective is built on, so it is the target for reaction supports, not only a damage stat.",
+        "formula": "emTotal"
+      },
+      {
+        "id": "maxEr",
+        "name": "Max Energy Recharge",
+        "kind": "linear",
+        "monotonic": true,
+        "decimals": 1,
+        "unit": "%",
+        "description": "Linear in Energy Recharge. A support set that trades damage for recharge only becomes visible if recharge itself can be the objective.",
+        "formula": "erEff"
+      },
+      {
+        "id": "maxCr",
+        "name": "Max CRIT Rate",
+        "kind": "linear",
+        "monotonic": true,
+        "decimals": 1,
+        "unit": "%",
+        "description": "Linear in effective CRIT Rate, capped at 100. Reads the same derived the damage formulas use, so the cap and any conditional rate are identical in both places.",
+        "formula": "critRateEff"
+      },
+      {
+        "id": "maxCd",
+        "name": "Max CRIT DMG",
+        "kind": "linear",
+        "monotonic": true,
+        "decimals": 1,
+        "unit": "%",
+        "description": "Linear in effective CRIT DMG.",
+        "formula": "critDmgEff"
+      },
+      {
+        "id": "grantedAtkPct",
+        "name": "ATK% granted to the team",
+        "kind": "linear",
+        "monotonic": true,
+        "decimals": 1,
+        "unit": "%",
+        "description": "What this build hands to its allies, not what it deals itself. It sums the team grants declared as conditionals: today only the Tenacity 4pc. Every new team grant added to the conditionals must be added here in the same change, or a support set stays invisible to the optimizer.",
+        "formula": "if(cond_tenacityBuff, 20, 0)"
       },
       {
         "id": "dps",

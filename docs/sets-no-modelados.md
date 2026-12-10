@@ -183,12 +183,43 @@ nada por declarar, y por eso están aquí en vez de en la plantilla.
 
 ## Estado
 
+Medido el 2026-12-10 sobre `artifacts.json` y la plantilla publicada:
+
 | | |
 |---|---|
 | Sets en el dataset | 63 |
-| Con 4pc declarado | 8 |
-| En esta lista | 55 |
-| **Cobertura de 4pc** | **8 de 63 (13 %)** |
+| Con 4pc declarado | 12 |
+| En esta lista | 51 |
+| **Cobertura de 4pc** | **12 de 63 (19 %)** |
+
+La cifra anterior de esta tabla (8 y 55) era de la revisión del 2026-12-08 y ya no describía
+el archivo: cinco sets condicionales más entraron en la plantilla. Se mide, no se hereda.
 
 Regla para sacar una fila de aquí: el bono tiene que caber en `effects` numérico sin condición, o
 entrar en el presupuesto de casillas. Si no, se queda y se dice por qué.
+
+## El 2pc también estaba mal (corregido el 2026-12-10)
+
+Diez sets declaraban un 2pc que el dataset desmiente. No es cosmético: el bono sumaba a una
+estadística que no era la suya.
+
+| Set | Declaraba | El dataset dice |
+|---|---|---|
+| A Day Carved From Rising Winds | `def_: 18` | ATK +18 % |
+| Disenchantment in Deep Shadow | `def_: 18` | ATK +18 % |
+| Heart of the Furnace | `def_: 18` | ATK +18 % |
+| Scarlet Proof | `def_: 18` | ATK +18 % |
+| Celestial Gift | `heal_: 20` | Energy Recharge +20 % |
+| Silken Moon's Serenade | `hp_: 20` | Energy Recharge +20 % |
+| Night of the Sky's Unveiling | `allDmg_: 12` | Elemental Mastery +80 |
+| Aubade of Morningstar and Moon | `hydro_dmg_: 80` | Elemental Mastery +80 |
+| Long Night's Oath | `allDmg_: 25` | Plunging Attack DMG +25 % |
+| Scroll of the Hero of Cinder City | `allDmg_: 12` | 6 de energía al activarse un Nightsoul Burst (no es una stat: queda `{}`) |
+
+`sets-cobertura.spec.ts` tiene ahora una guarda que coteja cada stat de un 2pc contra el texto del
+dataset. Se verificó reintroduciendo el error en Heart of the Furnace: el test se pone rojo con
+*"declara `def_` pero el 2pc dice ATK +18 %"*.
+
+Siguen sin poder declararse, porque la stat no existe en la plantilla: Retracing Bolide 2pc
+(Shield Strength), Thundersoother y Lavawalker 2pc (RES elemental) y Tiny Miracle 2pc (RES
+elemental). No se inventan: se declara el hueco aquí.

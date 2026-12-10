@@ -3,7 +3,7 @@
  *
  * POR QUE EXISTE
  * --------------
- * La plantilla publica 63 sets y solo 8 tienen bono de 4 piezas. Eso no es un detalle: un
+ * La plantilla publica 63 sets y solo 12 tienen bono de 4 piezas. Eso no es un detalle: un
  * 4pc mal son ~15-20 % del dano, y afecta a CUALQUIER build. El hueco estaba en `8 de 63`
  * desde hace tiempo y nadie lo veia porque nada lo contaba.
  *
@@ -20,6 +20,17 @@
  * -------------------
  * Que el numero declarado sea el correcto. Eso lo dice la medicion contra el panel de
  * referencia, no un test de presencia. Aqui solo se garantiza que no falta ninguno.
+ *
+ * SEGUNDA GUARDA: EL STAT DEL 2PC TIENE QUE SER EL DEL DATASET
+ * ------------------------------------------------------------
+ * Diez sets declaraban una stat que el dataset desmiente: cuatro con `def_: 18` donde el
+ * texto dice "ATK +18%", dos con `heal_`/`hp_` donde dice "Energy Recharge +20%", dos con
+ * `allDmg_` donde dice "Elemental Mastery +80" y uno con `allDmg_` donde dice "Plunging
+ * Attack DMG". El numero era plausible y nadie lo veia, porque un 2pc equivocado no falla:
+ * suma a otra estadistica.
+ *
+ * Se coteja SOLO contra el texto del 2pc, que es el dato del que sale el escalon. El 4pc
+ * queda fuera porque casi siempre describe una condicion, no una stat.
  */
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -128,5 +139,82 @@ describe('ningun set del dataset se queda sin decision', () => {
       `${sinModelar} de ${total} sets sin 4pc (${(ratio * 100).toFixed(0)} %). ` +
         `Cubiertos: ${cubiertos}. Umbral de producto: 33 %.`,
     ).toBeLessThanOrEqual(1 / 3);
+  });
+
+  /**
+   * Que palabras del texto tienen que aparecer para que una stat este justificada.
+   *
+   * Se exige el TOKEN, no la frase entera: el dataset escribe "Normal and Charged Attack DMG
+   * +15%" en una sola linea, asi que `dmg_normal_` y `dmg_charged_` se justifican los dos con
+   * el mismo texto. Una stat sin entrada aqui es un fallo, no un pase: obliga a decidir como
+   * se coteja antes de declararla.
+   */
+  const TOKENS: Record<string, string[]> = {
+    atk_: ['atk'],
+    hp_: ['hp'],
+    def_: ['def'],
+    hp: ['max hp'],
+    def: ['def'],
+    enerRech_: ['energy'],
+    eleMas: ['elemental', 'mastery'],
+    critRate_: ['crit', 'rate'],
+    critDMG_: ['crit', 'dmg'],
+    heal_: ['heal'],
+    allDmg_: ['dmg'],
+    physical_dmg_: ['physical', 'dmg'],
+    pyro_dmg_: ['pyro', 'dmg'],
+    hydro_dmg_: ['hydro', 'dmg'],
+    electro_dmg_: ['electro', 'dmg'],
+    cryo_dmg_: ['cryo', 'dmg'],
+    anemo_dmg_: ['anemo', 'dmg'],
+    geo_dmg_: ['geo', 'dmg'],
+    dendro_dmg_: ['dendro', 'dmg'],
+    dmg_normal_: ['normal', 'dmg'],
+    dmg_charged_: ['charged', 'dmg'],
+    dmg_plunge_: ['plunging', 'dmg'],
+    dmg_skill_: ['skill', 'dmg'],
+    dmg_burst_: ['burst', 'dmg'],
+  };
+
+  it('cada stat del 2pc esta respaldada por el texto del dataset', () => {
+    type Entrada = { name: string; bonuses?: { two?: string } };
+    const dosPcDelDataset = new Map(
+      (artefactos.entries as Entrada[]).map((a) => [norm(a.name), String(a.bonuses?.two ?? '')]),
+    );
+
+    const problemas: string[] = [];
+
+    for (const set of plantilla.sets as {
+      name: string;
+      tiers?: { pieces: number; effects?: Record<string, number> }[];
+    }[]) {
+      const escalon = (set.tiers ?? []).find((t) => t.pieces === 2);
+      const claves = Object.keys(escalon?.effects ?? {});
+      if (!claves.length) continue;
+
+      const texto = dosPcDelDataset.get(norm(set.name));
+      if (!texto) {
+        problemas.push(`${set.name}: el dataset no describe su 2pc y la plantilla lo declara`);
+        continue;
+      }
+      const plano = texto.toLowerCase().replace(/\s+/g, ' ');
+
+      for (const clave of claves) {
+        const tokens = TOKENS[clave];
+        if (!tokens) {
+          problemas.push(`${set.name}: "${clave}" no tiene forma de cotejarse contra el texto`);
+          continue;
+        }
+        const faltan = tokens.filter((t) => !plano.includes(t));
+        if (faltan.length) {
+          problemas.push(`${set.name}: declara "${clave}" pero el 2pc dice "${texto}"`);
+        }
+      }
+    }
+
+    expect(
+      problemas,
+      `el 2pc declarado contradice al dataset. Corrige el stat, no el texto:\n  ${problemas.join('\n  ')}`,
+    ).toEqual([]);
   });
 });
