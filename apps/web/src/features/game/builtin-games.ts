@@ -19,6 +19,7 @@ export interface BuiltinGame {
 }
 
 const SEED_URL = '/seeds/gacha-demo.zenith.json';
+const MINECRAFT_SEED = '/seeds/minecraft.zenith.json';
 
 /**
  * Cache por URL.
@@ -49,6 +50,7 @@ const loadSeed = (url: string): Promise<GamePackage> => {
 };
 
 const loadDemo = (): Promise<GamePackage> => loadSeed(SEED_URL);
+const loadMinecraft = (): Promise<GamePackage> => loadSeed(MINECRAFT_SEED);
 
 const demoCard: CatalogOptimizer = {
   id: 'gacha-demo',
@@ -65,6 +67,26 @@ const demoCard: CatalogOptimizer = {
 };
 
 /**
+ * Un juego real como CONTENIDO: el paquete trae sus 43 encantamientos, sus 40
+ * efectos y su catalogo, y el motor no sabe que es Minecraft. Los iconos salen
+ * de `/datasets/minecraft`, copiados junto al seed para que la demo funcione sin
+ * red.
+ */
+const minecraftCard: CatalogOptimizer = {
+  id: 'minecraft-demo',
+  name: 'Minecraft optimizer',
+  gameName: 'Minecraft',
+  description:
+    'A survival sandbox where every enchantment, potion and piece of gear is data: the same engine, no game code.',
+  author: { id: 'zenith', displayName: 'ZenithOptimizer' },
+  score: 0,
+  votesCount: 0,
+  createdAt: '2026-12-10T00:00:00.000Z',
+  genres: ['Sandbox', 'Survival'],
+  published: true,
+};
+
+/**
  * Solo lo consume el repositorio mock (sin Supabase). Con Supabase configurado
  * el hub lee los optimizadores publicados y esta tarjeta no aparece.
  */
@@ -73,6 +95,11 @@ export const builtinGames: BuiltinGame[] = [
     id: 'gacha-demo',
     card: demoCard,
     load: loadDemo,
+  },
+  {
+    id: 'minecraft-demo',
+    card: minecraftCard,
+    load: loadMinecraft,
   },
 ];
 

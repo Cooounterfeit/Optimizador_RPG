@@ -1,0 +1,3336 @@
+{
+  "zenith": "0.1",
+  "exportedAt": "2026-12-08T03:06:02.146228+00:00",
+  "template": {
+    "schemaVersion": "0.1",
+    "gameId": "minecraft-demo",
+    "name": "Minecraft",
+    "description": "Demo de loadout, armadura, encantamientos y pociones.",
+    "stats": [
+      {
+        "id": "maxHealth",
+        "name": "Max Health",
+        "unit": "flat",
+        "group": "Survival"
+      },
+      {
+        "id": "armor",
+        "name": "Armor",
+        "unit": "flat",
+        "group": "Defense"
+      },
+      {
+        "id": "toughness",
+        "name": "Armor Toughness",
+        "unit": "flat",
+        "group": "Defense"
+      },
+      {
+        "id": "protection",
+        "name": "Protection (EPF)",
+        "unit": "flat",
+        "group": "Enchantments"
+      },
+      {
+        "id": "blastProtection",
+        "name": "Blast Protection (EPF)",
+        "unit": "flat",
+        "group": "Enchantments"
+      },
+      {
+        "id": "fireProtection",
+        "name": "Fire Protection (EPF)",
+        "unit": "flat",
+        "group": "Enchantments"
+      },
+      {
+        "id": "projectileProtection",
+        "name": "Projectile Protection (EPF)",
+        "unit": "flat",
+        "group": "Enchantments"
+      },
+      {
+        "id": "featherFalling",
+        "name": "Feather Falling (EPF)",
+        "unit": "flat",
+        "group": "Enchantments"
+      },
+      {
+        "id": "sharpnessDamage",
+        "name": "Sharpness damage",
+        "unit": "flat",
+        "group": "Enchantments"
+      },
+      {
+        "id": "smiteDamage",
+        "name": "Smite damage",
+        "unit": "flat",
+        "group": "Enchantments"
+      },
+      {
+        "id": "baneDamage",
+        "name": "Bane of Arthropods damage",
+        "unit": "flat",
+        "group": "Enchantments"
+      },
+      {
+        "id": "impalingDamage",
+        "name": "Impaling damage",
+        "unit": "flat",
+        "group": "Enchantments"
+      },
+      {
+        "id": "powerLevel",
+        "name": "Power level",
+        "unit": "flat",
+        "group": "Enchantments"
+      },
+      {
+        "id": "densityBonus",
+        "name": "Density bonus per block",
+        "unit": "flat",
+        "group": "Enchantments"
+      },
+      {
+        "id": "sweepingLevel",
+        "name": "Sweeping Edge level",
+        "unit": "flat",
+        "group": "Enchantments"
+      },
+      {
+        "id": "swordDamage",
+        "name": "Sword damage",
+        "unit": "flat",
+        "group": "Weapons"
+      },
+      {
+        "id": "swordSpeed",
+        "name": "Sword speed",
+        "unit": "flat",
+        "group": "Weapons"
+      },
+      {
+        "id": "axeDamage",
+        "name": "Axe damage",
+        "unit": "flat",
+        "group": "Weapons"
+      },
+      {
+        "id": "axeSpeed",
+        "name": "Axe speed",
+        "unit": "flat",
+        "group": "Weapons"
+      },
+      {
+        "id": "spearJabDamage",
+        "name": "Spear jab damage",
+        "unit": "flat",
+        "group": "Weapons"
+      },
+      {
+        "id": "spearJabSpeed",
+        "name": "Spear jab speed",
+        "unit": "flat",
+        "group": "Weapons"
+      },
+      {
+        "id": "spearChargeMultiplier",
+        "name": "Spear charge multiplier",
+        "unit": "flat",
+        "group": "Weapons"
+      },
+      {
+        "id": "bowDamage",
+        "name": "Bow damage",
+        "unit": "flat",
+        "group": "Weapons"
+      },
+      {
+        "id": "bowSpeed",
+        "name": "Bow speed",
+        "unit": "flat",
+        "group": "Weapons"
+      },
+      {
+        "id": "tridentDamage",
+        "name": "Trident damage",
+        "unit": "flat",
+        "group": "Weapons"
+      },
+      {
+        "id": "tridentSpeed",
+        "name": "Trident speed",
+        "unit": "flat",
+        "group": "Weapons"
+      },
+      {
+        "id": "maceDamage",
+        "name": "Mace damage",
+        "unit": "flat",
+        "group": "Weapons"
+      },
+      {
+        "id": "shieldBlock",
+        "name": "Shield block",
+        "unit": "flat",
+        "group": "Defense"
+      },
+      {
+        "id": "absorption",
+        "name": "Absorption",
+        "unit": "flat",
+        "group": "Survival"
+      },
+      {
+        "id": "resistanceLevel",
+        "name": "Resistance level",
+        "unit": "flat",
+        "group": "Effects"
+      },
+      {
+        "id": "strengthLevel",
+        "name": "Strength level",
+        "unit": "flat",
+        "group": "Effects"
+      },
+      {
+        "id": "weaknessLevel",
+        "name": "Weakness level",
+        "unit": "flat",
+        "group": "Effects"
+      }
+    ],
+    "slots": [
+      {
+        "id": "helmet",
+        "name": "Helmet"
+      },
+      {
+        "id": "chestplate",
+        "name": "Chestplate"
+      },
+      {
+        "id": "leggings",
+        "name": "Leggings"
+      },
+      {
+        "id": "boots",
+        "name": "Boots"
+      },
+      {
+        "id": "offhand",
+        "name": "Shield",
+        "optional": true
+      },
+      {
+        "id": "sword",
+        "name": "Sword",
+        "optional": true
+      },
+      {
+        "id": "axe",
+        "name": "Axe",
+        "optional": true
+      },
+      {
+        "id": "ranged",
+        "name": "Bow / Crossbow",
+        "optional": true
+      },
+      {
+        "id": "trident",
+        "name": "Trident",
+        "optional": true
+      },
+      {
+        "id": "spear",
+        "name": "Spear",
+        "optional": true
+      },
+      {
+        "id": "mace",
+        "name": "Mace",
+        "optional": true
+      }
+    ],
+    "sets": [],
+    "derived": [
+      {
+        "id": "armorReduction",
+        "name": "Armor reduction",
+        "formula": "min(20, max(armor / 5, armor - ctx_incomingDamage / (2 + toughness / 4))) / 25"
+      },
+      {
+        "id": "protectionReduction",
+        "name": "Protection reduction",
+        "formula": "min(20, protection) * 0.04"
+      },
+      {
+        "id": "resistanceReduction",
+        "name": "Resistance reduction",
+        "formula": "0.2 * resistanceLevel"
+      },
+      {
+        "id": "shieldReduction",
+        "name": "Shield block",
+        "formula": "if(cond_blocking, shieldBlock, 0)"
+      },
+      {
+        "id": "physicalDamageTaken",
+        "name": "Physical damage taken",
+        "formula": "max(0.01, ctx_incomingDamage * (1 - armorReduction) * (1 - protectionReduction) * (1 - resistanceReduction) * (1 - shieldReduction))"
+      },
+      {
+        "id": "physicalEhp",
+        "name": "Physical effective health",
+        "formula": "(base_maxHealth + maxHealth + absorption) / physicalDamageTaken"
+      },
+      {
+        "id": "magicDamageTaken",
+        "name": "Magic damage taken",
+        "formula": "max(0.01, ctx_potionDamage * (1 - protectionReduction) * (1 - resistanceReduction))"
+      },
+      {
+        "id": "magicEhp",
+        "name": "Magic effective health",
+        "formula": "(base_maxHealth + maxHealth + absorption) / magicDamageTaken"
+      },
+      {
+        "id": "potionsToKill",
+        "name": "Potions to kill",
+        "formula": "ceil((base_maxHealth + maxHealth + absorption) / magicDamageTaken)"
+      },
+      {
+        "id": "sharpnessBonus",
+        "name": "Sharpness bonus",
+        "formula": "if(sharpnessDamage > 0, sharpnessDamage + 0.5, 0)"
+      },
+      {
+        "id": "smiteBonus",
+        "name": "Smite bonus",
+        "formula": "if(ctx_targetType == 1, smiteDamage, 0)"
+      },
+      {
+        "id": "baneBonus",
+        "name": "Bane bonus",
+        "formula": "if(ctx_targetType == 2, baneDamage, 0)"
+      },
+      {
+        "id": "impalingBonus",
+        "name": "Impaling bonus",
+        "formula": "if(ctx_targetType == 3, impalingDamage, 0)"
+      },
+      {
+        "id": "strengthBonus",
+        "name": "Strength and weakness",
+        "formula": "3 * strengthLevel - 4 * weaknessLevel"
+      },
+      {
+        "id": "meleeBonus",
+        "name": "Melee enchantment bonus",
+        "formula": "sharpnessBonus + smiteBonus + baneBonus + strengthBonus"
+      },
+      {
+        "id": "swordHit",
+        "name": "Sword hit",
+        "formula": "max(0, swordDamage + meleeBonus)"
+      },
+      {
+        "id": "axeHit",
+        "name": "Axe hit",
+        "formula": "max(0, axeDamage + meleeBonus)"
+      },
+      {
+        "id": "maceSmash",
+        "name": "Mace smash bonus",
+        "formula": "if(ctx_fallDistance > 8, ctx_fallDistance + 14, if(ctx_fallDistance > 3, 2 * ctx_fallDistance + 6, if(ctx_fallDistance > 1.5, 4 * ctx_fallDistance, 0))) + densityBonus * ctx_fallDistance"
+      },
+      {
+        "id": "maceHit",
+        "name": "Mace hit",
+        "formula": "max(0, maceDamage + meleeBonus + maceSmash)"
+      },
+      {
+        "id": "spearJabHit",
+        "name": "Spear jab hit",
+        "formula": "max(0, spearJabDamage + meleeBonus)"
+      },
+      {
+        "id": "spearChargeDamage",
+        "name": "Spear charge damage",
+        "formula": "if(cond_spearCharge, if(ctx_relativeSpeed >= 4.6, spearChargeMultiplier * ctx_relativeSpeed, 0), 0)"
+      },
+      {
+        "id": "spearChargeDps",
+        "name": "Spear charge DPS",
+        "formula": "spearChargeDamage * 2"
+      },
+      {
+        "id": "tridentHit",
+        "name": "Trident hit",
+        "formula": "max(0, tridentDamage + strengthBonus + impalingBonus)"
+      },
+      {
+        "id": "bowHit",
+        "name": "Bow hit",
+        "formula": "bowDamage * if(powerLevel > 0, 1 + 0.25 * (powerLevel + 1), 1)"
+      },
+      {
+        "id": "sweepHit",
+        "name": "Sweeping Edge hit",
+        "formula": "if(cond_sweeping, 1 + swordDamage * sweepingLevel / (sweepingLevel + 1) + sharpnessBonus, 0)"
+      },
+      {
+        "id": "swordDps",
+        "name": "Sword DPS",
+        "formula": "swordHit * swordSpeed"
+      },
+      {
+        "id": "axeDps",
+        "name": "Axe DPS",
+        "formula": "axeHit * axeSpeed"
+      },
+      {
+        "id": "bowDps",
+        "name": "Bow DPS",
+        "formula": "bowHit * bowSpeed"
+      },
+      {
+        "id": "tridentDps",
+        "name": "Trident DPS",
+        "formula": "tridentHit * tridentSpeed"
+      },
+      {
+        "id": "spearJabDps",
+        "name": "Spear jab DPS",
+        "formula": "spearJabHit * spearJabSpeed"
+      },
+      {
+        "id": "generalScore",
+        "name": "General kit score",
+        "formula": "0.25 * swordDps + 0.15 * bowDps + 0.15 * maceHit + 0.10 * tridentDps + 0.10 * spearJabDps + 0.05 * axeDps + 0.05 * sweepHit + 0.15 * physicalEhp"
+      }
+    ],
+    "objectives": [
+      {
+        "id": "general",
+        "name": "Best general loadout",
+        "description": "Mezcla ponderada de armas y defensa fisica.",
+        "kind": "nonlinear",
+        "formula": "generalScore",
+        "monotonic": false
+      },
+      {
+        "id": "physicalEhp",
+        "name": "Survive physical damage",
+        "description": "Vida efectiva contra golpes fisicos.",
+        "kind": "nonlinear",
+        "formula": "physicalEhp",
+        "unit": "hits",
+        "monotonic": true
+      },
+      {
+        "id": "magicEhp",
+        "name": "Survive instant damage",
+        "description": "Vida efectiva contra pociones de dano instantaneo. La armadura no cuenta: solo Protection y Resistance.",
+        "kind": "nonlinear",
+        "formula": "magicEhp",
+        "unit": "potions",
+        "monotonic": true
+      },
+      {
+        "id": "spearCharge",
+        "name": "Best spear charge",
+        "description": "Dano de carga de lanza a una velocidad relativa dada.",
+        "kind": "nonlinear",
+        "formula": "spearChargeDps",
+        "monotonic": true
+      }
+    ],
+    "baseProfiles": [
+      {
+        "id": "player",
+        "name": "Player",
+        "base": {
+          "maxHealth": 20
+        }
+      }
+    ],
+    "constrainableStats": [],
+    "context": {
+      "values": {
+        "incomingDamage": {
+          "label": "Physical hit damage",
+          "default": 10,
+          "min": 1,
+          "max": 100
+        },
+        "potionDamage": {
+          "label": "Instant damage per potion",
+          "default": 12,
+          "min": 1,
+          "max": 100
+        },
+        "fallDistance": {
+          "label": "Fall distance (blocks)",
+          "default": 0,
+          "min": 0,
+          "max": 30
+        },
+        "relativeSpeed": {
+          "label": "Relative speed (blocks/s)",
+          "default": 5.612,
+          "min": 0,
+          "max": 20
+        },
+        "targetType": {
+          "label": "Target type",
+          "default": 0,
+          "options": [
+            {
+              "label": "Normal",
+              "value": 0
+            },
+            {
+              "label": "Undead",
+              "value": 1
+            },
+            {
+              "label": "Arthropod",
+              "value": 2
+            },
+            {
+              "label": "Aquatic",
+              "value": 3
+            }
+          ]
+        }
+      },
+      "conditionals": {
+        "spearCharge": {
+          "label": "Spear charge attack",
+          "default": 0
+        },
+        "sweeping": {
+          "label": "Sweeping attack",
+          "default": 0
+        },
+        "blocking": {
+          "label": "Blocking with shield",
+          "default": 0
+        }
+      }
+    },
+    "enemies": {
+      "presets": [
+        {
+          "id": "sword-hit",
+          "name": "Player with a sword",
+          "stats": {
+            "incomingDamage": 10
+          }
+        },
+        {
+          "id": "instant-damage",
+          "name": "Instant Damage II potion",
+          "stats": {
+            "potionDamage": 12
+          }
+        },
+        {
+          "id": "mace-smash",
+          "name": "Mace smash from 10 blocks",
+          "stats": {
+            "fallDistance": 10
+          }
+        },
+        {
+          "id": "spear-charge-sprint",
+          "name": "Spear charge at sprint speed",
+          "stats": {
+            "relativeSpeed": 5.612
+          }
+        },
+        {
+          "id": "undead",
+          "name": "Undead target (Smite)",
+          "stats": {
+            "targetType": 1
+          }
+        },
+        {
+          "id": "aquatic",
+          "name": "Aquatic target (Impaling)",
+          "stats": {
+            "targetType": 3
+          }
+        }
+      ],
+      "editable": true
+    },
+    "damageCalculator": {
+      "title": "Minecraft damage",
+      "description": "Explica por que la mejor armadura no siempre gana: contra magia, solo Protection y Resistance cuentan.",
+      "fields": [
+        {
+          "id": "incomingDamage",
+          "label": "Incoming damage",
+          "default": 10,
+          "min": 1,
+          "max": 100
+        },
+        {
+          "id": "armor",
+          "label": "Armor",
+          "default": 15,
+          "min": 0,
+          "max": 30
+        },
+        {
+          "id": "toughness",
+          "label": "Toughness",
+          "default": 0,
+          "min": 0,
+          "max": 20
+        },
+        {
+          "id": "protection",
+          "label": "Protection (EPF)",
+          "default": 12,
+          "min": 0,
+          "max": 20
+        },
+        {
+          "id": "resistanceLevel",
+          "label": "Resistance level",
+          "default": 0,
+          "min": 0,
+          "max": 5
+        },
+        {
+          "id": "maxHealth",
+          "label": "Max health",
+          "default": 20,
+          "min": 1,
+          "max": 40
+        }
+      ],
+      "outputs": [
+        {
+          "id": "armorReduction",
+          "label": "Armor reduction",
+          "formula": "min(20, max(armor / 5, armor - incomingDamage / (2 + toughness / 4))) / 25 * 100",
+          "unit": "%",
+          "decimals": 2
+        },
+        {
+          "id": "protectionReduction",
+          "label": "Protection reduction",
+          "formula": "min(20, protection) * 4",
+          "unit": "%",
+          "decimals": 2
+        },
+        {
+          "id": "physicalDamage",
+          "label": "Physical damage taken",
+          "formula": "incomingDamage * (1 - armorReduction / 100) * (1 - protectionReduction / 100) * (1 - 0.2 * resistanceLevel)",
+          "decimals": 2
+        },
+        {
+          "id": "magicDamage",
+          "label": "Magic damage taken",
+          "formula": "incomingDamage * (1 - protectionReduction / 100) * (1 - 0.2 * resistanceLevel)",
+          "decimals": 2
+        },
+        {
+          "id": "physicalHits",
+          "label": "Physical hits to kill",
+          "formula": "ceil(maxHealth / physicalDamage)",
+          "decimals": 0
+        },
+        {
+          "id": "magicHits",
+          "label": "Magic hits to kill",
+          "formula": "ceil(maxHealth / magicDamage)",
+          "decimals": 0
+        }
+      ]
+    },
+    "selfTests": [
+      {
+        "name": "Iron + Protection III beats netherite against magic",
+        "profileId": "player",
+        "objectiveId": "magicEhp",
+        "items": [
+          {
+            "id": "iron-helmet-p3",
+            "slot": "helmet",
+            "setId": null,
+            "name": "Iron Helmet (Protection 3)",
+            "rarity": 1,
+            "level": 1,
+            "key": "iron_helmet",
+            "stats": {
+              "armor": 2
+            },
+            "modifiers": [
+              {
+                "id": "protection",
+                "rank": 3
+              }
+            ]
+          },
+          {
+            "id": "iron-chestplate-p3",
+            "slot": "chestplate",
+            "setId": null,
+            "name": "Iron Chestplate (Protection 3)",
+            "rarity": 1,
+            "level": 1,
+            "key": "iron_chestplate",
+            "stats": {
+              "armor": 6
+            },
+            "modifiers": [
+              {
+                "id": "protection",
+                "rank": 3
+              }
+            ]
+          },
+          {
+            "id": "iron-leggings-p3",
+            "slot": "leggings",
+            "setId": null,
+            "name": "Iron Leggings (Protection 3)",
+            "rarity": 1,
+            "level": 1,
+            "key": "iron_leggings",
+            "stats": {
+              "armor": 5
+            },
+            "modifiers": [
+              {
+                "id": "protection",
+                "rank": 3
+              }
+            ]
+          },
+          {
+            "id": "iron-boots-p3",
+            "slot": "boots",
+            "setId": null,
+            "name": "Iron Boots (Protection 3)",
+            "rarity": 1,
+            "level": 1,
+            "key": "iron_boots",
+            "stats": {
+              "armor": 2
+            },
+            "modifiers": [
+              {
+                "id": "protection",
+                "rank": 3
+              }
+            ]
+          }
+        ],
+        "expectScore": 3.2051,
+        "tolerance": 0.001
+      },
+      {
+        "name": "Netherite without enchant falls to two potions",
+        "profileId": "player",
+        "objectiveId": "magicEhp",
+        "items": [
+          {
+            "id": "netherite-helmet",
+            "slot": "helmet",
+            "setId": null,
+            "name": "Netherite Helmet",
+            "rarity": 1,
+            "level": 1,
+            "key": "netherite_helmet",
+            "stats": {
+              "armor": 3,
+              "toughness": 3
+            }
+          },
+          {
+            "id": "netherite-chestplate",
+            "slot": "chestplate",
+            "setId": null,
+            "name": "Netherite Chestplate",
+            "rarity": 1,
+            "level": 1,
+            "key": "netherite_chestplate",
+            "stats": {
+              "armor": 8,
+              "toughness": 3
+            }
+          },
+          {
+            "id": "netherite-leggings",
+            "slot": "leggings",
+            "setId": null,
+            "name": "Netherite Leggings",
+            "rarity": 1,
+            "level": 1,
+            "key": "netherite_leggings",
+            "stats": {
+              "armor": 6,
+              "toughness": 3
+            }
+          },
+          {
+            "id": "netherite-boots",
+            "slot": "boots",
+            "setId": null,
+            "name": "Netherite Boots",
+            "rarity": 1,
+            "level": 1,
+            "key": "netherite_boots",
+            "stats": {
+              "armor": 3,
+              "toughness": 3
+            }
+          }
+        ],
+        "expectScore": 1.6667,
+        "tolerance": 0.001
+      },
+      {
+        "name": "Netherite wins against physical damage",
+        "profileId": "player",
+        "objectiveId": "physicalEhp",
+        "items": [
+          {
+            "id": "netherite-helmet",
+            "slot": "helmet",
+            "setId": null,
+            "name": "Netherite Helmet",
+            "rarity": 1,
+            "level": 1,
+            "key": "netherite_helmet",
+            "stats": {
+              "armor": 3,
+              "toughness": 3
+            }
+          },
+          {
+            "id": "netherite-chestplate",
+            "slot": "chestplate",
+            "setId": null,
+            "name": "Netherite Chestplate",
+            "rarity": 1,
+            "level": 1,
+            "key": "netherite_chestplate",
+            "stats": {
+              "armor": 8,
+              "toughness": 3
+            }
+          },
+          {
+            "id": "netherite-leggings",
+            "slot": "leggings",
+            "setId": null,
+            "name": "Netherite Leggings",
+            "rarity": 1,
+            "level": 1,
+            "key": "netherite_leggings",
+            "stats": {
+              "armor": 6,
+              "toughness": 3
+            }
+          },
+          {
+            "id": "netherite-boots",
+            "slot": "boots",
+            "setId": null,
+            "name": "Netherite Boots",
+            "rarity": 1,
+            "level": 1,
+            "key": "netherite_boots",
+            "stats": {
+              "armor": 3,
+              "toughness": 3
+            }
+          }
+        ],
+        "expectScore": 7.1429,
+        "tolerance": 0.001
+      },
+      {
+        "name": "Resistance I lowers instant damage on the same iron set",
+        "profileId": "player",
+        "objectiveId": "magicEhp",
+        "items": [
+          {
+            "id": "iron-helmet-p3",
+            "slot": "helmet",
+            "setId": null,
+            "name": "Iron Helmet (Protection 3)",
+            "rarity": 1,
+            "level": 1,
+            "key": "iron_helmet",
+            "stats": {
+              "armor": 2
+            },
+            "modifiers": [
+              {
+                "id": "protection",
+                "rank": 3
+              }
+            ]
+          },
+          {
+            "id": "iron-chestplate-p3",
+            "slot": "chestplate",
+            "setId": null,
+            "name": "Iron Chestplate (Protection 3)",
+            "rarity": 1,
+            "level": 1,
+            "key": "iron_chestplate",
+            "stats": {
+              "armor": 6
+            },
+            "modifiers": [
+              {
+                "id": "protection",
+                "rank": 3
+              }
+            ]
+          },
+          {
+            "id": "iron-leggings-p3",
+            "slot": "leggings",
+            "setId": null,
+            "name": "Iron Leggings (Protection 3)",
+            "rarity": 1,
+            "level": 1,
+            "key": "iron_leggings",
+            "stats": {
+              "armor": 5
+            },
+            "modifiers": [
+              {
+                "id": "protection",
+                "rank": 3
+              }
+            ]
+          },
+          {
+            "id": "iron-boots-p3",
+            "slot": "boots",
+            "setId": null,
+            "name": "Iron Boots (Protection 3)",
+            "rarity": 1,
+            "level": 1,
+            "key": "iron_boots",
+            "stats": {
+              "armor": 2
+            },
+            "modifiers": [
+              {
+                "id": "protection",
+                "rank": 3
+              }
+            ]
+          }
+        ],
+        "effects": [
+          {
+            "id": "resistance",
+            "level": 1
+          }
+        ],
+        "expectScore": 4.0064,
+        "tolerance": 0.001
+      }
+    ],
+    "notes": "Los encantamientos y las pociones son mecanismos genericos del motor: la plantilla solo declara sus datos. modeled=false en el dataset significa que la definicion existe como catalogo, sin formula. Instant Damage y Instant Health no son estados del jugador: viven en el enemigo (potionDamage). Regeneration y Fire Resistance dependen de tiempo o de un tipo de dano que esta demo no simula.",
+    "extensions": {
+      "inventory": {
+        "kind": "inventory",
+        "rules": {
+          "format": "good",
+          "slots": {},
+          "stats": {},
+          "rarities": [
+            1
+          ],
+          "artifactLevelRange": {
+            "min": 1,
+            "max": 1
+          },
+          "itemLevelRange": {
+            "min": 1,
+            "max": 1
+          },
+          "ascensionLevels": [],
+          "mainStats": {},
+          "labels": {
+            "entry": "Item",
+            "entries": "Items"
+          }
+        },
+        "catalog": {
+          "kind": "inventory",
+          "entries": [
+            {
+              "key": "chainmail_helmet",
+              "name": "Chainmail Helmet",
+              "rarity": 1,
+              "type": "armor",
+              "slot": "helmet",
+              "maxLevel": 1,
+              "stats": {
+                "armor": {
+                  "value": 2
+                }
+              },
+              "modifierSlots": 6,
+              "modifierPools": [
+                "helmet"
+              ]
+            },
+            {
+              "key": "copper_helmet",
+              "name": "Copper Helmet",
+              "rarity": 1,
+              "type": "armor",
+              "slot": "helmet",
+              "maxLevel": 1,
+              "stats": {
+                "armor": {
+                  "value": 2
+                }
+              },
+              "modifierSlots": 6,
+              "modifierPools": [
+                "helmet"
+              ]
+            },
+            {
+              "key": "diamond_helmet",
+              "name": "Diamond Helmet",
+              "rarity": 1,
+              "type": "armor",
+              "slot": "helmet",
+              "maxLevel": 1,
+              "stats": {
+                "armor": {
+                  "value": 3
+                },
+                "toughness": {
+                  "value": 2
+                }
+              },
+              "modifierSlots": 6,
+              "modifierPools": [
+                "helmet"
+              ]
+            },
+            {
+              "key": "golden_helmet",
+              "name": "Golden Helmet",
+              "rarity": 1,
+              "type": "armor",
+              "slot": "helmet",
+              "maxLevel": 1,
+              "stats": {
+                "armor": {
+                  "value": 2
+                }
+              },
+              "modifierSlots": 6,
+              "modifierPools": [
+                "helmet"
+              ]
+            },
+            {
+              "key": "iron_helmet",
+              "name": "Iron Helmet",
+              "rarity": 1,
+              "type": "armor",
+              "slot": "helmet",
+              "maxLevel": 1,
+              "stats": {
+                "armor": {
+                  "value": 2
+                }
+              },
+              "modifierSlots": 6,
+              "modifierPools": [
+                "helmet"
+              ]
+            },
+            {
+              "key": "leather_helmet",
+              "name": "Leather Cap",
+              "rarity": 1,
+              "type": "armor",
+              "slot": "helmet",
+              "maxLevel": 1,
+              "stats": {
+                "armor": {
+                  "value": 1
+                }
+              },
+              "modifierSlots": 6,
+              "modifierPools": [
+                "helmet"
+              ]
+            },
+            {
+              "key": "netherite_helmet",
+              "name": "Netherite Helmet",
+              "rarity": 1,
+              "type": "armor",
+              "slot": "helmet",
+              "maxLevel": 1,
+              "stats": {
+                "armor": {
+                  "value": 3
+                },
+                "toughness": {
+                  "value": 3
+                }
+              },
+              "modifierSlots": 6,
+              "modifierPools": [
+                "helmet"
+              ]
+            },
+            {
+              "key": "turtle_helmet",
+              "name": "Turtle Shell",
+              "rarity": 1,
+              "type": "armor",
+              "slot": "helmet",
+              "maxLevel": 1,
+              "stats": {
+                "armor": {
+                  "value": 2
+                }
+              },
+              "modifierSlots": 6,
+              "modifierPools": [
+                "helmet"
+              ]
+            },
+            {
+              "key": "chainmail_chestplate",
+              "name": "Chainmail Chestplate",
+              "rarity": 1,
+              "type": "armor",
+              "slot": "chestplate",
+              "maxLevel": 1,
+              "stats": {
+                "armor": {
+                  "value": 5
+                }
+              },
+              "modifierSlots": 6,
+              "modifierPools": [
+                "chestplate"
+              ]
+            },
+            {
+              "key": "copper_chestplate",
+              "name": "Copper Chestplate",
+              "rarity": 1,
+              "type": "armor",
+              "slot": "chestplate",
+              "maxLevel": 1,
+              "stats": {
+                "armor": {
+                  "value": 4
+                }
+              },
+              "modifierSlots": 6,
+              "modifierPools": [
+                "chestplate"
+              ]
+            },
+            {
+              "key": "diamond_chestplate",
+              "name": "Diamond Chestplate",
+              "rarity": 1,
+              "type": "armor",
+              "slot": "chestplate",
+              "maxLevel": 1,
+              "stats": {
+                "armor": {
+                  "value": 8
+                },
+                "toughness": {
+                  "value": 2
+                }
+              },
+              "modifierSlots": 6,
+              "modifierPools": [
+                "chestplate"
+              ]
+            },
+            {
+              "key": "golden_chestplate",
+              "name": "Golden Chestplate",
+              "rarity": 1,
+              "type": "armor",
+              "slot": "chestplate",
+              "maxLevel": 1,
+              "stats": {
+                "armor": {
+                  "value": 5
+                }
+              },
+              "modifierSlots": 6,
+              "modifierPools": [
+                "chestplate"
+              ]
+            },
+            {
+              "key": "iron_chestplate",
+              "name": "Iron Chestplate",
+              "rarity": 1,
+              "type": "armor",
+              "slot": "chestplate",
+              "maxLevel": 1,
+              "stats": {
+                "armor": {
+                  "value": 6
+                }
+              },
+              "modifierSlots": 6,
+              "modifierPools": [
+                "chestplate"
+              ]
+            },
+            {
+              "key": "leather_chestplate",
+              "name": "Leather Tunic",
+              "rarity": 1,
+              "type": "armor",
+              "slot": "chestplate",
+              "maxLevel": 1,
+              "stats": {
+                "armor": {
+                  "value": 3
+                }
+              },
+              "modifierSlots": 6,
+              "modifierPools": [
+                "chestplate"
+              ]
+            },
+            {
+              "key": "netherite_chestplate",
+              "name": "Netherite Chestplate",
+              "rarity": 1,
+              "type": "armor",
+              "slot": "chestplate",
+              "maxLevel": 1,
+              "stats": {
+                "armor": {
+                  "value": 8
+                },
+                "toughness": {
+                  "value": 3
+                }
+              },
+              "modifierSlots": 6,
+              "modifierPools": [
+                "chestplate"
+              ]
+            },
+            {
+              "key": "chainmail_leggings",
+              "name": "Chainmail Leggings",
+              "rarity": 1,
+              "type": "armor",
+              "slot": "leggings",
+              "maxLevel": 1,
+              "stats": {
+                "armor": {
+                  "value": 4
+                }
+              },
+              "modifierSlots": 6,
+              "modifierPools": [
+                "leggings"
+              ]
+            },
+            {
+              "key": "copper_leggings",
+              "name": "Copper Leggings",
+              "rarity": 1,
+              "type": "armor",
+              "slot": "leggings",
+              "maxLevel": 1,
+              "stats": {
+                "armor": {
+                  "value": 3
+                }
+              },
+              "modifierSlots": 6,
+              "modifierPools": [
+                "leggings"
+              ]
+            },
+            {
+              "key": "diamond_leggings",
+              "name": "Diamond Leggings",
+              "rarity": 1,
+              "type": "armor",
+              "slot": "leggings",
+              "maxLevel": 1,
+              "stats": {
+                "armor": {
+                  "value": 6
+                },
+                "toughness": {
+                  "value": 2
+                }
+              },
+              "modifierSlots": 6,
+              "modifierPools": [
+                "leggings"
+              ]
+            },
+            {
+              "key": "golden_leggings",
+              "name": "Golden Leggings",
+              "rarity": 1,
+              "type": "armor",
+              "slot": "leggings",
+              "maxLevel": 1,
+              "stats": {
+                "armor": {
+                  "value": 3
+                }
+              },
+              "modifierSlots": 6,
+              "modifierPools": [
+                "leggings"
+              ]
+            },
+            {
+              "key": "iron_leggings",
+              "name": "Iron Leggings",
+              "rarity": 1,
+              "type": "armor",
+              "slot": "leggings",
+              "maxLevel": 1,
+              "stats": {
+                "armor": {
+                  "value": 5
+                }
+              },
+              "modifierSlots": 6,
+              "modifierPools": [
+                "leggings"
+              ]
+            },
+            {
+              "key": "leather_leggings",
+              "name": "Leather Pants",
+              "rarity": 1,
+              "type": "armor",
+              "slot": "leggings",
+              "maxLevel": 1,
+              "stats": {
+                "armor": {
+                  "value": 2
+                }
+              },
+              "modifierSlots": 6,
+              "modifierPools": [
+                "leggings"
+              ]
+            },
+            {
+              "key": "netherite_leggings",
+              "name": "Netherite Leggings",
+              "rarity": 1,
+              "type": "armor",
+              "slot": "leggings",
+              "maxLevel": 1,
+              "stats": {
+                "armor": {
+                  "value": 6
+                },
+                "toughness": {
+                  "value": 3
+                }
+              },
+              "modifierSlots": 6,
+              "modifierPools": [
+                "leggings"
+              ]
+            },
+            {
+              "key": "chainmail_boots",
+              "name": "Chainmail Boots",
+              "rarity": 1,
+              "type": "armor",
+              "slot": "boots",
+              "maxLevel": 1,
+              "stats": {
+                "armor": {
+                  "value": 1
+                }
+              },
+              "modifierSlots": 6,
+              "modifierPools": [
+                "boots"
+              ]
+            },
+            {
+              "key": "copper_boots",
+              "name": "Copper Boots",
+              "rarity": 1,
+              "type": "armor",
+              "slot": "boots",
+              "maxLevel": 1,
+              "stats": {
+                "armor": {
+                  "value": 1
+                }
+              },
+              "modifierSlots": 6,
+              "modifierPools": [
+                "boots"
+              ]
+            },
+            {
+              "key": "diamond_boots",
+              "name": "Diamond Boots",
+              "rarity": 1,
+              "type": "armor",
+              "slot": "boots",
+              "maxLevel": 1,
+              "stats": {
+                "armor": {
+                  "value": 3
+                },
+                "toughness": {
+                  "value": 2
+                }
+              },
+              "modifierSlots": 6,
+              "modifierPools": [
+                "boots"
+              ]
+            },
+            {
+              "key": "golden_boots",
+              "name": "Golden Boots",
+              "rarity": 1,
+              "type": "armor",
+              "slot": "boots",
+              "maxLevel": 1,
+              "stats": {
+                "armor": {
+                  "value": 1
+                }
+              },
+              "modifierSlots": 6,
+              "modifierPools": [
+                "boots"
+              ]
+            },
+            {
+              "key": "iron_boots",
+              "name": "Iron Boots",
+              "rarity": 1,
+              "type": "armor",
+              "slot": "boots",
+              "maxLevel": 1,
+              "stats": {
+                "armor": {
+                  "value": 2
+                }
+              },
+              "modifierSlots": 6,
+              "modifierPools": [
+                "boots"
+              ]
+            },
+            {
+              "key": "leather_boots",
+              "name": "Leather Boots",
+              "rarity": 1,
+              "type": "armor",
+              "slot": "boots",
+              "maxLevel": 1,
+              "stats": {
+                "armor": {
+                  "value": 1
+                }
+              },
+              "modifierSlots": 6,
+              "modifierPools": [
+                "boots"
+              ]
+            },
+            {
+              "key": "netherite_boots",
+              "name": "Netherite Boots",
+              "rarity": 1,
+              "type": "armor",
+              "slot": "boots",
+              "maxLevel": 1,
+              "stats": {
+                "armor": {
+                  "value": 3
+                },
+                "toughness": {
+                  "value": 3
+                }
+              },
+              "modifierSlots": 6,
+              "modifierPools": [
+                "boots"
+              ]
+            },
+            {
+              "key": "elytra",
+              "name": "Elytra",
+              "rarity": 1,
+              "type": "armor",
+              "slot": "chestplate",
+              "maxLevel": 1,
+              "stats": {},
+              "modifierSlots": 2,
+              "modifierPools": [
+                "elytra"
+              ]
+            },
+            {
+              "key": "copper_axe",
+              "name": "Copper Axe",
+              "rarity": 1,
+              "type": "axe",
+              "slot": "axe",
+              "maxLevel": 1,
+              "stats": {
+                "axeDamage": {
+                  "value": 9
+                },
+                "axeSpeed": {
+                  "value": 0.8
+                }
+              },
+              "modifierSlots": 4,
+              "modifierPools": [
+                "axe"
+              ]
+            },
+            {
+              "key": "diamond_axe",
+              "name": "Diamond Axe",
+              "rarity": 1,
+              "type": "axe",
+              "slot": "axe",
+              "maxLevel": 1,
+              "stats": {
+                "axeDamage": {
+                  "value": 9
+                },
+                "axeSpeed": {
+                  "value": 1
+                }
+              },
+              "modifierSlots": 4,
+              "modifierPools": [
+                "axe"
+              ]
+            },
+            {
+              "key": "golden_axe",
+              "name": "Golden Axe",
+              "rarity": 1,
+              "type": "axe",
+              "slot": "axe",
+              "maxLevel": 1,
+              "stats": {
+                "axeDamage": {
+                  "value": 7
+                },
+                "axeSpeed": {
+                  "value": 1
+                }
+              },
+              "modifierSlots": 4,
+              "modifierPools": [
+                "axe"
+              ]
+            },
+            {
+              "key": "iron_axe",
+              "name": "Iron Axe",
+              "rarity": 1,
+              "type": "axe",
+              "slot": "axe",
+              "maxLevel": 1,
+              "stats": {
+                "axeDamage": {
+                  "value": 9
+                },
+                "axeSpeed": {
+                  "value": 0.9
+                }
+              },
+              "modifierSlots": 4,
+              "modifierPools": [
+                "axe"
+              ]
+            },
+            {
+              "key": "netherite_axe",
+              "name": "Netherite Axe",
+              "rarity": 1,
+              "type": "axe",
+              "slot": "axe",
+              "maxLevel": 1,
+              "stats": {
+                "axeDamage": {
+                  "value": 10
+                },
+                "axeSpeed": {
+                  "value": 1
+                }
+              },
+              "modifierSlots": 4,
+              "modifierPools": [
+                "axe"
+              ]
+            },
+            {
+              "key": "stone_axe",
+              "name": "Stone Axe",
+              "rarity": 1,
+              "type": "axe",
+              "slot": "axe",
+              "maxLevel": 1,
+              "stats": {
+                "axeDamage": {
+                  "value": 9
+                },
+                "axeSpeed": {
+                  "value": 0.8
+                }
+              },
+              "modifierSlots": 4,
+              "modifierPools": [
+                "axe"
+              ]
+            },
+            {
+              "key": "wooden_axe",
+              "name": "Wooden Axe",
+              "rarity": 1,
+              "type": "axe",
+              "slot": "axe",
+              "maxLevel": 1,
+              "stats": {
+                "axeDamage": {
+                  "value": 7
+                },
+                "axeSpeed": {
+                  "value": 0.8
+                }
+              },
+              "modifierSlots": 4,
+              "modifierPools": [
+                "axe"
+              ]
+            },
+            {
+              "key": "bow",
+              "name": "Bow",
+              "rarity": 1,
+              "type": "bow",
+              "slot": "ranged",
+              "maxLevel": 1,
+              "stats": {
+                "bowDamage": {
+                  "value": 6
+                },
+                "bowSpeed": {
+                  "value": 1
+                }
+              },
+              "modifierSlots": 4,
+              "modifierPools": [
+                "ranged"
+              ]
+            },
+            {
+              "key": "crossbow",
+              "name": "Crossbow",
+              "rarity": 1,
+              "type": "crossbow",
+              "slot": "ranged",
+              "maxLevel": 1,
+              "stats": {
+                "bowDamage": {
+                  "value": 9
+                },
+                "bowSpeed": {
+                  "value": 0.8
+                }
+              },
+              "modifierSlots": 4,
+              "modifierPools": [
+                "ranged"
+              ]
+            },
+            {
+              "key": "mace",
+              "name": "Mace",
+              "rarity": 1,
+              "type": "mace",
+              "slot": "mace",
+              "maxLevel": 1,
+              "stats": {
+                "maceDamage": {
+                  "value": 6
+                }
+              },
+              "modifierSlots": 4,
+              "modifierPools": [
+                "mace"
+              ]
+            },
+            {
+              "key": "shield",
+              "name": "Shield",
+              "rarity": 1,
+              "type": "shield",
+              "slot": "offhand",
+              "maxLevel": 1,
+              "stats": {
+                "shieldBlock": {
+                  "value": 1
+                }
+              },
+              "modifierSlots": 2,
+              "modifierPools": [
+                "offhand"
+              ]
+            },
+            {
+              "key": "copper_spear",
+              "name": "Copper Spear",
+              "rarity": 1,
+              "type": "spear",
+              "slot": "spear",
+              "maxLevel": 1,
+              "stats": {
+                "spearJabDamage": {
+                  "value": 2
+                },
+                "spearJabSpeed": {
+                  "value": 1.18
+                },
+                "spearChargeMultiplier": {
+                  "value": 0.82
+                }
+              },
+              "modifierSlots": 4,
+              "modifierPools": [
+                "spear"
+              ]
+            },
+            {
+              "key": "diamond_spear",
+              "name": "Diamond Spear",
+              "rarity": 1,
+              "type": "spear",
+              "slot": "spear",
+              "maxLevel": 1,
+              "stats": {
+                "spearJabDamage": {
+                  "value": 4
+                },
+                "spearJabSpeed": {
+                  "value": 0.95
+                },
+                "spearChargeMultiplier": {
+                  "value": 1.075
+                }
+              },
+              "modifierSlots": 4,
+              "modifierPools": [
+                "spear"
+              ]
+            },
+            {
+              "key": "golden_spear",
+              "name": "Golden Spear",
+              "rarity": 1,
+              "type": "spear",
+              "slot": "spear",
+              "maxLevel": 1,
+              "stats": {
+                "spearJabDamage": {
+                  "value": 1
+                },
+                "spearJabSpeed": {
+                  "value": 1.05
+                },
+                "spearChargeMultiplier": {
+                  "value": 0.7
+                }
+              },
+              "modifierSlots": 4,
+              "modifierPools": [
+                "spear"
+              ]
+            },
+            {
+              "key": "iron_spear",
+              "name": "Iron Spear",
+              "rarity": 1,
+              "type": "spear",
+              "slot": "spear",
+              "maxLevel": 1,
+              "stats": {
+                "spearJabDamage": {
+                  "value": 3
+                },
+                "spearJabSpeed": {
+                  "value": 1.05
+                },
+                "spearChargeMultiplier": {
+                  "value": 0.95
+                }
+              },
+              "modifierSlots": 4,
+              "modifierPools": [
+                "spear"
+              ]
+            },
+            {
+              "key": "netherite_spear",
+              "name": "Netherite Spear",
+              "rarity": 1,
+              "type": "spear",
+              "slot": "spear",
+              "maxLevel": 1,
+              "stats": {
+                "spearJabDamage": {
+                  "value": 5
+                },
+                "spearJabSpeed": {
+                  "value": 0.87
+                },
+                "spearChargeMultiplier": {
+                  "value": 1.2
+                }
+              },
+              "modifierSlots": 4,
+              "modifierPools": [
+                "spear"
+              ]
+            },
+            {
+              "key": "stone_spear",
+              "name": "Stone Spear",
+              "rarity": 1,
+              "type": "spear",
+              "slot": "spear",
+              "maxLevel": 1,
+              "stats": {
+                "spearJabDamage": {
+                  "value": 2
+                },
+                "spearJabSpeed": {
+                  "value": 1.33
+                },
+                "spearChargeMultiplier": {
+                  "value": 0.82
+                }
+              },
+              "modifierSlots": 4,
+              "modifierPools": [
+                "spear"
+              ]
+            },
+            {
+              "key": "wooden_spear",
+              "name": "Wooden Spear",
+              "rarity": 1,
+              "type": "spear",
+              "slot": "spear",
+              "maxLevel": 1,
+              "stats": {
+                "spearJabDamage": {
+                  "value": 1
+                },
+                "spearJabSpeed": {
+                  "value": 1.54
+                },
+                "spearChargeMultiplier": {
+                  "value": 0.7
+                }
+              },
+              "modifierSlots": 4,
+              "modifierPools": [
+                "spear"
+              ]
+            },
+            {
+              "key": "copper_sword",
+              "name": "Copper Sword",
+              "rarity": 1,
+              "type": "sword",
+              "slot": "sword",
+              "maxLevel": 1,
+              "stats": {
+                "swordDamage": {
+                  "value": 5
+                },
+                "swordSpeed": {
+                  "value": 1.6
+                }
+              },
+              "modifierSlots": 4,
+              "modifierPools": [
+                "sword"
+              ]
+            },
+            {
+              "key": "diamond_sword",
+              "name": "Diamond Sword",
+              "rarity": 1,
+              "type": "sword",
+              "slot": "sword",
+              "maxLevel": 1,
+              "stats": {
+                "swordDamage": {
+                  "value": 7
+                },
+                "swordSpeed": {
+                  "value": 1.6
+                }
+              },
+              "modifierSlots": 4,
+              "modifierPools": [
+                "sword"
+              ]
+            },
+            {
+              "key": "golden_sword",
+              "name": "Golden Sword",
+              "rarity": 1,
+              "type": "sword",
+              "slot": "sword",
+              "maxLevel": 1,
+              "stats": {
+                "swordDamage": {
+                  "value": 4
+                },
+                "swordSpeed": {
+                  "value": 1.6
+                }
+              },
+              "modifierSlots": 4,
+              "modifierPools": [
+                "sword"
+              ]
+            },
+            {
+              "key": "iron_sword",
+              "name": "Iron Sword",
+              "rarity": 1,
+              "type": "sword",
+              "slot": "sword",
+              "maxLevel": 1,
+              "stats": {
+                "swordDamage": {
+                  "value": 6
+                },
+                "swordSpeed": {
+                  "value": 1.6
+                }
+              },
+              "modifierSlots": 4,
+              "modifierPools": [
+                "sword"
+              ]
+            },
+            {
+              "key": "netherite_sword",
+              "name": "Netherite Sword",
+              "rarity": 1,
+              "type": "sword",
+              "slot": "sword",
+              "maxLevel": 1,
+              "stats": {
+                "swordDamage": {
+                  "value": 8
+                },
+                "swordSpeed": {
+                  "value": 1.6
+                }
+              },
+              "modifierSlots": 4,
+              "modifierPools": [
+                "sword"
+              ]
+            },
+            {
+              "key": "stone_sword",
+              "name": "Stone Sword",
+              "rarity": 1,
+              "type": "sword",
+              "slot": "sword",
+              "maxLevel": 1,
+              "stats": {
+                "swordDamage": {
+                  "value": 5
+                },
+                "swordSpeed": {
+                  "value": 1.6
+                }
+              },
+              "modifierSlots": 4,
+              "modifierPools": [
+                "sword"
+              ]
+            },
+            {
+              "key": "wooden_sword",
+              "name": "Wooden Sword",
+              "rarity": 1,
+              "type": "sword",
+              "slot": "sword",
+              "maxLevel": 1,
+              "stats": {
+                "swordDamage": {
+                  "value": 4
+                },
+                "swordSpeed": {
+                  "value": 1.6
+                }
+              },
+              "modifierSlots": 4,
+              "modifierPools": [
+                "sword"
+              ]
+            },
+            {
+              "key": "trident",
+              "name": "Trident",
+              "rarity": 1,
+              "type": "trident",
+              "slot": "trident",
+              "maxLevel": 1,
+              "stats": {
+                "tridentDamage": {
+                  "value": 9
+                },
+                "tridentSpeed": {
+                  "value": 1.1
+                }
+              },
+              "modifierSlots": 4,
+              "modifierPools": [
+                "trident"
+              ]
+            }
+          ],
+          "curves": {}
+        }
+      },
+      "modifiers": {
+        "kind": "modifiers",
+        "labels": {
+          "singular": "Enchantment",
+          "plural": "Enchantments",
+          "rank": "Level"
+        },
+        "definitions": [
+          {
+            "id": "aqua_affinity",
+            "name": "Aqua Affinity",
+            "maxRank": 1,
+            "effectsPerRank": {}
+          },
+          {
+            "id": "bane_of_arthropods",
+            "name": "Bane of Arthropods",
+            "maxRank": 5,
+            "effectsPerRank": {
+              "baneDamage": 2.5
+            },
+            "exclusiveGroup": "damage"
+          },
+          {
+            "id": "binding_curse",
+            "name": "Curse of Binding",
+            "maxRank": 1,
+            "effectsPerRank": {}
+          },
+          {
+            "id": "blast_protection",
+            "name": "Blast Protection",
+            "maxRank": 4,
+            "effectsPerRank": {
+              "blastProtection": 2
+            },
+            "exclusiveGroup": "armor"
+          },
+          {
+            "id": "breach",
+            "name": "Breach",
+            "maxRank": 4,
+            "effectsPerRank": {},
+            "exclusiveGroup": "damage"
+          },
+          {
+            "id": "channeling",
+            "name": "Channeling",
+            "maxRank": 1,
+            "effectsPerRank": {}
+          },
+          {
+            "id": "density",
+            "name": "Density",
+            "maxRank": 5,
+            "effectsPerRank": {
+              "densityBonus": 0.5
+            },
+            "exclusiveGroup": "damage"
+          },
+          {
+            "id": "depth_strider",
+            "name": "Depth Strider",
+            "maxRank": 3,
+            "effectsPerRank": {},
+            "exclusiveGroup": "boots"
+          },
+          {
+            "id": "efficiency",
+            "name": "Efficiency",
+            "maxRank": 5,
+            "effectsPerRank": {}
+          },
+          {
+            "id": "feather_falling",
+            "name": "Feather Falling",
+            "maxRank": 4,
+            "effectsPerRank": {
+              "featherFalling": 3
+            }
+          },
+          {
+            "id": "fire_aspect",
+            "name": "Fire Aspect",
+            "maxRank": 2,
+            "effectsPerRank": {}
+          },
+          {
+            "id": "fire_protection",
+            "name": "Fire Protection",
+            "maxRank": 4,
+            "effectsPerRank": {
+              "fireProtection": 2
+            },
+            "exclusiveGroup": "armor"
+          },
+          {
+            "id": "flame",
+            "name": "Flame",
+            "maxRank": 1,
+            "effectsPerRank": {}
+          },
+          {
+            "id": "fortune",
+            "name": "Fortune",
+            "maxRank": 3,
+            "effectsPerRank": {},
+            "exclusiveGroup": "mining"
+          },
+          {
+            "id": "frost_walker",
+            "name": "Frost Walker",
+            "maxRank": 2,
+            "effectsPerRank": {},
+            "exclusiveGroup": "boots"
+          },
+          {
+            "id": "impaling",
+            "name": "Impaling",
+            "maxRank": 5,
+            "effectsPerRank": {
+              "impalingDamage": 2.5
+            },
+            "exclusiveGroup": "damage"
+          },
+          {
+            "id": "infinity",
+            "name": "Infinity",
+            "maxRank": 1,
+            "effectsPerRank": {},
+            "exclusiveGroup": "bow"
+          },
+          {
+            "id": "knockback",
+            "name": "Knockback",
+            "maxRank": 2,
+            "effectsPerRank": {}
+          },
+          {
+            "id": "looting",
+            "name": "Looting",
+            "maxRank": 3,
+            "effectsPerRank": {}
+          },
+          {
+            "id": "loyalty",
+            "name": "Loyalty",
+            "maxRank": 3,
+            "effectsPerRank": {}
+          },
+          {
+            "id": "luck_of_the_sea",
+            "name": "Luck of the Sea",
+            "maxRank": 3,
+            "effectsPerRank": {}
+          },
+          {
+            "id": "lunge",
+            "name": "Lunge",
+            "maxRank": 3,
+            "effectsPerRank": {}
+          },
+          {
+            "id": "lure",
+            "name": "Lure",
+            "maxRank": 3,
+            "effectsPerRank": {}
+          },
+          {
+            "id": "mending",
+            "name": "Mending",
+            "maxRank": 1,
+            "effectsPerRank": {}
+          },
+          {
+            "id": "multishot",
+            "name": "Multishot",
+            "maxRank": 1,
+            "effectsPerRank": {},
+            "exclusiveGroup": "crossbow"
+          },
+          {
+            "id": "piercing",
+            "name": "Piercing",
+            "maxRank": 4,
+            "effectsPerRank": {},
+            "exclusiveGroup": "crossbow"
+          },
+          {
+            "id": "power",
+            "name": "Power",
+            "maxRank": 5,
+            "effectsPerRank": {
+              "powerLevel": 1
+            }
+          },
+          {
+            "id": "projectile_protection",
+            "name": "Projectile Protection",
+            "maxRank": 4,
+            "effectsPerRank": {
+              "projectileProtection": 2
+            },
+            "exclusiveGroup": "armor"
+          },
+          {
+            "id": "protection",
+            "name": "Protection",
+            "maxRank": 4,
+            "effectsPerRank": {
+              "protection": 1
+            },
+            "exclusiveGroup": "armor"
+          },
+          {
+            "id": "punch",
+            "name": "Punch",
+            "maxRank": 2,
+            "effectsPerRank": {}
+          },
+          {
+            "id": "quick_charge",
+            "name": "Quick Charge",
+            "maxRank": 3,
+            "effectsPerRank": {}
+          },
+          {
+            "id": "respiration",
+            "name": "Respiration",
+            "maxRank": 3,
+            "effectsPerRank": {}
+          },
+          {
+            "id": "riptide",
+            "name": "Riptide",
+            "maxRank": 3,
+            "effectsPerRank": {},
+            "exclusiveGroup": "riptide"
+          },
+          {
+            "id": "sharpness",
+            "name": "Sharpness",
+            "maxRank": 5,
+            "effectsPerRank": {
+              "sharpnessDamage": 0.5
+            },
+            "exclusiveGroup": "damage"
+          },
+          {
+            "id": "silk_touch",
+            "name": "Silk Touch",
+            "maxRank": 1,
+            "effectsPerRank": {},
+            "exclusiveGroup": "mining"
+          },
+          {
+            "id": "smite",
+            "name": "Smite",
+            "maxRank": 5,
+            "effectsPerRank": {
+              "smiteDamage": 2.5
+            },
+            "exclusiveGroup": "damage"
+          },
+          {
+            "id": "soul_speed",
+            "name": "Soul Speed",
+            "maxRank": 3,
+            "effectsPerRank": {}
+          },
+          {
+            "id": "sweeping_edge",
+            "name": "Sweeping Edge",
+            "maxRank": 3,
+            "effectsPerRank": {
+              "sweepingLevel": 1
+            }
+          },
+          {
+            "id": "swift_sneak",
+            "name": "Swift Sneak",
+            "maxRank": 3,
+            "effectsPerRank": {}
+          },
+          {
+            "id": "thorns",
+            "name": "Thorns",
+            "maxRank": 3,
+            "effectsPerRank": {}
+          },
+          {
+            "id": "unbreaking",
+            "name": "Unbreaking",
+            "maxRank": 3,
+            "effectsPerRank": {}
+          },
+          {
+            "id": "vanishing_curse",
+            "name": "Curse of Vanishing",
+            "maxRank": 1,
+            "effectsPerRank": {}
+          },
+          {
+            "id": "wind_burst",
+            "name": "Wind Burst",
+            "maxRank": 3,
+            "effectsPerRank": {}
+          }
+        ],
+        "pools": {
+          "helmet": [
+            "aqua_affinity",
+            "binding_curse",
+            "blast_protection",
+            "fire_protection",
+            "mending",
+            "projectile_protection",
+            "protection",
+            "respiration",
+            "thorns",
+            "unbreaking",
+            "vanishing_curse"
+          ],
+          "sword": [
+            "bane_of_arthropods",
+            "binding_curse",
+            "fire_aspect",
+            "knockback",
+            "looting",
+            "mending",
+            "sharpness",
+            "smite",
+            "sweeping_edge",
+            "unbreaking",
+            "vanishing_curse"
+          ],
+          "axe": [
+            "bane_of_arthropods",
+            "binding_curse",
+            "fire_aspect",
+            "knockback",
+            "looting",
+            "mending",
+            "sharpness",
+            "smite",
+            "unbreaking",
+            "vanishing_curse"
+          ],
+          "spear": [
+            "bane_of_arthropods",
+            "binding_curse",
+            "fire_aspect",
+            "knockback",
+            "looting",
+            "lunge",
+            "mending",
+            "sharpness",
+            "smite",
+            "unbreaking",
+            "vanishing_curse"
+          ],
+          "mace": [
+            "bane_of_arthropods",
+            "binding_curse",
+            "breach",
+            "density",
+            "fire_aspect",
+            "knockback",
+            "looting",
+            "mending",
+            "sharpness",
+            "smite",
+            "unbreaking",
+            "vanishing_curse",
+            "wind_burst"
+          ],
+          "chestplate": [
+            "binding_curse",
+            "blast_protection",
+            "fire_protection",
+            "mending",
+            "projectile_protection",
+            "protection",
+            "thorns",
+            "unbreaking",
+            "vanishing_curse"
+          ],
+          "leggings": [
+            "binding_curse",
+            "blast_protection",
+            "fire_protection",
+            "mending",
+            "projectile_protection",
+            "protection",
+            "swift_sneak",
+            "thorns",
+            "unbreaking",
+            "vanishing_curse"
+          ],
+          "boots": [
+            "binding_curse",
+            "blast_protection",
+            "depth_strider",
+            "feather_falling",
+            "fire_protection",
+            "frost_walker",
+            "mending",
+            "projectile_protection",
+            "protection",
+            "soul_speed",
+            "thorns",
+            "unbreaking",
+            "vanishing_curse"
+          ],
+          "offhand": [
+            "binding_curse",
+            "mending",
+            "unbreaking",
+            "vanishing_curse"
+          ],
+          "ranged": [
+            "binding_curse",
+            "flame",
+            "infinity",
+            "mending",
+            "multishot",
+            "piercing",
+            "power",
+            "punch",
+            "quick_charge",
+            "unbreaking",
+            "vanishing_curse"
+          ],
+          "trident": [
+            "binding_curse",
+            "channeling",
+            "impaling",
+            "loyalty",
+            "mending",
+            "riptide",
+            "unbreaking",
+            "vanishing_curse"
+          ],
+          "elytra": [
+            "unbreaking",
+            "mending"
+          ]
+        },
+        "slots": {
+          "helmet": {
+            "modifierSlots": 6,
+            "pools": [
+              "helmet"
+            ]
+          },
+          "chestplate": {
+            "modifierSlots": 6,
+            "pools": [
+              "chestplate"
+            ]
+          },
+          "leggings": {
+            "modifierSlots": 6,
+            "pools": [
+              "leggings"
+            ]
+          },
+          "boots": {
+            "modifierSlots": 6,
+            "pools": [
+              "boots"
+            ]
+          },
+          "offhand": {
+            "modifierSlots": 2,
+            "pools": [
+              "offhand"
+            ]
+          },
+          "sword": {
+            "modifierSlots": 4,
+            "pools": [
+              "sword"
+            ]
+          },
+          "axe": {
+            "modifierSlots": 4,
+            "pools": [
+              "axe"
+            ]
+          },
+          "spear": {
+            "modifierSlots": 4,
+            "pools": [
+              "spear"
+            ]
+          },
+          "ranged": {
+            "modifierSlots": 4,
+            "pools": [
+              "ranged"
+            ]
+          },
+          "trident": {
+            "modifierSlots": 4,
+            "pools": [
+              "trident"
+            ]
+          },
+          "mace": {
+            "modifierSlots": 4,
+            "pools": [
+              "mace"
+            ]
+          }
+        }
+      },
+      "effects": {
+        "kind": "effects",
+        "labels": {
+          "singular": "Potion effect",
+          "plural": "Potion effects",
+          "level": "Level"
+        },
+        "definitions": [
+          {
+            "id": "absorption",
+            "name": "Absorption",
+            "kind": "good",
+            "maxLevel": 4,
+            "perLevel": [
+              {
+                "stat": "absorption",
+                "base": 0,
+                "perLevel": 4
+              }
+            ]
+          },
+          {
+            "id": "bad_omen",
+            "name": "Bad Omen",
+            "kind": "bad",
+            "maxLevel": 1,
+            "perLevel": []
+          },
+          {
+            "id": "blindness",
+            "name": "Blindness",
+            "kind": "bad",
+            "maxLevel": 1,
+            "perLevel": []
+          },
+          {
+            "id": "breath_of_the_nautilus",
+            "name": "Breath of the Nautilus",
+            "kind": "good",
+            "maxLevel": 1,
+            "perLevel": []
+          },
+          {
+            "id": "conduit_power",
+            "name": "Conduit Power",
+            "kind": "good",
+            "maxLevel": 1,
+            "perLevel": []
+          },
+          {
+            "id": "darkness",
+            "name": "Darkness",
+            "kind": "bad",
+            "maxLevel": 1,
+            "perLevel": []
+          },
+          {
+            "id": "dolphins_grace",
+            "name": "Dolphin's Grace",
+            "kind": "good",
+            "maxLevel": 1,
+            "perLevel": []
+          },
+          {
+            "id": "fire_resistance",
+            "name": "Fire Resistance",
+            "kind": "good",
+            "maxLevel": 1,
+            "perLevel": []
+          },
+          {
+            "id": "glowing",
+            "name": "Glowing",
+            "kind": "bad",
+            "maxLevel": 1,
+            "perLevel": []
+          },
+          {
+            "id": "haste",
+            "name": "Haste",
+            "kind": "good",
+            "maxLevel": 1,
+            "perLevel": []
+          },
+          {
+            "id": "health_boost",
+            "name": "Health Boost",
+            "kind": "good",
+            "maxLevel": 1,
+            "perLevel": []
+          },
+          {
+            "id": "hero_of_the_village",
+            "name": "Hero of the Village",
+            "kind": "good",
+            "maxLevel": 1,
+            "perLevel": []
+          },
+          {
+            "id": "hunger",
+            "name": "Hunger",
+            "kind": "bad",
+            "maxLevel": 1,
+            "perLevel": []
+          },
+          {
+            "id": "infested",
+            "name": "Infested",
+            "kind": "bad",
+            "maxLevel": 1,
+            "perLevel": []
+          },
+          {
+            "id": "instant_damage",
+            "name": "Instant Damage",
+            "kind": "bad",
+            "maxLevel": 1,
+            "perLevel": []
+          },
+          {
+            "id": "instant_health",
+            "name": "Instant Health",
+            "kind": "good",
+            "maxLevel": 1,
+            "perLevel": []
+          },
+          {
+            "id": "invisibility",
+            "name": "Invisibility",
+            "kind": "good",
+            "maxLevel": 1,
+            "perLevel": []
+          },
+          {
+            "id": "jump_boost",
+            "name": "Jump Boost",
+            "kind": "good",
+            "maxLevel": 1,
+            "perLevel": []
+          },
+          {
+            "id": "levitation",
+            "name": "Levitation",
+            "kind": "bad",
+            "maxLevel": 1,
+            "perLevel": []
+          },
+          {
+            "id": "luck",
+            "name": "Luck",
+            "kind": "good",
+            "maxLevel": 1,
+            "perLevel": []
+          },
+          {
+            "id": "mining_fatigue",
+            "name": "Mining Fatigue",
+            "kind": "bad",
+            "maxLevel": 1,
+            "perLevel": []
+          },
+          {
+            "id": "nausea",
+            "name": "Nausea",
+            "kind": "bad",
+            "maxLevel": 1,
+            "perLevel": []
+          },
+          {
+            "id": "night_vision",
+            "name": "Night Vision",
+            "kind": "good",
+            "maxLevel": 1,
+            "perLevel": []
+          },
+          {
+            "id": "oozing",
+            "name": "Oozing",
+            "kind": "bad",
+            "maxLevel": 1,
+            "perLevel": []
+          },
+          {
+            "id": "poison",
+            "name": "Poison",
+            "kind": "bad",
+            "maxLevel": 1,
+            "perLevel": []
+          },
+          {
+            "id": "raid_omen",
+            "name": "Raid Omen",
+            "kind": "bad",
+            "maxLevel": 1,
+            "perLevel": []
+          },
+          {
+            "id": "regeneration",
+            "name": "Regeneration",
+            "kind": "good",
+            "maxLevel": 1,
+            "perLevel": []
+          },
+          {
+            "id": "resistance",
+            "name": "Resistance",
+            "kind": "good",
+            "maxLevel": 4,
+            "perLevel": [
+              {
+                "stat": "resistanceLevel",
+                "base": 0,
+                "perLevel": 1
+              }
+            ]
+          },
+          {
+            "id": "saturation",
+            "name": "Saturation",
+            "kind": "good",
+            "maxLevel": 1,
+            "perLevel": []
+          },
+          {
+            "id": "slow_falling",
+            "name": "Slow Falling",
+            "kind": "good",
+            "maxLevel": 1,
+            "perLevel": []
+          },
+          {
+            "id": "slowness",
+            "name": "Slowness",
+            "kind": "bad",
+            "maxLevel": 1,
+            "perLevel": []
+          },
+          {
+            "id": "speed",
+            "name": "Speed",
+            "kind": "good",
+            "maxLevel": 2,
+            "perLevel": [
+              {
+                "contextValue": "relativeSpeed",
+                "base": 5.612,
+                "perLevel": 1.1224
+              }
+            ]
+          },
+          {
+            "id": "strength",
+            "name": "Strength",
+            "kind": "good",
+            "maxLevel": 2,
+            "exclusiveGroup": "melee",
+            "perLevel": [
+              {
+                "stat": "strengthLevel",
+                "base": 0,
+                "perLevel": 1
+              }
+            ]
+          },
+          {
+            "id": "trial_omen",
+            "name": "Trial Omen",
+            "kind": "bad",
+            "maxLevel": 1,
+            "perLevel": []
+          },
+          {
+            "id": "unluck",
+            "name": "Bad Luck",
+            "kind": "bad",
+            "maxLevel": 1,
+            "perLevel": []
+          },
+          {
+            "id": "water_breathing",
+            "name": "Water Breathing",
+            "kind": "good",
+            "maxLevel": 1,
+            "perLevel": []
+          },
+          {
+            "id": "weakness",
+            "name": "Weakness",
+            "kind": "bad",
+            "maxLevel": 1,
+            "exclusiveGroup": "melee",
+            "perLevel": [
+              {
+                "stat": "weaknessLevel",
+                "base": 0,
+                "perLevel": 1
+              }
+            ]
+          },
+          {
+            "id": "weaving",
+            "name": "Weaving",
+            "kind": "bad",
+            "maxLevel": 1,
+            "perLevel": []
+          },
+          {
+            "id": "wind_charged",
+            "name": "Wind Charged",
+            "kind": "bad",
+            "maxLevel": 1,
+            "perLevel": []
+          },
+          {
+            "id": "wither",
+            "name": "Wither",
+            "kind": "bad",
+            "maxLevel": 1,
+            "perLevel": []
+          }
+        ]
+      }
+    },
+    "assets": {
+      "sources": [
+        "/datasets/minecraft"
+      ],
+      "weapons": {
+        "chainmail_boots": "images/armor/chainmail_boots.png",
+        "chainmail_chestplate": "images/armor/chainmail_chestplate.png",
+        "chainmail_helmet": "images/armor/chainmail_helmet.png",
+        "chainmail_leggings": "images/armor/chainmail_leggings.png",
+        "copper_boots": "images/armor/copper_boots.png",
+        "copper_chestplate": "images/armor/copper_chestplate.png",
+        "copper_helmet": "images/armor/copper_helmet.png",
+        "copper_leggings": "images/armor/copper_leggings.png",
+        "diamond_boots": "images/armor/diamond_boots.png",
+        "diamond_chestplate": "images/armor/diamond_chestplate.png",
+        "diamond_helmet": "images/armor/diamond_helmet.png",
+        "diamond_leggings": "images/armor/diamond_leggings.png",
+        "elytra": "images/armor/elytra.png",
+        "golden_boots": "images/armor/golden_boots.png",
+        "golden_chestplate": "images/armor/golden_chestplate.png",
+        "golden_helmet": "images/armor/golden_helmet.png",
+        "golden_leggings": "images/armor/golden_leggings.png",
+        "iron_boots": "images/armor/iron_boots.png",
+        "iron_chestplate": "images/armor/iron_chestplate.png",
+        "iron_helmet": "images/armor/iron_helmet.png",
+        "iron_leggings": "images/armor/iron_leggings.png",
+        "leather_boots": "images/armor/leather_boots.png",
+        "leather_chestplate": "images/armor/leather_chestplate.png",
+        "leather_helmet": "images/armor/leather_helmet.png",
+        "leather_leggings": "images/armor/leather_leggings.png",
+        "netherite_boots": "images/armor/netherite_boots.png",
+        "netherite_chestplate": "images/armor/netherite_chestplate.png",
+        "netherite_helmet": "images/armor/netherite_helmet.png",
+        "netherite_leggings": "images/armor/netherite_leggings.png",
+        "turtle_helmet": "images/armor/turtle_helmet.png",
+        "bow": "images/weapons/bow.png",
+        "copper_axe": "images/weapons/copper_axe.png",
+        "copper_spear": "images/weapons/copper_spear.png",
+        "copper_sword": "images/weapons/copper_sword.png",
+        "crossbow": "images/weapons/crossbow.png",
+        "diamond_axe": "images/weapons/diamond_axe.png",
+        "diamond_spear": "images/weapons/diamond_spear.png",
+        "diamond_sword": "images/weapons/diamond_sword.png",
+        "golden_axe": "images/weapons/golden_axe.png",
+        "golden_spear": "images/weapons/golden_spear.png",
+        "golden_sword": "images/weapons/golden_sword.png",
+        "iron_axe": "images/weapons/iron_axe.png",
+        "iron_spear": "images/weapons/iron_spear.png",
+        "iron_sword": "images/weapons/iron_sword.png",
+        "mace": "images/weapons/mace.png",
+        "netherite_axe": "images/weapons/netherite_axe.png",
+        "netherite_spear": "images/weapons/netherite_spear.png",
+        "netherite_sword": "images/weapons/netherite_sword.png",
+        "shield": "images/weapons/shield.png",
+        "stone_axe": "images/weapons/stone_axe.png",
+        "stone_spear": "images/weapons/stone_spear.png",
+        "stone_sword": "images/weapons/stone_sword.png",
+        "trident": "images/weapons/trident.png",
+        "wooden_axe": "images/weapons/wooden_axe.png",
+        "wooden_spear": "images/weapons/wooden_spear.png",
+        "wooden_sword": "images/weapons/wooden_sword.png"
+      }
+    }
+  },
+  "items": [
+    {
+      "id": "iron-helmet-p3",
+      "slot": "helmet",
+      "setId": null,
+      "name": "Iron Helmet (Protection 3)",
+      "rarity": 1,
+      "level": 1,
+      "key": "iron_helmet",
+      "stats": {
+        "armor": 2
+      },
+      "modifiers": [
+        {
+          "id": "protection",
+          "rank": 3
+        }
+      ]
+    },
+    {
+      "id": "iron-chestplate-p3",
+      "slot": "chestplate",
+      "setId": null,
+      "name": "Iron Chestplate (Protection 3)",
+      "rarity": 1,
+      "level": 1,
+      "key": "iron_chestplate",
+      "stats": {
+        "armor": 6
+      },
+      "modifiers": [
+        {
+          "id": "protection",
+          "rank": 3
+        }
+      ]
+    },
+    {
+      "id": "iron-leggings-p3",
+      "slot": "leggings",
+      "setId": null,
+      "name": "Iron Leggings (Protection 3)",
+      "rarity": 1,
+      "level": 1,
+      "key": "iron_leggings",
+      "stats": {
+        "armor": 5
+      },
+      "modifiers": [
+        {
+          "id": "protection",
+          "rank": 3
+        }
+      ]
+    },
+    {
+      "id": "iron-boots-p3",
+      "slot": "boots",
+      "setId": null,
+      "name": "Iron Boots (Protection 3)",
+      "rarity": 1,
+      "level": 1,
+      "key": "iron_boots",
+      "stats": {
+        "armor": 2
+      },
+      "modifiers": [
+        {
+          "id": "protection",
+          "rank": 3
+        }
+      ]
+    },
+    {
+      "id": "netherite-helmet",
+      "slot": "helmet",
+      "setId": null,
+      "name": "Netherite Helmet",
+      "rarity": 1,
+      "level": 1,
+      "key": "netherite_helmet",
+      "stats": {
+        "armor": 3,
+        "toughness": 3
+      }
+    },
+    {
+      "id": "netherite-chestplate",
+      "slot": "chestplate",
+      "setId": null,
+      "name": "Netherite Chestplate",
+      "rarity": 1,
+      "level": 1,
+      "key": "netherite_chestplate",
+      "stats": {
+        "armor": 8,
+        "toughness": 3
+      }
+    },
+    {
+      "id": "netherite-leggings",
+      "slot": "leggings",
+      "setId": null,
+      "name": "Netherite Leggings",
+      "rarity": 1,
+      "level": 1,
+      "key": "netherite_leggings",
+      "stats": {
+        "armor": 6,
+        "toughness": 3
+      }
+    },
+    {
+      "id": "netherite-boots",
+      "slot": "boots",
+      "setId": null,
+      "name": "Netherite Boots",
+      "rarity": 1,
+      "level": 1,
+      "key": "netherite_boots",
+      "stats": {
+        "armor": 3,
+        "toughness": 3
+      }
+    },
+    {
+      "id": "diamond_helmet",
+      "slot": "helmet",
+      "setId": null,
+      "name": "Diamond Helmet",
+      "rarity": 1,
+      "level": 1,
+      "key": "diamond_helmet",
+      "stats": {
+        "armor": 3,
+        "toughness": 2
+      }
+    },
+    {
+      "id": "leather_helmet",
+      "slot": "helmet",
+      "setId": null,
+      "name": "Leather Cap",
+      "rarity": 1,
+      "level": 1,
+      "key": "leather_helmet",
+      "stats": {
+        "armor": 1
+      }
+    },
+    {
+      "id": "diamond_chestplate",
+      "slot": "chestplate",
+      "setId": null,
+      "name": "Diamond Chestplate",
+      "rarity": 1,
+      "level": 1,
+      "key": "diamond_chestplate",
+      "stats": {
+        "armor": 8,
+        "toughness": 2
+      }
+    },
+    {
+      "id": "leather_chestplate",
+      "slot": "chestplate",
+      "setId": null,
+      "name": "Leather Tunic",
+      "rarity": 1,
+      "level": 1,
+      "key": "leather_chestplate",
+      "stats": {
+        "armor": 3
+      }
+    },
+    {
+      "id": "diamond_leggings",
+      "slot": "leggings",
+      "setId": null,
+      "name": "Diamond Leggings",
+      "rarity": 1,
+      "level": 1,
+      "key": "diamond_leggings",
+      "stats": {
+        "armor": 6,
+        "toughness": 2
+      }
+    },
+    {
+      "id": "leather_leggings",
+      "slot": "leggings",
+      "setId": null,
+      "name": "Leather Pants",
+      "rarity": 1,
+      "level": 1,
+      "key": "leather_leggings",
+      "stats": {
+        "armor": 2
+      }
+    },
+    {
+      "id": "diamond_boots",
+      "slot": "boots",
+      "setId": null,
+      "name": "Diamond Boots",
+      "rarity": 1,
+      "level": 1,
+      "key": "diamond_boots",
+      "stats": {
+        "armor": 3,
+        "toughness": 2
+      }
+    },
+    {
+      "id": "leather_boots",
+      "slot": "boots",
+      "setId": null,
+      "name": "Leather Boots",
+      "rarity": 1,
+      "level": 1,
+      "key": "leather_boots",
+      "stats": {
+        "armor": 1
+      }
+    },
+    {
+      "id": "iron_sword",
+      "slot": "sword",
+      "setId": null,
+      "name": "Iron Sword",
+      "rarity": 1,
+      "level": 1,
+      "key": "iron_sword",
+      "stats": {
+        "swordDamage": 6,
+        "swordSpeed": 1.6
+      }
+    },
+    {
+      "id": "diamond_sword",
+      "slot": "sword",
+      "setId": null,
+      "name": "Diamond Sword",
+      "rarity": 1,
+      "level": 1,
+      "key": "diamond_sword",
+      "stats": {
+        "swordDamage": 7,
+        "swordSpeed": 1.6
+      }
+    },
+    {
+      "id": "netherite_sword",
+      "slot": "sword",
+      "setId": null,
+      "name": "Netherite Sword",
+      "rarity": 1,
+      "level": 1,
+      "key": "netherite_sword",
+      "stats": {
+        "swordDamage": 8,
+        "swordSpeed": 1.6
+      }
+    },
+    {
+      "id": "iron_axe",
+      "slot": "axe",
+      "setId": null,
+      "name": "Iron Axe",
+      "rarity": 1,
+      "level": 1,
+      "key": "iron_axe",
+      "stats": {
+        "axeDamage": 9,
+        "axeSpeed": 0.9
+      }
+    },
+    {
+      "id": "netherite_axe",
+      "slot": "axe",
+      "setId": null,
+      "name": "Netherite Axe",
+      "rarity": 1,
+      "level": 1,
+      "key": "netherite_axe",
+      "stats": {
+        "axeDamage": 10,
+        "axeSpeed": 1
+      }
+    },
+    {
+      "id": "bow",
+      "slot": "ranged",
+      "setId": null,
+      "name": "Bow",
+      "rarity": 1,
+      "level": 1,
+      "key": "bow",
+      "stats": {
+        "bowDamage": 6,
+        "bowSpeed": 1
+      }
+    },
+    {
+      "id": "crossbow",
+      "slot": "ranged",
+      "setId": null,
+      "name": "Crossbow",
+      "rarity": 1,
+      "level": 1,
+      "key": "crossbow",
+      "stats": {
+        "bowDamage": 9,
+        "bowSpeed": 0.8
+      }
+    },
+    {
+      "id": "trident",
+      "slot": "trident",
+      "setId": null,
+      "name": "Trident",
+      "rarity": 1,
+      "level": 1,
+      "key": "trident",
+      "stats": {
+        "tridentDamage": 9,
+        "tridentSpeed": 1.1
+      }
+    },
+    {
+      "id": "iron_spear",
+      "slot": "spear",
+      "setId": null,
+      "name": "Iron Spear",
+      "rarity": 1,
+      "level": 1,
+      "key": "iron_spear",
+      "stats": {
+        "spearJabDamage": 3,
+        "spearJabSpeed": 1.05,
+        "spearChargeMultiplier": 0.95
+      }
+    },
+    {
+      "id": "netherite_spear",
+      "slot": "spear",
+      "setId": null,
+      "name": "Netherite Spear",
+      "rarity": 1,
+      "level": 1,
+      "key": "netherite_spear",
+      "stats": {
+        "spearJabDamage": 5,
+        "spearJabSpeed": 0.87,
+        "spearChargeMultiplier": 1.2
+      }
+    },
+    {
+      "id": "mace",
+      "slot": "mace",
+      "setId": null,
+      "name": "Mace",
+      "rarity": 1,
+      "level": 1,
+      "key": "mace",
+      "stats": {
+        "maceDamage": 6
+      }
+    },
+    {
+      "id": "shield",
+      "slot": "offhand",
+      "setId": null,
+      "name": "Shield",
+      "rarity": 1,
+      "level": 1,
+      "key": "shield",
+      "stats": {
+        "shieldBlock": 1
+      }
+    }
+  ],
+  "images": {}
+}
