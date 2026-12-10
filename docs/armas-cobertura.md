@@ -99,6 +99,48 @@ maximum", "per second", "stamina consumption", probabilidades de invocar atún).
 | Peak Patrol Song | 8 |
 | Nightweaver's Looking Glass | 120 / 80 / 40 |
 
+## Segundo hueco: 53 pasivas «por carga» sin cargas
+
+Medido con el mismo catálogo:
+
+```
+pasivas totales 192   porCarga 53   con cond 0
+```
+
+Reparto por stat (pasivas):
+
+| statId | Pasivas | Ejemplos |
+|---|---|---|
+| `atk_` | 16 | Prototype Rancour, Blackcliff Longsword, Whiteblind |
+| `eleMas` | 8 | The Dockhand's Assistant, Portable Power Saw, The Widsith |
+| `allDmg_` | 6 | Iron Sting, Absolution, Serpent Spine |
+| `dmg_normal_` | 6 | Haran Geppaku Futsu, Prototype Starglitter |
+| `critRate_` | 5 | Royal Longsword, Royal Greatsword, Royal Spear |
+| `dmg_charged_` | 4 | Prototype Starglitter, Ballad of the Boundless Blue |
+| `dmg_skill_` | 3 | Splendor of Tranquil Waters, Verdict, Kagura's Verity |
+| `def_` | 3 | Prototype Rancour, Peak Patrol Song, Whiteblind |
+| `dmg_burst_` | 2 | Akuoumaru, Wavebreaker's Fin |
+
+**Las 53 llevan `porCarga: true` y ninguna declara `cond`.** Y el motor hace lo correcto con
+eso: en `libs/core-engine/src/lib/optimizer.ts:1600-1619`, si no hay condicional `mult = 1` —
+«la pasiva cuenta una vez». Correcto como red de seguridad, pero el resultado es que un arma que
+da *+12 % por carga, hasta 3* aporta **12**, no 36.
+
+La cadena, comprobada leyendo el consumidor real y no suponiéndolo:
+
+| Sitio | Qué hace |
+|---|---|
+| `libs/inventory/src/lib/entries.ts:139-147` | resuelve `values[R-1]` a `value` y arrastra `porCarga` |
+| `libs/core-engine/src/lib/optimizer.ts:1613-1618` | busca `cond_<id>` o `ctx_<id>`; sin ninguno, `mult = 1` |
+| `apps/` | **no menciona `porCarga`** (0 coincidencias) |
+
+**Por qué no se arregla aquí:** `cond` vive en `catalog.json`, que está en el repo de datasets y
+no se modifica. Y declarar una casilla por arma en la plantilla haría crecer la plantilla con el
+contenido, que es lo que la arquitectura prohíbe.
+
+Lo resuelve el mismo cambio 3.3: el texto del refinamiento ya dice «Max 3 stacks», así que el
+parser puede casar cada pasiva con su contador y declararlo genéricamente en `context.values`.
+
 ## Lo que esto obliga
 
 1. **Un mapa etiqueta → `statId`, declarado en la plantilla.** Las etiquetas del texto son
