@@ -582,9 +582,10 @@
           },
           {
             "pieces": 4,
-            "label": "4-Piece",
-            "effects": {
-              "critRate_": 36
+            "label": "4-Piece (12% CRIT x marechaussee_stacks, max 3)",
+            "effects": {},
+            "context": {
+              "marechausseeBuff": 1
             }
           }
         ]
@@ -1056,7 +1057,7 @@
       {
         "id": "critRateEff",
         "name": "Effective CRIT Rate",
-        "formula": "min(base_critRate_ + critRate_ + if(cond_berserkerBuff, 24, 0), 100)"
+        "formula": "min(base_critRate_ + critRate_ + if(cond_berserkerBuff, 24, 0) + if(cond_marechausseeBuff, 12 * ctx_marechaussee_stacks, 0), 100)"
       },
       {
         "id": "critDmgEff",
@@ -7256,6 +7257,12 @@
           "min": 1,
           "max": 100
         },
+        "marechaussee_stacks": {
+          "label": "Marechaussee Hunter 4pc: stacks (1, 2 or 3)",
+          "default": 3,
+          "min": 0,
+          "max": 3
+        },
         "enemy_level": {
           "label": "Enemy level",
           "default": 100,
@@ -7374,6 +7381,10 @@
         },
         "berserkerBuff": {
           "label": "Berserker 4pc (HP below 70%)",
+          "default": 0
+        },
+        "marechausseeBuff": {
+          "label": "Marechaussee Hunter 4pc (HP changed)",
           "default": 0
         }
       }

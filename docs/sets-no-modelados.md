@@ -235,6 +235,19 @@ En los dos el problema era doble: la amplitud (`allDmg_` incluye skill y definit
 reciben nada) y, en Desert Pavilion, el número. Ahora van a `dmg_normal_`, `dmg_charged_` y
 `dmg_plunge_`.
 
+## Marechaussee: las cargas son seleccionables (2026-12-10)
+
+El 4pc estaba como `critRate_: 36` **fijo**. Acertaba con 3 cargas y regalaba 36 con 0. Ahora:
+
+- El escalón de 4 piezas enciende `marechausseeBuff` y no suma nada por sí mismo.
+- `context.values.marechaussee_stacks` es un contador **0..3** con defecto 3, así que la build
+  que ya salía bien sigue saliendo igual y bajar a 1 o 2 es una decisión del jugador.
+- La fórmula es `if(cond_marechausseeBuff, 12 * ctx_marechaussee_stacks, 0)` en `critRateEff`.
+
+Verificado con `sets-condicionales.spec.ts`: 1/2/3 cargas dan 12/24/36 y con el condicional
+apagado las cargas no aportan. Probado por mutación (volviendo al 36 fijo, el test se pone rojo
+con `41 - 41`).
+
 ## Aproximaciones que siguen, y por qué
 
 Un escalón de set solo admite **números** o **condicionales 0/1**; no admite una fórmula. Eso
@@ -243,12 +256,12 @@ bloquea todo bono que dependa de otra estadística o de un contador:
 | Set | Hoy | El juego |
 |---|---|---|
 | Emblem of Severed Fate | `allDmg_: 25` fijo | 25 % de la recarga, tope 75 |
-| Marechaussee Hunter | `critRate_: 36` fijo | 12 % × 3 cargas |
 | Crimson Witch of Flames | `pyro_dmg_: 22.5` | daño de reacción, no pyro |
 | Blizzard Strayer | `critRate_: 20` fijo | 20 %, +20 % más contra congelado |
 | Pale Flame | `atk_: 18` | asume las 2 cargas del 4pc |
 
-Emblem subestima por debajo de 120 % de recarga y nunca pasa de 25; Marechaussee acierta **solo**
-con 3 cargas; Crimson Witch suma a la estadística equivocada. Se quedan así hasta que exista el
-contador (`context.values`, Sesión 5) o el escalón con fórmula (cambio 3.4). No se cambian por
-otros números inventados.
+Emblem subestima por debajo de 120 % de recarga y nunca pasa de 25; Crimson Witch suma a la
+estadística equivocada. Se quedan así hasta que exista el escalón con fórmula (cambio 3.4). No se
+cambian por otros números inventados. Un contador sí es expresable, como quedó demostrado con
+Marechaussee, pero declararlo obliga a que la sección `context.values` no lo esté tocando otra
+sesión.

@@ -99,6 +99,36 @@ describe('sets condicionales: el bono entra solo si el jugador lo enciende', () 
     expect(charged(sinNada)).toBeCloseTo(charged(apagadoExplicito), 6);
   });
 
+  /**
+   * MARECHAUSSEE: 12 % de CRIT por carga, hasta 3. El 4pc NO da un numero fijo: da 12 por
+   * carga, y el jugador elige cuantas tiene. Antes estaba declarado como `critRate_: 36`
+   * fijo, asi que acertaba solo con 3 cargas y regalaba 36 con 0.
+   */
+  it('Marechaussee aporta 12 de CRIT por carga', () => {
+    /**
+     * El estado se pasa explicito, igual que en los demas casos: `evaluar` no aplica el
+     * `context` del tier (eso lo hace la busqueda). Lo que se mide aqui es la formula.
+     */
+    const con = (stacks: number) =>
+      crit(conSet('MarechausseeHunter', { marechausseeBuff: 1, marechaussee_stacks: stacks }));
+    const cero = con(0);
+    const uno = con(1);
+    const dos = con(2);
+    const tres = con(3);
+    expect(uno - cero, `${uno} - ${cero}`).toBeCloseTo(12, 4);
+    expect(dos - cero, `${dos} - ${cero}`).toBeCloseTo(24, 4);
+    expect(tres - cero, `${tres} - ${cero}`).toBeCloseTo(36, 4);
+  });
+
+  it('sin el condicional del 4pc, las cargas no aportan', () => {
+    /** El contador vive detras de la casilla: apagada, da igual cuantas cargas pongas. */
+    const apagado = crit(
+      conSet('MarechausseeHunter', { marechaussee_stacks: 3, marechausseeBuff: 0 }),
+    );
+    const cero = crit(conSet('MarechausseeHunter', { marechaussee_stacks: 0, marechausseeBuff: 0 }));
+    expect(apagado).toBeCloseTo(cero, 4);
+  });
+
   it('cada set declara su 4pc con el condicional y SIN el bono en effects', () => {
     const plantilla = leer(rutaPlantillaDeReferencia()).template;
     const porId: Record<string, string> = {
@@ -106,6 +136,7 @@ describe('sets condicionales: el bono entra solo si el jugador lo enciende', () 
       RetracingBolide: 'bolideBuff',
       MartialArtist: 'martialBuff',
       Berserker: 'berserkerBuff',
+      MarechausseeHunter: 'marechausseeBuff',
     };
     for (const [id, cond] of Object.entries(porId)) {
       const set = plantilla.sets.find((s: { id: string }) => s.id === id);
