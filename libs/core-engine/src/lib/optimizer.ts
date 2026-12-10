@@ -698,6 +698,18 @@ export function explainBuild(
    * sitio que las habilidades.
    */
   context?: Record<string, number>,
+  /**
+   * Los coeficientes de talento con los que se resolvio la build.
+   *
+   * POR QUE HACE FALTA
+   * ------------------
+   * `buildLayout` resuelve cada `ctx_<talento>` desde `talentValues`; sin ellos cae a
+   * su `default`, que es 0. El score salia 10315,14 y el desglose ensenaba
+   * `ctx_t_skill_param1 = 0`: la formula que se muestra no era la que produjo el
+   * numero. Es el error 61 otra vez, pero en la mitad que explica y no en la que
+   * calcula. `context` solo cubre la mitad elegible; esto es la otra.
+   */
+  talentValues?: Record<string, number[]>,
 ): Map<string, number> {
   const L = buildLayout({
     template,
@@ -708,6 +720,7 @@ export function explainBuild(
     topN: 1,
     skills,
     ...(context ? { context } : {}),
+    ...(talentValues ? { talentValues } : {}),
   })
   const totals = new Float64Array(L.S)
   for (let i = 0; i < L.S; i++) {

@@ -164,6 +164,22 @@ describe('Alhaitham: paridad contra el panel de GO', () => {
     expect(cerca(em, GO.em, 0.005), `em ${em} vs ${GO.em}`).toBe(true);
   });
 
+  /**
+   * EL DESGLOSE TIENE QUE TRAER LOS COEFICIENTES, NO CEROS.
+   *
+   * `evaluar` pasaba `context` a `explainBuild` pero no `talentValues`, asi que el
+   * score salia bien y las variables de talento salian 0: la formula que se muestra
+   * no era la que produjo el numero. Medido antes del arreglo: 0 y 0 donde el
+   * dataset da 3,2912 y 2,63296.
+   */
+  it('el desglose trae los multiplicadores de talento, no ceros', () => {
+    const { ev } = montar();
+    const p1 = Number(ev.vars.get('ctx_t_skill_param1'));
+    const p2 = Number(ev.vars.get('ctx_t_skill_param2'));
+    expect(p1, 'param1').toBeCloseTo(3.2912, 3);
+    expect(p2, 'param2').toBeCloseTo(2.63296, 3);
+  });
+
   it('CRIT Rate y CRIT DMG cuadran', () => {
     const { ev } = montar();
     expect(cerca(ev.finalStats.critRate_, GO.critRate), `CR ${ev.finalStats.critRate_}`).toBe(true);

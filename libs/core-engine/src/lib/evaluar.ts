@@ -81,7 +81,15 @@ export function evaluar(
      *
      * Medido con Zhongli: cond_tenacityBuff daba 0 con `tenacityBuff: 1` pasado.
      */
-    const vars = explainBuild(tpl, profileId, t.objectives[0].id, primera.finalStats, skills, extra.context)
+    const vars = explainBuild(
+      tpl,
+      profileId,
+      t.objectives[0].id,
+      primera.finalStats,
+      skills,
+      extra.context,
+      extra.talentValues,
+    )
     return { finalStats: primera.finalStats, vars, objetivos, conjuntos: primera.activeSets }
   } catch (e) {
     return (e as Error).message

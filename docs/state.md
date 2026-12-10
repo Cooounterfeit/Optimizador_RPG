@@ -530,6 +530,10 @@ errores.
   y `apps/web/src/test-rutas.ts` lo expone. Antes, `npx vitest` desde `apps/web` fallaba y desde la
   raiz pasaba; mismo codigo, resultado distinto.
 - `check-dataset-pin --solo-local` añadido al CI (verificado en verde contra el pin).
+- **3.1 cerrado:** `explainBuild` recibe `talentValues` (7º parámetro) y `evaluar` se los pasa;
+  `evalGraph` tambien los acepta. Antes el score salia bien y `ctx_t_*` daba **0**: la formula que
+  se mostraba no era la que produjo el numero. Dos guardas: unitaria en `calculator-context.spec.ts`
+  y de punta a punta en `alhaitham-parity` (3,2912 y 2,63296).
 
 **Bloqueo declarado, no disimulado:** `check:datasets` (audit) contra el commit que se clona da
 **3 fallos** — `AUD-VAR-03` (8 variables `*_dmg_` solo en parte de los perfiles), `AUD-PROF-02`

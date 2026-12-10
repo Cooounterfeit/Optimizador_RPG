@@ -99,6 +99,66 @@ describe('calculadora con contexto', () => {
   });
 });
 
+describe('explainBuild tambien recibe los talentos', () => {
+  /**
+   * Sin `talentValues`, cada `ctx_<talento>` cae a su `default` (0): el score se
+   * calculo con el coeficiente real y el desglose dice 0. Dos verdades distintas
+   * sobre el mismo numero, que es justo lo que este modulo existe para evitar.
+   */
+  const conTalento: GameTemplate = {
+    ...plantilla,
+    context: {
+      values: {
+        enemyDef: { label: 'Enemy defence', default: 0, min: 0, max: 200 },
+        t_skill_param1: {
+          label: 'Coefficient',
+          default: 0,
+          min: 0,
+          max: 100,
+          from: { dataset: 'talents', path: 'skill' },
+        },
+      },
+      conditionals: {},
+    },
+    objectives: [
+      {
+        id: 'dmg',
+        name: 'Damage',
+        description: '',
+        kind: 'linear',
+        formula: '(atk + base_atk) * ctx_t_skill_param1',
+      },
+    ],
+  };
+
+  /** `talentValueAt` indexa con `nivel - 1`: nivel 1 lee la primera posicion. */
+  const talentValues = { skill: [3.2912] };
+
+  it('el desglose usa el mismo coeficiente que el score', () => {
+    const search = solve({
+      template: conTalento,
+      items: [{ id: 'w', slot: 'weapon', setId: null, name: 'W', stats: { atk: 0 } }],
+      profileId: 'hero',
+      objectiveId: 'dmg',
+      constraints: [],
+      topN: 1,
+      context: { talent_level: 1 },
+      talentValues,
+    });
+    const explicado = explainBuild(
+      conTalento,
+      'hero',
+      'dmg',
+      search.builds[0].finalStats,
+      undefined,
+      { talent_level: 1 },
+      talentValues,
+    );
+    expect(explicado.get('ctx_t_skill_param1')).toBeCloseTo(3.2912, 9);
+    expect(explicado.get('dmg')).toBeCloseTo(search.builds[0].score, 9);
+  });
+});
+
 describe('el motor tambien lee su contexto', () => {
   it('solve y explainBuild coinciden con el mismo contexto', () => {
     const context = { enemyDef: 150 };
