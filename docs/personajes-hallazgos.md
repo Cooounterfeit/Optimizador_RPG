@@ -12,6 +12,11 @@ comando que la produce.
 > el orden de palabras invertido** (`Max HP is increased by 6%`). El fallo era del regex, no del
 > texto. Cifras y conclusión corregidas abajo (el patrón final reconoce 40 bonus de stat, no 34:
 > también cubre la stat escrita antes del verbo).
+>
+> **Rev. 3.** Tres más: **ningún** personaje queda sin ficha de codex (0 de 138; los 138 son 125
+> nombres porque `Traveler` se repite 14 veces); "sin números" era falso (**84 sin cifra útil + 9
+> stat plano**); y de las 40 de "bonus de stat" **ninguna** es un `statId` portable (23 son de
+> equipo). La tabla de reparto anterior tampoco sumaba 40.
 
 ## Contraste plan ↔ realidad
 
@@ -55,12 +60,18 @@ La cobertura por nombre es completa: no hay ningún personaje sin texto.
 
 | Cubeta | Cuántas |
 |---|---|
-| Sin ningún número en el texto | 93 |
+| Sin cifra útil (energía, segundos, niveles, CD: 58 con cifras no-Stats + 26 sin cifra) | 84 |
 | Daño, con condición explícita | 81 |
-| Daño, sin condición aparente | 30 |
-| Bonus de stat sin nombrar DMG (ATK, CRIT, EM, ER, DEF, HP) | 40 |
-| No daño (stamina, cocina, expediciones, curación) | 61 |
 | **Pendientes de una gramática de verdad** | **65** |
+| No daño (stamina, cocina, expediciones, curación) | 61 |
+| Bonus de stat porcentual (ATK, CRIT, EM, ER, DEF, HP) | 40 |
+| Daño, sin condición aparente | 30 |
+| **Stat plano sin `%`** (EM +125, +80, +50) | **9** |
+
+El rótulo anterior —"sin ningún número"— era falso: **67 de esas 93 sí traen cifras**. Nueve son
+stat plano (`Elemental Mastery of nearby party members by 125`), y ninguna de esas nueve es del
+portador sin más: Albedo, Sucrose y Heizou dan EM **al equipo**, Tighnari a sí mismo con condición,
+y Sandrone es una fórmula (`+8 EM por cada 100 ATK`, tope 160).
 
 ### Lo que las 65 enseñan
 
@@ -131,6 +142,44 @@ sería deuda disfrazada de avance.
   370 y sus cubetas. Se corre al cerrar cualquier cambio de este dominio.
 - Fuente identificada sin ambigüedad y cobertura verificada: **0 personajes sin ficha**.
 - Descartado con evidencia el camino de declarar a mano.
+- **Lo ya declarado está completo y verificado.** Zhongli tiene las tres magnitudes de su A4
+  (1,39 % / 1,9 % / 33 % del HP máximo, en normal-cargado-descendente, skill y definitiva) **y** el
+  RES −20 % del escudo; Alhaitham tiene su A2 (0,1 % por punto de EM total, tope 100). Contrastado
+  con el texto del codex y con los números del desglose de GO (`568.86`, `777.57`, `13505`). El
+  hueco del dominio es el resto de personajes, no un error en estos dos.
+
+## El único fallo del audit: `AUD-VAR-03` no es un defecto
+
+`node tools/audit.mjs` cierra con un fallo:
+
+```
+[AUD-VAR-03] 8 variables solo estan en parte de los perfiles
+  physical_dmg_: 1/138, pyro_dmg_: 2/138, ... dendro_dmg_: 2/138
+```
+
+**No es un defecto de datos.** Las ocho claves aparecen exactamente en los personajes cuyo stat de
+**ascensión** es ese bono, con el valor del juego:
+
+| Clave | Personajes | Valores |
+|---|---|---|
+| `physical_dmg_` | Razor | 30 |
+| `pyro_dmg_` | Klee, Yanfei | 28.8 / 24 |
+| `hydro_dmg_` | Tartaglia, Kokomi | 28.8 / 28.8 |
+| `electro_dmg_` | Beidou | 24 |
+| `cryo_dmg_` | Diona, Aloy | 24 / 28.8 |
+| `anemo_dmg_` | Sucrose, Heizou, Lynette | 24 |
+| `geo_dmg_` | Ningguang, Zhongli, Albedo, Gorou, Kachina | 24 / 28.8 |
+| `dendro_dmg_` | Tighnari, Alhaitham | 28.8 |
+
+El resto de personajes no tiene la clave porque su ascensión da ATK %, CRIT, EM o recarga. Y **ausente
+se lee como 0**, no como error: `baseValue` (`shared-types/src/lib/base.ts:38-40`) devuelve `0` si la
+clave no existe o no es finita, e `hidratarPerfiles` (`libs/datasets/src/lib/hidratar.ts:105-112`)
+solo copia claves numéricas, así que no inventa un 0 donde el dataset no lo trae.
+
+La regla del audit pide que **toda** variable de fórmula exista en **todas** las entradas. Para un
+stat que es específico del personaje, eso no se puede cumplir sin escribir 136 ceros. **Es de la
+sesión 1** (dueña de `tools/audit.mjs`): o la regla distingue "falta" de "cero", o el dataset emite
+los ceros explícitos. Desde aquí solo queda medido y documentado.
 
 ## Deuda detectada y no tocada (es de otra sesión)
 

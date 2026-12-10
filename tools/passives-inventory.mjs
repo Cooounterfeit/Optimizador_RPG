@@ -37,6 +37,13 @@ const STAT_BUFF =
 const CONDICIONAL =
   /when|after|for each|while|upon|on hit|if |stack|stacks|successive|decreases|for \d+s|lasts/i;
 
+/**
+ * Stat en valor plano, sin `%`: "Elemental Mastery of nearby party members by 125".
+ * No es "sin cifra": es una cifra que el regex de porcentajes no ve.
+ */
+const STAT_PLANO =
+  /(?:increases?|increased|gains?|gain|boost(?:s|ed)?|decreases?|reduces?)[^.]{0,60}(?:ATK|HP|DEF|Max HP|Elemental Mastery|CRIT|Energy Recharge|Healing Bonus|Shield Strength|RES)[^.]{0,40}\d|(?:ATK|HP|DEF|Max HP|Elemental Mastery|CRIT Rate|CRIT DMG|Energy Recharge)[^.]{0,40}(?:is |are )?(?:increased|decreased)[^.]{0,20}\d/i;
+
 const filas = [];
 for (const [nombre, p] of Object.entries(perfiles)) {
   for (const e of p.entries ?? []) {
@@ -44,7 +51,7 @@ for (const [nombre, p] of Object.entries(perfiles)) {
     const texto = String(e.description ?? '');
     const numeros = [...texto.matchAll(/(\d+(?:\.\d+)?)\s*%/g)].map((m) => Number(m[1]));
     let bucket;
-    if (!numeros.length) bucket = 'sin-numeros';
+    if (!numeros.length) bucket = STAT_PLANO.test(texto) ? 'stat-plano' : 'sin-cifra';
     else if (DAÑO.test(texto)) bucket = CONDICIONAL.test(texto) ? 'dano-condicional' : 'dano-estatico';
     else if (NO_DAÑO.test(texto)) bucket = 'no-dano';
     else if (STAT_BUFF.test(texto)) bucket = 'stat-buff';
@@ -84,7 +91,12 @@ for (const f of filas.filter((x) => x.bucket === 'no-dano').slice(0, 20)) {
   console.log(`[${f.nombre}] ${f.nombrePasiva}: ${f.texto.replace(/\s+/g, ' ').slice(0, 150)}`);
 }
 
-console.log('\n=== SIN NUMEROS (muestra de 15) ===');
-for (const f of filas.filter((x) => x.bucket === 'sin-numeros').slice(0, 15)) {
+console.log('\n=== STAT PLANO (sin %, pero con cifra) ===');
+for (const f of filas.filter((x) => x.bucket === 'stat-plano')) {
+  console.log(`[${f.nombre}] ${f.nombrePasiva}: ${f.texto.replace(/\s+/g, ' ').slice(0, 180)}`);
+}
+
+console.log('\n=== SIN CIFRA UTIL (muestra de 15) ===');
+for (const f of filas.filter((x) => x.bucket === 'sin-cifra').slice(0, 15)) {
   console.log(`[${f.nombre}] ${f.nombrePasiva}: ${f.texto.replace(/\s+/g, ' ').slice(0, 150)}`);
 }
