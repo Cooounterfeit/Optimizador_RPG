@@ -66,9 +66,9 @@ contrato pide `catalogSha256`. Corregido; ahora los 10 casos pasan.
 
 | Deuda | Dueño | Qué falta |
 |---|---|---|
-| El pin del dataset va por detrás del disco | sesión 1, **con OK** | `check-dataset-pin --solo-local` falla y el auditor contra el pin da `AUD-DOC-02` (21 frente a 22 claves). Se arregla regenerando y repineando, o no se arregla hasta que el dataset se congele |
+| El pin del dataset va por detrás del disco | sesión 1 | **No se toca**: el dataset no se modifica ni se regenera (rompería las actualizaciones). Tampoco se repinea al commit actual del repo, porque publica `ascension: 0` para los 138. `AUD-DOC-02` seguirá ahí hasta que el dataset publique un commit sano; `check:datasets` no entra al CI mientras tanto |
 | `evaluar` no aplica el contexto del tier | sesión 2, **OK** | propuesta escrita en `sets-hallazgos.md`; solo afecta a la hoja, no al ranking |
-| 3 constelaciones declarables sin aplicar | sesión 3 | Eula C1/C4 y Alhaitham C6; diff listo en `constelaciones-diff.md`, sin bloqueo |
+| 3 constelaciones declarables sin aplicar | sesión 3 | **cerrada el 2026-12-10** (`46b8e1d`): Eula C1/C4 y Alhaitham C6, con su casilla y su guarda |
 | 250 constelaciones sin revisar | sesión 4 | lectura una por una |
 | 53 armas `porCarga` sin `cond` | sesión 5, bloqueado | depende del 3.3 (leer efectos del texto) |
 | 51 sets sin 4pc | sesión 2 | fase 1 del plan; la alarma lo vigila |

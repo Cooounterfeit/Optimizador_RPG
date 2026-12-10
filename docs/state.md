@@ -1036,6 +1036,11 @@ Misma arma (`The Dockhands Assistant` Lv.90), mismas cinco piezas.
 
 ## Fuente de datos: el datamine, NO otro optimizador
 
+**El dataset se lee, nunca se modifica ni se regenera** (2026-12-10). Editarlo o repinearlo para que
+un caso encaje rompe las actualizaciones futuras. Si un dato parece faltar, se arregla **como lo lee
+el codigo**; solo si la fuente entera no lo trae se declara ausente. El pin avanza solo cuando el
+repo de datasets publique un commit nuevo y sano, no antes.
+
 `genshin-db` (MIT, 500★) sobre `GenshinData`. **No se extraen datos de GO**: se estudia su
 comportamiento, nada mas. GO omitia 13 sets y copiarlos habria sido heredar su decision.
 
@@ -1749,10 +1754,11 @@ stamina), "112 sin clasificar" (era el patron con el orden invertido, `Max HP is
 "40 son un `statId` directo" (ninguna lo es: 23 son de equipo). Regla que queda: un cubo de "no
 clasificado" es una pregunta, y toda tabla de reparto se suma antes de publicarse.
 
-**Pendiente de esta sesion, sin bloqueo:** aplicar en `declaradas` las **3 constelaciones
-declarables** del diff de la sesion 4 (`docs/constelaciones-diff.md`): Eula C1 `physical_dmg_ 30`,
-Eula C4 `dmg_burst_ 25`, Alhaitham C6 `critRate_ 10` + `critDMG_ 70`. Son `stat` con `requires`
-de constelacion, que el contrato ya soporta; no dependen del codex.
+**Aplicado (2026-12-10, `46b8e1d`):** las **3 constelaciones declarables** del diff de la sesion 4
+estan en `declaradas` con su casilla: Eula C1 `physical_dmg_ 30` (`eulaC1`), Eula C4
+`dmg_burst_ 25` (`eulaC4`), Alhaitham C6 `critRate_ 10` + `critDMG_ 70` (`alhaithamC6`). La forma
+exacta la fija `constelaciones-declaradas.spec.ts`; sin el condicional el efecto se aplicaria
+siempre, y el validador lo caza.
 
 Guardas al cerrar: auditor 51 OK + el fallo `AUD-VAR-03` de arriba (explicado); 20/20 en
 `alhaitham-a2`, `alhaitham-a2-tope`, `pasivas-en-finalstats` y `zhongli-parity`; `check:genres`

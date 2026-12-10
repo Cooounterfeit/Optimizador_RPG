@@ -86,10 +86,11 @@ contrato nuevo, no una declaración.
 **Neuvillette C6 no es un bloqueo de contrato sino de modelo**: son 2 corrientes cada 2 s. Meterlo
 como `flatDamage` por golpe lo sobrestima; no se declara.
 
-## Diff propuesto (para que lo aplique la sesión 3)
+## Aplicado en la plantilla (2026-12-10, commit `46b8e1d`)
 
 Tres entradas, con sus casillas. Las casillas van en `context.conditionals` del mismo cambio; sin
 ellas el efecto se aplica siempre (el motor, si el condicional no está declarado, lo deja pasar).
+La forma exacta la fija `apps/web/src/features/optimizer/constelaciones-declaradas.spec.ts`.
 
 ```json
 "conditionals": {
