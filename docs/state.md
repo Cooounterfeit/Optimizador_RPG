@@ -649,10 +649,10 @@ apps/web/src/features/optimizer/referencia.ts
 .github/workflows/ci.yml
 ```
 
-**Lo que sigue en esta sesion:** el **3.2** (`isHitDamage` exige "DMG") necesita el cambio concreto
-antes de tocar `libs/datasets`; **3.3 y 3.4** siguen esperando OK. Aviso de coordinacion: `ab4dec9`
-(otra sesion) ya empezo el mapa etiqueta -> `statId` del arma, que es la mitad del 3.3 — se coordina,
-no se duplica.
+**Lo que sigue en esta sesion:** el **3.3** (efectos de arma desde el texto de `weapons.json`) ya
+tiene el cambio concreto y su impacto en [`docs/3.3-efectos-de-arma.md`](./3.3-efectos-de-arma.md):
+funcion pura en `libs/inventory`, `entryPassives` con extras y dedupe, `weapons` cargado en el
+workspace y el mapa en `extensions.inventory`. **No toca el dataset.** Listo para aplicar.
 
 **Lo ultimo que se estaba haciendo:** cerrar la **curva de nivel real** (hecho, arriba). Lo
 siguiente por impacto es **cerrar la Fase 8** con un numero real de GO: su suite de paridad ya
