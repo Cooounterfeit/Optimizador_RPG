@@ -1680,3 +1680,31 @@ declarar algo colgado, mirar si el proceso hijo está trabajando (aquí: el serv
 compilando) en vez de solo el reloj.
 
 ---
+
+## 88. Un clasificador que saca un dato de daño a la cubeta de "no daño"
+
+**Qué pasó.** Para medir cuántas pasivas de personaje se pueden declarar escribí
+`tools/passives-inventory.mjs`, que reparte las 370 pasivas del codex por palabras clave. La
+primera versión dio **122 "no daño"** y **44 "estáticas"**, y esas cifras iban a decidir el alcance
+de la fase.
+
+Eran falsas. El reparto miraba el párrafo entero con una lista de exclusión (`stamina`, `sprint`,
+`cooking`…) y dejaba ganar esa señal sobre cualquier otra. La pasiva `Kanten Senmyou Blessing` de
+**Ayaka da 18 % de Cryo DMG** y caía en "no daño" porque el mismo párrafo dice *"Restores 10
+Stamina"*. Lo mismo `Pounding Surprise` (Klee), `Pupillary Variance` (Kirara) y `There Shall Be a
+Plea for Justice` (Wriothesley).
+
+**Cómo se detectó.** Con el **control inverso** que el propio error 57 exige: recorrer lo aceptado
+buscando textos que deberían estar en la otra cubeta. Salió el caso de Ayaka a la primera.
+
+**Corregido.** La señal positiva de daño (`DMG Bonus`, `deals … DMG`) manda sobre la de no-daño. El
+reparto pasa a **32 estáticas / 72 condicionales / 112 dudosas / 61 no daño / 93 sin números**. Y
+la conclusión cambia de signo: 112 de 370 no se clasifican con un patrón, así que el dominio **no**
+se cierra declarando a mano. Está en `docs/personajes-hallazgos.md`.
+
+**Regla.** Una lista de exclusión nunca va sola: siempre con su control inverso, y la señal
+positiva (lo que el texto dice que *hace*) manda sobre la negativa (lo que menciona de pasada). Un
+párrafo de pasiva suele describir **dos efectos a la vez**; clasificarlo por una sola palabra
+convierte un bono de daño en ruido sin que nada falle.
+
+---
