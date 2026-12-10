@@ -651,8 +651,9 @@ apps/web/src/features/optimizer/referencia.ts
 
 **3.3 aplicado** (2026-12-10, `7c4364a`): la app lee los efectos del texto de `weapons.json`. El
 lector clasifica en sumable / condicional / no-expresable y empareja cada numero con su etiqueta. Se
-suman **32 armas** revisadas a mano (el Tome recupera su 16 % de HP) y **8 quedan excluidas** con
-motivo en `extensions.inventory.weaponEffects.exclude`. Las condicionales y por carga siguen fuera:
+suman **34 armas** revisadas a mano (el Tome recupera su 16 % de HP) y **5 quedan excluidas** con
+motivo. Tras la revision independiente se corrigieron 6 defectos del mapa; `weapon-effects-tabla.spec.ts`
+recorre las 253 armas para que la tabla no cambie sola. Las condicionales y por carga siguen fuera:
 son el 3.4. **El dataset no se toca.** Detalle: [`docs/3.3-diff-propuesto.md`](./3.3-diff-propuesto.md).
 
 **Lo ultimo que se estaba haciendo:** cerrar la **curva de nivel real** (hecho, arriba). Lo
