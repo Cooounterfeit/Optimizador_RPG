@@ -22,7 +22,7 @@ import { equipPlan } from '../game/equipped-from-good';
 import { inventoryCopy } from './copy';
 import { TableImport } from './TableImport';
 import { useInventoryCatalog } from './useInventoryCatalog';
-import { useWeaponEffects } from './useWeaponEffects';
+import { useWeaponEffects, stacksCondDe } from './useWeaponEffects';
 
 type Kind = 'good' | 'package' | 'unknown';
 
@@ -103,6 +103,7 @@ export function ImportPanel({ template, onImported }: ImportPanelProps) {
         includeEntries: includeEntries && Boolean(entrySlot) && catalogReady,
         entrySlot,
         weaponEffects,
+        weaponStacksCond: stacksCondDe(template),
       });
     } catch {
       return null;

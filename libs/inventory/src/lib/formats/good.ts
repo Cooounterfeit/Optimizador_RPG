@@ -96,6 +96,8 @@ export interface ImportOptions {
    * resume mal se quedan cortas.
    */
   weaponEffects?: (key: string, refinement: number) => { statId: string; value: number }[];
+  /** Contexto con el numero de cargas del arma, para las pasivas `porCarga`. */
+  weaponStacksCond?: string;
 }
 
 export interface ImportResult {
@@ -347,6 +349,7 @@ export function importGood(
       source.ascension,
       source.refinement,
       options.weaponEffects?.(entry.key, source.refinement ?? 1) ?? [],
+      options.weaponStacksCond,
     );
     if (!item) {
       skipped++;

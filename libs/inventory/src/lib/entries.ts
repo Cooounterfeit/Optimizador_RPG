@@ -140,13 +140,22 @@ export function entryPassives(
    * pasiva y cuyo texto si tiene efectos.
    */
   extras: readonly { statId: string; value: number }[] = [],
+  /**
+   * Contexto que lleva el NUMERO de cargas del arma equipada.
+   *
+   * El motor ya multiplica un `porCarga` por `ctx_<cond>`, pero solo si la pasiva declara
+   * `cond`; el catalogo no lo trae. Sin esto, el Tome da 14 (una carga) aunque el texto permita 3.
+   * El nombre lo declara la plantilla: son cargas de un juego concreto.
+   */
+  stacksCond?: string,
 ): Item['passives'] {
   const r = Math.max(1, Math.min(Math.floor(refinement ?? 1), 5));
 
   const delCatalogo = (entry.passives ?? []).map((pasiva) => {
     const value = pasiva.values[Math.min(r - 1, pasiva.values.length - 1)] ?? 0;
+    const cond = pasiva.cond ?? (pasiva.porCarga ? stacksCond : undefined);
     return {
-      ...(pasiva.cond ? { cond: pasiva.cond } : {}),
+      ...(cond ? { cond } : {}),
       ...(pasiva.porCarga ? { porCarga: true } : {}),
       statId: pasiva.statId,
       value,
@@ -202,13 +211,15 @@ export function entryItem(
   refinement?: number,
   /** Efectos del texto del dataset, ya resueltos para este refinamiento. */
   extras?: readonly { statId: string; value: number }[],
+  /** Contexto con el numero de cargas del arma (ver `entryPassives`). */
+  stacksCond?: string,
 ): Item | null {
   const entry = buscarEntrada(catalog, key);
   if (!entry) return null;
 
   const lvl = Math.max(1, Math.min(level || 1, entry.maxLevel));
   const stats = entryStats(entry, catalog.curves, lvl, ascension, rules);
-  const passives = entryPassives(entry, refinement, extras);
+  const passives = entryPassives(entry, refinement, extras, stacksCond);
 
   return {
     id: `entry-${key}-${lvl}`,

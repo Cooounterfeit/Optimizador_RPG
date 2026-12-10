@@ -82,6 +82,29 @@ describe('entryPassives con efectos del texto', () => {
   it('sin catalogo ni texto sigue siendo undefined', () => {
     expect(entryPassives(entry, 1)).toBeUndefined();
   });
+
+  /**
+   * El motor multiplica un `porCarga` por `ctx_<cond>`, pero solo si la pasiva declara `cond`.
+   * El catalogo no lo trae: sin este enganche, el Tome da 14 con una carga aunque el texto
+   * permita 3.
+   */
+  it('una pasiva por carga recibe el contexto de cargas de la plantilla', () => {
+    const porCarga: InventoryEntry = {
+      ...entry,
+      passives: [{ statId: 'atk_', values: [12, 24, 36, 48, 60], porCarga: true }],
+    };
+    expect(entryPassives(porCarga, 1, [], 'weapon_stacks')).toEqual([
+      { cond: 'weapon_stacks', porCarga: true, statId: 'atk_', value: 12 },
+    ]);
+  });
+
+  it('sin contexto de cargas la pasiva queda como hoy', () => {
+    const porCarga: InventoryEntry = {
+      ...entry,
+      passives: [{ statId: 'atk_', values: [12], porCarga: true }],
+    };
+    expect(entryPassives(porCarga, 1)).toEqual([{ porCarga: true, statId: 'atk_', value: 12 }]);
+  });
 });
 
 describe('listEntries', () => {

@@ -653,9 +653,10 @@ apps/web/src/features/optimizer/referencia.ts
 lector clasifica en sumable / condicional / no-expresable, empareja cada numero con su etiqueta y
 arrastra la condicion de la frase anterior. Se suman **36 armas** revisadas a mano (el Tome recupera
 su 16 % de HP) y **ninguna queda excluida**: las cinco que había se resolvieron en el lector.
-`weapon-effects-tabla.spec.ts` recorre las 253 armas para que la tabla no cambie sola. Los
-condicionales y por carga siguen fuera: son el 3.4. **El dataset no se toca.** Detalle:
-[`docs/3.3-diff-propuesto.md`](./3.3-diff-propuesto.md).
+`weapon-effects-tabla.spec.ts` recorre las 253 armas para que la tabla no cambie sola. Las pasivas
+**por carga** ya se multiplican con el contador `weapon_stacks` de la plantilla (Tome: 3 cargas → 42,
+medido de punta a punta); los condicionales que no son por carga siguen fuera. **El dataset no se
+toca.** Detalle: [`docs/3.3-diff-propuesto.md`](./3.3-diff-propuesto.md).
 
 **Lo ultimo que se estaba haciendo:** cerrar la **curva de nivel real** (hecho, arriba). Lo
 siguiente por impacto es **cerrar la Fase 8** con un numero real de GO: su suite de paridad ya

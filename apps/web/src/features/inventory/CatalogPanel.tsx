@@ -10,7 +10,7 @@ import { EmptyState } from '../catalog/components/EmptyState';
 import { inventoryCopy } from './copy';
 import { ItemGlyph } from './ItemGlyph';
 import { useInventoryCatalog } from './useInventoryCatalog';
-import { useWeaponEffects } from './useWeaponEffects';
+import { useWeaponEffects, stacksCondDe } from './useWeaponEffects';
 
 interface CatalogPanelProps {
   template: GameTemplate;
@@ -106,6 +106,7 @@ export function CatalogPanel({ template, onAdd }: CatalogPanelProps) {
         undefined,
         undefined,
         weaponEffects(key, 1),
+        stacksCondDe(template),
       );
       if (!item) throw new Error(inventoryCopy.catalog.entryError);
       await onAdd({ ...item, id: `${item.id}-${crypto.randomUUID().slice(0, 8)}` });

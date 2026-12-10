@@ -2266,6 +2266,7 @@
         "catalogSha256": "3ddbf67c8500bb19de336121ad4bd855376da6717a6ccfc03de07143e18b2a98",
         "weaponEffects": {
           "dataset": "weapons",
+          "stacksCond": "weapon_stacks",
           "rules": [
             {"match":"stamina|movement spd|atk spd|sprint|gliding|climbing","skip":"stamina, velocidad o desplazamiento: no es una estadistica del calculo"},
             {"match":"crit (rate|dmg)[^.%]{0,50}(elemental skill|elemental burst|charged|plunging|normal attack|normal and charged)","skip":"critico por tipo de golpe: la plantilla tiene un `critMult` global, no por golpe"},
@@ -7267,6 +7268,12 @@
     },
     "context": {
       "values": {
+        "weapon_stacks": {
+          "label": "Weapon stacks (per-stack passives)",
+          "default": 1,
+          "min": 0,
+          "max": 5
+        },
         "reaction_type": {
           "label": "Amplifying reaction",
           "default": 1,

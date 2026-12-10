@@ -21,6 +21,8 @@ import { useDataset } from '../datasets/useDataset';
 interface ConfigWeaponEffects {
   dataset?: string;
   rules?: ReglaEfecto[];
+  /** Contexto que lleva el numero de cargas (lo declara la plantilla en `context.values`). */
+  stacksCond?: string;
   /**
    * Armas que el lector NO debe tocar, con el motivo revisado a mano.
    *
@@ -41,6 +43,10 @@ const configDe = (template: GameTemplate | undefined): ConfigWeaponEffects | und
   if (!inventory || typeof inventory !== 'object') return undefined;
   return (inventory as Record<string, unknown>)['weaponEffects'] as ConfigWeaponEffects | undefined;
 };
+
+/** Contexto de cargas declarado por la plantilla, o `undefined` si no lo hay. */
+export const stacksCondDe = (template: GameTemplate | undefined): string | undefined =>
+  configDe(template)?.stacksCond;
 
 export type ResolverEfectos = (key: string, refinement: number) => EfectoSumable[];
 
