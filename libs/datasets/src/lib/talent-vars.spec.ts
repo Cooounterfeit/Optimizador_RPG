@@ -92,6 +92,24 @@ describe('talentVarsOf', () => {
     expect(talentVarsOf({ entries: [] }, 'Hu Tao', regla)).toEqual([]);
   });
 
+  it('hitPatterns convierte en golpe un parametro que no dice DMG', () => {
+    const d = {
+      entries: [
+        {
+          id: 1,
+          name: 'X',
+          abilities: {
+            normal: { name: 'N', params: [{ id: 'Aimed Shot', unit: 'percent', values: [1] }] },
+          },
+        },
+      ],
+    };
+    const conPatron = talentVarsOf(d, 'X', { ...regla, hitPatterns: ['Aimed Shot'] });
+    const sinPatron = talentVarsOf(d, 'X', regla);
+    expect(sinPatron[0]?.isHit).toBe(false);
+    expect(conPatron[0]?.isHit).toBe(true);
+  });
+
   /** Una habilidad sin params no debe producir una variable vacia. */
   it('omite habilidades sin parametros', () => {
     const vars = talentVarsOf(dataset, 'Kamisato Ayaka', regla);

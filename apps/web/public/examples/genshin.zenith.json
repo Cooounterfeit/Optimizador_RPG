@@ -8683,7 +8683,14 @@
         "skill",
         "burst"
       ],
-      "prefix": "t"
+      "prefix": "t",
+      "hitPatterns": [
+        "Aimed Shot",
+        "DoT",
+        "Charged Attack",
+        "Riptide Slash",
+        "Equitable Judgment"
+      ]
     },
     "allyBuffs": [
       {

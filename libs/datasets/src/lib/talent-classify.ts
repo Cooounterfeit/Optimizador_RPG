@@ -88,10 +88,25 @@ export interface ParametroClasificable {
  *  3. Su unidad es `percent`: un multiplicador de dano siempre lo es. Un `flat`
  *     que mencione DMG suele ser un valor fijo del juego, no un escalado.
  */
-export function isHitDamage(parametro: ParametroClasificable): boolean {
+export function isHitDamage(
+  parametro: ParametroClasificable,
+  /** Nombres declarados por la plantilla que son golpe sin decir "DMG". */
+  aceptar: readonly string[] = [],
+): boolean {
   const id = parametro.id ?? '';
+  const normalizado = id.toLowerCase();
 
-  if (!/DMG/i.test(id)) return false;
+  /**
+   * Lo declara el nombre, o lo declara la plantilla.
+   *
+   * `Aimed Shot`, `DoT` y el cargado de un personaje concreto son dano y no llevan
+   * "DMG" en el dataset. La lista vive en la plantilla porque son nombres de un
+   * juego; la libreria solo la aplica. El producto de referencia las modela todas,
+   * asi que perderlas era una omision, no una decision.
+   */
+  const loDeclara =
+    /DMG/i.test(id) || aceptar.some((patron) => normalizado.includes(patron.toLowerCase()));
+  if (!loDeclara) return false;
   if (NO_ES_DANO.some((palabra) => id.includes(palabra))) return false;
 
   /**

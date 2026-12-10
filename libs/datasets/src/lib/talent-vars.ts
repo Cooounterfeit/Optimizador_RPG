@@ -66,6 +66,14 @@ export interface TalentVarsRule {
   abilities: string[];
   /** Prefijo de los ids generados, para no chocar con contexto escrito a mano. */
   prefix: string;
+  /**
+   * Nombres que son golpe aunque no digan "DMG" (`Aimed Shot`, `DoT`, ...).
+   *
+   * Sin esto, esos parametros generan variable pero NO aparecen en el selector de
+   * golpes: el jugador no puede optimizar el cargado de un personaje cuyo golpe
+   * principal se llama de otra forma.
+   */
+  hitPatterns?: string[];
 }
 
 /** Una variable generada, antes de escribirla como contexto. */
@@ -231,7 +239,7 @@ export function talentVarsOf(
          */
         scaling,
         ...(terms ? { terms } : {}),
-        isHit: isHitDamage(parametro),
+        isHit: isHitDamage(parametro, regla.hitPatterns),
         ...(parametro.unit ? { unit: parametro.unit } : {}),
         element: hitElement(habilidad, opciones.base, infusion, opciones.alwaysElemental),
       });

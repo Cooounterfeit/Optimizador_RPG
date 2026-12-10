@@ -250,6 +250,23 @@ export const TalentVarsSchema = z.object({
   abilities: z.array(z.string().min(1)).min(1),
   /** Prefijo de los ids generados, para no chocar con contexto escrito a mano. */
   prefix: z.string().min(1),
+  /**
+   * Nombres que son golpe aunque no digan "DMG".
+   *
+   * EL PROBLEMA
+   * -----------
+   * El clasificador de `libs/datasets` acepta un parametro como golpe si su nombre
+   * lleva "DMG". En el dataset real hay familias enteras que no lo llevan y si son
+   * dano: `Aimed Shot` (42 parametros), `DoT` (10), `Charged Attack` y el cargado de
+   * un personaje concreto (9). El producto de referencia las modela todas como
+   * formulas de dano, asi que excluirlas es una omision nuestra, no una decision.
+   *
+   * POR QUE EN LA PLANTILLA Y NO EN LA LIBRERIA
+   * -------------------------------------------
+   * Son nombres de un juego concreto. La libreria aplica la lista; el autor del
+   * juego la declara. Sin esta clave todo se comporta como antes.
+   */
+  hitPatterns: z.array(z.string().min(1)).optional(),
 });
 
 export type TalentVars = z.infer<typeof TalentVarsSchema>;

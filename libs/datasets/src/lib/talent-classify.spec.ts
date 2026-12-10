@@ -74,6 +74,29 @@ describe('isHitDamage', () => {
   });
 });
 
+describe('patrones declarados por la plantilla', () => {
+  it('sin patron, un nombre que no dice DMG no es golpe', () => {
+    expect(isHitDamage({ id: 'Aimed Shot', unit: 'percent' })).toBe(false);
+    expect(isHitDamage({ id: 'Charged Attack: Equitable Judgment', unit: 'percent' })).toBe(false);
+  });
+
+  it('con patron, si lo es; la comparacion no distingue mayusculas', () => {
+    expect(isHitDamage({ id: 'Aimed Shot', unit: 'percent' }, ['Aimed Shot'])).toBe(true);
+    expect(isHitDamage({ id: 'Fully-Charged Aimed Shot', unit: 'percent' }, ['aimed shot'])).toBe(true);
+    expect(
+      isHitDamage({ id: 'Charged Attack: Equitable Judgment', unit: 'percent' }, ['Charged Attack']),
+    ).toBe(true);
+  });
+
+  /**
+   * El patron abre la puerta al nombre, no salta la lista que lo desmiente: si no,
+   * declarar "Absorption" convertiria el escudo de Noelle en un golpe.
+   */
+  it('un patron no rescata lo que la lista de exclusiones desmiente', () => {
+    expect(isHitDamage({ id: 'DMG Absorption', unit: 'percent' }, ['Absorption'])).toBe(false);
+  });
+});
+
 describe('motivoDeExclusion', () => {
   it('un golpe no tiene motivo', () => {
     expect(motivoDeExclusion({ id: '1-Hit DMG', unit: 'percent' })).toBeNull();
