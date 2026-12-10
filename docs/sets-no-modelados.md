@@ -223,3 +223,32 @@ dataset. Se verificó reintroduciendo el error en Heart of the Furnace: el test 
 Siguen sin poder declararse, porque la stat no existe en la plantilla: Retracing Bolide 2pc
 (Shield Strength), Thundersoother y Lavawalker 2pc (RES elemental) y Tiny Miracle 2pc (RES
 elemental). No se inventan: se declara el hueco aquí.
+
+## Dos 4pc declaraban otra cosa (corregido el 2026-12-10)
+
+| Set | Declaraba | El dataset dice |
+|---|---|---|
+| Shimenawa's Reminiscence | `allDmg_: 50` | +50 % a Normal, Charged y Plunging |
+| Desert Pavilion Chronicle | `allDmg_: 20` | +40 % a Normal, Charged y Plunging |
+
+En los dos el problema era doble: la amplitud (`allDmg_` incluye skill y definitiva, que no
+reciben nada) y, en Desert Pavilion, el número. Ahora van a `dmg_normal_`, `dmg_charged_` y
+`dmg_plunge_`.
+
+## Aproximaciones que siguen, y por qué
+
+Un escalón de set solo admite **números** o **condicionales 0/1**; no admite una fórmula. Eso
+bloquea todo bono que dependa de otra estadística o de un contador:
+
+| Set | Hoy | El juego |
+|---|---|---|
+| Emblem of Severed Fate | `allDmg_: 25` fijo | 25 % de la recarga, tope 75 |
+| Marechaussee Hunter | `critRate_: 36` fijo | 12 % × 3 cargas |
+| Crimson Witch of Flames | `pyro_dmg_: 22.5` | daño de reacción, no pyro |
+| Blizzard Strayer | `critRate_: 20` fijo | 20 %, +20 % más contra congelado |
+| Pale Flame | `atk_: 18` | asume las 2 cargas del 4pc |
+
+Emblem subestima por debajo de 120 % de recarga y nunca pasa de 25; Marechaussee acierta **solo**
+con 3 cargas; Crimson Witch suma a la estadística equivocada. Se quedan así hasta que exista el
+contador (`context.values`, Sesión 5) o el escalón con fórmula (cambio 3.4). No se cambian por
+otros números inventados.

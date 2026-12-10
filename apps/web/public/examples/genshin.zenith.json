@@ -402,7 +402,9 @@
             "pieces": 4,
             "label": "4-Piece",
             "effects": {
-              "allDmg_": 50
+              "dmg_normal_": 50,
+              "dmg_charged_": 50,
+              "dmg_plunge_": 50
             }
           }
         ]
@@ -533,7 +535,9 @@
             "pieces": 4,
             "label": "4-Piece",
             "effects": {
-              "allDmg_": 20
+              "dmg_normal_": 40,
+              "dmg_charged_": 40,
+              "dmg_plunge_": 40
             }
           }
         ]
