@@ -543,6 +543,30 @@ No se añade al CI hasta cerrarlos: un gate rojo desde el primer dia no se mira.
 **Medido ahora:** 41 de 42 pruebas pasan en los 8 specs que tocan disco. La que falla es la alarma
 de sets, roja a proposito hasta la Fase 1.
 
+**Commits de esta sesion**, por si el arbol se mezcla con las otras (van por separado y por ruta):
+
+| Commit | Que cierra |
+|---|---|
+| `1770edd` | CI sin dependencias fuera del repo: fixture del GOOD, clone del dataset en el pin, rutas ancladas a `vite.config.mts` |
+| `c0bc24d` | `explainBuild` recibe `talentValues`; el desglose deja de dar 0 |
+
+**Archivos que esta sesion posee.** Las otras sesiones no los tocan; si ven un fallo ahi, lo apuntan
+y lo arregla esta:
+
+```
+apps/web/src/test-rutas.ts
+apps/web/tests/fixtures/good.json
+tools/make-parity-fixture.mjs
+apps/web/vite.config.mts
+apps/web/src/features/optimizer/referencia.ts
+.github/workflows/ci.yml
+```
+
+**Lo que sigue en esta sesion:** el **3.2** (`isHitDamage` exige "DMG") necesita el cambio concreto
+antes de tocar `libs/datasets`; **3.3 y 3.4** siguen esperando OK. Aviso de coordinacion: `ab4dec9`
+(otra sesion) ya empezo el mapa etiqueta -> `statId` del arma, que es la mitad del 3.3 — se coordina,
+no se duplica.
+
 **Lo ultimo que se estaba haciendo:** cerrar la **curva de nivel real** (hecho, arriba). Lo
 siguiente por impacto es **cerrar la Fase 8** con un numero real de GO: su suite de paridad ya
 corre (1068/1070) y `genshin_optimizer/libs/gi/pando-parity/out/nahida-parity-latest.json` tiene
@@ -1494,3 +1518,50 @@ node tools/recalc-selftests.mjs <zenith.json>    # tras cambiar numeros
 Comentarios **en espanol, sin tildes**, explicando **por que**, no que. Tests junto al archivo
 (`*.spec.ts(x)`). Validar la plantilla tras cualquier cambio de datos: los `selfTests` son la red
 de seguridad.
+
+---
+
+## Bitacora de sesiones en paralelo (2026-12-10)
+
+El plan `paridad-por-dominio-paralelo` se ejecuto en varias sesiones sobre esta misma rama. Cada
+entrada dice **que archivos toco**, para no atribuir a una sesion el trabajo de otra.
+
+### Sesion 5 - armas y catalogo de stats
+
+Commits: `74ae71c`, `f39fbac`, `e08f34e`, `ab4dec9`. Archivos: `tools/weapon-effects-coverage.mjs`,
+`tools/weapon-label-map.json`, `docs/armas-cobertura.md`. **Ningun archivo de la app ni del
+dataset.**
+
+Medido, no estimado (`node tools/weapon-effects-coverage.mjs [--list]`):
+
+| | |
+|---|---|
+| Armas en el catalogo / en `weapons.json` | 253 / 253 |
+| Con pasiva traducida | 145 |
+| Con porcentajes en `weapons.json` y **sin traduccion en ninguna fuente** | **92** |
+| Cobertura real (145 de 237 con pasiva numerica) | **61 %** |
+| `weapon-passives.json` vs catalogo | 145 = 145, **0 discrepancias** |
+| Pasivas `porCarga` / con `cond` | **53 / 0** |
+| Mapa etiqueta -> `statId` | 30 reglas, 449 numeros: 208 stat, 220 descartados, 21 sin regla |
+
+Los 92 incluyen firmas de 5 estrellas: Aquila Favonia, Staff of Homa, Mistsplitter, Key of
+Khaj-Nisut, Redhorn, Skyward Harp, Freedom-Sworn, Wolf's Gravestone, The Unforged. Comprobado en
+tres archivos con Mistsplitter: el texto tiene `12 % + 8/16/28` por carga, el catalogo no trae
+`passives`, `weapon-passives.json` no tiene la clave y la plantilla solo el icono (`:7645`).
+
+Las 53 `porCarga` sin `cond` se aplican **una vez**: `optimizer.ts:1600-1619` deja `mult = 1`
+cuando no hay condicional; `entries.ts:139-147` arrastra la marca y `apps/` no la menciona. No se
+arregla en datos porque `cond` vive en `catalog.json`, que no se modifica: lo resuelve el 3.3 del
+plan leyendo «Max N stacks» del texto.
+
+Entregado para la Sesion 1: el mapa (`tools/weapon-label-map.json`) y la lista literal de los 21
+sin regla, que la herramienta imprime en cada corrida.
+
+**Pendiente de esta sesion:** el catalogo de stats (`res_*`, `incHeal_`, `shield_`,
+`critRate_charged_`). Esta **bloqueado a proposito**: un stat que ninguna formula lee es una
+promesa vacia (error 38), y quienes lo van a consumir son las sesiones 2 y 4. Se declara cuando
+digan los names, no antes.
+
+**Fallo propio corregido en esta bitacora:** la tabla del mapa decia «251 evaluados» tomando el
+contador de otra seccion; el total real es 449. Un recuento de la propia auditoria que no suma es
+el error 46 otra vez.

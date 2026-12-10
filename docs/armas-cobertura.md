@@ -196,7 +196,7 @@ de inventar. Medido con `node tools/weapon-effects-coverage.mjs`:
 
 | | |
 |---|---|
-| Porcentajes evaluados (253 armas) | 251 |
+| Porcentajes evaluados (253 armas, texto r1) | 449 |
 | Resueltos a un stat | **208 (46,3 %)** |
 | Descartados a propósito (proc, escudo, stamina, condición, reacción) | 220 (49,0 %) |
 | Sin regla | **21 (4,7 %)** |
