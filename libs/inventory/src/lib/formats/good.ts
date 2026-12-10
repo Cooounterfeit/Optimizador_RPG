@@ -88,6 +88,14 @@ export interface ImportOptions {
   includeEntries?: boolean;
   /** Ranura destino de las entradas; si falta, se usa la de la entrada. */
   entrySlot?: string;
+  /**
+   * Efectos leidos del TEXTO del dataset para una entrada y un refinamiento.
+   *
+   * La app los resuelve (dataset de armas + mapa de la plantilla); la libreria solo los aplica.
+   * Sin esto, el catalogo es la unica fuente y las armas cuyo texto trae bonos que el catalogo
+   * resume mal se quedan cortas.
+   */
+  weaponEffects?: (key: string, refinement: number) => { statId: string; value: number }[];
 }
 
 export interface ImportResult {
@@ -338,6 +346,7 @@ export function importGood(
       entrySlot,
       source.ascension,
       source.refinement,
+      options.weaponEffects?.(entry.key, source.refinement ?? 1) ?? [],
     );
     if (!item) {
       skipped++;

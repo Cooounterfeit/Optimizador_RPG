@@ -132,11 +132,18 @@ export function entryStatsByKey(
 export function entryPassives(
   entry: InventoryEntry,
   refinement: number | undefined,
+  /**
+   * Efectos leidos del TEXTO del dataset (ver `weapon-effects.ts`).
+   *
+   * El catalogo manda: un `statId` que el catalogo ya declara NO se sustituye ni se suma dos
+   * veces. Y la lista puede quedar solo con estos: hay 93 armas cuyo catalogo no trae ninguna
+   * pasiva y cuyo texto si tiene efectos.
+   */
+  extras: readonly { statId: string; value: number }[] = [],
 ): Item['passives'] {
-  if (!entry.passives?.length) return undefined;
   const r = Math.max(1, Math.min(Math.floor(refinement ?? 1), 5));
 
-  return entry.passives.map((pasiva) => {
+  const delCatalogo = (entry.passives ?? []).map((pasiva) => {
     const value = pasiva.values[Math.min(r - 1, pasiva.values.length - 1)] ?? 0;
     return {
       ...(pasiva.cond ? { cond: pasiva.cond } : {}),
@@ -146,6 +153,14 @@ export function entryPassives(
       ...(pasiva.label ? { label: pasiva.label } : {}),
     };
   });
+
+  const yaDeclarados = new Set(delCatalogo.map((pasiva) => pasiva.statId));
+  const delTexto = extras
+    .filter((extra) => !yaDeclarados.has(extra.statId))
+    .map((extra) => ({ statId: extra.statId, value: extra.value }));
+
+  const lista = [...delCatalogo, ...delTexto];
+  return lista.length ? lista : undefined;
 }
 
 /**
@@ -159,7 +174,7 @@ export function entryPassives(
  * Se comprobo que normalizar no crea ambiguedad: las 316 claves del catalogo
  * siguen siendo 316 despues de normalizar.
  */
-const claveDe = (texto: string): string =>
+export const claveDe = (texto: string): string =>
   String(texto)
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
@@ -185,13 +200,15 @@ export function entryItem(
   slot?: string,
   ascension?: number,
   refinement?: number,
+  /** Efectos del texto del dataset, ya resueltos para este refinamiento. */
+  extras?: readonly { statId: string; value: number }[],
 ): Item | null {
   const entry = buscarEntrada(catalog, key);
   if (!entry) return null;
 
   const lvl = Math.max(1, Math.min(level || 1, entry.maxLevel));
   const stats = entryStats(entry, catalog.curves, lvl, ascension, rules);
-  const passives = entryPassives(entry, refinement);
+  const passives = entryPassives(entry, refinement, extras);
 
   return {
     id: `entry-${key}-${lvl}`,

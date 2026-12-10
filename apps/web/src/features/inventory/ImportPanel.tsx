@@ -22,6 +22,7 @@ import { equipPlan } from '../game/equipped-from-good';
 import { inventoryCopy } from './copy';
 import { TableImport } from './TableImport';
 import { useInventoryCatalog } from './useInventoryCatalog';
+import { useWeaponEffects } from './useWeaponEffects';
 
 type Kind = 'good' | 'package' | 'unknown';
 
@@ -43,6 +44,11 @@ function detect(raw: unknown): Kind {
 
 export function ImportPanel({ template, onImported }: ImportPanelProps) {
   const inventory = useInventoryCatalog(template);
+  /**
+   * Efectos que el catalogo resume mal o no trae (el Tome pierde su +16 % de HP). Se leen del
+   * texto del dataset y entran al crear la pieza. Si el dataset no esta, la funcion no aporta nada.
+   */
+  const weaponEffects = useWeaponEffects(template);
   const rules = useMemo(() => inventoryRules(template), [template]);
   const input = useRef<HTMLInputElement>(null);
   const [raw, setRaw] = useState<unknown>(null);
@@ -96,6 +102,7 @@ export function ImportPanel({ template, onImported }: ImportPanelProps) {
         // sumaria omisiones sin motivo.
         includeEntries: includeEntries && Boolean(entrySlot) && catalogReady,
         entrySlot,
+        weaponEffects,
       });
     } catch {
       return null;
@@ -111,6 +118,7 @@ export function ImportPanel({ template, onImported }: ImportPanelProps) {
     minRarity,
     includeEntries,
     entrySlot,
+    weaponEffects,
   ]);
 
   const packagePreview = useMemo<{ pkg: GamePackage | null; error: string | null }>(() => {

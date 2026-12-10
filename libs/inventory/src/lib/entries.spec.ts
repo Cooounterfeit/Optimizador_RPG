@@ -4,6 +4,7 @@ import type { InventoryCatalog } from './catalog';
 import {
   InventoryEntrySchema,
   entryItem,
+  entryPassives,
   entryStats,
   entryStatsByKey,
   listEntries,
@@ -48,6 +49,40 @@ const catalog: InventoryCatalog = {
     '11': { growth: 2 },
   },
 };
+
+describe('entryPassives con efectos del texto', () => {
+  const conPasiva: InventoryEntry = {
+    ...entry,
+    passives: [{ statId: 'hp_', values: [10, 20, 30, 40, 50] }],
+  };
+
+  /**
+   * El catalogo manda. Un stat que ya declara no se pisa ni se suma dos veces: el texto solo
+   * rellena huecos. Sin esta regla, el Tome ganaria hp_ y ademas duplicaria dmg_charged_.
+   */
+  it('no duplica ni pisa lo que ya declara el catalogo', () => {
+    expect(
+      entryPassives(conPasiva, 2, [
+        { statId: 'hp_', value: 99 },
+        { statId: 'atk_', value: 7 },
+      ]),
+    ).toEqual([
+      { statId: 'hp_', value: 20 },
+      { statId: 'atk_', value: 7 },
+    ]);
+  });
+
+  /** Hay 93 armas sin pasivas en el catalogo: el texto puede ser la unica fuente. */
+  it('el texto puede ser la unica fuente', () => {
+    expect(entryPassives(entry, 1, [{ statId: 'atk_', value: 16 }])).toEqual([
+      { statId: 'atk_', value: 16 },
+    ]);
+  });
+
+  it('sin catalogo ni texto sigue siendo undefined', () => {
+    expect(entryPassives(entry, 1)).toBeUndefined();
+  });
+});
 
 describe('listEntries', () => {
   it('ordena por nombre', () => {
