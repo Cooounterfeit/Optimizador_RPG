@@ -10,7 +10,8 @@ comando que la produce.
 > del texto no es una tabla"*. Era falso, y lo destapó un "revísalo de nuevo": 34 de esas 112 sí
 > llevaban una frase de bonus de stat, y de las 78 restantes casi todas eran **el mismo patrón con
 > el orden de palabras invertido** (`Max HP is increased by 6%`). El fallo era del regex, no del
-> texto. Cifras y conclusión corregidas abajo.
+> texto. Cifras y conclusión corregidas abajo (el patrón final reconoce 40 bonus de stat, no 34:
+> también cubre la stat escrita antes del verbo).
 
 ## Contraste plan ↔ realidad
 
@@ -90,9 +91,25 @@ Lo que sí es genuinamente difícil, y está entre esas 65:
    cableado"*. `declaradas` es números de personaje dentro de la plantilla: añadir 125 fichas
    convierte configuración en contenido.
 2. **El dato no está en la ruta de cálculo.** El codex se descarga bajo demanda para la pestaña de
-   constelaciones; el motor resuelve el contexto de forma síncrona (`optimizer.ts:302`).
-3. **La forma no es homogénea.** 40 son un `statId` directo, 111 son daño condicionado o estático,
-   y 65 necesitan gramática (multi-efecto, escalado, equipo). Un solo camino no las cubre.
+   constelaciones; el motor ata el contexto a un `Float64Array` de forma síncrona en `buildLayout`
+   (`optimizer.ts:536-545`), sin ningún punto donde esperar una descarga.
+3. **La forma no es homogénea, y "bonus de stat" no significa "declarable".** De las 40 de esa
+   cubeta, **ni una sola es un `statId` fijo y portable**. Reparto por la marca que la domina
+   (cada entrada en una sola fila, suma 40):
+
+   | Marca dominante | Cuántas | Ejemplo |
+   |---|---|---|
+   | Equipo (bono a aliados) | 23 | Gorou: *all nearby party members' DEF +25 %* |
+   | Condición | 5 | Xiangling: *picking up a chili pepper increases ATK by 10 %* |
+   | Cargas | 4 | Zhongli: *Shield Strength +5 %, stacks up to 5* |
+   | Escalado | 3 | Yelan: *Max HP +6/12/18/30 % según tipos del equipo* |
+   | Enemigo | 2 | Lisa: *opponents' DEF −15 %* |
+   | Sin marca | 3 | ver abajo |
+
+   Las 3 sin marca tampoco salvan la regla: `Whispering Flame` (Flins) es **escalado** que el
+   patrón no ve (*EM +8 % of his ATK*, tope 160); `Every Arrow Finds Its Target` (Amber) es el CRIT
+   de un golpe concreto, no una estadística; y `Steady Breathing` (Chongyun) es velocidad de
+   ataque, que la plantilla no tiene.
 
 ## Lo que falta, y de quién depende
 

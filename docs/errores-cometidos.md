@@ -1713,11 +1713,18 @@ Y la conclusión cambia de signo por tercera vez: las 65 no son ambiguas, son hu
 dominio **sigue** sin cerrarse a mano, pero por el motivo correcto —el codex no llega al motor y no
 hay gramática declarada—, no porque el texto sea ilegible. Está en `docs/personajes-hallazgos.md`.
 
+**Tercera revisión, tercer defecto en la misma conclusión.** El documento decía "40 son un `statId`
+directo". Al abrir las 40, **ninguna** lo es: 23 son bonos de equipo, 5 condicionados, 4 por cargas,
+3 escalados, 2 al enemigo y 3 sin marca (y de esas 3, una es escalado que el patrón no ve). Además la
+tabla de reparto no sumaba 40. El cubo describía *qué menciona el texto*, no *qué se puede declarar*,
+y yo lo usé como lo segundo.
+
 **Regla (la que faltaba).** Un cubo de "no clasificado" no es un resultado: es una pregunta
 pendiente. Antes de usarlo como conclusión se mira **por qué** cayó ahí cada entrada —y si la
 mayoría comparte forma, el defecto es el patrón, no el dato—. Y una cifra publicada en una
 conclusión se vuelve a medir cuando la herramienta cambia: aquí el mismo fenómeno dio 122, luego
-112 y luego 65.
+112 y luego 65. Y **toda tabla de reparto se suma antes de publicarse**: si no da el total, falta
+una fila o una entrada está contada dos veces.
 
 **Regla.** Una lista de exclusión nunca va sola: siempre con su control inverso, y la señal
 positiva (lo que el texto dice que *hace*) manda sobre la negativa (lo que menciona de pasada). Un
