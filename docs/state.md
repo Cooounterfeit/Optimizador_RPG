@@ -3,8 +3,80 @@
 Foto del trabajo en curso. Se actualiza al cerrar cada bloque, no al final de cada sesion.
 Si algo de aqui contradice al codigo, manda el codigo: este archivo es una ayuda, no una fuente.
 
-Ultima actualizacion: 2026-12-08 (Fase 0 del plan de paridad + Fase 1 arrancada).
-Ultimo bloque cerrado: **Fase 0**. Ver abajo.
+Ultima actualizacion: 2026-12-09 (sesiones en paralelo por dominio).
+Ultimo bloque cerrado: **objetivos de stat y constelaciones**. Ver abajo.
+
+## 2026-12-09 · Sesiones en paralelo: mapa y avance de objetivos/constelaciones
+
+El trabajo se repartio por dominio y varias sesiones escribieron **a la vez en el mismo arbol de
+trabajo**, no en worktrees. Eso mezclo commits: hay cambios de un dominio dentro del commit de
+otro. Este mapa sirve para desenredarlo. **La verdad es `git log` y el codigo**: si una fila
+contradice al codigo, manda el codigo.
+
+### Mapa de commits por dominio (2026-12-09)
+
+| Dominio | Commits | Que entro |
+|---|---|---|
+| Infra / CI | `1770edd` | el CI deja de leer archivos fuera del repo |
+| Motor | `c0bc24d` | `explainBuild` recibe `talentValues` |
+| Sets | `e737ee9`, `07a7444`, `0bd8713` | 10 2pc corregidos, Shimenawa/Desert Pavilion, Marechaussee por cargas |
+| Armas | `e08f34e`, `ab4dec9` | 92 armas sin traducir; mapa etiqueta -> statId |
+| Personajes | `b3da6d1`, `fa43b56` | cubeta de stat; un falso positivo del audit |
+| **Objetivos y constelaciones (esta sesion)** | `a35f7aa`, `a72e865`, `cfb7479` | ver abajo |
+| **Mezcla** | `e737ee9` | **barrio el cambio de plantilla de esta sesion** (los 5 objetivos nuevos) |
+
+### Hecho y verificado por esta sesion
+
+**Objetivos de stat** — `a35f7aa` (plantilla + `apps/web/.../objetivos-de-stat.spec.ts`):
+
+| Objetivo | Formula | Estado |
+|---|---|---|
+| `maxEm` | `emTotal` | hecho |
+| `maxEr` | `erEff` | hecho |
+| `maxCr` | `critRateEff` | hecho |
+| `maxCd` | `critDmgEff` | hecho |
+| `grantedAtkPct` | `if(cond_tenacityBuff, 20, 0)` | hecho (solo Tenacity hoy) |
+
+Medido hoy: **22 objetivos** en la plantilla y los 5 presentes; `objetivos-de-stat.spec.ts` **6/6**.
+Sin equipo devuelven las base del juego: CR 5, CD 50, recarga 100, EM 0. **Visto fallar** mutando
+`erEff` -> `enerRech_` y `critRateEff` -> `critRate_`: 3 rojos.
+
+**Constelaciones** — `a72e865` + correccion `cfb7479` + `tools/constellations-inventory.mjs`:
+
+**816** constelaciones en **136** personajes (faltan Manekin y Manekina, no jugables). **256**
+candidatas con porcentaje, **269** son "+3 niveles de talento", 2 son marcadores de Aloy.
+Revisados los 4 personajes medidos contra GO: 3 declarables y 2 bloqueos con linea de codigo.
+
+- **Declarables**: Eula C1 (`physical_dmg_ 30`), Eula C4 (`dmg_burst_ 25`), Alhaitham C6
+  (`critRate_ 10` + `critDMG_ 70`), cada una con su casilla.
+- **Bloqueo (a)**: un efecto `stat` ignora `abilities` (`optimizer.ts:318-339`); el filtro vive en
+  `apps/web/.../hit-objectives.ts:277-278` y solo cubre `flatDamage`/`dmgBonus`. Impide
+  Neuvillette C2.
+- **Bloqueo (b)**: `declaradas` no admite acumulaciones. Alhaitham C2/C4 quedan fuera.
+- El diff exacto esta en `docs/constelaciones-diff.md` y **lo aplica la sesion de personajes**
+  (dueña de `declaradas`). Hoy `declaradas` sigue con solo Zhongli y Alhaitham.
+
+### Pendiente de esta sesion
+
+| Que | Por que no esta |
+|---|---|
+| 252 candidatas sin revisar | lectura una por una; la herramienta solo enumera |
+| `maxHeal`, `maxRes` | faltan `heal_`/`incHeal_`/`res_*` en `stats` (sesion 5) |
+| `grantedEm`, `grantedDmgPct` | faltan condicionales de equipo (sesion 2); el contrato de nombres esta en `docs/objetivos-de-stat.md` |
+| Neuvillette C2 | bloqueo (a): decision de contrato, no de datos |
+| Entrada 92 de `errores-cometidos.md` | escrita y **sin commitear**: el archivo tenia cambios de otra sesion y commitearlo se los llevaba |
+
+### Guardas al cerrar (medidas en este turno, no heredadas)
+
+| Guarda | Resultado |
+|---|---|
+| `npm run check:genres` | OK, 484 archivos |
+| `node tools/audit.mjs` | 51 OK · 1 fallo `AUD-VAR-03` |
+| `objetivos-de-stat.spec.ts` | 6/6 |
+| `nx run web:typecheck` | no llega a correr: fallan antes `datasets`, `core-engine`, `inventory` |
+
+`AUD-VAR-03` **no es de esta sesion**: las 8 variables son la familia elemental y el auditor da el
+mismo fallo sobre la plantilla de HEAD (comprobado con un stash puntual del fichero).
 
 > **Trabajo en paralelo (2026-12-10).** Varias sesiones comparten este arbol. El registro del
 > bloque de **personajes** (pasivas, `declaradas`, `AUD-VAR-03`) esta en

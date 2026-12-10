@@ -1815,3 +1815,30 @@ la herramienta que lo escribió, y se versiona en el mismo commit. Si aparece un
 ruta que yo creé, la primera pregunta no es "¿por qué no lo encuentra?" sino "¿está ahí?".
 
 ---
+
+## 92. Tres cifras publicadas que no cuadraban con sus partes
+
+**Qué pasó.** En `docs/constelaciones-diff.md` (commit `a72e865`) publiqué tres afirmaciones falsas
+en el mismo documento:
+
+1. "**267 + 123** no son efectos declarables". Las cubetas eran 267 talento, 93 sin número, 77
+   energía y 123 de utilidad: los no candidatos son **560**, no 390. Dos cubetas se quedaron fuera
+   de la suma y el total publicado no cuadraba con **816**.
+2. "La única lectura de `abilities` en el motor es para `flatDamage` (`declaradas-stats.spec.ts:116`)".
+   **`libs/core-engine` no tiene una sola referencia a `abilities`** en producción: el filtro está
+   en `apps/web/.../hit-objectives.ts:277-278` y cubre `flatDamage` **y** `dmgBonus`. El spec que
+   cité pasa el campo, no prueba que lo lea nadie.
+3. "**267** son `+3 niveles de talento`". Varka C3/C5 lo dicen con otra redacción
+   ("Increases Elemental Skill X Level by 3") y la regex no las ve: son **269**. Y Aloy C3/C5 no
+   son un efecto, son el marcador de un personaje sin constelación.
+
+**Cómo se detectó.** Revisando el propio documento con comandos, no leyéndolo: contar C3/C5 fuera
+de la regex, buscar `abilities` en `libs/core-engine`, y comparar el conjunto de personajes de
+`characters.json` con el de `constellations.json` (los 2 que faltan son Manekin y Manekina).
+
+**Regla.** Una cifra que se publica con partes tiene que **sumar**: si el total es 816 y las cubetas
+son 267/93/77/123/256, la resta se escribe y se comprueba. Y "X se lee en Y" se demuestra con el
+archivo que lo lee, no con un test que pasa el campo: un spec que no falla al quitar la lectura no
+prueba la lectura.
+
+---
