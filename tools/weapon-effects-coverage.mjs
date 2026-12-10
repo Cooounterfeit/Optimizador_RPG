@@ -109,3 +109,57 @@ if (lista) {
     for (const f of h.faltan) console.log(`    ? ${f}`);
   }
 }
+
+/**
+ * CIERRE DE LAS 253.
+ *
+ * Las 108 armas sin pasiva declarada: o no tienen efecto en el texto, o las estamos
+ * perdiendo enteras. Se separa lo uno de lo otro por el texto del dataset, no por el nombre.
+ */
+const sinPasiva = armasCatalogo.filter((w) => (w.passives ?? []).length === 0);
+const sinPasivaConTexto = sinPasiva.filter((w) => {
+  const f = porNombre.get(norm(w.name));
+  return efectosDelTexto(f?.refinements?.r1?.description ?? '').length > 0;
+});
+
+console.log('');
+console.log(`sin pasiva declarada            : ${sinPasiva.length}`);
+console.log(`  de ellas, con % en el texto   : ${sinPasivaConTexto.length}`);
+for (const w of sinPasivaConTexto) {
+  const f = porNombre.get(norm(w.name));
+  console.log(`  ! ${w.name}: ${JSON.stringify(efectosDelTexto(f?.refinements?.r1?.description ?? ''))}`);
+}
+
+/**
+ * `weapon-passives.json` es el fichero intermedio que la app leia. Si el catalogo ya trae
+ * lo mismo, sobra; si trae menos, hay dos fuentes y una miente.
+ */
+let wp;
+try {
+  wp = leer('weapon-passives.json');
+} catch {
+  console.log('\nweapon-passives.json: no esta');
+}
+if (wp) {
+  const bloque = wp.entries ?? wp.armas ?? wp;
+  const claves = Object.keys(bloque ?? {});
+  const norm2 = (t) => String(t ?? '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  const catalogoPorClave = new Map(armasCatalogo.map((w) => [norm2(w.key ?? w.name), (w.passives ?? []).length]));
+  let iguales = 0;
+  let distintos = 0;
+  const diff = [];
+  for (const k of claves) {
+    const enWp = (bloque[k]?.bonuses ?? bloque[k] ?? []).length;
+    const enCat = catalogoPorClave.get(norm2(k)) ?? 0;
+    if (enWp === enCat) iguales += 1;
+    else {
+      distintos += 1;
+      diff.push(`${k}: weapon-passives=${enWp} catalogo=${enCat}`);
+    }
+  }
+  console.log('');
+  console.log(`weapon-passives.json            : ${claves.length} armas`);
+  console.log(`  coincide con el catalogo      : ${iguales}`);
+  console.log(`  discrepa                      : ${distintos}`);
+  for (const d of diff.slice(0, 20)) console.log(`  ~ ${d}`);
+}

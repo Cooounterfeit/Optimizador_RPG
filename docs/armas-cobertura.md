@@ -141,6 +141,53 @@ contenido, que es lo que la arquitectura prohíbe.
 Lo resuelve el mismo cambio 3.3: el texto del refinamiento ya dice «Max 3 stacks», así que el
 parser puede casar cada pasiva con su contador y declararlo genéricamente en `context.values`.
 
+## Tercer hueco, el grande: 92 armas con pasiva y sin traducir
+
+```
+sin pasiva declarada : 108
+  con % en el texto  :  92
+```
+
+De las 253 armas, **145 tienen entrada de pasiva y 92 más tienen números en el texto pero no
+están en ninguna fuente**. Comprobado en los tres archivos antes de decirlo, con un caso concreto:
+
+| Archivo | Mistsplitter Reforged |
+|---|---|
+| `weapons.json` | *«Gain a 12 % Elemental DMG Bonus … at stack levels 1/2/3 … 8/16/28 %»* |
+| `catalog.json` | entrada **sin** campo `passives` (solo `stats` y `requires`) |
+| `weapon-passives.json` | **no existe** (0 de 145 claves con «mist») |
+| plantilla | solo el icono, `:7645` |
+
+No es un caso aislado. La lista incluye casi todas las firmas de 5★:
+
+`Aquila Favonia` (ATK +20), `Staff of Homa` (HP +20 y ATK por HP), `Mistsplitter Reforged`
+(elemental +12 y +8/16/28 por carga), `Key of Khaj-Nisut` (HP +20 y EM), `Redhorn Stonethresher`
+(DEF +28 y +40 a normal/cargado), `Skyward Harp` (CD +20), `Freedom-Sworn` (daño +10, +16 y ATK
++20), `Wolf's Gravestone` (ATK +20), `Song of Broken Pines`, `The Unforged` / `Vortex Vanquisher`
+(escudo +20, ATK +4 por impacto), `Thundering Pulse`, `Primordial Jade Cutter` (HP +20),
+`Skyward Blade` / `Spine` (CR +4 / +8), `Memory of Dust`, `Skyward Atlas`, `Lost Prayer`,
+`Tulaytullah's Remembrance`, `Vivid Notions`, `Hymn of the Maelstrom`, `Silvershower Heartstrings`.
+
+Y también las de 3★/4★, donde el texto es en buena parte **proc de daño** («50 % de probabilidad
+de infligir 240 % de ATK») y no un stat: `Fillet Blade`, `Debate Club`, `Prototype Archaic`,
+`Snow-Tombed Starsilver`, `Eye of Perception`, `Frostbearer`, `Halberd`, `Crescent Pike`,
+`Dragonspine Spear`. Esas no se modelan como stat; si acaso, como daño plano (cambio 3.4).
+
+**Cobertura real, con el dominio entero:** 145 de 237 armas con pasiva numérica = **61 %**, no el
+79,7 % que sale si solo se miran las que ya tienen entrada.
+
+## `weapon-passives.json` y el catálogo dicen lo mismo
+
+```
+weapon-passives.json : 145 armas
+  coincide           : 145
+  discrepa           : 0
+```
+
+No son dos fuentes que puedan contradecirse: el catálogo se deriva de ese archivo. Así que
+mantener las dos no compra nada, y el fichero intermedio deja de hacer falta cuando el parser lea
+`weapons.json` directamente.
+
 ## Lo que esto obliga
 
 1. **Un mapa etiqueta → `statId`, declarado en la plantilla.** Las etiquetas del texto son
@@ -164,7 +211,12 @@ Implementa el punto 1 y 2 la Sesión 1 (cambio 3.3 del plan). Esta sesión deja 
 
 | | |
 |---|---|
-| Medido | Sí, con el comando de arriba |
+| Armas en el catálogo | 253 |
+| Con pasiva traducida | 145 |
+| Con pasiva numérica sin traducir | 92 |
+| **Cobertura real** | **145 de 237 (61 %)** |
+| `weapon-passives.json` vs catálogo | 145 = 145, 0 discrepancias |
+| Medido | Sí, `node tools/weapon-effects-coverage.mjs [--list]` |
 | Dataset modificado | No |
-| Código de la app tocado | No (`tools/` solo) |
-| Bloqueo | Ninguno |
+| Código de la app tocado | No (`tools/` y `docs/` solo) |
+| Bloqueo | Ninguno propio: la implementación es el 3.3 de la Sesión 1 |
