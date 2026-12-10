@@ -77,3 +77,9 @@ Fase 2/
 
 # Configuracion local de la herramienta (agentes, ajustes por maquina).
 .commandcode/
+
+# Salidas y scripts sueltos de una sesion de trabajo.
+# Un `.out` es la salida de un comando volcada a un archivo para poder leerla (un pipe la
+# bufferiza entera y parece un cuelgue: error 87). No es producto y no se versiona.
+*.out
+tools/_*.mjs

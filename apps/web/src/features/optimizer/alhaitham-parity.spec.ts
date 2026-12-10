@@ -25,7 +25,6 @@
  * un defecto del motor: es comparar dos pestanas distintas. Esta prueba usa `crit_mode: 0`.
  */
 import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
@@ -34,11 +33,10 @@ import { hidratarPerfiles, talentContextValues, talentVarsOf } from '@zenith/dat
 import { importGood } from '@zenith/inventory';
 
 import { hitObjectivesOf } from './hit-objectives';
-import { rutaDatosDelJuego, rutaPlantillaDeReferencia } from './referencia';
+import { rutaDatosDelJuego, rutaGoodDePrueba, rutaPlantillaDeReferencia } from './referencia';
 
 const leer = (p: string) => JSON.parse(readFileSync(p, 'utf8'));
 const norm = (t: unknown) => String(t ?? '').toLowerCase().replace(/\s+/g, '');
-const RAIZ = resolve(process.cwd(), '..');
 
 /** Lo que muestra el panel de GO. Copiado, no calculado. */
 const GO = {
@@ -52,7 +50,7 @@ const GO = {
 
 describe('Alhaitham: paridad contra el panel de GO', () => {
   const montar = () => {
-    const good = leer(resolve(RAIZ, 'GOOD_solicitado.json'));
+    const good = leer(rutaGoodDePrueba());
     const talentos = leer(`${rutaDatosDelJuego()}/talents.json`);
     const personajes = leer(`${rutaDatosDelJuego()}/characters.json`);
     const catalogo = leer(`${rutaDatosDelJuego()}/catalog.json`);

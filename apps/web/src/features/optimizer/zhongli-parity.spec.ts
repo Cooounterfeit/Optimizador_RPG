@@ -8,7 +8,7 @@ import { hidratarPerfiles, talentVarsOf } from '@zenith/datasets';
 import { importGood } from '@zenith/inventory';
 
 import { withHitObjectives } from './hit-objectives';
-import { rutaDatosDelJuego, rutaPlantillaDeReferencia } from './referencia';
+import { rutaDatosDelJuego, rutaGoodDePrueba, rutaPlantillaDeReferencia } from './referencia';
 
 /**
  * ZHONGLI: LOS EFECTOS DE PERSONAJE.
@@ -36,7 +36,6 @@ import { rutaDatosDelJuego, rutaPlantillaDeReferencia } from './referencia';
  * Arma: Favonius Lance nivel 90 R5.
  */
 describe('Zhongli contra el panel de GO', () => {
-  const RAIZ = resolve(process.cwd(), '..');
   const DATOS = rutaDatosDelJuego();
   const leer = (p: string) => JSON.parse(readFileSync(p, 'utf8'));
   const norm = (t: unknown) => String(t ?? '').toLowerCase().replace(/\s+/g, '');
@@ -52,7 +51,7 @@ describe('Zhongli contra el panel de GO', () => {
   };
 
   const montar = () => {
-    const good = leer(resolve(RAIZ, 'GOOD_solicitado.json'));
+    const good = leer(rutaGoodDePrueba());
     const talentos = leer(resolve(DATOS, 'talents.json'));
     const personajes = leer(resolve(DATOS, 'characters.json'));
     const catalogo = leer(resolve(DATOS, 'catalog.json'));
@@ -229,7 +228,6 @@ describe('Zhongli contra el panel de GO', () => {
    * Declarar solo la primera dejaba la skill y la definitiva con un 30 % de menos.
    */
   it('cada habilidad recibe su propio porcentaje de la A4', () => {
-    const raiz = resolve(process.cwd(), '..');
     const personajes = leer(resolve(rutaDatosDelJuego(), 'characters.json'));
     const talentos = leer(resolve(rutaDatosDelJuego(), 'talents.json'));
     const cruda = leer(rutaPlantillaDeReferencia()).template;

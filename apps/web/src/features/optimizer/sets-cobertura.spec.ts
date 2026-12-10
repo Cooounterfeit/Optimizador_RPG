@@ -37,6 +37,7 @@ import { resolve } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
+import { enRepo } from '../../test-rutas';
 import { rutaDatosDelJuego, rutaPlantillaDeReferencia } from './referencia';
 
 const leer = (p: string) => JSON.parse(readFileSync(p, 'utf8'));
@@ -57,7 +58,7 @@ const norm = (t: unknown) => String(t ?? '').toLowerCase().replace(/[^a-z0-9]/g,
  * una lista vacia en vez de fallar, el test decia "faltan 44" con el documento completo.
  * Un archivo que falta tiene que romper, no degradar a "no hay decisiones".
  */
-const NO_MODELADOS = resolve(process.cwd(), 'docs', 'sets-no-modelados.md');
+const NO_MODELADOS = enRepo('docs', 'sets-no-modelados.md');
 
 /** Set -> motivo, leidos del documento. Formato: `| Nombre | motivo |`. */
 function deLaLista(): Map<string, string> {

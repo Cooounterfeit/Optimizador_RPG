@@ -16,6 +16,13 @@ env:
   # `nx affected` compara contra una base. En un PR es la rama destino; en un
   # push a main, el commit anterior.
   NX_BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || 'HEAD~1' }}
+  # El dataset vive en un repositorio aparte y el codigo lo lee del disco, en
+  # `../Zenith_Optimizer_Datasets`. Sin el, los specs de paridad y los de sets no pueden
+  # abrir sus archivos: el job fallaba siempre por una dependencia que nadie traia.
+  # Se clona el MISMO commit que fija la plantilla, no `main`: si se trajera otra cosa,
+  # CI mediria un dataset y la app serviria otro.
+  DATASET_REPO: Cooounterfeit/Zenith_Optimizer_Datasets
+  DATASET_REF: c9390cc1c6df39ccf4d1ca32638d1d068a373951d26f39eba4473805ea3083f4
 
 jobs:
   quality:
@@ -34,6 +41,17 @@ jobs:
       - name: Instalar dependencias
         run: npm ci
 
+      - name: Traer el dataset al lado del repositorio
+        run: |
+          git clone --quiet "https://github.com/$DATASET_REPO.git" "$RUNNER_WORKSPACE/Zenith_Optimizer_Datasets"
+          git -C "$RUNNER_WORKSPACE/Zenith_Optimizer_Datasets" checkout --quiet "$DATASET_REF"
+
+      - name: Candado de la fuente doble
+        run: node tools/check-dataset-pin.mjs --solo-local
+
+      # NO se añade `check:datasets` todavia: contra el commit que se clona da 3 fallos
+      # (AUD-VAR-03 parciales, AUD-PROF-02 y AUD-DOC-02). Un gate rojo desde el dia uno
+      # no se mira, y el objetivo era que se mirara. Se añade cuando esos 3 esten cerrados.
       - name: Guardia de géneros
         run: npm run check:genres
 
@@ -148,6 +166,13 @@ jobs:
 
       - name: Instalar dependencias
         run: npm ci --ignore-scripts
+
+      # Sonar corre TODOS los tests, no solo los afectados: sin el dataset, los specs que
+      # lo leen fallan y el reporte de cobertura sale incompleto.
+      - name: Traer el dataset al lado del repositorio
+        run: |
+          git clone --quiet "https://github.com/$DATASET_REPO.git" "$RUNNER_WORKSPACE/Zenith_Optimizer_Datasets"
+          git -C "$RUNNER_WORKSPACE/Zenith_Optimizer_Datasets" checkout --quiet "$DATASET_REF"
 
       # Cobertura sobre TODOS los proyectos, no solo los afectados: Sonar
       # compara contra la rama destino y un reporte parcial marcaria como no

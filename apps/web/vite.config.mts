@@ -2,6 +2,17 @@
 import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
+import { resolve } from 'node:path';
+
+/**
+ * Raiz del monorepo, calculada desde ESTE archivo.
+ *
+ * `process.cwd()` no sirve: el mismo spec se lanza desde la raiz, desde `apps/web` o desde
+ * nx, y cada uno da un cwd distinto. Las pruebas que leian archivos del repo pasaban o
+ * fallaban segun como se invocaran, y eso es peor que una prueba que siempre falla. El
+ * valor se publica a `test.env` y las pruebas lo leen de ahi.
+ */
+const REPO_ROOT = resolve(import.meta.dirname, '..', '..');
 
 /**
  * CSP solo en el build: en desarrollo bloquearia el WebSocket del HMR.
@@ -104,6 +115,7 @@ export default defineConfig(() => ({
       VITE_USE_MOCKS: '1',
       VITE_SUPABASE_URL: '',
       VITE_SUPABASE_ANON_KEY: '',
+      ZENITH_REPO_ROOT: REPO_ROOT,
     },
     include: ['{src,tests}/**/*.{test,spec}.{js,mjs,cjs,ts,mts,cts,jsx,tsx}'],
     reporters: ['default'],

@@ -17,8 +17,10 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { basename, join, resolve } from 'node:path';
 
-/** Raiz del monorepo, vista desde `apps/web/src/features/optimizer`. */
-const RAIZ = resolve(process.cwd(), '..');
+import { enRepo, JUNTO_AL_REPO, REPO } from '../../test-rutas';
+
+/** Carpeta que CONTIENE el monorepo: el dataset y el GOOD viven al lado, no dentro. */
+const RAIZ = JUNTO_AL_REPO;
 
 /**
  * El ejemplar publicado que se usa como referencia.
@@ -30,12 +32,13 @@ const RAIZ = resolve(process.cwd(), '..');
 export function rutaPlantillaDeReferencia(): string {
   const explicita = process.env.PARITY_TEMPLATE;
   if (explicita) {
-    const p = resolve(RAIZ, explicita);
+    const desdeRepo = resolve(REPO, explicita);
+    const p = existsSync(desdeRepo) ? desdeRepo : resolve(RAIZ, explicita);
     if (!existsSync(p)) throw new Error(`PARITY_TEMPLATE apunta a algo que no existe: ${p}`);
     return p;
   }
 
-  const dir = resolve(process.cwd(), 'apps/web/public/examples');
+  const dir = resolve(REPO, 'apps/web/public/examples');
   const candidatos = readdirSync(dir)
     .filter((f) => f.endsWith('.zenith.json'))
     .map((f) => join(dir, f))
@@ -52,6 +55,21 @@ export function rutaPlantillaDeReferencia(): string {
   const elegido = candidatos[0];
   if (!elegido) throw new Error('no hay ninguna plantilla .zenith.json en examples/');
   return elegido;
+}
+
+/**
+ * El GOOD de prueba.
+ *
+ * Antes los specs leian `../GOOD_solicitado.json`: un archivo fuera del repositorio que solo
+ * existe en la maquina del autor. En CI no esta, y el job que corre todos los tests fallaba
+ * siempre. Ahora leen un fixture dentro del repo, generado con
+ * `tools/make-parity-fixture.mjs` a partir de ese archivo.
+ *
+ * SIEMPRE el fixture, tambien en local. Dos rutas para el mismo dato acaban midiendo cosas
+ * distintas, y entonces la prueba dice una cosa en la maquina del autor y otra en CI.
+ */
+export function rutaGoodDePrueba(): string {
+  return enRepo('apps', 'web', 'tests', 'fixtures', 'good.json');
 }
 
 /** Los datasets que declara esa plantilla, para leer personajes y talentos. */

@@ -18,15 +18,10 @@
  */
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-/**
- * Vitest corre con `cwd = apps/web`, asi que la raiz del monorepo esta un nivel arriba.
- * Se usa `process.cwd()` y no `__dirname` porque el segundo apunta al fuente.
- */
-const RAIZ = resolve(process.cwd(), '..');
+import { enRepo, REPO } from '../../test-rutas';
 
 /** El numero del panel de GO para estos dos personajes, ya verificado por sus specs. */
 const ESPERADO = { Eula: 3575.7, Zhongli: 1144.7 } as const;
@@ -35,7 +30,7 @@ describe('el script de comparacion reproduce los numeros de los specs', () => {
   const salida = (() => {
     try {
       return execFileSync('npx', ['tsx', 'tools/compare-go-batch.mjs'], {
-        cwd: process.cwd(),
+        cwd: REPO,
         encoding: 'utf8',
         timeout: 240_000,
         /** En Windows `npx` es un `.cmd`: sin shell no se ejecuta. */
@@ -78,7 +73,7 @@ describe('el script de comparacion reproduce los numeros de los specs', () => {
   }
 
   it('el panel declara que falta medir, en vez de dejar huecos ambiguos', () => {
-    const panel = JSON.parse(readFileSync(resolve(process.cwd(), 'tools', 'go-panel.json'), 'utf8'));
+    const panel = JSON.parse(readFileSync(enRepo('tools', 'go-panel.json'), 'utf8'));
     const sinMedir = Object.entries(panel).filter(
       ([k, v]) => !k.startsWith('_') && typeof v === 'object' && (v as { dano?: number | null }).dano === null,
     );

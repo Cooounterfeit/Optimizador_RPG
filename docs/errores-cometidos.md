@@ -1760,3 +1760,58 @@ que uno no ha tocado, se para. La forma correcta de trabajar en paralelo es un w
 sesión; mientras se comparta el árbol, el pathspec no es opcional.
 
 ---
+
+## 90. Un test que pasa o falla según cómo se lance
+
+**Qué pasó.** No lo introduje yo, pero lo destapé al correr la suite desde otro sitio. Ocho specs
+leían archivos del repo a partir de `process.cwd()`:
+
+```
+sets-cobertura.spec.ts:60    resolve(process.cwd(), 'docs', 'sets-no-modelados.md')
+comparacion-sincronizada.ts:29  const RAIZ = resolve(process.cwd(), '..')
+example-catalog.spec.ts:34    sube directorios hasta encontrar `apps/web/public/examples`
+builtin-games.spec.ts:16      sube directorios hasta encontrar la semilla
+```
+
+Desde la raíz daban verde y desde `apps/web` fallaban con
+`ENOENT: ...\apps\web\apps\web\public\examples`. **El mismo código, dos resultados**: eso no es
+un test, es una moneda al aire. Y el comentario de `sets-cobertura` afirmaba que el cwd es la
+raíz, mientras el de `comparacion-sincronizada` afirmaba que es `apps/web` — los dos escritos
+como hechos, y como mucho uno podía serlo.
+
+**Cómo se detectó.** Corriendo `npx vitest run <spec>` desde `apps/web` en vez de desde la raíz:
+donde el state decía que pasaba, fallaba.
+
+**Corregido.** La ruta la publica `vite.config.mts` en `test.env.ZENITH_REPO_ROOT`, que sí sabe
+dónde está porque es el archivo de configuración. `apps/web/src/test-rutas.ts` lo expone y los
+specs usan `enRepo(...)` / `juntoAlRepo(...)`.
+
+**Regla.** Una prueba que lee un archivo del repo **no** deriva su ruta de `process.cwd()`: el cwd
+depende de si se lanza desde la raíz, desde el proyecto o desde nx. La raíz se toma de la
+configuración de la herramienta, que es la única que no se mueve. Y si dos comentarios del mismo
+repo afirman cosas opuestas sobre el cwd, ninguno se cree: se mide.
+
+---
+
+## 91. Dar por hechos dos archivos que ya no estaban en disco
+
+**Qué pasó.** Creé `tools/make-parity-fixture.mjs`, lo ejecuté y el propio script leyó de vuelta
+el fixture de 12,1 KB: existía. Después de una corrida de `vitest`, el fallo fue
+`ENOENT ... fixtures/good.json`. Comprobé con `Test-Path`: **no estaba, y el script tampoco**.
+Seguí trabajando sobre la suposición de que el archivo seguía ahí —de hecho, ya había escrito
+cuatro ediciones de specs que lo daban por bueno—.
+
+**Por qué importa.** Un artefacto del que dependen los tests y que no está en disco no es "un
+archivo que se creó": es el mismo error 30 (dar por hecho un documento sin comprobar que existe),
+con una capa de herramienta encima. Y el mensaje de éxito de una herramienta no es una observación
+del sistema de archivos.
+
+**Corregido.** Se regeneró, se comprobó con `Test-Path`, se verificó la ruta que reportaba el
+propio fallo (`apps\web\apps\web\...`, que delataba el cwd) y solo después se volvió a correr.
+Además el fixture se **commitea**, no queda como archivo suelto.
+
+**Regla.** Un archivo que un test necesita se comprueba **con una lectura**, no con el mensaje de
+la herramienta que lo escribió, y se versiona en el mismo commit. Si aparece un `ENOENT` de una
+ruta que yo creé, la primera pregunta no es "¿por qué no lo encuentra?" sino "¿está ahí?".
+
+---

@@ -20,16 +20,15 @@ import { hidratarPerfiles, talentVarsOf } from '@zenith/datasets';
 import { importGood } from '@zenith/inventory';
 
 import { withHitObjectives } from './hit-objectives';
-import { rutaDatosDelJuego, rutaPlantillaDeReferencia } from './referencia';
+import { rutaDatosDelJuego, rutaGoodDePrueba, rutaPlantillaDeReferencia } from './referencia';
 
-const RAIZ = resolve(process.cwd(), '..');
 const DATOS = rutaDatosDelJuego();
 const leer = (p: string) => JSON.parse(readFileSync(p, 'utf8'));
 const norm = (t: unknown) => String(t ?? '').toLowerCase().replace(/\s+/g, '');
 
 describe('el contexto llega a las vars, no solo al objetivo', () => {
   const montar = () => {
-    const good = leer(resolve(RAIZ, 'GOOD_solicitado.json'));
+    const good = leer(rutaGoodDePrueba());
     const talentos = leer(resolve(DATOS, 'talents.json'));
     const personajes = leer(resolve(DATOS, 'characters.json'));
     const catalogo = leer(resolve(DATOS, 'catalog.json'));

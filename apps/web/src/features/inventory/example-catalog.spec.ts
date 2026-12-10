@@ -1,9 +1,11 @@
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import { importGood } from '@zenith/inventory';
 import type { GameTemplate } from '@zenith/shared-types';
+
+import { enRepo } from '../../test-rutas';
 
 /**
  * Los paquetes de ejemplo cumplen el contrato
@@ -30,13 +32,7 @@ import type { GameTemplate } from '@zenith/shared-types';
  */
 const EJEMPLOS = 'apps/web/public/examples';
 
-const workspaceRoot = (() => {
-  const cwd = process.cwd();
-  const candidates = [cwd, resolve(cwd, '..'), resolve(cwd, '../..'), resolve(cwd, '../../..')];
-  const found = candidates.find((candidate) => existsSync(resolve(candidate, EJEMPLOS)));
-  if (!found) throw new Error('Workspace root not found');
-  return found;
-})();
+const workspaceRoot = enRepo();
 
 /**
  * Todos los paquetes de ejemplo que declaran inventario.

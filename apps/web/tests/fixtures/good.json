@@ -1,0 +1,598 @@
+{
+  "format": "GOOD",
+  "version": 3,
+  "characters": [
+    {
+      "key": "Zhongli",
+      "level": 90,
+      "ascension": 6,
+      "talent": {
+        "auto": 2,
+        "skill": 10,
+        "burst": 8
+      },
+      "constellation": 0,
+      "id": "Zhongli"
+    },
+    {
+      "key": "Eula",
+      "level": 80,
+      "ascension": 6,
+      "talent": {
+        "auto": 8,
+        "skill": 8,
+        "burst": 9
+      },
+      "constellation": 0,
+      "id": "Eula"
+    },
+    {
+      "key": "Alhaitham",
+      "level": 80,
+      "ascension": 6,
+      "talent": {
+        "auto": 8,
+        "skill": 9,
+        "burst": 9
+      },
+      "constellation": 0,
+      "id": "Alhaitham"
+    }
+  ],
+  "weapons": [
+    {
+      "key": "FavoniusLance",
+      "level": 90,
+      "ascension": 6,
+      "refinement": 5,
+      "location": "Zhongli",
+      "lock": true,
+      "id": "weapon_155"
+    },
+    {
+      "key": "WasterGreatsword",
+      "level": 70,
+      "ascension": 4,
+      "refinement": 1,
+      "location": "Eula",
+      "lock": false,
+      "id": "weapon_446"
+    },
+    {
+      "key": "WolfFang",
+      "level": 90,
+      "ascension": 6,
+      "refinement": 1,
+      "location": "Alhaitham",
+      "lock": true,
+      "id": "weapon_177"
+    }
+  ],
+  "artifacts": [
+    {
+      "setKey": "GildedDreams",
+      "rarity": 5,
+      "level": 5,
+      "slotKey": "flower",
+      "mainStatKey": "hp",
+      "substats": [
+        {
+          "key": "eleMas",
+          "value": 23,
+          "initialValue": 23
+        },
+        {
+          "key": "atk_",
+          "value": 5.8,
+          "initialValue": 5.8
+        },
+        {
+          "key": "critDMG_",
+          "value": 5.4,
+          "initialValue": 5.4
+        },
+        {
+          "key": "hp_",
+          "value": 5.3,
+          "initialValue": 5.3
+        }
+      ],
+      "totalRolls": 4,
+      "astralMark": false,
+      "location": "Eula",
+      "lock": true,
+      "unactivatedSubstats": [],
+      "id": "artifact_621"
+    },
+    {
+      "setKey": "TenacityOfTheMillelith",
+      "rarity": 5,
+      "level": 20,
+      "slotKey": "flower",
+      "mainStatKey": "hp",
+      "substats": [
+        {
+          "key": "critRate_",
+          "value": 7.4,
+          "initialValue": 3.5
+        },
+        {
+          "key": "critDMG_",
+          "value": 11.7,
+          "initialValue": 6.2
+        },
+        {
+          "key": "def_",
+          "value": 19.7,
+          "initialValue": 7.3
+        },
+        {
+          "key": "atk_",
+          "value": 8.7,
+          "initialValue": 4.1
+        }
+      ],
+      "totalRolls": 9,
+      "astralMark": false,
+      "location": "Zhongli",
+      "lock": true,
+      "unactivatedSubstats": [],
+      "id": "artifact_168"
+    },
+    {
+      "setKey": "BloodstainedChivalry",
+      "rarity": 5,
+      "level": 20,
+      "slotKey": "goblet",
+      "mainStatKey": "physical_dmg_",
+      "substats": [
+        {
+          "key": "atk_",
+          "value": 8.7,
+          "initialValue": 4.1
+        },
+        {
+          "key": "critDMG_",
+          "value": 13.2,
+          "initialValue": 6.2
+        },
+        {
+          "key": "enerRech_",
+          "value": 11.7,
+          "initialValue": 6.5
+        },
+        {
+          "key": "atk",
+          "value": 35,
+          "initialValue": 18
+        }
+      ],
+      "totalRolls": 8,
+      "astralMark": false,
+      "location": "Eula",
+      "lock": true,
+      "unactivatedSubstats": [],
+      "id": "artifact_214"
+    },
+    {
+      "setKey": "ViridescentVenerer",
+      "rarity": 5,
+      "level": 20,
+      "slotKey": "sands",
+      "mainStatKey": "hp_",
+      "substats": [
+        {
+          "key": "critRate_",
+          "value": 10.5,
+          "initialValue": 3.5
+        },
+        {
+          "key": "critDMG_",
+          "value": 13.2,
+          "initialValue": 7.8
+        },
+        {
+          "key": "hp",
+          "value": 538,
+          "initialValue": 239
+        },
+        {
+          "key": "eleMas",
+          "value": 35,
+          "initialValue": 16
+        }
+      ],
+      "totalRolls": 9,
+      "astralMark": false,
+      "location": "Zhongli",
+      "lock": true,
+      "unactivatedSubstats": [],
+      "id": "artifact_304"
+    },
+    {
+      "setKey": "BloodstainedChivalry",
+      "rarity": 5,
+      "level": 20,
+      "slotKey": "circlet",
+      "mainStatKey": "critRate_",
+      "substats": [
+        {
+          "key": "hp",
+          "value": 1374,
+          "initialValue": 299
+        },
+        {
+          "key": "critDMG_",
+          "value": 6.2,
+          "initialValue": 6.2
+        },
+        {
+          "key": "atk",
+          "value": 18,
+          "initialValue": 18
+        },
+        {
+          "key": "atk_",
+          "value": 10.5,
+          "initialValue": 4.7
+        }
+      ],
+      "totalRolls": 9,
+      "astralMark": false,
+      "location": "Eula",
+      "lock": true,
+      "unactivatedSubstats": [],
+      "id": "artifact_215"
+    },
+    {
+      "setKey": "TenacityOfTheMillelith",
+      "rarity": 5,
+      "level": 20,
+      "slotKey": "circlet",
+      "mainStatKey": "critRate_",
+      "substats": [
+        {
+          "key": "enerRech_",
+          "value": 5.8,
+          "initialValue": 5.8
+        },
+        {
+          "key": "atk",
+          "value": 70,
+          "initialValue": 14
+        },
+        {
+          "key": "hp_",
+          "value": 11.7,
+          "initialValue": 5.8
+        },
+        {
+          "key": "atk_",
+          "value": 4.1,
+          "initialValue": 4.1
+        }
+      ],
+      "totalRolls": 8,
+      "astralMark": false,
+      "location": "Zhongli",
+      "lock": true,
+      "unactivatedSubstats": [],
+      "id": "artifact_187"
+    },
+    {
+      "setKey": "GladiatorsFinale",
+      "rarity": 5,
+      "level": 20,
+      "slotKey": "flower",
+      "mainStatKey": "hp",
+      "substats": [
+        {
+          "key": "atk",
+          "value": 14,
+          "initialValue": 14
+        },
+        {
+          "key": "enerRech_",
+          "value": 4.5,
+          "initialValue": 4.5
+        },
+        {
+          "key": "critRate_",
+          "value": 8.9,
+          "initialValue": 2.7
+        },
+        {
+          "key": "critDMG_",
+          "value": 25.6,
+          "initialValue": 5.4
+        }
+      ],
+      "totalRolls": 9,
+      "astralMark": false,
+      "location": "Alhaitham",
+      "lock": true,
+      "unactivatedSubstats": [],
+      "id": "artifact_333"
+    },
+    {
+      "setKey": "GladiatorsFinale",
+      "rarity": 5,
+      "level": 20,
+      "slotKey": "plume",
+      "mainStatKey": "atk",
+      "substats": [
+        {
+          "key": "critRate_",
+          "value": 7,
+          "initialValue": 3.1
+        },
+        {
+          "key": "critDMG_",
+          "value": 24.9,
+          "initialValue": 5.4
+        },
+        {
+          "key": "def",
+          "value": 21,
+          "initialValue": 21
+        },
+        {
+          "key": "hp",
+          "value": 299,
+          "initialValue": 299
+        }
+      ],
+      "totalRolls": 8,
+      "astralMark": false,
+      "location": "Alhaitham",
+      "lock": true,
+      "unactivatedSubstats": [],
+      "id": "artifact_401"
+    },
+    {
+      "setKey": "GladiatorsFinale",
+      "rarity": 5,
+      "level": 20,
+      "slotKey": "circlet",
+      "mainStatKey": "eleMas",
+      "substats": [
+        {
+          "key": "atk_",
+          "value": 5.8,
+          "initialValue": 5.8
+        },
+        {
+          "key": "critDMG_",
+          "value": 5.4,
+          "initialValue": 5.4
+        },
+        {
+          "key": "critRate_",
+          "value": 11.7,
+          "initialValue": 3.1
+        },
+        {
+          "key": "hp",
+          "value": 448,
+          "initialValue": 239
+        }
+      ],
+      "totalRolls": 8,
+      "astralMark": false,
+      "location": "Alhaitham",
+      "lock": true,
+      "unactivatedSubstats": [],
+      "id": "artifact_336"
+    },
+    {
+      "setKey": "TenacityOfTheMillelith",
+      "rarity": 5,
+      "level": 20,
+      "slotKey": "goblet",
+      "mainStatKey": "hp_",
+      "substats": [
+        {
+          "key": "atk_",
+          "value": 9.9,
+          "initialValue": 5.8
+        },
+        {
+          "key": "critDMG_",
+          "value": 21.8,
+          "initialValue": 7.8
+        },
+        {
+          "key": "critRate_",
+          "value": 2.7,
+          "initialValue": 2.7
+        },
+        {
+          "key": "atk",
+          "value": 35,
+          "initialValue": 18
+        }
+      ],
+      "totalRolls": 8,
+      "astralMark": false,
+      "location": "Zhongli",
+      "lock": true,
+      "unactivatedSubstats": [],
+      "id": "artifact_189"
+    },
+    {
+      "setKey": "GladiatorsFinale",
+      "rarity": 5,
+      "level": 20,
+      "slotKey": "sands",
+      "mainStatKey": "atk_",
+      "substats": [
+        {
+          "key": "eleMas",
+          "value": 40,
+          "initialValue": 19
+        },
+        {
+          "key": "critDMG_",
+          "value": 14.8,
+          "initialValue": 7.8
+        },
+        {
+          "key": "critRate_",
+          "value": 7.8,
+          "initialValue": 3.9
+        },
+        {
+          "key": "def_",
+          "value": 13.9,
+          "initialValue": 7.3
+        }
+      ],
+      "totalRolls": 8,
+      "astralMark": false,
+      "location": "Alhaitham",
+      "lock": true,
+      "unactivatedSubstats": [],
+      "id": "artifact_446"
+    },
+    {
+      "setKey": "NoblesseOblige",
+      "rarity": 5,
+      "level": 20,
+      "slotKey": "plume",
+      "mainStatKey": "atk",
+      "substats": [
+        {
+          "key": "atk_",
+          "value": 11.7,
+          "initialValue": 5.8
+        },
+        {
+          "key": "hp",
+          "value": 777,
+          "initialValue": 209
+        },
+        {
+          "key": "critRate_",
+          "value": 3.9,
+          "initialValue": 3.9
+        },
+        {
+          "key": "critDMG_",
+          "value": 12.4,
+          "initialValue": 7
+        }
+      ],
+      "totalRolls": 8,
+      "astralMark": false,
+      "location": "Eula",
+      "lock": true,
+      "unactivatedSubstats": [],
+      "id": "artifact_226"
+    },
+    {
+      "setKey": "DeepwoodMemories",
+      "rarity": 5,
+      "level": 20,
+      "slotKey": "sands",
+      "mainStatKey": "atk_",
+      "substats": [
+        {
+          "key": "eleMas",
+          "value": 89,
+          "initialValue": 21
+        },
+        {
+          "key": "critRate_",
+          "value": 6.2,
+          "initialValue": 3.1
+        },
+        {
+          "key": "critDMG_",
+          "value": 6.2,
+          "initialValue": 6.2
+        },
+        {
+          "key": "hp",
+          "value": 239,
+          "initialValue": 239
+        }
+      ],
+      "totalRolls": 8,
+      "astralMark": false,
+      "location": "Eula",
+      "lock": true,
+      "unactivatedSubstats": [],
+      "id": "artifact_71"
+    },
+    {
+      "setKey": "TenacityOfTheMillelith",
+      "rarity": 5,
+      "level": 20,
+      "slotKey": "plume",
+      "mainStatKey": "atk",
+      "substats": [
+        {
+          "key": "hp",
+          "value": 508,
+          "initialValue": 269
+        },
+        {
+          "key": "critDMG_",
+          "value": 7.8,
+          "initialValue": 7.8
+        },
+        {
+          "key": "hp_",
+          "value": 14,
+          "initialValue": 4.1
+        },
+        {
+          "key": "eleMas",
+          "value": 40,
+          "initialValue": 23
+        }
+      ],
+      "totalRolls": 8,
+      "astralMark": false,
+      "location": "Zhongli",
+      "lock": true,
+      "unactivatedSubstats": [],
+      "id": "artifact_177"
+    },
+    {
+      "setKey": "CrimsonWitchOfFlames",
+      "rarity": 5,
+      "level": 20,
+      "slotKey": "goblet",
+      "mainStatKey": "dendro_dmg_",
+      "substats": [
+        {
+          "key": "enerRech_",
+          "value": 11,
+          "initialValue": 5.2
+        },
+        {
+          "key": "critRate_",
+          "value": 8.9,
+          "initialValue": 3.1
+        },
+        {
+          "key": "critDMG_",
+          "value": 6.2,
+          "initialValue": 6.2
+        },
+        {
+          "key": "atk_",
+          "value": 15.2,
+          "initialValue": 5.3
+        }
+      ],
+      "totalRolls": 9,
+      "astralMark": false,
+      "location": "Alhaitham",
+      "lock": true,
+      "unactivatedSubstats": [],
+      "id": "artifact_256"
+    }
+  ]
+}

@@ -14,6 +14,7 @@ const root = join(import.meta.dirname, '..');
 const targets = [
   'apps/web/src',
   'apps/web/public',
+  'apps/web/tests',
   'apps/web-e2e/src',
   'apps/web-e2e/fixtures',
   'libs/inventory/src',
@@ -97,7 +98,12 @@ const plantillaPermitida = [/\.spec\.(ts|tsx)$/, /^tools\/check-genres\.mjs$/];
  * donde eso debe vivir (`demo/`, `apps/web/public/seeds`). La guardia vigila el
  * codigo que se compila, no el contenido que el autor trae.
  */
-const dataDirs = [/^apps\/web\/public\//, /^apps\/web-e2e\/fixtures\//, /^demo\//];
+const dataDirs = [
+  /^apps\/web\/public\//,
+  /^apps\/web\/tests\/fixtures\//,
+  /^apps\/web-e2e\/fixtures\//,
+  /^demo\//,
+];
 
 const walk = (dir) => {
   let entries;

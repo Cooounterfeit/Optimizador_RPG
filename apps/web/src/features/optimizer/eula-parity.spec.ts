@@ -8,7 +8,7 @@ import { hidratarPerfiles, talentVarsOf, talentContextValues } from '@zenith/dat
 import { importGood } from '@zenith/inventory';
 
 import { hitObjectivesOf } from './hit-objectives';
-import { rutaDatosDelJuego, rutaPlantillaDeReferencia } from './referencia';
+import { rutaDatosDelJuego, rutaGoodDePrueba, rutaPlantillaDeReferencia } from './referencia';
 
 /**
  * EULA: LA REGRESION CONTRA EL PANEL DE GO.
@@ -39,7 +39,6 @@ import { rutaDatosDelJuego, rutaPlantillaDeReferencia } from './referencia';
  * Arma: Waster Greatsword nivel 70, R1.
  */
 describe('Eula contra el panel de GO', () => {
-  const RAIZ = resolve(process.cwd(), '..');
   const DATOS = rutaDatosDelJuego();
   const leer = (p: string) => JSON.parse(readFileSync(p, 'utf8'));
   const norm = (t: unknown) => String(t ?? '').toLowerCase().replace(/\s+/g, '');
@@ -56,7 +55,7 @@ describe('Eula contra el panel de GO', () => {
   };
 
   const montar = () => {
-    const good = leer(resolve(RAIZ, 'GOOD_solicitado.json'));
+    const good = leer(rutaGoodDePrueba());
     const talentos = leer(resolve(DATOS, 'talents.json'));
     const personajes = leer(resolve(DATOS, 'characters.json'));
     const catalogo = leer(resolve(DATOS, 'catalog.json'));

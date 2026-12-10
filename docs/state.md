@@ -515,6 +515,30 @@ errores.
 
 ## PUNTO DE RETOMA (leer esto primero)
 
+### Sesion 2026-12-09 — infra (sesion 1 del plan por dominio)
+
+**El CI estaba rojo por diseno, no por un defecto de codigo.** Los specs de paridad leian
+`../GOOD_solicitado.json` (fuera del repo) y los datasets de `../Zenith_Optimizer_Datasets`
+(tambien fuera): en CI no existen y el job fallaba siempre. Cerrado:
+
+- **Fixture del GOOD** en `apps/web/tests/fixtures/good.json` (12,1 KB, 3 personajes), generado con
+  `tools/make-parity-fixture.mjs`. Lo leen los 4 specs que antes abrian el archivo de la maquina.
+- **El dataset se clona en CI** al lado del repo (`ci.yml`), en el **mismo commit que fija la
+  plantilla** (`c9390cc…`), no en `main`. Verificado: su `characters.json` tiene el sha256 declarado
+  en la plantilla (`d6d5ed57…`).
+- **Las rutas de las pruebas ya no dependen del `cwd`**: `vite.config.mts` publica `ZENITH_REPO_ROOT`
+  y `apps/web/src/test-rutas.ts` lo expone. Antes, `npx vitest` desde `apps/web` fallaba y desde la
+  raiz pasaba; mismo codigo, resultado distinto.
+- `check-dataset-pin --solo-local` añadido al CI (verificado en verde contra el pin).
+
+**Bloqueo declarado, no disimulado:** `check:datasets` (audit) contra el commit que se clona da
+**3 fallos** — `AUD-VAR-03` (8 variables `*_dmg_` solo en parte de los perfiles), `AUD-PROF-02`
+(`fetch` declara `curves` sin mapeo) y `AUD-DOC-02` (cifras de este documento que no cuadran).
+No se añade al CI hasta cerrarlos: un gate rojo desde el primer dia no se mira.
+
+**Medido ahora:** 41 de 42 pruebas pasan en los 8 specs que tocan disco. La que falla es la alarma
+de sets, roja a proposito hasta la Fase 1.
+
 **Lo ultimo que se estaba haciendo:** cerrar la **curva de nivel real** (hecho, arriba). Lo
 siguiente por impacto es **cerrar la Fase 8** con un numero real de GO: su suite de paridad ya
 corre (1068/1070) y `genshin_optimizer/libs/gi/pando-parity/out/nahida-parity-latest.json` tiene
