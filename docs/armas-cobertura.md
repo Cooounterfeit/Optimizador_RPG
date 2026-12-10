@@ -188,6 +188,31 @@ No son dos fuentes que puedan contradecirse: el catálogo se deriva de ese archi
 mantener las dos no compra nada, y el fichero intermedio deja de hacer falta cuando el parser lea
 `weapons.json` directamente.
 
+## El mapa: 30 reglas, medido contra las 253
+
+`tools/weapon-label-map.json` traduce el texto a `statId`. Se aplica **en orden** sobre una
+ventana local alrededor del número (no sobre la frase entera), y lo que no reconoce lo dice en vez
+de inventar. Medido con `node tools/weapon-effects-coverage.mjs`:
+
+| | |
+|---|---|
+| Porcentajes evaluados (253 armas) | 251 |
+| Resueltos a un stat | **208 (46,3 %)** |
+| Descartados a propósito (proc, escudo, stamina, condición, reacción) | 220 (49,0 %) |
+| Sin regla | **21 (4,7 %)** |
+
+Los 21 que quedan son casos de estado propio del arma: `1/2/3 Gimmick stacks`, `Remedy stacks`,
+`Evengleam/Afterglow/Dawnblaze`, umbrales de energía. Se listan literalmente cada vez que se corre
+la herramienta, así que el mapa se amplía con el residual delante, no de memoria.
+
+Dos reglas que existen por un fallo concreto, no por gusto:
+
+1. **Ventana local.** Con la frase entera, *«Increases CRIT Rate by 8 % and increases Normal ATK
+   SPD by 12 %»* mapeaba los dos números a `critRate_` y colaba la velocidad como crítico.
+2. **Escalados fuera.** *«increases Charged Attack DMG by 160 % of Elemental Mastery»* no es un
+   +160 % de daño: es un bono que depende de la EM. Tomarlo como plano da un número plausible y
+   falso, que es el peor modo de fallo. Se descarta y se declara.
+
 ## Lo que esto obliga
 
 1. **Un mapa etiqueta → `statId`, declarado en la plantilla.** Las etiquetas del texto son
@@ -217,6 +242,7 @@ Implementa el punto 1 y 2 la Sesión 1 (cambio 3.3 del plan). Esta sesión deja 
 | **Cobertura real** | **145 de 237 (61 %)** |
 | `weapon-passives.json` vs catálogo | 145 = 145, 0 discrepancias |
 | Medido | Sí, `node tools/weapon-effects-coverage.mjs [--list]` |
+| Mapa de etiquetas | `tools/weapon-label-map.json`, 30 reglas, 4,7 % sin clasificar |
 | Dataset modificado | No |
 | Código de la app tocado | No (`tools/` y `docs/` solo) |
 | Bloqueo | Ninguno propio: la implementación es el 3.3 de la Sesión 1 |

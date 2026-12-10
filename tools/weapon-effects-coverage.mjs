@@ -35,21 +35,66 @@ for (const a of armas.entries ?? armas) porNombre.set(norm(a.name), a);
 const conPasivas = armasCatalogo.filter((w) => (w.passives ?? []).length > 0);
 
 /**
- * Los numeros con su etiqueta, del texto de refinamiento r1.
+ * Los numeros con su CLAUSULA, del texto de refinamiento r1.
  *
- * El dataset escribe `HP is increased by <color=#99FFFFFF>16%</color>`. Se queda la etiqueta
- * (las palabras anteriores al numero) porque es lo que hay que mapear a un `statId`.
+ * El dataset escribe `HP is increased by <color=#99FFFFFF>16%</color>`. La etiqueta recortada
+ * («last N words») parte palabras y produce basura («creasing», «ntal skill»), asi que lo que se
+ * guarda es la oracion entera donde cae el numero: es ahi donde el mapa de sinonimos tiene que
+ * mirar, igual que lo hara el parser de verdad.
  */
 function efectosDelTexto(texto) {
   const limpio = String(texto ?? '').replace(/<[^>]+>/g, '');
   const salida = [];
-  const re = /([A-Za-z][A-Za-z\s'/-]{2,60}?)\s*(?:by|to|of)?\s*([\d.]+)\s*%/g;
-  let m;
-  while ((m = re.exec(limpio))) {
-    const etiqueta = m[1].trim().toLowerCase().replace(/\s+/g, ' ');
-    salida.push({ etiqueta, valor: Number(m[2]) });
+  for (const clausula of limpio.split(/(?<=[.;])\s+|\n+/)) {
+    const re = /([\d.]+)\s*%/g;
+    let m;
+    let desde = 0;
+    while ((m = re.exec(clausula))) {
+      /**
+       * La etiqueta es SOLO lo que hay entre el porcentaje anterior y este.
+       *
+       * Con la clausula entera, «Increases CRIT Rate by 8 % and increases Normal ATK SPD by
+       * 12 %» mapeaba los dos numeros a critRate_ y el 12 % de velocidad se colaba como critico.
+       * Con la etiqueta local, cada numero lleva su propia redaccion.
+       */
+      const etiqueta = clausula
+        .slice(desde, m.index)
+        .replace(/^[^A-Za-z]+/, '')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .toLowerCase();
+      salida.push({ etiqueta, clausula: clausula.trim(), valor: Number(m[1]) });
+      /**
+       * La palabra clave puede ir DETRAS del numero: «has a 40 % chance», «dealing 80 % of ATK
+       * as DMG». Por eso se guarda tambien una ventana corta alrededor, sin cruzar al porcentaje
+       * anterior para no volver a mezclar dos efectos.
+       */
+      salida[salida.length - 1].ventana = clausula
+        .slice(Math.max(desde, m.index - 90), Math.min(clausula.length, m.index + 45))
+        .replace(/\s+/g, ' ')
+        .trim()
+        .toLowerCase();
+      desde = re.lastIndex;
+    }
   }
   return salida;
+}
+
+/** El mapa de sinonimos, si existe. Se aplica en orden: gana la primera regla. */
+let mapa = [];
+try {
+  mapa = JSON.parse(readFileSync(resolve(RAIZ, 'tools', 'weapon-label-map.json'), 'utf8')).rules ?? [];
+} catch {
+  mapa = [];
+}
+
+function statDe(e) {
+  /** Si la etiqueta local es solo un numero («12%/24%»), la ventana sigue teniendo la redaccion. */
+  const texto = e.ventana || e.clausula;
+  for (const r of mapa) {
+    if (new RegExp(r.match, r.flags ?? 'i').test(texto)) return r;
+  }
+  return null;
 }
 
 let sinEntrada = 0;
@@ -102,6 +147,52 @@ for (const [e, n] of [...etiquetas].sort((a, b) => b[1] - a[1]).slice(0, 30)) {
   console.log(`  ${String(n).padStart(4)}  ${e}`);
 }
 
+/**
+ * COBERTURA DEL MAPA.
+ *
+ * Se aplica el mapa a TODAS las armas, incluidas las 92 sin traducir: es la prueba de que el
+ * parser del 3.3 puede resolverlas sin una lista por arma. Lo que queda sin regla se imprime
+ * literal, porque es lo unico que hay que añadir la proxima vez.
+ */
+const evalMapa = { stat: 0, skip: 0, sin: 0 };
+const sinRegla = new Map();
+for (const w of armasCatalogo) {
+  const f = porNombre.get(norm(w.name));
+  if (!f) continue;
+  for (const e of efectosDelTexto(f.refinements?.r1?.description ?? '')) {
+    const r = statDe(e);
+    if (process.argv.includes('--mapped')) {
+      const destino = !r ? 'SIN REGLA' : r.skip ? 'descartar' : (r.statIds ?? []).join('+');
+      console.log(`${w.name} | ${e.valor}% | ${destino} | ${e.etiqueta.slice(0, 70)}`);
+    }
+    if (!r) {
+      evalMapa.sin += 1;
+      sinRegla.set(e.etiqueta || e.clausula, (sinRegla.get(e.etiqueta || e.clausula) ?? 0) + 1);
+    } else if (r.skip) evalMapa.skip += 1;
+    else evalMapa.stat += 1;
+  }
+}
+const totalEval = evalMapa.stat + evalMapa.skip + evalMapa.sin;
+console.log('');
+console.log(`mapa etiqueta -> statId (${mapa.length} reglas)`);
+console.log(`  resueltos a stat : ${evalMapa.stat}  (${pct(evalMapa.stat, totalEval)})`);
+console.log(`  descartados      : ${evalMapa.skip}  (${pct(evalMapa.skip, totalEval)})`);
+console.log(`  sin regla        : ${evalMapa.sin}  (${pct(evalMapa.sin, totalEval)})`);
+if (evalMapa.sin) {
+  console.log('  sin regla, literal:');
+  for (const [c, n] of [...sinRegla].sort((a, b) => b[1] - a[1]).slice(0, 15)) {
+    console.log(`    ${String(n).padStart(3)}  ${c.slice(0, 110)}`);
+  }
+}
+
+if (process.argv.includes('--labels')) {
+  console.log('');
+  console.log(`TODAS LAS ETIQUETAS (${etiquetas.size})`);
+  for (const [e, n] of [...etiquetas].sort((a, b) => a[0].localeCompare(b[0]))) {
+    console.log(`${String(n).padStart(4)}  ${e}`);
+  }
+}
+
 if (lista) {
   console.log('\nDISCREPANCIAS');
   for (const h of huecos) {
@@ -125,9 +216,11 @@ const sinPasivaConTexto = sinPasiva.filter((w) => {
 console.log('');
 console.log(`sin pasiva declarada            : ${sinPasiva.length}`);
 console.log(`  de ellas, con % en el texto   : ${sinPasivaConTexto.length}`);
-for (const w of sinPasivaConTexto) {
-  const f = porNombre.get(norm(w.name));
-  console.log(`  ! ${w.name}: ${JSON.stringify(efectosDelTexto(f?.refinements?.r1?.description ?? ''))}`);
+if (lista) {
+  for (const w of sinPasivaConTexto) {
+    const f = porNombre.get(norm(w.name));
+    console.log(`  ! ${w.name}: ${JSON.stringify(efectosDelTexto(f?.refinements?.r1?.description ?? ''))}`);
+  }
 }
 
 /**
