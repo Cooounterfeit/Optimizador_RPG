@@ -619,11 +619,13 @@ evidencia de cada arreglo, los 3 fallos del audit que se declararon y los archiv
   `evalGraph` tambien los acepta. Antes el score salia bien y `ctx_t_*` daba **0**: la formula que
   se mostraba no era la que produjo el numero. Dos guardas: unitaria en `calculator-context.spec.ts`
   y de punta a punta en `alhaitham-parity` (3,2912 y 2,63296).
+- **3.2 cerrado** (`d3a0cc2`): la plantilla declara `talentVars.hitPatterns` y `isHitDamage` lo aplica.
+  `Aimed Shot`, `DoT`, `Charged Attack`, `Riptide Slash` y `Equitable Judgment` dejan de quedar fuera
+  del selector: **1904 → 1966 golpes (+62)**. Un patron no salta la lista de exclusiones.
 
-**Bloqueo declarado, no disimulado:** `check:datasets` (audit) contra el commit que se clona da
-**3 fallos** — `AUD-VAR-03` (8 variables `*_dmg_` solo en parte de los perfiles), `AUD-PROF-02`
-(`fetch` declara `curves` sin mapeo) y `AUD-DOC-02` (cifras de este documento que no cuadran).
-No se añade al CI hasta cerrarlos: un gate rojo desde el primer dia no se mira.
+**Bloqueo declarado, no disimulado:** el pin del dataset va por detras del disco. Contra el disco el
+auditor da **SIN FALLOS**; contra el pin da **1** (`AUD-DOC-02`, una clave de diferencia). Por eso
+`check:datasets` no entra al CI hasta que el pin y el disco coincidan.
 
 **Medido ahora:** 41 de 42 pruebas pasan en los 8 specs que tocan disco. La que falla es la alarma
 de sets, roja a proposito hasta la Fase 1.

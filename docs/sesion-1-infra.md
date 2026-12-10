@@ -76,6 +76,32 @@ explicación.
 - `core-engine`: 401 pruebas en verde (3 skipped distintas).
 - Typecheck de `core-engine` y de `apps/web`: limpio.
 
+## 3. El clasificador exigía "DMG" para llamar golpe a algo (commit `d3a0cc2`)
+
+**Qué pasaba.** `isHitDamage` (`libs/datasets/src/lib/talent-classify.ts:94`) devolvía `false` si el
+nombre del parámetro no llevaba "DMG". En el dataset hay familias enteras de daño que no lo dicen:
+`Aimed Shot` (42), `DoT` (10), `Charged Attack` y el cargado de un personaje concreto (9) y
+`Riptide Slash`. Quedaban fuera del selector: el golpe principal de Neuvillette no se podía
+optimizar.
+
+**Alcance: lo definió GO, los valores salen del dataset.** GO modela `charged.aimShot` y
+`Equitable Judgment` como fórmulas de daño (`libs/gi/sheets/.../data.test.ts`), así que excluirlas
+era una omisión nuestra, no una decisión.
+
+**Qué se hizo (cambio de contrato, aditivo y opcional).**
+
+- `shared-types`: `talentVars.hitPatterns?: string[]`.
+- `libs/datasets`: `isHitDamage(parametro, aceptar?)`. El patrón abre la puerta al nombre; la lista
+  de exclusiones sigue mandando.
+- Plantilla: `Aimed Shot`, `DoT`, `Charged Attack`, `Riptide Slash`, `Equitable Judgment`.
+
+**Medido** con la función real sobre el dataset: **1904 → 1966 golpes (+62)**.
+
+**Verificado.** Unitarias con y sin patrón; negativo del `Charged Attack Stamina Cost` que está al
+lado; negativo de `DMG Absorption` con un patrón que intenta rescatarlo; punta a punta con
+Neuvillette, Ganyu y Diluc. Quitando los patrones de la plantilla, la prueba sale roja (3 de 4);
+restaurados, verde. `datasets` 152 pruebas, tipo limpio en 6 proyectos, `check:genres` OK (487).
+
 ## Propiedad de archivos
 
 Las otras sesiones no tocan estos; si ven un fallo ahí, lo apuntan y lo arregla esta:
@@ -87,12 +113,14 @@ tools/make-parity-fixture.mjs
 apps/web/vite.config.mts
 apps/web/src/features/optimizer/referencia.ts
 .github/workflows/ci.yml
+libs/datasets/src/lib/talent-classify.ts
+libs/datasets/src/lib/talent-vars.ts
+libs/shared-types/src/lib/game-template.ts (bloque talentVars)
+apps/web/src/features/optimizer/hits-declarados.spec.ts
 ```
 
 ## Lo que sigue
 
-- **3.2** (`isHitDamage` exige "DMG"): necesita el cambio concreto antes de tocar `libs/datasets`,
-  porque decide qué cuenta como golpe para todas las plantillas.
 - **3.3** (efectos de arma desde `weapons.json`) y **3.4** (`SetTier` con efectos): siguen esperando
   aprobación, con alternativas e impacto en las otras plantillas.
 - Coordinación: `ab4dec9` (otra sesión) ya empezó el mapa etiqueta → `statId` del arma, que es la
