@@ -11,6 +11,12 @@ por lo que las versiones reflejan hitos del plan (`F1` a `F7`).
 
 ### Added
 
+- **Selector visual de pociones (FGE2).** La hoja de Optimize deja la checklist de efectos y usa un dropdown con
+  imagen, nombre y estadísticas. Solo ofrece los efectos que realmente mueven una stat (`perLevel` no vacío); los
+  efectos de catálogo no se pueden agregar en vano, pero una selección vieja se muestra y se puede quitar. Cada
+  elección se convierte en una tarjeta con nivel y stats, en una grilla de 4–5 por fila en escritorio. Los iconos
+  salen de `template.assets.effects`: el seed de Minecraft conecta los 40 PNG que ya estaban en `game-assets` y
+  valida la cobertura al generarse. El motor y el solver no cambian.
 - **Votos en vivo y desde la ficha del optimizador (F9.2).** Los contadores escuchan
   `public.votes` por Realtime: cuando otro usuario vota o retira el voto, el hub vuelve a leer
   `optimizer_cards` (con espera de 400 ms por ráfaga) sin recargar. El orden de las tarjetas y los

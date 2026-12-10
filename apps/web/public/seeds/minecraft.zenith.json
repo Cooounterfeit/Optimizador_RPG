@@ -26,6 +26,12 @@
         "group": "Defense"
       },
       {
+        "id": "knockbackResistance",
+        "name": "Knockback resistance",
+        "unit": "flat",
+        "group": "Defense"
+      },
+      {
         "id": "protection",
         "name": "Protection (EPF)",
         "unit": "flat",
@@ -286,6 +292,46 @@
         "formula": "(base_maxHealth + maxHealth + absorption) / physicalDamageTaken"
       },
       {
+        "id": "strongArmorReduction",
+        "name": "Strong hit armor reduction",
+        "formula": "min(20, max(armor / 5, armor - ctx_strongDamage / (2 + toughness / 4))) / 25"
+      },
+      {
+        "id": "strongPhysicalDamageTaken",
+        "name": "Strong physical damage taken",
+        "formula": "max(0.01, ctx_strongDamage * (1 - strongArmorReduction) * (1 - protectionReduction) * (1 - resistanceReduction) * (1 - shieldReduction))"
+      },
+      {
+        "id": "strongPhysicalEhp",
+        "name": "Strong hit effective health",
+        "formula": "(base_maxHealth + maxHealth + absorption) / strongPhysicalDamageTaken"
+      },
+      {
+        "id": "explosionProtectionReduction",
+        "name": "Explosion protection reduction",
+        "formula": "min(20, protection + blastProtection) * 0.04"
+      },
+      {
+        "id": "explosionArmorReduction",
+        "name": "Explosion armor reduction",
+        "formula": "min(20, max(armor / 5, armor - ctx_explosionDamage / (2 + toughness / 4))) / 25"
+      },
+      {
+        "id": "explosionDamageTaken",
+        "name": "Explosion damage taken",
+        "formula": "max(0.01, ctx_explosionDamage * (1 - explosionArmorReduction) * (1 - explosionProtectionReduction) * (1 - resistanceReduction) * (1 - shieldReduction))"
+      },
+      {
+        "id": "explosionEhp",
+        "name": "Explosion effective health",
+        "formula": "(base_maxHealth + maxHealth + absorption) / explosionDamageTaken"
+      },
+      {
+        "id": "knockbackScore",
+        "name": "Knockback resistance score",
+        "formula": "min(1, knockbackResistance / 4)"
+      },
+      {
         "id": "magicDamageTaken",
         "name": "Magic damage taken",
         "formula": "max(0.01, ctx_potionDamage * (1 - protectionReduction) * (1 - resistanceReduction))"
@@ -351,6 +397,11 @@
         "formula": "max(0, maceDamage + meleeBonus + maceSmash)"
       },
       {
+        "id": "maceDps",
+        "name": "Mace DPS",
+        "formula": "maceHit * 0.6"
+      },
+      {
         "id": "spearJabHit",
         "name": "Spear jab hit",
         "formula": "max(0, spearJabDamage + meleeBonus)"
@@ -406,16 +457,26 @@
         "formula": "spearJabHit * spearJabSpeed"
       },
       {
+        "id": "loadoutScore",
+        "name": "Loadout completeness",
+        "formula": "0.20 * swordDamage * swordSpeed / 12.8 + 0.11 * bowDamage * bowSpeed / 6 + 0.09 * maceDamage * 0.6 / 3.6 + 0.08 * tridentDamage * tridentSpeed / 9.9 + 0.07 * spearJabDamage * spearJabSpeed / 4.35 + 0.05 * axeDamage * axeSpeed / 10 + 0.05 * shieldBlock"
+      },
+      {
+        "id": "offenseScore",
+        "name": "Offense score",
+        "formula": "0.20 * swordDps / 12.8 + 0.11 * bowDps / 6 + 0.09 * maceDps / 18 + 0.08 * tridentDps / 9.9 + 0.07 * spearJabDps / 4.35 + 0.05 * axeDps / 10 + 0.05 * shieldBlock"
+      },
+      {
         "id": "generalScore",
-        "name": "General kit score",
-        "formula": "0.25 * swordDps + 0.15 * bowDps + 0.15 * maceHit + 0.10 * tridentDps + 0.10 * spearJabDps + 0.05 * axeDps + 0.05 * sweepHit + 0.15 * physicalEhp"
+        "name": "General combat score",
+        "formula": "0.25 * offenseScore / 0.65 + 0.30 * physicalEhp / 20 + 0.20 * strongPhysicalEhp / 2 + 0.10 * explosionEhp / 2 + 0.15 * knockbackScore"
       }
     ],
     "objectives": [
       {
         "id": "general",
         "name": "Best general loadout",
-        "description": "Mezcla ponderada de armas y defensa fisica.",
+        "description": "Combate general: ofensiva, golpe fisico debil/fuerte, explosion y knockback. La magia se exige por constraints.",
         "kind": "nonlinear",
         "formula": "generalScore",
         "monotonic": false
@@ -423,27 +484,27 @@
       {
         "id": "physicalEhp",
         "name": "Survive physical damage",
-        "description": "Vida efectiva contra golpes fisicos.",
+        "description": "Vida efectiva contra golpes fisicos. Desempata por kit completo (armas + escudo).",
         "kind": "nonlinear",
-        "formula": "physicalEhp",
+        "formula": "physicalEhp + 0.01 * loadoutScore",
         "unit": "hits",
         "monotonic": true
       },
       {
         "id": "magicEhp",
         "name": "Survive instant damage",
-        "description": "Vida efectiva contra pociones de dano instantaneo. La armadura no cuenta: solo Protection y Resistance.",
+        "description": "Vida efectiva contra pociones de dano instantaneo. La armadura no cuenta: solo Protection y Resistance. Desempata por kit completo.",
         "kind": "nonlinear",
-        "formula": "magicEhp",
+        "formula": "magicEhp + 0.01 * loadoutScore",
         "unit": "potions",
         "monotonic": true
       },
       {
         "id": "spearCharge",
         "name": "Best spear charge",
-        "description": "Dano de carga de lanza a una velocidad relativa dada.",
+        "description": "Dano de carga de lanza a una velocidad relativa dada. Desempata por kit completo.",
         "kind": "nonlinear",
-        "formula": "spearChargeDps",
+        "formula": "spearChargeDps + 0.01 * loadoutScore",
         "monotonic": true
       }
     ],
@@ -456,12 +517,51 @@
         }
       }
     ],
-    "constrainableStats": [],
+    "constrainableStats": [
+      "armor",
+      "toughness",
+      "knockbackResistance",
+      "protection",
+      "blastProtection",
+      "fireProtection",
+      "projectileProtection",
+      "featherFalling",
+      "absorption",
+      "shieldBlock",
+      "resistanceLevel",
+      "strengthLevel",
+      "swordDamage",
+      "axeDamage",
+      "maceDamage",
+      "tridentDamage",
+      "spearJabDamage",
+      "spearChargeMultiplier",
+      "bowDamage",
+      "sharpnessDamage",
+      "smiteDamage",
+      "baneDamage",
+      "impalingDamage",
+      "powerLevel",
+      "densityBonus",
+      "sweepingLevel"
+    ],
     "context": {
       "values": {
         "incomingDamage": {
           "label": "Physical hit damage",
           "default": 10,
+          "min": 1,
+          "max": 100
+        },
+        "strongDamage": {
+          "label": "Strong hit damage",
+          "default": 30,
+          "min": 1,
+          "max": 100
+        },
+        "explosionDamage": {
+          "label": "Explosion damage",
+          "default": 40,
           "min": 1,
           "max": 100
         },
@@ -509,7 +609,7 @@
       "conditionals": {
         "spearCharge": {
           "label": "Spear charge attack",
-          "default": 0
+          "default": 1
         },
         "sweeping": {
           "label": "Sweeping attack",
@@ -753,7 +853,8 @@
             "key": "netherite_helmet",
             "stats": {
               "armor": 3,
-              "toughness": 3
+              "toughness": 3,
+              "knockbackResistance": 1
             }
           },
           {
@@ -766,7 +867,8 @@
             "key": "netherite_chestplate",
             "stats": {
               "armor": 8,
-              "toughness": 3
+              "toughness": 3,
+              "knockbackResistance": 1
             }
           },
           {
@@ -779,7 +881,8 @@
             "key": "netherite_leggings",
             "stats": {
               "armor": 6,
-              "toughness": 3
+              "toughness": 3,
+              "knockbackResistance": 1
             }
           },
           {
@@ -792,7 +895,8 @@
             "key": "netherite_boots",
             "stats": {
               "armor": 3,
-              "toughness": 3
+              "toughness": 3,
+              "knockbackResistance": 1
             }
           }
         ],
@@ -814,7 +918,8 @@
             "key": "netherite_helmet",
             "stats": {
               "armor": 3,
-              "toughness": 3
+              "toughness": 3,
+              "knockbackResistance": 1
             }
           },
           {
@@ -827,7 +932,8 @@
             "key": "netherite_chestplate",
             "stats": {
               "armor": 8,
-              "toughness": 3
+              "toughness": 3,
+              "knockbackResistance": 1
             }
           },
           {
@@ -840,7 +946,8 @@
             "key": "netherite_leggings",
             "stats": {
               "armor": 6,
-              "toughness": 3
+              "toughness": 3,
+              "knockbackResistance": 1
             }
           },
           {
@@ -853,7 +960,8 @@
             "key": "netherite_boots",
             "stats": {
               "armor": 3,
-              "toughness": 3
+              "toughness": 3,
+              "knockbackResistance": 1
             }
           }
         ],
@@ -1095,6 +1203,9 @@
                 },
                 "toughness": {
                   "value": 3
+                },
+                "knockbackResistance": {
+                  "value": 1
                 }
               },
               "modifierSlots": 6,
@@ -1237,6 +1348,9 @@
                 },
                 "toughness": {
                   "value": 3
+                },
+                "knockbackResistance": {
+                  "value": 1
                 }
               },
               "modifierSlots": 6,
@@ -1362,6 +1476,9 @@
                 },
                 "toughness": {
                   "value": 3
+                },
+                "knockbackResistance": {
+                  "value": 1
                 }
               },
               "modifierSlots": 6,
@@ -1487,6 +1604,9 @@
                 },
                 "toughness": {
                   "value": 3
+                },
+                "knockbackResistance": {
+                  "value": 1
                 }
               },
               "modifierSlots": 6,
@@ -2947,6 +3067,48 @@
         "wooden_axe": "images/weapons/wooden_axe.png",
         "wooden_spear": "images/weapons/wooden_spear.png",
         "wooden_sword": "images/weapons/wooden_sword.png"
+      },
+      "effects": {
+        "absorption": "images/effects/absorption.png",
+        "bad_omen": "images/effects/bad_omen.png",
+        "blindness": "images/effects/blindness.png",
+        "breath_of_the_nautilus": "images/effects/breath_of_the_nautilus.png",
+        "conduit_power": "images/effects/conduit_power.png",
+        "darkness": "images/effects/darkness.png",
+        "dolphins_grace": "images/effects/dolphins_grace.png",
+        "fire_resistance": "images/effects/fire_resistance.png",
+        "glowing": "images/effects/glowing.png",
+        "haste": "images/effects/haste.png",
+        "health_boost": "images/effects/health_boost.png",
+        "hero_of_the_village": "images/effects/hero_of_the_village.png",
+        "hunger": "images/effects/hunger.png",
+        "infested": "images/effects/infested.png",
+        "instant_damage": "images/effects/instant_damage.png",
+        "instant_health": "images/effects/instant_health.png",
+        "invisibility": "images/effects/invisibility.png",
+        "jump_boost": "images/effects/jump_boost.png",
+        "levitation": "images/effects/levitation.png",
+        "luck": "images/effects/luck.png",
+        "mining_fatigue": "images/effects/mining_fatigue.png",
+        "nausea": "images/effects/nausea.png",
+        "night_vision": "images/effects/night_vision.png",
+        "oozing": "images/effects/oozing.png",
+        "poison": "images/effects/poison.png",
+        "raid_omen": "images/effects/raid_omen.png",
+        "regeneration": "images/effects/regeneration.png",
+        "resistance": "images/effects/resistance.png",
+        "saturation": "images/effects/saturation.png",
+        "slow_falling": "images/effects/slow_falling.png",
+        "slowness": "images/effects/slowness.png",
+        "speed": "images/effects/speed.png",
+        "strength": "images/effects/strength.png",
+        "trial_omen": "images/effects/trial_omen.png",
+        "unluck": "images/effects/unluck.png",
+        "water_breathing": "images/effects/water_breathing.png",
+        "weakness": "images/effects/weakness.png",
+        "weaving": "images/effects/weaving.png",
+        "wind_charged": "images/effects/wind_charged.png",
+        "wither": "images/effects/wither.png"
       }
     }
   },
@@ -3033,7 +3195,8 @@
       "key": "netherite_helmet",
       "stats": {
         "armor": 3,
-        "toughness": 3
+        "toughness": 3,
+        "knockbackResistance": 1
       }
     },
     {
@@ -3046,7 +3209,8 @@
       "key": "netherite_chestplate",
       "stats": {
         "armor": 8,
-        "toughness": 3
+        "toughness": 3,
+        "knockbackResistance": 1
       }
     },
     {
@@ -3059,7 +3223,8 @@
       "key": "netherite_leggings",
       "stats": {
         "armor": 6,
-        "toughness": 3
+        "toughness": 3,
+        "knockbackResistance": 1
       }
     },
     {
@@ -3072,7 +3237,8 @@
       "key": "netherite_boots",
       "stats": {
         "armor": 3,
-        "toughness": 3
+        "toughness": 3,
+        "knockbackResistance": 1
       }
     },
     {

@@ -2,6 +2,8 @@ import type { EffectDef, EffectSelection, GameTemplate } from '@zenith/shared-ty
 import { activeEffects, effectPointer } from '@zenith/shared-types';
 
 import { gameCopy } from '../game/copy';
+import { EffectCard } from './EffectCard';
+import { EffectPicker } from './EffectPicker';
 
 /**
  * Panel de efectos
@@ -20,9 +22,6 @@ import { gameCopy } from '../game/copy';
  *    marcados, B sigue marcado pero se dice que no cuenta: quitarlo por debajo
  *    haria que el jugador viera su eleccion desaparecer sin motivo.
  */
-
-const levelInput =
-  'h-6 w-12 rounded-[2px] border border-line bg-background px-1.5 text-center font-mono text-[11px] text-foreground outline-none transition-colors focus:border-line-strong disabled:opacity-40';
 
 interface EffectsPanelProps {
   template: GameTemplate;
@@ -68,7 +67,8 @@ export function EffectsPanel({ template, selection, onChange, disabled }: Effect
   if (!pointer || pointer.definitions.length === 0) return null;
 
   const levelLabel = pointer.labels?.level ?? gameCopy.effects.level;
-  const applied = new Map(selection.map((entry) => [entry.id, entry.level]));
+  const byId = new Map(pointer.definitions.map((entry) => [entry.id, entry]));
+  const modeled = pointer.definitions.filter((def) => def.perLevel.length > 0);
   const effective = new Set(activeEffects(pointer, selection).map((entry) => entry.def.id));
 
   /** Quien anula este efecto, si hay alguno activo que lo haga. */
@@ -77,55 +77,44 @@ export function EffectsPanel({ template, selection, onChange, disabled }: Effect
       (entry) => effective.has(entry.id) && (entry.immunityFrom ?? []).includes(def.id),
     )?.name;
 
+  const selected = selection
+    .map((applied) => ({ applied, def: byId.get(applied.id) }))
+    .filter((entry): entry is { applied: EffectSelection; def: EffectDef } => entry.def !== undefined);
+
   return (
-    <div className="flex flex-col gap-1.5">
-      {pointer.definitions.map((def) => {
-        const checked = applied.has(def.id);
-        const level = applied.get(def.id) ?? 1;
-        const blocker = checked && !effective.has(def.id) ? immunizer(def) : undefined;
-        return (
-          <div key={def.id} className="flex min-w-0 items-center gap-2.5">
-            <label className="flex min-w-0 flex-1 items-center gap-2 text-[12px]">
-              <input
-                type="checkbox"
+    <div className="flex flex-col gap-2">
+      {modeled.length > 0 ? (
+        <EffectPicker
+          template={template}
+          pointer={pointer}
+          selection={selection}
+          disabled={disabled}
+          onSelect={(def) => onChange(toggleEffect(pointer, selection, def, true))}
+        />
+      ) : null}
+
+      {selected.length === 0 ? (
+        <p className="m-0 text-[11.5px] text-muted-foreground">{gameCopy.effects.empty}</p>
+      ) : (
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+          {selected.map(({ applied, def }) => {
+            const level = Math.min(def.maxLevel, Math.max(1, applied.level));
+            return (
+              <EffectCard
+                key={def.id}
+                template={template}
+                def={def}
+                level={level}
+                levelLabel={levelLabel}
+                blocker={effective.has(def.id) ? undefined : immunizer(def)}
                 disabled={disabled}
-                checked={checked}
-                onChange={(event) => onChange(toggleEffect(pointer, selection, def, event.target.checked))}
+                onLevel={(next) => onChange(setEffectLevel(def, selection, next))}
+                onRemove={() => onChange(toggleEffect(pointer, selection, def, false))}
               />
-              <span
-                className={`truncate ${def.kind === 'bad' ? 'text-muted-foreground' : 'text-foreground'}`}
-                title={def.name}
-              >
-                {def.name}
-              </span>
-            </label>
-
-            {checked && def.maxLevel > 1 ? (
-              <label className="flex shrink-0 items-center gap-1">
-                <span className="font-mono text-[9px] uppercase tracking-[0.08em] text-muted-foreground">
-                  {levelLabel}
-                </span>
-                <input
-                  type="number"
-                  aria-label={`${levelLabel} ${def.name}`}
-                  className={levelInput}
-                  disabled={disabled}
-                  min={1}
-                  max={def.maxLevel}
-                  value={level}
-                  onChange={(event) => onChange(setEffectLevel(def, selection, Number(event.target.value)))}
-                />
-              </label>
-            ) : null}
-
-            {blocker ? (
-              <span className="shrink-0 text-[10.5px] text-muted-foreground">
-                {gameCopy.effects.ignored(blocker)}
-              </span>
-            ) : null}
-          </div>
-        );
-      })}
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }

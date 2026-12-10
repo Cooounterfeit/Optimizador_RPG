@@ -3,17 +3,47 @@ import { describe, expect, it, vi } from 'vitest';
 
 import type { EffectSelection, GameTemplate } from '@zenith/shared-types';
 
+import { gameCopy } from '../game/copy';
 import { EffectsPanel } from './EffectsPanel';
 
 const effectsExtension = {
   kind: 'effects',
   labels: { singular: 'Potion', plural: 'Potions', level: 'Amplifier' },
   definitions: [
-    { id: 'strength', name: 'Strength', maxLevel: 2, perLevel: [{ stat: 'power', perLevel: 3 }] },
-    { id: 'weakness', name: 'Weakness', maxLevel: 2, exclusiveGroup: 'melee', perLevel: [{ stat: 'power', perLevel: -2 }] },
-    { id: 'haste', name: 'Haste', maxLevel: 2, exclusiveGroup: 'melee', perLevel: [{ stat: 'power', perLevel: 1 }] },
-    { id: 'speed', name: 'Speed', maxLevel: 1, immunityFrom: ['slowness'], perLevel: [] },
-    { id: 'slowness', name: 'Slowness', maxLevel: 2, perLevel: [{ stat: 'power', perLevel: -5 }] },
+    {
+      id: 'strength',
+      name: 'Strength',
+      maxLevel: 2,
+      exclusiveGroup: 'melee',
+      perLevel: [{ stat: 'power', perLevel: 3 }],
+    },
+    {
+      id: 'weakness',
+      name: 'Weakness',
+      maxLevel: 2,
+      exclusiveGroup: 'melee',
+      perLevel: [{ stat: 'power', perLevel: -2 }],
+    },
+    {
+      id: 'haste',
+      name: 'Haste',
+      maxLevel: 2,
+      exclusiveGroup: 'melee',
+      perLevel: [{ stat: 'power', perLevel: 1 }],
+    },
+    {
+      id: 'speed',
+      name: 'Speed',
+      maxLevel: 1,
+      immunityFrom: ['slowness'],
+      perLevel: [],
+    },
+    {
+      id: 'slowness',
+      name: 'Slowness',
+      maxLevel: 2,
+      perLevel: [{ stat: 'power', perLevel: -5 }],
+    },
   ],
 };
 
@@ -40,6 +70,10 @@ const renderPanel = (selection: EffectSelection[]) => {
   return { onChange, ...view };
 };
 
+const openPicker = () => {
+  fireEvent.click(screen.getByRole('button', { name: gameCopy.effects.choose }));
+};
+
 describe('EffectsPanel', () => {
   it('sin extensions.effects no pinta nada', () => {
     const sin = { ...plantilla(), extensions: {} };
@@ -49,41 +83,54 @@ describe('EffectsPanel', () => {
     expect(container.firstChild).toBeNull();
   });
 
-  it('pinta una casilla por efecto declarado', () => {
+  it('el dropdown solo lista efectos con perLevel', () => {
     renderPanel([]);
-    expect(screen.getByLabelText('Strength')).toBeTruthy();
-    expect(screen.getByLabelText('Slowness')).toBeTruthy();
+    openPicker();
+
+    expect(screen.getByRole('option', { name: /Strength/ })).toBeTruthy();
+    expect(screen.getByRole('option', { name: /Slowness/ })).toBeTruthy();
+    expect(screen.queryByRole('option', { name: /Speed/ })).toBeNull();
   });
 
-  it('marcar un efecto lo agrega con nivel 1', () => {
+  it('elegir un efecto lo agrega con nivel 1', () => {
     const { onChange } = renderPanel([]);
-    fireEvent.click(screen.getByLabelText('Strength'));
+    openPicker();
+    fireEvent.click(screen.getByRole('option', { name: /Strength/ }));
+
     expect(onChange).toHaveBeenCalledWith([{ id: 'strength', level: 1 }]);
   });
 
-  it('desmarcar no cambia el nivel de los demas', () => {
+  it('quitar una tarjeta no cambia el nivel de las demas', () => {
     const { onChange } = renderPanel([
       { id: 'strength', level: 2 },
       { id: 'slowness', level: 1 },
     ]);
-    fireEvent.click(screen.getByLabelText('Slowness'));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Remove Slowness' }));
+
     expect(onChange).toHaveBeenCalledWith([{ id: 'strength', level: 2 }]);
   });
 
-  it('cambiar el nivel lo recorta al maximo declarado', () => {
+  it('cambiar el nivel usa el maximo declarado', () => {
     const { onChange } = renderPanel([{ id: 'strength', level: 1 }]);
-    fireEvent.change(screen.getByLabelText('Amplifier Strength'), { target: { value: '9' } });
+
+    fireEvent.change(screen.getByLabelText('Amplifier Strength'), { target: { value: '2' } });
+
     expect(onChange).toHaveBeenCalledWith([{ id: 'strength', level: 2 }]);
   });
 
-  it('un efecto binario no muestra nivel', () => {
+  it('un efecto binario no muestra selector de nivel', () => {
     renderPanel([{ id: 'speed', level: 1 }]);
+
     expect(screen.queryByLabelText('Amplifier Speed')).toBeNull();
+    expect(screen.getByText(gameCopy.effects.noModeled)).toBeTruthy();
   });
 
   it('activar otro del grupo exclusivo reemplaza al anterior', () => {
     const { onChange } = renderPanel([{ id: 'weakness', level: 2 }]);
-    fireEvent.click(screen.getByLabelText('Haste'));
+    openPicker();
+    fireEvent.click(screen.getByRole('option', { name: /Haste/ }));
+
     expect(onChange).toHaveBeenCalledWith([{ id: 'haste', level: 1 }]);
   });
 
@@ -92,12 +139,23 @@ describe('EffectsPanel', () => {
       { id: 'speed', level: 1 },
       { id: 'slowness', level: 1 },
     ]);
-    expect(screen.getByText('Ignored while Speed is active')).toBeTruthy();
-    expect((screen.getByLabelText('Slowness') as HTMLInputElement).checked).toBe(true);
+
+    expect(screen.getByText(gameCopy.effects.ignored('Speed'))).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Remove Slowness' })).toBeTruthy();
   });
 
   it('sin el que anula, el aviso desaparece', () => {
     renderPanel([{ id: 'slowness', level: 1 }]);
+
     expect(screen.queryByText(/Ignored while/)).toBeNull();
+  });
+
+  it('una seleccion vieja sin perLevel se muestra y se puede quitar', () => {
+    const { onChange } = renderPanel([{ id: 'speed', level: 1 }]);
+
+    expect(screen.getByText(gameCopy.effects.noModeled)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Remove Speed' }));
+
+    expect(onChange).toHaveBeenCalledWith([]);
   });
 });

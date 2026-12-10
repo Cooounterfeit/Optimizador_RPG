@@ -335,6 +335,10 @@ export const gameCopy = {
   effects: {
     title: 'Effects',
     level: 'Level',
+    choose: 'Add effect',
+    empty: 'No effects selected.',
+    remove: (name: string) => `Remove ${name}`,
+    noModeled: 'No modeled effect',
     active: (count: number) => `${count} active`,
     ignored: (by: string) => `Ignored while ${by} is active`,
   },

@@ -490,7 +490,9 @@ describe('OptimizerPage con juego real', () => {
         ...(seed.template.extensions ?? {}),
         effects: {
           kind: 'effects',
-          definitions: [{ id: 'strength', name: 'Strength', maxLevel: 2, perLevel: [] }],
+          definitions: [
+            { id: 'strength', name: 'Strength', maxLevel: 2, perLevel: [{ stat: 'atk', perLevel: 1 }] },
+          ],
         },
       },
     } as GameTemplate;
@@ -500,7 +502,8 @@ describe('OptimizerPage con juego real', () => {
     await runAndFinish();
 
     // Activar un efecto invalida el podio viejo: se calculo sin el.
-    fireEvent.click(screen.getByLabelText('Strength'));
+    fireEvent.click(screen.getByRole('button', { name: gameCopy.effects.choose }));
+    fireEvent.click(screen.getByRole('option', { name: /Strength/ }));
     await waitForResultCleared();
 
     await waitFor(

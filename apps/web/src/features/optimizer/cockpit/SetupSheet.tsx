@@ -172,6 +172,9 @@ export function SetupSheet({
   const effectLabels = effectsPointer?.definitions.length
     ? (effectsPointer.labels ?? {})
     : null;
+  const hasModeledEffects =
+    effectsPointer?.definitions.some((definition) => definition.perLevel.length > 0) ?? false;
+  const showEffects = Boolean(effectLabels) && (hasModeledEffects || effects.length > 0);
   const chosen = Object.entries(skillsSelection ?? {})
     .filter(([, rank]) => rank > 0)
     .map(([nodeId, rank]) => {
@@ -509,11 +512,11 @@ export function SetupSheet({
               />
             </div>
           ) : null}
-          {effectLabels ? (
+          {showEffects ? (
             <div className="min-w-0 rounded-[4px] border border-line bg-surface p-3.5 lg:col-span-2 xl:col-span-3">
               <div className="mb-2.5 flex items-baseline justify-between gap-2.5">
                 <span className="label-caps">
-                  {effectLabels.plural ?? gameCopy.effects.title}
+                  {effectLabels?.plural ?? gameCopy.effects.title}
                 </span>
                 {effects.length > 0 ? (
                   <span className="label-caps">{gameCopy.effects.active(effects.length)}</span>

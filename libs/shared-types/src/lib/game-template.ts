@@ -282,6 +282,8 @@ export const GameAssetsSchema = z.object({
   weapons: z.record(z.string(), z.string()).optional(),
   artifacts: z.record(z.string(), z.record(z.string(), z.string())).optional(),
   skills: z.record(z.string(), z.string()).optional(),
+  /** Iconos de efectos temporales, indexados por id de definicion. */
+  effects: z.record(z.string(), z.string()).optional(),
   rarity: z
     .object({
       characters: z.record(z.string(), z.number()).optional(),
