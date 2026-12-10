@@ -1725,3 +1725,31 @@ párrafo de pasiva suele describir **dos efectos a la vez**; clasificarlo por un
 convierte un bono de daño en ruido sin que nada falle.
 
 ---
+
+## 89. Commitear los archivos que otra sesión tenía preparados en el índice
+
+**Qué pasó.** Con varias sesiones trabajando en el **mismo árbol** (no en worktrees separados),
+hice `git add` de mis tres archivos y `git commit`. El commit se llevó **seis**: dos sesiones
+paralelas habían dejado `docs/errores-cometidos.md`, `docs/personajes-hallazgos.md` y
+`tools/passives-inventory.mjs` en el índice entre mi `git status` y mi `git add`. Su trabajo en
+curso quedó dentro de mi commit, con mi mensaje.
+
+**Agravante.** Ejecuté `git diff --cached --name-only` **antes** de commitear e imprimió los seis
+archivos. No los leí: lo lancé para "ver qué había" y seguí adelante. Imprimir una comprobación no
+es hacerla.
+
+**Por qué duele.** El árbol compartido hace que el índice sea un recurso común, no una zona
+privada. Un `git add` seguido de un `git commit` sin pathspec commitea **todo** lo que esté
+preparado, sea de quien sea.
+
+**Regla.** En un árbol compartido se commitea **por ruta**, que ignora el resto del índice:
+
+```
+git commit -- ruta/a/mi/archivo ruta/a/otro -F mensaje.txt
+```
+
+Y si se usa `git add`, la lista de `--cached` se **lee** antes del commit: si aparece un archivo
+que uno no ha tocado, se para. La forma correcta de trabajar en paralelo es un worktree por
+sesión; mientras se comparta el árbol, el pathspec no es opcional.
+
+---
