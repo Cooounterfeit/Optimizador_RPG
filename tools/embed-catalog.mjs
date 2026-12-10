@@ -39,10 +39,14 @@ if (!Array.isArray(catalog.entries)) {
 inventory.catalog = catalog;
 
 /**
- * `catalogUrl` se queda como respaldo documental, pero ya no se usa: el lector
- * prefiere el embebido. Borrarlo haria que un re-export perdiera el dato de
- * donde vino, que sirve para regenerarlo.
+ * `catalogUrl` se borra: el paquete embebido no apunta a ningun archivo.
+ *
+ * Dejarlo invitaba a pensar que el catalogo externo seguia haciendo falta, y en
+ * otra maquina esa ruta relativa no existe. El catalogo que viaja dentro es la
+ * unica fuente; si hay que regenerarlo, el generador del juego ya sabe de donde
+ * salio.
  */
+delete inventory.catalogUrl;
 writeFileSync(pkgPath, `${JSON.stringify(pkg, null, 2)}\n`, 'utf8');
 
 const kb = Math.round((readFileSync(pkgPath).length / 1024) * 10) / 10;

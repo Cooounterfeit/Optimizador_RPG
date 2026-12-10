@@ -1,3 +1,4 @@
+import { InventoryCatalogSchema } from '@zenith/inventory';
 import { GameTemplateSchema, ItemSchema, type GameTemplate, type Item } from '@zenith/shared-types';
 
 import { DataAccessError } from './errors.js';
@@ -47,6 +48,24 @@ export function parsePackage(raw: unknown): GamePackage {
   const template = GameTemplateSchema.safeParse(obj.template);
   if (!template.success) {
     throw new DataAccessError('La plantilla del paquete no es valida.', { cause: template.error });
+  }
+
+  /**
+   * El catalogo embebido es parte del paquete, no un extra perezoso.
+   *
+   * Un `.zenith.json` que se basta a si mismo puede traer el catalogo dentro; si
+   * viene roto, el juego se guardaria y fallaria recien al abrir el inventario.
+   * Se valida aca, con el mismo esquema que usa el lector, para que el error
+   * aparezca al importar y diga que archivo es el problema.
+   */
+  const rawInventory = template.data.extensions?.inventory;
+  if (rawInventory && typeof rawInventory === 'object' && 'catalog' in rawInventory) {
+    const catalog = InventoryCatalogSchema.safeParse((rawInventory as { catalog: unknown }).catalog);
+    if (!catalog.success) {
+      throw new DataAccessError('El catalogo embebido del paquete no es valido.', {
+        cause: catalog.error,
+      });
+    }
   }
   if (!Array.isArray(obj.items)) {
     throw new DataAccessError('El paquete no trae una lista de objetos.');
