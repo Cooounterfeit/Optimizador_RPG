@@ -594,6 +594,9 @@ errores.
 
 ### Sesion 2026-12-09 — infra (sesion 1 del plan por dominio)
 
+**Registro completo de esta sesión:** [`docs/sesion-1-infra.md`](./sesion-1-infra.md) — commits,
+evidencia de cada arreglo, los 3 fallos del audit que se declararon y los archivos que posee.
+
 **El CI estaba rojo por diseno, no por un defecto de codigo.** Los specs de paridad leian
 `../GOOD_solicitado.json` (fuera del repo) y los datasets de `../Zenith_Optimizer_Datasets`
 (tambien fuera): en CI no existen y el job fallaba siempre. Cerrado:
