@@ -1842,3 +1842,39 @@ archivo que lo lee, no con un test que pasa el campo: un spec que no falla al qu
 prueba la lectura.
 
 ---
+
+## 93. Clasificador de texto: dos numeros al mismo stat, y un escalado tomado por bono plano
+
+Sesion 5 (armas). Los tres fallos estan en `tools/weapon-effects-coverage.mjs` y
+`tools/weapon-label-map.json`.
+
+**Que paso.**
+
+1. **Dos numeros de la misma frase caian en el mismo stat.** El mapa se aplicaba a la clausula
+   entera, asi que *«Increases CRIT Rate by 8 % and increases Normal ATK SPD by 12 %»* mapeaba los
+   **dos** a `critRate_`: un +8 % de critico y un +12 % de velocidad convertidos en +12 % de
+   critico. Se vio al imprimir las asignaciones (`--mapped`), no por el porcentaje agregado, que
+   seguia pareciendo razonable.
+
+2. **Un escalado tomado por bono plano.** *«increases Charged Attack DMG by 160 % of Elemental
+   Mastery»* y *«gains 52 % of their Elemental Mastery as bonus ATK»* entraban como `dmg_charged_:
+   160` y `atk_: 52`. No son bonos: son funciones de otro stat. Es el peor modo de fallo del
+   proyecto, un numero plausible y equivocado, y estaba a punto de quedar en el mapa.
+
+3. **Una cifra publicada que no sumaba.** `docs/armas-cobertura.md` (commit `ab4dec9`) decia
+   «251 evaluados» en la tabla del mapa, tomando el contador de **otra** seccion; el total real es
+   **449** (208 + 220 + 21). Es el error 46 otra vez, y esta vez salio commiteado.
+
+**Como se detecto.** Los dos primeros, leyendo la salida literal de `--mapped` antes de commitear.
+El tercero, releyendo el documento con la intencion de anotar el avance, no al escribirlo.
+
+**Corregido.** El mapa usa una **ventana local** alrededor del numero (con la palabra clave tambien
+detras: «40 % chance»), los efectos con `% of HP/ATK/EM/DEF` tienen su propia regla de descarte, y
+el recuento corregido va en `cadd828`.
+
+**Regla.** Un clasificador de texto se valida **imprimiendo sus asignaciones una por una**, nunca
+por el porcentaje de acierto: el agregado esconde el caso cruzado. Y cualquier efecto que diga
+«X % de HP/ATK/EM/DEF» es una escala, no un bono: si se suma como plano, el resultado es creible y
+falso, que es peor que un cero.
+
+---
