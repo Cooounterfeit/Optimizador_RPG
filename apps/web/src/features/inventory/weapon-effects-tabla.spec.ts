@@ -1,13 +1,9 @@
 /**
  * La tabla revisada del 3.3, anclada al dataset real.
  *
- * POR QUE ESTA PRUEBA
- * -------------------
- * Las demas pruebas usan cadenas escritas a mano. Si alguien cambia una regla del mapa y la tabla
- * de armas cambia, nada avisaba: el numero del inventario se movia en silencio. Esta prueba recorre
- * las 253 armas con el resolutor de verdad y compara la tabla COMPLETA.
- *
- * Si falla, no se "arregla" el test: se revisa la arma que cambio y se actualiza la tabla a mano.
+ * Recorre las 253 armas con el resolutor de verdad y compara la tabla COMPLETA. Si alguien cambia
+ * una regla del mapa, esta prueba falla y obliga a revisar que cambio. No se "arregla" el test:
+ * se revisa el arma.
  */
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -21,40 +17,42 @@ import { crearResolver } from './useWeaponEffects';
 
 /** Solo lo que el inventario suma: el catalogo manda y el texto rellena huecos. */
 const ESPERADO: Record<string, string> = {
-  Absolution: "critDMG_=20",
-  "Angelos' Heptades": "atk_=12",
-  "Aqua Simulacra": "hp_=16",
-  "Aquila Favonia": "atk_=20",
-  "Breezeborne Refrain": "enerRech_=20",
-  "Calamity Queller": "allDmg_=12",
-  "Cashflow Supervision": "atk_=16",
-  "Everlasting Moonglow": "heal_=10",
-  "Golden Frostbound Oath": "def_=16",
-  "Haran Geppaku Futsu": "allDmg_=12",
-  "Hunter's Path": "allDmg_=12",
-  "Hymn of the Maelstrom": "heal_=4",
-  "Key of Khaj-Nisut": "hp_=20",
-  "Light of Foliar Incision": "critRate_=4",
-  "Lightbearing Moonshard": "def_=20",
-  "Lumidouce Elegy": "atk_=15",
-  "Mistsplitter Reforged": "allDmg_=12",
-  "Primordial Jade Cutter": "hp_=20",
-  "Redhorn Stonethresher": "def_=28",
-  "Reliquary of Truth": "critRate_=8",
-  "Skyward Atlas": "allDmg_=12",
-  "Skyward Blade": "critRate_=4",
-  "Skyward Harp": "critDMG_=20",
-  "Skyward Pride": "allDmg_=8",
-  "Skyward Spine": "critRate_=8",
-  "Staff of Homa": "hp_=20",
-  "Starsealed Edict": "critDMG_=24",
-  "Surf's Up": "hp_=20",
-  "Thundering Pulse": "atk_=20",
-  "Tome of the Eternal Flow": "hp_=16",
-  "Uraku Misugiri": "def_=20",
-  Verdict: "atk_=20",
-  "Vivid Notions": "atk_=28",
-  "Wolf's Gravestone": "atk_=20",
+  Absolution: 'critDMG_=20',
+  "Angelos' Heptades": 'atk_=12',
+  'Aqua Simulacra': 'hp_=16',
+  'Aquila Favonia': 'atk_=20',
+  'Breezeborne Refrain': 'enerRech_=20',
+  'Calamity Queller': 'allDmg_=12',
+  'Cashflow Supervision': 'atk_=16',
+  'Everlasting Moonglow': 'heal_=10',
+  'Freedom-Sworn': 'allDmg_=10',
+  'Golden Frostbound Oath': 'def_=16',
+  'Haran Geppaku Futsu': 'allDmg_=12',
+  "Hunter's Path": 'allDmg_=12',
+  'Hymn of the Maelstrom': 'heal_=4',
+  'Key of Khaj-Nisut': 'hp_=20',
+  'Light of Foliar Incision': 'critRate_=4',
+  'Lightbearing Moonshard': 'def_=20',
+  'Lumidouce Elegy': 'atk_=15',
+  'Mistsplitter Reforged': 'allDmg_=12',
+  'Primordial Jade Cutter': 'hp_=20',
+  'Redhorn Stonethresher': 'def_=28',
+  'Reliquary of Truth': 'critRate_=8',
+  'Skyward Atlas': 'allDmg_=12',
+  'Skyward Blade': 'critRate_=4',
+  'Skyward Harp': 'critDMG_=20',
+  'Skyward Pride': 'allDmg_=8',
+  'Skyward Spine': 'critRate_=8',
+  'Song of Broken Pines': 'atk_=16',
+  'Staff of Homa': 'hp_=20',
+  'Starsealed Edict': 'critDMG_=24',
+  "Surf's Up": 'hp_=20',
+  'Thundering Pulse': 'atk_=20',
+  'Tome of the Eternal Flow': 'hp_=16',
+  'Uraku Misugiri': 'def_=20',
+  Verdict: 'atk_=20',
+  'Vivid Notions': 'atk_=28',
+  "Wolf's Gravestone": 'atk_=20',
 };
 
 describe('la tabla de efectos del texto no cambia sola', () => {
@@ -83,8 +81,9 @@ describe('la tabla de efectos del texto no cambia sola', () => {
     expect(obtenido).toEqual(ESPERADO);
   });
 
-  it('las armas excluidas no aportan nada, ni siquiera un efecto que el catalogo no tenga', () => {
-    for (const nombre of Object.keys(config.exclude as Record<string, string>)) {
+  it('si hay una lista de exclusion revisada, esas armas no aportan nada', () => {
+    const excluidas = (config.exclude ?? {}) as Record<string, string>;
+    for (const nombre of Object.keys(excluidas)) {
       expect(resolver(nombre, 1), nombre).toEqual([]);
     }
   });

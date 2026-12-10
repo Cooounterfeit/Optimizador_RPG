@@ -2266,13 +2266,6 @@
         "catalogSha256": "3ddbf67c8500bb19de336121ad4bd855376da6717a6ccfc03de07143e18b2a98",
         "weaponEffects": {
           "dataset": "weapons",
-          "exclude": {
-            "Elegy for the End": "el 20% es ATK de un efecto disparado; el EM 60 no lleva % y el lector toma el 20 para EM",
-            "Disaster and Remorse": "los 40% dependen de Path of Conflict y el texto los separa en otra frase",
-            "Freedom-Sworn": "el 16% es de los tres tipos de golpe a la vez y el 20% de ATK es un buff disparado",
-            "The Widsith": "tema aleatorio al entrar al campo: el 48% solo aplica una de cada tres veces",
-            "Song of Broken Pines": "el 16% es fijo y el 20% es un buff disparado; el lector toma el 20"
-          },
           "rules": [
             {"match":"stamina|movement spd|atk spd|sprint|gliding|climbing","skip":"stamina, velocidad o desplazamiento: no es una estadistica del calculo"},
             {"match":"crit (rate|dmg)[^.%]{0,50}(elemental skill|elemental burst|charged|plunging|normal attack|normal and charged)","skip":"critico por tipo de golpe: la plantilla tiene un `critMult` global, no por golpe"},

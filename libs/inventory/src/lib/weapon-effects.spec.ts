@@ -12,6 +12,7 @@ const reglas: ReglaEfecto[] = [
   { skip: 'escudo: no hay stat', match: 'shield|absorbs? dmg' },
   { statIds: ['hp_'], match: 'max hp|hp is increased' },
   { statIds: ['atk_'], match: 'atk is increased' },
+  { statIds: ['atk_'], match: 'increases? atk' },
   { statIds: ['dmg_skill_'], match: 'elemental skill dmg' },
   { statIds: ['dmg_normal_', 'dmg_charged_'], match: 'normal and charged attack dmg' },
   { statIds: ['dmg_plunge_'], match: 'plunging attack dmg' },
@@ -76,5 +77,27 @@ describe('efectosDelTexto', () => {
   it('no deja pasar un disparador por estar en otra frase de la misma clausula', () => {
     const salida = forma('When an Elemental Skill hits, its CRIT Rate is increased by 2%.');
     expect(salida.every((e) => e.clase !== 'sumable')).toBe(true);
+  });
+
+  /**
+   * El disparador suele ir en la frase ANTERIOR ("When the character takes the field…" y despues
+   * "Aria: increases all Elemental DMG by 48 %"). Sin arrastrar la condicion, ese 48 % entraba como
+   * fijo, que es el error que tenia The Widsith.
+   */
+  it('arrastra la condicion de la frase anterior', () => {
+    const salida = forma(
+      'When the character takes the field, they gain a random theme for 10s. Aria: Increases all Elemental DMG by 48%.',
+    );
+    expect(salida.every((e) => e.clase !== 'sumable')).toBe(true);
+  });
+
+  /** "Increases ATK by 16 %, and when ..." no debe perder el 16 % fijo. */
+  it('conserva el prefijo fijo antes de un "and when"', () => {
+    const salida = efectosSumables(
+      'Increases ATK by 16%, and when Normal Attacks hit opponents, they gain a Sigil.',
+      reglas,
+    );
+    expect(salida.map((e) => e.statId)).toEqual(['atk_']);
+    expect(salida[0].value).toBe(16);
   });
 });

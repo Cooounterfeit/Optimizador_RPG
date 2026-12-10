@@ -77,60 +77,94 @@ export function efectosDelTexto(
   const compiladas = reglas.map((regla) => ({ ...regla, re: new RegExp(regla.match, 'i') }));
   const salida: EfectoDeTexto[] = [];
 
-  for (const frase of sinEtiquetas(descripcion ?? '').split(/\n|\.\s|;/)) {
-    const porcentajes = (frase.match(/%/g) ?? []).length;
-    if (!porcentajes) continue;
+  /**
+   * Condicion heredada de la frase anterior.
+   *
+   * Los textos describen el disparador antes del efecto ("When the character takes the field…".
+   * "Aria: increases all Elemental DMG by 48 %"). Mirar solo la frase del numero hacia que el
+   * efecto pasara por fijo. Se arrastra la condicion hacia delante: si la frase anterior dependia
+   * de un estado, esta tambien. Es conservador a proposito: perder un bono real es menos grave que
+   * sumar uno que no tienes.
+   */
+  let contextoCondicionado = false;
 
-    /** Con un solo numero, la etiqueta compuesta ("Normal and Charged") se conserva entera. */
-    const trozos = porcentajes === 1 ? [frase] : frase.split(/,|\band\b/i);
+  for (const frase of sinEtiquetas(descripcion ?? '').split(/\n|\.\s|;/)) {
+    const texto = frase.trim();
+    if (!texto) continue;
 
     /**
-     * El disparador se mira en la FRASE, no en el trozo: al partir "For every 1,000 DEF, ATK +4 %"
-     * el "for every" se queda en el trozo sin numero y el otro pareceria fijo. Si la frase depende
-     * de un estado, todos sus trozos dependen.
+     * Un prefijo fijo puede convivir con una parte disparada en la misma frase:
+     * "Increases ATK by 16 %, and when Normal Attacks hit opponents, they gain a Sigil". Se parte
+     * ahi para no perder el 16 % estatico.
      */
-    const fraseCondicionada = DISPARADOR.test(frase);
+    const partes = texto.split(/,?\s+and\s+when\s+|,\s*when\s+|;\s*when\s+/i);
 
-    for (const trozo of trozos) {
-      const numero = /(\d+(?:\.\d+)?)\s*%/.exec(trozo);
-      if (!numero) continue;
-      const value = Number(numero[1]);
-      const clausula = trozo.trim().replace(/[.\s]+$/, '');
+    for (const [indice, parte] of partes.entries()) {
+      const porcentajes = (parte.match(/%/g) ?? []).length;
+      if (!porcentajes) continue;
 
-      const regla = compiladas.find((candidata) => candidata.re.test(clausula));
-      if (!regla) {
-        salida.push({ clase: 'no-expresable', motivo: 'sin regla', clausula, value });
-        continue;
+      /** Con un solo numero, la etiqueta compuesta ("Normal and Charged") se conserva entera. */
+      const trozos = porcentajes === 1 ? [parte] : parte.split(/,|\band\b/i);
+
+      /**
+       * El disparador se mira en la FRASE y en el trozo: al partir "For every 1,000 DEF, ATK +4 %"
+       * el "for every" se queda en el trozo sin numero y el otro pareceria fijo.
+       */
+      /**
+       * "Additionally, ..." es un anadido estatico: no hereda la condicion anterior. Sin esta
+       * excepcion, el DEF de Uraku se perdia porque la frase previa hablaba de un disparo.
+       */
+      const esAnadidoFijo = /^\s*(additionally|in addition)\b/i.test(parte);
+      const fraseCondicionada =
+        (contextoCondicionado && !esAnadidoFijo) || indice > 0 || DISPARADOR.test(parte);
+
+      for (const trozo of trozos) {
+        const numero = /(\d+(?:\.\d+)?)\s*%/.exec(trozo);
+        if (!numero) continue;
+        const value = Number(numero[1]);
+        const clausula = trozo.trim().replace(/[.\s]+$/, '');
+
+        const regla = compiladas.find((candidata) => candidata.re.test(clausula));
+        if (!regla) {
+          salida.push({ clase: 'no-expresable', motivo: 'sin regla', clausula, value });
+          continue;
+        }
+        if (regla.skip || !regla.statIds?.length) {
+          salida.push({
+            clase: 'no-expresable',
+            motivo: regla.skip ?? 'la regla no declara stat',
+            clausula,
+            value,
+          });
+          continue;
+        }
+        if (fraseCondicionada || DISPARADOR.test(clausula)) {
+          salida.push({
+            clase: 'condicional',
+            motivo: 'depende de un estado, una carga o una escala',
+            clausula,
+            value,
+          });
+          continue;
+        }
+        if (CRIT_POR_HABILIDAD.test(clausula)) {
+          salida.push({
+            clase: 'no-expresable',
+            motivo: 'critico de una habilidad: la plantilla solo tiene critico global',
+            clausula,
+            value,
+          });
+          continue;
+        }
+        for (const statId of regla.statIds) salida.push({ clase: 'sumable', statId, value, clausula });
       }
-      if (regla.skip || !regla.statIds?.length) {
-        salida.push({
-          clase: 'no-expresable',
-          motivo: regla.skip ?? 'la regla no declara stat',
-          clausula,
-          value,
-        });
-        continue;
-      }
-      if (fraseCondicionada || DISPARADOR.test(clausula)) {
-        salida.push({
-          clase: 'condicional',
-          motivo: 'depende de un estado, una carga o una escala',
-          clausula,
-          value,
-        });
-        continue;
-      }
-      if (CRIT_POR_HABILIDAD.test(clausula)) {
-        salida.push({
-          clase: 'no-expresable',
-          motivo: 'critico de una habilidad: la plantilla solo tiene critico global',
-          clausula,
-          value,
-        });
-        continue;
-      }
-      for (const statId of regla.statIds) salida.push({ clase: 'sumable', statId, value, clausula });
     }
+
+    /**
+     * La condicion se queda hasta el final: en los textos con nombres ("Unforgivable: ...",
+     * "Irreparable: ...") el disparador esta varias frases antes del efecto.
+     */
+    contextoCondicionado = contextoCondicionado || DISPARADOR.test(texto);
   }
 
   return salida;
