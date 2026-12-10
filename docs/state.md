@@ -587,6 +587,16 @@ errores.
 
 ## PUNTO DE RETOMA (leer esto primero)
 
+### Revisión de integración (2026-12-10)
+
+Tras cerrar las cinco sesiones: **981 de 982 pruebas verdes** (la única roja es la alarma de sets),
+tipo limpio en las 5 librerías y en la app, auditor **SIN FALLOS** contra el disco y **1** contra el
+pin (`AUD-DOC-02`, deriva conocida). Detalle, contradicciones resueltas y deudas con dueño:
+[`docs/revision-integracion-2026-12-10.md`](./revision-integracion-2026-12-10.md).
+
+**Cifras vigentes:** `declaradas` **2 de 131** (Zhongli, Alhaitham) · `objectives` **22** ·
+`check:genres` **486** archivos.
+
 ### Sesion 2026-12-09 — infra (sesion 1 del plan por dominio)
 
 **Registro completo de esta sesión:** [`docs/sesion-1-infra.md`](./sesion-1-infra.md) — commits,
@@ -1664,8 +1674,9 @@ Medido, no heredado (`artifacts.json` contra la plantilla):
 Corregido contra el texto del dataset:
 
 - **10 sets con el 2pc equivocado**: cuatro con `def_:18` donde dice ATK +18 %, dos con
-  `heal_`/`hp_` donde dice Energy Recharge +20 %, dos con `allDmg_` donde dice EM +80, Long Night's
-  Oath a `dmg_plunge_:25`, y Scroll of the Hero con `{}` (da energia, no es una stat).
+  `heal_`/`hp_` donde dice Energy Recharge +20 %, dos que dan EM +80 con otra stat (`allDmg_` y
+  `hydro_dmg_`), Long Night's Oath a `dmg_plunge_:25`, y Scroll of the Hero con `{}` (da energia, no
+  es una stat).
 - **Shimenawa** (`allDmg_:50`) y **Desert Pavilion** (`allDmg_:20`, el numero era 40) pasan a
   `dmg_normal_`/`dmg_charged_`/`dmg_plunge_`.
 - **Marechaussee** deja de dar `critRate_:36` fijo: el 4pc enciende `marechausseeBuff` y
@@ -1689,8 +1700,9 @@ recarga) -> cambio 3.4; `res_*` y `shield_` -> Sesion 5.
    y `:2436`). Medido con Marechaussee: 4 piezas y `marechaussee_stacks:1` sin pasar el condicional
    dejan el CR en el base. Influye en la hoja de personaje, no en el ranking. Propuesta pendiente de
    OK: que `evaluar` derive el contexto de los sets equipados igual que `contextoDeConteos`.
-2. `apps/web/src/features/optimizer/fixtures/good.json` **rompe `check:genres`** (`slotKey` con
-   ranuras de juego). La guardia pide `demo/` o exencion por regla, no por archivo.
+2. ~~`apps/web/src/features/optimizer/fixtures/good.json` rompía `check:genres`~~ — **resuelto**: el
+   fixture vive en `apps/web/tests/fixtures/good.json`, que la guardia trata como dato
+   (`dataDirs`), y `check:genres` pasa (486 archivos). Verificado el 2026-12-10.
 
 ---
 

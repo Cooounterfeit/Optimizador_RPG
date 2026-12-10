@@ -37,7 +37,7 @@ con escalon de 4:  12  (antes el documento decía 8)
 ```
 
 El documento `docs/sets-no-modelados.md` afirmaba 8 y 55. Las dos cifras eran de la revisión del
-2026-12-08 y ya no describían el archivo. Corregidas a **12 y 51 (19 %)**.
+2026-12-08 y ya no describían el archivo. Corregidas a **12 con 4pc (19 %)** y **51 sin 4pc (81 %)**.
 
 ---
 

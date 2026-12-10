@@ -67,7 +67,7 @@ const plantilla = {
     baseProfiles: [{ id: 'Alpha', name: 'Alpha', base: { hp: 1000, sel_pyro: 1, curve_hp: 11.8 } }],
     constrainableStats: [],
     leveling: { min: 1, max: 90, mode: 'growth', growth: {} },
-    extensions: { inventory: { kind: 'inventory', catalogUrl: 'x.json', sha256: 'abc' } },
+    extensions: { inventory: { kind: 'inventory', catalogUrl: 'x.json', catalogSha256: 'abc' } },
     datasets: { characters: { kind: 'characters', url: 'x', version: '1', sha256: 'abc' } },
   },
   items: [],
@@ -138,6 +138,30 @@ escribir('characters.json', {
   ],
 });
 esperar('detecta sel_pyro parcial (1 de 2)', 'AUD-VAR-03', true);
+
+console.log('\n=== C3. variable de ELEMENTO parcial: la ausencia vale 0 ===');
+sano();
+escribir('characters.json', {
+  source: { name: 't' }, count: 2,
+  entries: [
+    { id: 1, name: 'Alpha', base: { hp: 1000, sel_pyro: 1, curve_hp: 11.8, pyro_dmg_: 28.8 } },
+    { id: 2, name: 'Beta', base: { hp: 900, sel_pyro: 0, curve_hp: 10.9 } },
+  ],
+});
+/**
+ * Excepcion CERRADA del auditor: las 8 variables `*_dmg_` pueden faltar en parte de
+ * los perfiles porque un personaje de otro elemento vale 0. C2 fija que el resto
+ * (`sel_pyro`) sigue siendo fallo; este caso fija que la excepcion aplica.
+ */
+writeFileSync(plantillaPath, JSON.stringify({
+  ...plantilla,
+  template: {
+    ...plantilla.template,
+    objectives: [{ id: 'maxHp', name: 'Max HP', formula: 'hp + base_hp * base_curve_hp + base_sel_pyro + base_pyro_dmg_' }],
+  },
+}), 'utf8');
+esperar('no acusa pyro_dmg_ parcial', 'AUD-VAR-03', false);
+writeFileSync(plantillaPath, JSON.stringify(plantilla), 'utf8');
 
 console.log('\n=== D. variable no numerica ===');
 sano();

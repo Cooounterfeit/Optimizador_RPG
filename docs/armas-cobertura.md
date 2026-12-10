@@ -15,9 +15,13 @@ node tools/weapon-effects-coverage.mjs [--list]
 | Armas en `weapons.json` | **253** |
 | Armas en el catálogo | **253** (todas tienen entrada) |
 | Con pasiva declarada | **145** |
-| Porcentajes en el texto de refinamiento | **241** |
-| Efectos recogidos en el catálogo | **192** (79,7 %) |
-| Armas con menos catálogo que texto | **60** |
+| Porcentajes en el texto de refinamiento | **251** |
+| Efectos recogidos en el catálogo | **192** (76,5 %) |
+| Armas con menos catálogo que texto | **61** |
+
+Medido el 2026-12-10 con `node tools/weapon-effects-coverage.mjs`. La primera versión de esta tabla
+decia 241 / 192 (79,7 %) / 60: el conteo cambio al añadir reglas al mapa en `ab4dec9` y la tabla no
+se actualizo. El numero del mapa (449 evaluados, 208 resueltos) si cuadra con la herramienta.
 
 El catálogo se queda corto en **49** porcentajes, y como la lista de abajo muestra, la mayoría son
 stats reales: HP %, ATK %, CRIT DMG, CRIT Rate, bono elemental y bono al equipo.

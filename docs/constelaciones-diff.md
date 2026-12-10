@@ -9,7 +9,7 @@ Fecha: 2026-12-09 · Sesión 4 · Destinatario: sesión 3 (dueña de `declaradas
 | | |
 |---|---|
 | Constelaciones en el dataset | **816** en **136** personajes |
-| `+3 niveles de talento` (C3/C5) | **269** (267 con la frase estándar + Varka C3/C5, que la dice de otra forma) |
+| `+3 niveles de talento` (C3/C5) | **267** en la cubeta automática; **269** reales (Varka C3/C5 lo dicen con otra redacción) |
 | Marcadores sin constelación (Aloy C3/C5) | 2 |
 | Llevan un porcentaje | **256** |
 | Energía | 77 |
@@ -19,12 +19,13 @@ Fecha: 2026-12-09 · Sesión 4 · Destinatario: sesión 3 (dueña de `declaradas
 Los 136 no son los 138 de `characters.json`: faltan **Manekin** y **Manekina**, los mismos dos que
 no tienen perfil en la plantilla. No tienen constelaciones porque no son personajes jugables.
 
-**816 − 256 = 560 no son candidatas**, según el reparto automático: 267 talento + 93 sin número +
-77 energía + 123 utilidad (RES, CD, escudo, curación, probabilidad) = 560. El "+3 niveles" no es un
+**816 − 256 = 560 no son candidatas**, según el reparto automático: 267 nivel de talento + 2 de Varka
+(caen en `sinNumero` porque la regex no las reconoce) + 91 sin número + 77 energía + 123 utilidad
+(RES, CD, escudo, curación, probabilidad) = 560. El "+3 niveles" no es un
 bono: es el nivel de talento que el jugador ya pone en la ficha, y declararlo como stat lo contaría
 dos veces.
 
-De esas 560, **269 son en realidad "+3 niveles"**: Varka C3 y C5 lo dicen con otra redacción
+De esas 560, **269 son en realidad "+3 niveles"**: los 267 de la cubeta más Varka C3 y C5, que lo dicen con otra redacción
 ("Increases Elemental Skill X Level by 3") y la regex no las reconoce, así que caen en otra cubeta.
 Aloy C3 y C5 no son un efecto: son el marcador de un personaje sin constelación ("The time has not
 yet come…"). Y Linnea C5 es un efecto real que no es "+3".
@@ -148,6 +149,7 @@ la lista de Alhaitham; **Eula no tiene entrada**, así que su clave es nueva.
 
 ## Lo que queda por revisar
 
-Las **252 candidatas restantes**. La herramienta las enumera; la declaración se hace leyendo el
+Las **250 candidatas restantes** (256 menos las 6 ya leídas: Eula C1/C4, Alhaitham C2/C6 y
+Neuvillette C2/C6). La herramienta las enumera; la declaración se hace leyendo el
 texto, una por una, y cada una cae en una de estas tres salidas: se declara, se bloquea con el
 motivo (a/b), o no es un efecto (nivel de talento, utilidad, curación).

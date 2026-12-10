@@ -199,17 +199,36 @@ const noNumericas = [...variables].filter((v) => {
   return valores.length > 0 && valores.some((x) => typeof x !== 'number');
 });
 
-if (ausentesEnDataset.length === 0 && noNumericas.length === 0 && parciales.length === 0) {
+/**
+ * Variables donde la AUSENCIA es un valor, no un hueco.
+ *
+ * Un personaje de un elemento no tiene `pyro_dmg_`: vale 0. Exigir la clave en los 138
+ * perfiles obligaria a escribir 136 ceros por variable, que es ruido y no un dato, y
+ * ademas el cero seria lo mismo que la ausencia para cualquier formula.
+ *
+ * La lista es CERRADA y explicita. Cualquier otra variable parcial sigue siendo un fallo:
+ * el caso C2 del test negativo lo fija con `sel_pyro`, que no esta aqui.
+ */
+const PARCIAL_ES_CERO = new Set([
+  'physical_dmg_', 'pyro_dmg_', 'hydro_dmg_', 'electro_dmg_',
+  'cryo_dmg_', 'anemo_dmg_', 'geo_dmg_', 'dendro_dmg_',
+]);
+const parcialesReales = parciales.filter((v) => !PARCIAL_ES_CERO.has(v));
+const parcialesExplicadas = parciales.filter((v) => PARCIAL_ES_CERO.has(v));
+
+if (ausentesEnDataset.length === 0 && noNumericas.length === 0 && parcialesReales.length === 0) {
   ok.push(`${variables.size} variables cubiertas en los ${entradas.length} perfiles`);
+  if (parcialesExplicadas.length)
+    ok.push(`${parcialesExplicadas.length} variables de elemento: ausencia = 0 (${parcialesExplicadas.join(', ')})`);
 } else {
   if (ausentesEnDataset.length)
     add(fallos, 'AUD-VAR-01',
       `${ausentesEnDataset.length} variables base_* que usan las formulas no estan en NINGUNA de las ${entradas.length} entradas`,
       ausentesEnDataset.join(', '));
-  if (parciales.length)
+  if (parcialesReales.length)
     add(fallos, 'AUD-VAR-03',
-      `${parciales.length} variables solo estan en parte de los perfiles`,
-      parciales.map((v) => `${v}: ${cuantas(v)}/${entradas.length}`).join(', '));
+      `${parcialesReales.length} variables solo estan en parte de los perfiles`,
+      parcialesReales.map((v) => `${v}: ${cuantas(v)}/${entradas.length}`).join(', '));
   if (noNumericas.length)
     add(fallos, 'AUD-VAR-02',
       `${noNumericas.length} variables existen en el dataset pero NO son numeros`,
@@ -313,12 +332,19 @@ if (perfil?.map && fuenteExtractor) {
 }
 
 if (perfil?.map && perfil?.fetch) {
+  /**
+   * Carpetas que el extractor emite por otra via. `curves` no tiene bloque en `map`
+   * porque se escribe aparte y se lee de `map.characters.curves`; contarlo como
+   * huerfano era un falso positivo (error 83).
+   */
+  const EMITIDAS_APARTE = new Set(['curves']);
   const sinFetch = Object.keys(perfil.map).filter((k) => !perfil.fetch[k]);
-  const conFetch = Object.keys(perfil.fetch).filter((k) => perfil.map[k]);
-  const huerfanasFetch = Object.keys(perfil.fetch).filter((k) => !perfil.map[k]);
+  const huerfanasFetch = Object.keys(perfil.fetch).filter((k) => !perfil.map[k] && !EMITIDAS_APARTE.has(k));
+  const aparte = Object.keys(perfil.fetch).filter((k) => !perfil.map[k] && EMITIDAS_APARTE.has(k));
   if (huerfanasFetch.length)
     add(fallos, 'AUD-PROF-02', `fetch declara carpetas sin mapeo: ${huerfanasFetch.join(', ')}`);
   else ok.push(`fetch coherente (${Object.keys(perfil.fetch).length} carpetas con mapeo)`);
+  if (aparte.length) ok.push(`fetch: ${aparte.join(', ')} se emite aparte, sin bloque propio en map`);
   if (sinFetch.length) {
     /** No es un fallo: codex y catalog se COMPONEN. Solo avisar de que no este documentado. */
     const noSonCompuestas = sinFetch.filter((k) => !['codex', 'catalog'].includes(k));
