@@ -1645,3 +1645,55 @@ digan los names, no antes.
 **Fallo propio corregido en esta bitacora:** la tabla del mapa decia «251 evaluados» tomando el
 contador de otra seccion; el total real es 449. Un recuento de la propia auditoria que no suma es
 el error 46 otra vez.
+
+### Sesion 2 - artefactos (sets y derived)
+
+Commits: `e737ee9`, `a071595`, `07a7444`, `0bd8713`, `187aab0`. Archivos: `sets` y `critRateEff`
+de la plantilla, `sets-cobertura.spec.ts`, `sets-condicionales.spec.ts`,
+`docs/sets-no-modelados.md`, `docs/sets-hallazgos.md` (detalle completo), y la entrada 89 de
+`docs/errores-cometidos.md`. **Ningun archivo del dataset ni del motor.**
+
+**Aviso:** `e737ee9` se llevo **seis** archivos, no tres: el indice es compartido y otras sesiones
+tenian preparados `docs/errores-cometidos.md`, `docs/personajes-hallazgos.md` y
+`tools/passives-inventory.mjs`. Su contenido quedo igual; solo entro en ese commit. La regla para
+no repetirlo es la entrada 89: `git commit -m ... -- <rutas>`.
+
+Medido, no heredado (`artifacts.json` contra la plantilla):
+
+| | |
+|---|---|
+| Sets en plantilla / en dataset | 63 / 63 |
+| Con 4pc declarado | **12** (el documento decia 8) |
+| Sin 4pc | 51 (81 %) — alarma roja a proposito |
+
+Corregido contra el texto del dataset:
+
+- **10 sets con el 2pc equivocado**: cuatro con `def_:18` donde dice ATK +18 %, dos con
+  `heal_`/`hp_` donde dice Energy Recharge +20 %, dos con `allDmg_` donde dice EM +80, Long Night's
+  Oath a `dmg_plunge_:25`, y Scroll of the Hero con `{}` (da energia, no es una stat).
+- **Shimenawa** (`allDmg_:50`) y **Desert Pavilion** (`allDmg_:20`, el numero era 40) pasan a
+  `dmg_normal_`/`dmg_charged_`/`dmg_plunge_`.
+- **Marechaussee** deja de dar `critRate_:36` fijo: el 4pc enciende `marechausseeBuff` y
+  `context.values.marechaussee_stacks` (0..3, defecto 3) multiplica 12 por carga en `critRateEff`.
+  La build con 3 cargas no cambia.
+
+Verificado: guarda nueva que coteja cada stat del 2pc contra el texto, **probada por mutacion**
+(reintroducir `def_` en Heart of the Furnace la pone roja); Marechaussee 12/24/36 tambien por
+mutacion (36 fijo -> `41 - 41`); 23 tests de sets y `equipped-from-good` en verde;
+`check:genres` OK (484 archivos); auditor 51 OK y **1 fallo ajeno** (`AUD-VAR-03`, 8 variables
+`*_dmg_` parciales en los perfiles -> Sesion 3).
+
+**Bloqueado, con su dueno:** contadores de Husk, Vermillion, Nymph, Vourukasha, Fragment y Long
+Night -> `context.values` (Sesion 5; Marechaussee demuestra que el mecanismo sirve); `granted*` de
+los sets de soporte -> objetivos (Sesion 4); dano plano de Clam, Song y Echoes, y Emblem (25 % de la
+recarga) -> cambio 3.4; `res_*` y `shield_` -> Sesion 5.
+
+**Dos hallazgos para otras sesiones:**
+
+1. `evaluar` **no aplica el contexto del tier**; solo `solve` y la fuerza bruta (`optimizer.ts:992`
+   y `:2436`). Medido con Marechaussee: 4 piezas y `marechaussee_stacks:1` sin pasar el condicional
+   dejan el CR en el base. Influye en la hoja de personaje, no en el ranking. Propuesta pendiente de
+   OK: que `evaluar` derive el contexto de los sets equipados igual que `contextoDeConteos`.
+2. `apps/web/src/features/optimizer/fixtures/good.json` **rompe `check:genres`** (`slotKey` con
+   ranuras de juego). La guardia pide `demo/` o exencion por regla, no por archivo.
+
