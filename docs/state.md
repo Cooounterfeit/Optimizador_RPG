@@ -6,6 +6,11 @@ Si algo de aqui contradice al codigo, manda el codigo: este archivo es una ayuda
 Ultima actualizacion: 2026-12-08 (Fase 0 del plan de paridad + Fase 1 arrancada).
 Ultimo bloque cerrado: **Fase 0**. Ver abajo.
 
+> **Trabajo en paralelo (2026-12-10).** Varias sesiones comparten este arbol. El registro del
+> bloque de **personajes** (pasivas, `declaradas`, `AUD-VAR-03`) esta en
+> `docs/sesion-3-personajes.md`, con sus commits, medidas y bloqueos. Si un commit no cuadra con
+> su mensaje, ese documento explica por que.
+
 ## CERRADO: Fase 0 del plan (desbloquear)
 
 **Los e2e existen y pasan.** Nunca se habian ejecutado en las sesiones anteriores y no sabia si
