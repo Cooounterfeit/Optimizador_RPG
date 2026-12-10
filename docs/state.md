@@ -649,10 +649,12 @@ apps/web/src/features/optimizer/referencia.ts
 .github/workflows/ci.yml
 ```
 
-**Lo que sigue en esta sesion:** el **3.3** (efectos de arma desde el texto de `weapons.json`) ya
-tiene el cambio concreto y su impacto en [`docs/3.3-efectos-de-arma.md`](./3.3-efectos-de-arma.md):
-funcion pura en `libs/inventory`, `entryPassives` con extras y dedupe, `weapons` cargado en el
-workspace y el mapa en `extensions.inventory`. **No toca el dataset.** Listo para aplicar.
+**Lo que sigue en esta sesion:** el **3.3** (efectos de arma desde el texto de `weapons.json`) tiene
+el diseno en [`docs/3.3-efectos-de-arma.md`](./3.3-efectos-de-arma.md), pero la revision le encontro
+**5 defectos**: el retorno temprano de `entryPassives` perderia 93 armas, hay dos puntos de creacion,
+42 efectos que faltan son condicionales, el valor se emparejaba con la etiqueta equivocada
+(Festering Desire daba `critRate_=16`) y hay estaticos no expresables. **No se aplica** hasta
+corregir el parser y revisar el diff arma por arma. **No toca el dataset.**
 
 **Lo ultimo que se estaba haciendo:** cerrar la **curva de nivel real** (hecho, arriba). Lo
 siguiente por impacto es **cerrar la Fase 8** con un numero real de GO: su suite de paridad ya
