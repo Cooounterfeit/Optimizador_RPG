@@ -9,14 +9,28 @@ Fecha: 2026-12-09 · Sesión 4 · Destinatario: sesión 3 (dueña de `declaradas
 | | |
 |---|---|
 | Constelaciones en el dataset | **816** en **136** personajes |
-| `+3 niveles de talento` (C3/C5) | **267** |
+| `+3 niveles de talento` (C3/C5) | **269** (267 con la frase estándar + Varka C3/C5, que la dice de otra forma) |
+| Marcadores sin constelación (Aloy C3/C5) | 2 |
 | Llevan un porcentaje | **256** |
 | Energía | 77 |
 | Sin número | 93 |
 | RES | 31 · Enfriamiento 28 · Escudo 26 · Curación 23 · Probabilidad 15 | 123 |
 
-**267 + 123 no son efectos declarables.** El "+3 niveles" no es un bono: es el nivel de talento
-que el jugador ya pone en la ficha. Duplicarlo como stat sería contar dos veces.
+Los 136 no son los 138 de `characters.json`: faltan **Manekin** y **Manekina**, los mismos dos que
+no tienen perfil en la plantilla. No tienen constelaciones porque no son personajes jugables.
+
+**816 − 256 = 560 no son candidatas**, según el reparto automático: 267 talento + 93 sin número +
+77 energía + 123 utilidad (RES, CD, escudo, curación, probabilidad) = 560. El "+3 niveles" no es un
+bono: es el nivel de talento que el jugador ya pone en la ficha, y declararlo como stat lo contaría
+dos veces.
+
+De esas 560, **269 son en realidad "+3 niveles"**: Varka C3 y C5 lo dicen con otra redacción
+("Increases Elemental Skill X Level by 3") y la regex no las reconoce, así que caen en otra cubeta.
+Aloy C3 y C5 no son un efecto: son el marcador de un personaje sin constelación ("The time has not
+yet come…"). Y Linnea C5 es un efecto real que no es "+3".
+
+**Las cubetas son un primer reparto, no un veredicto**, y por eso la lista se revisa a mano: la
+clasificación automática falla justo en los bordes que acabo de enumerar.
 
 Las **256 con porcentaje** son candidatas, no declaradas: el `%` no dice a qué pertenece. "30% of
 Physical DMG" es `physical_dmg_`; "50% chance" y "decreases the CD" también llevan número y no son
@@ -53,8 +67,10 @@ mano; no declara nada sola.
 ### a) Un efecto `stat` ignora `abilities`
 
 `optimizer.ts:318-339` recorre los efectos y empuja `[statId, value, esPorcentaje]` sin mirar
-`e.abilities`. La única lectura de `abilities` en el motor es para `flatDamage`
-(`declaradas-stats.spec.ts:116` lo prueba con `['normal']`).
+`e.abilities`. **`libs/core-engine` no tiene una sola referencia a `abilities`**: el filtro vive en
+la app, `apps/web/src/features/optimizer/hit-objectives.ts:277-278`, y solo lo aplica a los efectos
+`flatDamage` (`planos`) y `dmgBonus` (`bonos`). Los `stat` se consumen antes, en el motor, y allí no
+hay habilidad que valga.
 
 Consecuencia: **Neuvillette C2 no se puede declarar**. Un `stat: critDMG_ 42` subiría el crítico de
 *todos* los golpes, no solo del cargado, y el número saldría alto sin avisar. Es el peor modo de
@@ -117,8 +133,8 @@ ellas el efecto se aplica siempre (el motor, si el condicional no está declarad
 ]
 ```
 
-`Alhaitham` ya tiene entrada en `declaradas` por su A2: la C6 se añade a esa misma lista, no la
-reemplaza.
+`declaradas` solo tiene **dos** perfiles: Zhongli y Alhaitham (este con su `a2`). La C6 se añade a
+la lista de Alhaitham; **Eula no tiene entrada**, así que su clave es nueva.
 
 ## Verificación que debe acompañar la aplicación
 
