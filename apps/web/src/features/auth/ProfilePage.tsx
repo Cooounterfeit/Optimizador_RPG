@@ -94,7 +94,7 @@ export function ProfilePage() {
 
   async function leave() {
     await signOut();
-    navigate('/', { replace: true });
+    void navigate('/', { replace: true });
   }
 
   return (
