@@ -75,4 +75,13 @@ describe('refreshItemStats', () => {
     const suelta = pieza({ key: 'inventada', name: 'Inventada' });
     expect(refreshItemStats(suelta, catalog, rules)).toBe(suelta);
   });
+
+  /**
+   * Un import viejo puede no traer `key` y guardar el nombre con "· Lv. 90".
+   * Comparado entero no casa, y la pieza no se refrescaba: era el sintoma.
+   */
+  it('encuentra la entrada por el nombre sin el sufijo de nivel', () => {
+    const sinKey = pieza({ key: undefined, name: 'Star Blade · Lv. 10' });
+    expect(refreshItemStats(sinKey, catalog, rules).stats).toEqual({ power: 20, hp_: 35.2 });
+  });
 });

@@ -23,13 +23,28 @@ import type { InventoryCatalog } from './catalog.js';
 import { buscarEntrada, entryStats } from './entries.js';
 import type { InventoryRules } from './rules.js';
 
+/** El nombre sin el sufijo que pone el catalogo ("Nombre · Lv. 90"). */
+const nombreBase = (item: Item): string =>
+  String(item.name ?? '')
+    .split(' · ')[0]
+    .trim();
+
 /** Devuelve la misma pieza si no hay nada que recalcular. */
 export function refreshItemStats(
   item: Item,
   catalog: InventoryCatalog,
   rules: InventoryRules,
 ): Item {
-  const entrada = buscarEntrada(catalog, item.key ?? item.name);
+  /**
+   * `key` si existe; si no, el nombre SIN el sufijo de nivel.
+   *
+   * Un import viejo puede no traer `key`, y el nombre guardado es
+   * "Thrilling Tales of Dragon Slayers · Lv. 90". Comparado entero, no casa con
+   * ninguna entrada del catalogo y la pieza no se refrescaba nunca: era
+   * justamente el sintoma de "el HP no se actualiza".
+   */
+  const entrada =
+    buscarEntrada(catalog, item.key ?? '') ?? buscarEntrada(catalog, nombreBase(item));
   if (!entrada) return item;
 
   /** La ascension no vive en la pieza: se deriva del nivel con las reglas. */
