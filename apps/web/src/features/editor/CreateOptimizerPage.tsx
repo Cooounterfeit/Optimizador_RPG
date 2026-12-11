@@ -96,7 +96,7 @@ export function CreateOptimizerPage() {
       await games.save({ id: gameId, template });
       // A configuracion y no al workspace a secas: es lo que le falta hacer, y
       // es donde el aviso de creado tiene sentido.
-      navigate(`/optimizer/${gameId}/configuracion`, {
+      void navigate(`/optimizer/${gameId}/configuracion`, {
         replace: true,
         state: { created: true },
       });

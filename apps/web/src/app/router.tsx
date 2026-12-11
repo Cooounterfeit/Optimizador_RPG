@@ -6,7 +6,8 @@ import { ImportOptimizerPage } from '../features/catalog/ImportOptimizerPage';
 import { LoginPage } from '../features/auth/LoginPage';
 import { ProfilePage } from '../features/auth/ProfilePage';
 import { RegisterPage } from '../features/auth/RegisterPage';
-import { RedirectIfSignedIn, RequireSession } from '../features/auth/guards';
+import { RedirectIfSignedIn, RequireAdmin, RequireSession } from '../features/auth/guards';
+import { AdminPage } from '../features/admin/AdminPage';
 import { CreateOptimizerPage } from '../features/editor/CreateOptimizerPage';
 import { OptimizerWorkspace } from '../features/optimizer/workspace/OptimizerWorkspace';
 import { AppLayout } from './AppLayout';
@@ -38,6 +39,16 @@ export const routes = createBrowserRouter([
         element: (
           <RequireSession>
             <ProfilePage />
+          </RequireSession>
+        ),
+      },
+      {
+        path: 'admin',
+        element: (
+          <RequireSession>
+            <RequireAdmin>
+              <AdminPage />
+            </RequireAdmin>
           </RequireSession>
         ),
       },

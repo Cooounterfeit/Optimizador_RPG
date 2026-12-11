@@ -38,7 +38,7 @@ export function LoginPage() {
 
     try {
       await signIn(email.trim(), password);
-      navigate(safeNext(params.get('next')), { replace: true });
+      void navigate(safeNext(params.get('next')), { replace: true });
     } catch (cause) {
       setError(authErrorMessage(cause));
     } finally {

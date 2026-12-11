@@ -116,7 +116,9 @@ export function CompareBar({
 
   return (
     <section className="border-t border-line">
+      {/* Atajo de raton: el teclado abre y cierra con el boton de dentro (aria-expanded). */}
       <div
+        role="presentation"
         onClick={(event) => surfaceToggle(event.target, () => setOpen((current) => !current))}
         className="flex cursor-pointer flex-wrap items-center gap-x-3 gap-y-2 bg-surface px-4 py-2 transition-colors hover:bg-raised"
       >

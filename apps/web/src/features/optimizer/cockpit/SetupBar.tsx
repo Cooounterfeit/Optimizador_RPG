@@ -100,7 +100,9 @@ export function SetupBar({
 
   return (
     <div className="sticky top-16 z-30 -mx-4 bg-background px-4 pt-1">
+      {/* Atajo de raton: el teclado pliega la hoja con el boton de la barra (aria-expanded). */}
       <div
+        role="presentation"
         onClick={(event) => surfaceToggle(event.target, onToggleSheet)}
         className={`flex min-h-[60px] cursor-pointer flex-wrap items-center gap-x-5 gap-y-2 border border-line bg-surface px-3.5 py-2 transition-colors hover:bg-raised ${
           sheetOpen ? 'rounded-t-[4px] border-b-transparent' : 'rounded-[4px]'

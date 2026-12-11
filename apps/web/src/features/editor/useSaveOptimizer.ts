@@ -132,7 +132,7 @@ export function useSaveOptimizer(
           : 'ready';
 
   const goSignIn = useCallback(() => {
-    navigate(`/login?next=${encodeURIComponent(location.pathname)}`);
+    void navigate(`/login?next=${encodeURIComponent(location.pathname)}`);
   }, [navigate, location.pathname]);
 
   const save = useCallback(

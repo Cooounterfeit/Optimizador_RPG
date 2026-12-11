@@ -87,7 +87,9 @@ export function Dialog({
   }, [onClose]);
 
   return (
+    // El fondo es un atajo de raton; con teclado se cierra con Escape.
     <div
+      role="presentation"
       className="fixed inset-0 z-50 flex items-center justify-center bg-[oklch(0_0_0/0.6)] px-6"
       onMouseDown={(event) => {
         // Solo el fondo: un arrastre que empieza dentro no deberia cerrarlo.
