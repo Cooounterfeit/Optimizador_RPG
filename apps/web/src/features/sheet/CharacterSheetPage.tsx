@@ -10,6 +10,7 @@ import { cn } from '../../lib/cn';
 import { EmptyState } from '../catalog/components/EmptyState';
 import { useDataset } from '../datasets/useDataset';
 import { CharacterPickerDialog } from '../game/CharacterPicker';
+import { itemFitsProfile } from '../game/equipped-from-good';
 import { useEquipment } from '../game/useEquipment';
 import { useProfileBase } from '../game/useProfileBase';
 import { LevelHistoryPanel } from '../optimizer/LevelHistoryPanel';
@@ -133,9 +134,21 @@ export function CharacterSheetPage() {
 
   const level = currentLevel(template, profile);
   const openSlotDef = template.slots.find((slot) => slot.id === openSlot);
+  /**
+   * Una pieza solo vale si el perfil cumple sus `requires`.
+   *
+   * Sin esto, el selector de arma ofrecia espadas, lanzas y arcos a un catalizador:
+   * filtraba solo por ranura. `requires` es contrato (`{ wt_sword: 1 }`) y los flags
+   * viven en el `base` hidratado del perfil, asi que la comprobacion es generica.
+   */
+  const baseDelPerfil = profile.base ?? {};
+  const cumpleRequisitos = (item: (typeof items)[number]): boolean =>
+    itemFitsProfile(item, baseDelPerfil);
   const picked = openSlotDef
     ? items.filter(
-        (item) => item.slot === openSlotDef.id || item.slots?.includes(openSlotDef.id),
+        (item) =>
+          (item.slot === openSlotDef.id || item.slots?.includes(openSlotDef.id)) &&
+          cumpleRequisitos(item),
       )
     : [];
   const save = async (next: Equipment) => {
