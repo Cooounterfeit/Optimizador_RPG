@@ -21,8 +21,8 @@ const messageOf = (cause: unknown): string =>
  * Carga bajo demanda el catalogo apuntado por la plantilla. Solo las pantallas
  * que lo necesitan montan este hook; el resto del optimizador no lo descarga.
  */
-export function useInventoryCatalog(template: GameTemplate) {
-  const pointer = useMemo(() => inventoryPointer(template), [template]);
+export function useInventoryCatalog(template: GameTemplate | undefined) {
+  const pointer = useMemo(() => (template ? inventoryPointer(template) : null), [template]);
   const [attempt, setAttempt] = useState(0);
   const [state, setState] = useState<InventoryCatalogState>({
     status: pointer ? 'loading' : 'idle',
@@ -41,7 +41,7 @@ export function useInventoryCatalog(template: GameTemplate) {
 
     // La clave incluye el juego: un catalogo embebido vive dentro de la
     // plantilla, asi que sin esto dos juegos distintos compartirian entrada.
-    loadInventoryCatalog(pointer, fetch, template.gameId)
+    loadInventoryCatalog(pointer, fetch, template?.gameId ?? '')
       .then((catalog) => {
         if (alive) setState({ status: 'ready', catalog, error: null });
       })
@@ -52,7 +52,7 @@ export function useInventoryCatalog(template: GameTemplate) {
     return () => {
       alive = false;
     };
-  }, [pointer, attempt, template.gameId]);
+  }, [pointer, attempt, template?.gameId]);
 
   const retry = useCallback(() => setAttempt((value) => value + 1), []);
 

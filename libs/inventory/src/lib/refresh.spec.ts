@@ -1,0 +1,78 @@
+import { describe, expect, it } from 'vitest';
+
+import type { Item } from '@zenith/shared-types';
+
+import type { InventoryCatalog } from './catalog';
+import { refreshItemStats } from './refresh';
+import { InventoryRulesSchema, type InventoryRules } from './rules';
+
+const rules: InventoryRules = InventoryRulesSchema.parse({
+  format: 'good',
+  weaponSlot: 'weapon',
+  rarities: [1, 2, 3, 4, 5],
+  artifactLevelRange: { min: 0, max: 20 },
+  itemLevelRange: { min: 0, max: 99 },
+  ascensionLevels: [5, 10],
+});
+
+const catalog: InventoryCatalog = {
+  kind: 'inventory',
+  entries: [
+    {
+      key: 'star-blade',
+      name: 'Star Blade',
+      rarity: 5,
+      type: 'blade',
+      slot: 'weapon',
+      maxLevel: 10,
+      stats: {
+        power: { base: 10, curve: 'growth' },
+        hp_: { base: 0.0766, curve: 'crit', percent: true },
+      },
+    },
+  ],
+  curves: { '1': { growth: 1, crit: 1 }, '10': { growth: 2, crit: 4.594 } },
+};
+
+const pieza = (extra: Partial<Item> = {}): Item =>
+  ({
+    id: 'p1',
+    slot: 'weapon',
+    setId: null,
+    name: 'Star Blade · Lv. 10',
+    key: 'star-blade',
+    rarity: 5,
+    level: 10,
+    stats: { power: 999 },
+    location: 'Vodyanitsa',
+    lock: true,
+    ...extra,
+  }) as Item;
+
+describe('refreshItemStats', () => {
+  /**
+   * El caso real: la pieza se guardo cuando el catalogo no traia el substat de HP.
+   * Al recargar debe aparecer, sin tocar nada mas.
+   */
+  it('anade el stat que el catalogo trae y la pieza guardada no tenia', () => {
+    const refrescada = refreshItemStats(pieza(), catalog, rules);
+    expect(refrescada.stats).toEqual({ power: 20, hp_: 35.2 });
+  });
+
+  it('conserva dueño, candado, id y nivel', () => {
+    const refrescada = refreshItemStats(pieza(), catalog, rules);
+    expect(refrescada).toMatchObject({
+      id: 'p1',
+      location: 'Vodyanitsa',
+      lock: true,
+      level: 10,
+      key: 'star-blade',
+    });
+  });
+
+  /** Una pieza de demo o de una tabla pegada no la conoce el catalogo: no se toca. */
+  it('devuelve la misma pieza si el catalogo no la conoce', () => {
+    const suelta = pieza({ key: 'inventada', name: 'Inventada' });
+    expect(refreshItemStats(suelta, catalog, rules)).toBe(suelta);
+  });
+});
