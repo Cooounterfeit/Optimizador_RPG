@@ -10,7 +10,6 @@ import {
 import { useParams } from 'react-router-dom';
 
 import { hidratarPerfiles, talentVarsOf, type TalentVar } from '@zenith/datasets';
-import { inventoryRules, refreshItemStats } from '@zenith/inventory';
 import {
   GameTemplateSchema,
   type GameTemplate,
@@ -27,7 +26,6 @@ import {
   useInventory,
   type UseInventoryResult,
 } from '../../inventory/useInventory';
-import { useInventoryCatalog } from '../../inventory/useInventoryCatalog';
 import {
   useSkillSelection,
   type SkillSelectionStatus,
@@ -220,25 +218,7 @@ export function OptimizerWorkspaceProvider({
     await getGameRepository().save({ id: parsed.data.gameId, template: parsed.data });
     setEdited(parsed.data);
   }, []);
-  /**
-   * Las piezas guardadas conservan los stats del dia que se importaron. Con el
-   * catalogo delante se recalculan al leerlas, asi una mejora del catalogo llega
-   * a un inventario de 3.000 objetos sin pedirle a nadie que lo reimporte.
-   */
-  const catalogoHook = useInventoryCatalog(plantilla);
-  const catalogo = catalogoHook.status === 'ready' ? catalogoHook.catalog : null;
-  const reglasInventario = useMemo(
-    () => (plantilla ? inventoryRules(plantilla) : null),
-    [plantilla],
-  );
-  const refrescarInventario = useCallback(
-    (items: Item[]) =>
-      catalogo && reglasInventario
-        ? items.map((item) => refreshItemStats(item, catalogo, reglasInventario))
-        : items,
-    [catalogo, reglasInventario],
-  );
-  const inventory = useInventory(plantilla?.gameId, refrescarInventario);
+  const inventory = useInventory(plantilla?.gameId);
   const { selection, save, status, error } = useSkillSelection(plantilla);
 
   /**
