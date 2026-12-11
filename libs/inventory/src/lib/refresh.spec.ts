@@ -98,4 +98,20 @@ describe('refreshItemStats', () => {
     const original = pieza();
     expect(refreshItemStats(original, roto, rules)).toBe(original);
   });
+
+  /**
+   * EL FALLO REAL: un artefacto tambien se refrescaba. Su `key` es el nombre del
+   * set, que casa con una entrada de set sin `stats`, y la pieza se quedaba con
+   * aporte cero: la ficha enseñaba los numeros del personaje desnudo.
+   */
+  it('no toca los artefactos: sus substats viven en la pieza', () => {
+    const flor = pieza({
+      id: 'flor',
+      slot: 'flower',
+      key: 'tenacity-of-the-millelith',
+      name: 'Tenacity of the Millelith · +20',
+      stats: { hp: 4780, hp_: 46.6 },
+    });
+    expect(refreshItemStats(flor, catalog, rules)).toBe(flor);
+  });
 });

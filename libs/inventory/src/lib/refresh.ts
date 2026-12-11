@@ -45,6 +45,16 @@ export function refreshItemStats(
    */
   try {
     /**
+     * SOLO ARMAS.
+     *
+     * Un artefacto guarda sus substats en la PIEZA; el catalogo solo tiene la
+     * principal. Recalcularlo las borraria. Y su `key` es el nombre del set, que
+     * puede casar con una entrada de set sin `stats`: la pieza se quedaba con
+     * aporte CERO y la ficha enseñaba los numeros del personaje. Ese fue el fallo.
+     */
+    if (rules.weaponSlot && item.slot !== rules.weaponSlot) return item;
+
+    /**
      * `key` si existe; si no, el nombre SIN el sufijo de nivel.
      *
      * Un import viejo puede no traer `key`, y el nombre guardado es
