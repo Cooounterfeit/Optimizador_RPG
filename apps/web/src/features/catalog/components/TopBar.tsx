@@ -2,6 +2,7 @@ import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-do
 
 import { Button } from '../../../components/ui/Button';
 import { SearchInput } from '../../../components/ui/SearchInput';
+import { adminCopy } from '../../admin/copy';
 import { useAuth } from '../../auth/AuthProvider';
 import { copy } from '../copy';
 import { monogram } from '../monogram';
@@ -24,12 +25,12 @@ export function TopBar() {
       return;
     }
 
-    navigate({ pathname: '/', search: next.toString() });
+    void navigate({ pathname: '/', search: next.toString() });
   };
 
   const leave = async () => {
     await signOut();
-    navigate('/', { replace: true });
+    void navigate('/', { replace: true });
   };
 
   return (
@@ -147,6 +148,14 @@ export function TopBar() {
               >
                 {copy.profile.title}
               </Link>
+              {user.isAdmin ? (
+                <Link
+                  to="/admin"
+                  className="block rounded-[2px] px-3 py-2 text-[12.5px] text-muted-foreground transition-colors hover:bg-surface hover:text-foreground"
+                >
+                  {adminCopy.menu}
+                </Link>
+              ) : null}
               <button
                 type="button"
                 onClick={leave}
