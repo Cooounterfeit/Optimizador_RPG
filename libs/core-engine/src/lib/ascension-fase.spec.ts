@@ -42,7 +42,7 @@ describe('la fase de ascension sale del perfil, no del nivel', () => {
     base: {
       hp: 100,
       curve_hp: 11.845476107,
-      curveType_hp: 'CURVA_A',
+      curveType_hp: 'CURVA_A' as unknown as number,
       level: 80,
       ...(ascension === undefined ? {} : { ascension }),
     },

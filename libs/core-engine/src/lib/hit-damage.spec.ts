@@ -46,13 +46,6 @@ const dataset = {
   ],
 };
 
-const regla = {
-  dataset: 'talents',
-  levelContext: 'talent_level',
-  abilities: ['normal', 'burst'],
-  prefix: 't',
-};
-
 /**
  * Plantilla con UN objetivo que multiplica el stat por el multiplicador.
  *

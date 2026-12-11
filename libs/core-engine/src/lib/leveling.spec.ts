@@ -40,13 +40,13 @@ describe('1. ejemplo del Jira', () => {
     expect(r.ok, 'proyecta al nivel 15').toBe(true);
     if (!r.ok) return;
     expect(close(r.base.fuerza, 28), `Fuerza 20 -> 28 (${r.base.fuerza})`).toBe(true);
-    expect(close(r.base.fuerza - guerrero.base.fuerza, 8), 'diferencia +8').toBe(true);
+    expect(close(r.base.fuerza - guerrero.base!.fuerza, 8), 'diferencia +8').toBe(true);
     expect(close(r.base.destreza, 20), 'Destreza 15 -> 20').toBe(true);
     expect(close(r.base.inteligencia, 14), 'Inteligencia 12 -> 14').toBe(true);
     expect(r.base.nivel).toBe(15);
   });
   it('no modifica el perfil original', () => {
-    expect(guerrero.base.fuerza).toBe(20);
+    expect(guerrero.base!.fuerza).toBe(20);
   });
   it('nivel actual 10', () => {
     expect(currentLevel(t, guerrero)).toBe(10);
@@ -235,7 +235,7 @@ describe('8. reparto automatico', () => {
       const N = 6 + (caso % 10);
       let mejor = -Infinity;
       for (let i = 0; i <= N; i++) for (let j = 0; i + j <= N; j++) {
-        mejor = Math.max(mejor, f({ ...p8.base, a: p8.base.a + i, b: p8.base.b + j, c: p8.base.c + N - i - j }));
+        mejor = Math.max(mejor, f({ ...p8.base!, a: p8.base!.a + i, b: p8.base!.b + j, c: p8.base!.c + N - i - j }));
       }
       const r = allocatePoints(t8, p8, 1 + N, f);
       const pr = projectProfile(t8, p8, 1 + N, r.alloc);
@@ -246,7 +246,7 @@ describe('8. reparto automatico', () => {
   });
   it('salta la meseta: 4 a fuerza para el umbral y el resto a lo que suma', () => {
     const umbral = (b: Record<string, number>) => (b.a >= 20 ? 100 : 0) + b.b;
-    const r2 = allocatePoints(t8, { ...p8, base: { ...p8.base, a: 16 } }, 9, umbral);
+    const r2 = allocatePoints(t8, { ...p8, base: { ...p8.base!, a: 16 } }, 9, umbral);
     expect((r2.alloc.a ?? 0) === 4 && (r2.alloc.b ?? 0) === 4, JSON.stringify(r2.alloc)).toBe(true);
   });
   it('cubre el requisito (c 2 -> 5) y reparte lo que sobra', () => {
@@ -281,11 +281,11 @@ describe('9. ejemplo ARPG (niveles por puntos y curvas)', () => {
     const ms = performance.now() - t0;
     const p9 = projectProfile(ts9, g9, 90, r9.alloc);
     expect(p9.ok && p9.base.fuerza >= 54, JSON.stringify(r9.alloc)).toBe(true);
-    expect(p9.ok && sc(p9.base) > sc(g9.base)).toBe(true);
+    expect(p9.ok && sc(p9.base!) > sc(g9.base!)).toBe(true);
     expect(r9.leftover).toBe(0);
     // Vida por Vigor: 27 -> 1000, 50 -> 1400.
     const tanque = needs(scorer(ts9, it9, {}, 'guerrero', {}, 'tanque'), 'scorer de tanque');
-    expect(tanque({ ...g9.base, vigor: 50 }) > tanque(g9.base)).toBe(true);
+    expect(tanque({ ...g9.base!, vigor: 50 }) > tanque(g9.base!)).toBe(true);
     expect(ms < 3000, `${ms.toFixed(0)} ms`).toBe(true);
   });
 });

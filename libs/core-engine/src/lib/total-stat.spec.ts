@@ -24,7 +24,7 @@ describe('el total de un stat es el derivado, no finalStats', () => {
   const evaluar = (formula: string, valores: Record<string, number>) => {
     const nombres = Object.keys(valores);
     const idx = new Map(nombres.map((n, i) => [n, i]));
-    return compileFormula(formula, idx)(nombres.map((n) => valores[n]));
+    return compileFormula(formula, idx)(new Float64Array(nombres.map((n) => valores[n])));
   };
 
   /** Los tres sumandos del desglose de GO para Eula. */

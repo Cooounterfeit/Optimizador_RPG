@@ -82,21 +82,21 @@ describe('contexto resuelto desde el dataset', () => {
    */
   it('el nivel 10 usa el indice 9, no el 10', () => {
     const r = solve(pedir(plantilla(true), { talentValues: { 'normal.charged.dmg': SERIE } }));
-    expect(r.stats.context.mult).toBe(9);
+    expect(r.stats.context!.mult).toBe(9);
   });
 
   it('el nivel 1 usa el indice 0', () => {
     const r = solve(
       pedir(plantilla(true), { talentValues: { 'normal.charged.dmg': SERIE }, context: { talent_level: 1 } }),
     );
-    expect(r.stats.context.mult).toBe(0);
+    expect(r.stats.context!.mult).toBe(0);
   });
 
   it('el nivel 15 usa el indice 14, sin salirse del array', () => {
     const r = solve(
       pedir(plantilla(true), { talentValues: { 'normal.charged.dmg': SERIE }, context: { talent_level: 15 } }),
     );
-    expect(r.stats.context.mult).toBe(14);
+    expect(r.stats.context!.mult).toBe(14);
   });
 
   it('cambia el resultado al cambiar de nivel', () => {
@@ -112,18 +112,18 @@ describe('contexto resuelto desde el dataset', () => {
   /** Si falta el dataset, cae al `default` en vez de dar 0. */
   it('sin talentValues cae al default, no a cero', () => {
     const r = solve(pedir(plantilla(true)));
-    expect(r.stats.context.mult).toBe(0);
+    expect(r.stats.context!.mult).toBe(0);
     const t = plantilla(true);
     t.context!.values.mult.default = 3;
     const r2 = solve(pedir(t));
-    expect(r2.stats.context.mult).toBe(3);
+    expect(r2.stats.context!.mult).toBe(3);
   });
 
   it('si el dataset no trae esa ruta, usa el default', () => {
     const t = plantilla(true);
     t.context!.values.mult.default = 3;
     const r = solve(pedir(t, { talentValues: { 'otra.ruta': SERIE } }));
-    expect(r.stats.context.mult).toBe(3);
+    expect(r.stats.context!.mult).toBe(3);
   });
 
   /** Lo que eligio el usuario manda sobre el dataset. */
@@ -131,14 +131,14 @@ describe('contexto resuelto desde el dataset', () => {
     const r = solve(
       pedir(plantilla(true), { talentValues: { 'normal.charged.dmg': SERIE }, context: { mult: 42 } }),
     );
-    expect(r.stats.context.mult).toBe(42);
+    expect(r.stats.context!.mult).toBe(42);
   });
 });
 
 describe('una plantilla sin `from` no cambia', () => {
   it('usa su default aunque le pasen talentValues', () => {
     const r = solve(pedir(plantilla(false), { talentValues: { 'normal.charged.dmg': SERIE } }));
-    expect(r.stats.context.mult).toBe(2);
+    expect(r.stats.context!.mult).toBe(2);
     expect(r.builds[0].score).toBeCloseTo(2, 5);
   });
 });
