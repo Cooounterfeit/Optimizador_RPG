@@ -108,6 +108,22 @@ export const SolveRequestSchema = z.object({
    * nivel): sin limite no hay asignacion que optimizar.
    */
   optimizeSkills: z.boolean().optional(),
+  /**
+   * Valores del dataset del personaje, ya resueltos por ruta.
+   *
+   * POR QUE AQUI Y NO SE DESCARGA EN EL MOTOR
+   * -----------------------------------------
+   * El motor no tiene red ni sabe que es un dataset: recibe datos. Quien carga
+   * el `talents.json` (o el que sea) es la app, que ya lo descarga y lo cachea.
+   *
+   * La clave es la MISMA ruta que declara `context.values[].from.path`
+   * (`normal.charged.dmg`), y el valor es la serie completa por nivel de
+   * talento. El motor elige la posicion con `ctx_talent_level`.
+   *
+   * Opcional y aditivo: si falta, cada contexto con `from` cae a su `default`,
+   * que es el comportamiento anterior. Una plantilla sin `from` no nota nada.
+   */
+  talentValues: z.record(z.string(), z.array(z.number())).optional(),
 });
 
 export type SolveRequest = z.infer<typeof SolveRequestSchema>;

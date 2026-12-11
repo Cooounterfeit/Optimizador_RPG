@@ -14,6 +14,7 @@ en [`Fase 2/Evidencias/`](../Fase%202/Evidencias/README.md), fuera de esta carpe
 
 | Documento | Qué responde |
 |---|---|
+| [`state.md`](./state.md) | en qué punto está el trabajo ahora mismo: hecho, pendiente y lo que no hay que reabrir |
 | [`arquitectura.md`](./arquitectura.md) | cómo está construido: capas, componentes y despliegue |
 | [`modelo-de-datos.md`](./modelo-de-datos.md) | modelo relacional, normalización y reglas de integridad |
 | [`uml.md`](./uml.md) | diagrama de clases y secuencia de las dos funcionalidades principales |

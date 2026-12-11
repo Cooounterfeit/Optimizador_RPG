@@ -26,3 +26,10 @@ test('el hub sigue mostrando las tarjetas', async ({ page }) => {
   await expect(page.locator('article')).toHaveCount(13);
   await expect(page.getByText('Sign in')).toBeVisible();
 });
+
+test('el panel de administracion sin cuentas no expone nada', async ({ page }) => {
+  await page.goto('/admin');
+
+  await expect(page.getByRole('heading', { name: 'Accounts are not configured' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Admin dashboard' })).toHaveCount(0);
+});

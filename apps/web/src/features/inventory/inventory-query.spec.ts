@@ -142,6 +142,47 @@ describe('queryInventory', () => {
     queryInventory(tpl(), original, q({ sort: 'level' }));
     expect(original).toEqual(copia);
   });
+
+  /**
+   * Orden por roll value.
+   *
+   * Las magnitudes son las reales: critRate de 5★ tiene 4 escalones
+   * (2,7 / 3,1 / 3,5 / 3,9) y se cuentan tiradas con `round(value / initial)`.
+   */
+  describe('por roll value', () => {
+    const conTiradas = (id: string, name: string, tiradas: number, base = 3.1): Item =>
+      pieza({
+        id,
+        name,
+        rarity: 5,
+        level: 20,
+        totalRolls: 8,
+        substats: [{ key: 'critRate_', value: base * tiradas, initialValue: base }],
+      } as never);
+
+    it('ordena de mejor a peor', () => {
+      const items = [
+        conTiradas('a', 'Mala', 2),
+        conTiradas('b', 'Buena', 6),
+        conTiradas('c', 'Media', 4),
+      ];
+      const r = queryInventory(tpl(), items, q({ sort: 'rollValue', ascending: false }));
+      expect(r.map((i) => i.name)).toEqual(['Buena', 'Media', 'Mala']);
+    });
+
+    /**
+     * Una pieza sin `initialValue` no se puede puntuar. Va al final en orden
+     * descendente, no colada entre las buenas por un 0 implicito.
+     */
+    it('las piezas sin datos van al final', () => {
+      const items = [
+        pieza({ id: 'x', name: 'SinDatos', rarity: 5, level: 20 }),
+        conTiradas('b', 'ConDatos', 4),
+      ];
+      const r = queryInventory(tpl(), items, q({ sort: 'rollValue', ascending: false }));
+      expect(r.map((i) => i.name)).toEqual(['ConDatos', 'SinDatos']);
+    });
+  });
 });
 
 describe('availableFacets', () => {

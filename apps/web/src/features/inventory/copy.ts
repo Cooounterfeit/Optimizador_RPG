@@ -86,6 +86,7 @@ export const inventoryCopy = {
      * desplegables para ver "las mejores primero".
      */
     sorts: [
+      { value: 'rollValue:desc', label: 'Roll value, high to low' },
       { value: 'name:asc', label: 'Name A–Z' },
       { value: 'name:desc', label: 'Name Z–A' },
       { value: 'level:desc', label: 'Level, high to low' },
@@ -118,6 +119,9 @@ export const inventoryCopy = {
     slot: 'Slot',
     set: 'Set',
     level: 'Level',
+    rollValue: 'RV',
+    rollValueHint:
+      'Roll value: how many useful rolls the piece has, against the rolls it carries. Counted over every substat, not only the ones a specific character wants.',
     stats: 'Stats',
     actions: 'Actions',
   },

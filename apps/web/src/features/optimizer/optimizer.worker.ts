@@ -134,14 +134,24 @@ scope.onmessage = (event: MessageEvent<WorkerIn>) => {
   if (message.type === 'evaluate') {
     try {
       // La peticion ya trae la base efectiva del perfil: el motor no relee la plantilla.
+      /**
+       * `talentValues` y `context` HACEN FALTA aqui.
+       *
+       * Un objetivo que resuelve su multiplicador con `from` los necesita; sin
+       * ellos cae a su `default` (0) y el golpe sale 0 sin ningun error. Ya
+       * viajan en la peticion, solo habia que pasarlos.
+       */
       const evaluation = evaluar(
         message.request.template,
         message.request.items,
         message.equipment,
         message.request.profileId,
         message.request.skills ?? {},
-        message.request.context,
-        message.request.effects,
+        {
+          ...(message.request.talentValues ? { talentValues: message.request.talentValues } : {}),
+          ...(message.request.context ? { context: message.request.context } : {}),
+          ...(message.request.effects ? { effects: message.request.effects } : {}),
+        },
       );
       if (typeof evaluation === 'string') {
         scope.postMessage({ type: 'evaluateError', message: evaluation } satisfies WorkerOut);

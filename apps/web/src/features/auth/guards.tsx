@@ -23,6 +23,18 @@ export function RequireSession({ children }: { children: ReactNode }) {
   return <>{children}</>;
 }
 
+/**
+ * Solo administradores. Va DENTRO de `RequireSession`, que ya resuelve la carga
+ * y la falta de sesion. A un usuario normal se le manda al hub sin explicar que
+ * existe la pagina. Esto es solo interfaz: lo que protege los datos es la RLS
+ * (`is_admin()`), asi que saltarse esta guarda no da acceso a nada.
+ */
+export function RequireAdmin({ children }: { children: ReactNode }) {
+  const { user } = useAuth();
+  if (!user?.isAdmin) return <Navigate to="/" replace />;
+  return <>{children}</>;
+}
+
 /** Con sesion abierta, /login y /registro vuelven al destino o al hub. */
 export function RedirectIfSignedIn({ children }: { children: ReactNode }) {
   const { status } = useAuth();

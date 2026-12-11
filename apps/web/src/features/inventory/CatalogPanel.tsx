@@ -15,6 +15,7 @@ import { inventoryCopy } from './copy';
 import { ItemGlyph } from './ItemGlyph';
 import { ModifierPicker } from './ModifierPicker';
 import { useInventoryCatalog } from './useInventoryCatalog';
+import { useWeaponEffects, stacksCondDe } from './useWeaponEffects';
 
 interface CatalogPanelProps {
   template: GameTemplate;
@@ -26,6 +27,11 @@ const controlClass =
 
 export function CatalogPanel({ template, onAdd }: CatalogPanelProps) {
   const inventory = useInventoryCatalog(template);
+  /**
+   * El mismo resolvedor que usa la importacion. Si solo se cableara uno de los dos, la misma arma
+   * daria un numero distinto segun entrara por el archivo o por el catalogo.
+   */
+  const weaponEffects = useWeaponEffects(template);
   const rules = inventoryRules(template);
   const [view, setView] = useState<'entries' | 'sets'>('entries');
   const [query, setQuery] = useState('');
@@ -115,6 +121,8 @@ export function CatalogPanel({ template, onAdd }: CatalogPanelProps) {
         weaponSlot,
         undefined,
         undefined,
+        weaponEffects(key, 1),
+        stacksCondDe(template),
         draftModifiers,
       );
       if (!item) throw new Error(inventoryCopy.catalog.entryError);

@@ -186,8 +186,22 @@ describe('CharacterSheetPage', () => {
     useTemplate();
     renderPage();
 
-    const pestanas = await screen.findAllByRole('tab');
-    expect(pestanas.map((p) => p.textContent)).toEqual([
+    /**
+     * Las pestanas se RE-CONSULTAN siempre; nunca se guarda un nodo.
+     *
+     * `findAllByRole` devuelve los nodos que habia en ese instante. Con la
+     * corrida completa y cobertura, el worker de este archivo se queda sin turno
+     * de CPU justo cuando la hoja ya esta montada: React vuelve a pintar por
+     * detras y la referencia guardada deja de ser la que responde a los clics.
+     * El sintoma medido fue exactamente ese: el nodo del `fireEvent` seguia en el
+     * documento (`isConnected === true`, el mismo objeto), pero el clic no llegaba
+     * a React y `aria-selected` se quedaba en `'false'` los 15 s del `waitFor`.
+     * Aislada pasaba porque no habia esa ventana. Consultar por rol en cada uso
+     * elimina la referencia obsoleta de la ecuacion.
+     */
+    const pestana = (label: string): HTMLElement => screen.getByRole('tab', { name: label });
+
+    expect((await screen.findAllByRole('tab')).map((p) => p.textContent)).toEqual([
       sheetCopy.tabs.equipment,
       sheetCopy.tabs.levels,
       sheetCopy.tabs.talents,
@@ -195,18 +209,18 @@ describe('CharacterSheetPage', () => {
     ]);
 
     // La de equipo arranca seleccionada y es la unica con su panel visible.
-    expect(pestanas[0].getAttribute('aria-selected')).toBe('true');
+    expect(pestana(sheetCopy.tabs.equipment).getAttribute('aria-selected')).toBe('true');
     expect(screen.getByRole('tabpanel', { name: sheetCopy.tabs.equipment })).toBeTruthy();
 
-    fireEvent.click(pestanas[3]);
     /**
-     * `waitFor`, no una lectura directa: el clic programa el estado y React lo
-     * aplica en el siguiente flush. Leerlo en el mismo tick devuelve el valor
-     * anterior y la prueba falla de forma intermitente segun la carga, que es
-     * justo lo que paso en CI.
+     * El clic va FUERA del `waitFor`: un efecto dentro de su callback se repite
+     * en cada reintento, que es lo que marca el analisis estatico y lo que
+     * disimula un fallo real. El nodo se consulta de nuevo al pulsar y otra vez
+     * al comprobar, asi que no hay referencia obsoleta que perder.
      */
+    fireEvent.click(pestana(sheetCopy.tabs.constellations));
     await waitFor(() =>
-      expect(pestanas[3].getAttribute('aria-selected')).toBe('true'),
+      expect(pestana(sheetCopy.tabs.constellations).getAttribute('aria-selected')).toBe('true'),
     );
     expect(screen.getByRole('tabpanel', { name: sheetCopy.tabs.constellations })).toBeTruthy();
   });

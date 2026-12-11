@@ -1,6 +1,7 @@
 import type { Ally, GameTemplate, Item, SkillSelection, TeamDef } from '@zenith/shared-types';
 
 import { solve } from './optimizer.js';
+import { currentLevel, projectProfile } from './leveling.js';
 
 /**
  * Buffs del equipo
@@ -69,6 +70,8 @@ function evaluarAliado(
   ally: Ally,
   build: Record<string, string> | undefined,
   objectiveId: string,
+  ctxElegido: Record<string, number> = {},
+  talentosDeAliado?: (profileId: string) => Record<string, number[]> | undefined,
 ): { values: Record<string, number>; avisos: string[] } {
   const avisos: string[] = [];
   if (!build || Object.keys(build).length === 0) {
@@ -126,8 +129,62 @@ function evaluarAliado(
      * formula falla con "variable desconocida" y el buff vale 0 en silencio.
      */
     const perfil = tpl.baseProfiles.find((p) => p.id === ally.profileId);
-    for (const [k, v] of Object.entries(perfil?.base ?? {})) {
+    /**
+     * Los `base_*` del aliado tienen que ser los de SU nivel, no los del nivel 1.
+     *
+     * El buff real depende de eso: Bennett da "56 % del ATK base de Bennett", y
+     * su ATK base al 90 no es el del nivel 1. Se midio antes de esto: el buff
+     * salia 16.15 en vez de 192.5, doce veces menos, y nadie lo veia porque el
+     * numero era plausible.
+     *
+     * `projectProfile` es el mismo camino que usa la hoja del personaje.
+     */
+    let baseAliado = perfil?.base ?? {};
+    const nivelAliado = perfil ? currentLevel(tpl, perfil) : null;
+    if (perfil && nivelAliado !== null && nivelAliado < (tpl.leveling?.max ?? 0)) {
+      const proy = projectProfile(tpl, perfil, tpl.leveling?.max ?? 90);
+      if (proy.ok) baseAliado = { ...baseAliado, ...proy.base };
+    }
+    for (const [k, v] of Object.entries(baseAliado)) {
       if (typeof v === 'number') vars.set(`base_${k}`, v);
+    }
+    /**
+     * Y el CONTEXTO de la plantilla, que es de donde sale un ratio de talento.
+     *
+     * "56 % del ATK base" o "60 % de bono de dano" no son constantes del juego:
+     * son parametros del burst del ALIADO, y la plantilla los declara con `from`
+     * apuntando a `talents`. Sin exponerlos aqui la formula falla con
+     * `variable desconocida "ctx_allyAtkRatio"` y el buff vale 0 EN SILENCIO.
+     *
+     * Se midio: Bennett y Mona no aportaban nada mientras la interfaz decia que
+     * estaban puestos, y el unico que sumaba era el `15` escrito a mano.
+     *
+     * Ojo con el `from`: la serie de talento es la DEL ALIADO, no la del
+     * personaje que se optimiza. Por eso se resuelve aqui y no se hereda del
+     * llamante.
+     */
+    const series = talentosDeAliado ? talentosDeAliado(ally.profileId) : undefined;
+    const nivelDef = template.context?.values?.['talent_level']?.default ?? 10;
+    for (const [id, def] of Object.entries(template.context?.values ?? {})) {
+      const pedido = ctxElegido[id];
+      if (pedido !== undefined) {
+        vars.set(`ctx_${id}`, pedido);
+        continue;
+      }
+      if (def.from && series) {
+        const serie = series[def.from.path];
+        if (serie?.length) {
+          const i = Math.min(serie.length - 1, Math.max(0, Math.round(nivelDef) - 1));
+          vars.set(`ctx_${id}`, serie[i]);
+          continue;
+        }
+      }
+      vars.set(`ctx_${id}`, def.default);
+    }
+    for (const [id, def] of Object.entries(template.context?.conditionals ?? {})) {
+      const pedido = ctxElegido[id];
+      const v = pedido === undefined ? def.default : pedido;
+      vars.set(`cond_${id}`, Number.isFinite(v) ? (v >= 0.5 ? 1 : 0) : def.default);
     }
   } catch (e) {
     avisos.push(`${ally.profileId}: ${(e as Error).message}`);
@@ -290,9 +347,30 @@ export function teamContext(
   items: Item[],
   builds: Record<string, Record<string, string> | undefined>,
   objectiveId: string,
+  ctxElegido: Record<string, number> = {},
+  opciones: {
+    /** Series de talento del aliado, para resolver los `from` de su contexto. */
+    talentosDeAliado?: (profileId: string) => Record<string, number[]> | undefined;
+  } = {},
 ): TeamContext {
-  const team: TeamDef = template.team ?? { maxSize: 3, stacking: 'max' };
-  const aliados = (template.allies ?? []).slice(0, team.maxSize);
+  const team: TeamDef = template.team ?? { maxSize: 4, stacking: 'max' };
+  /**
+   * Quienes son los aliados, en este orden:
+   *
+   *  1. `allies`: el formato viejo, que nombra a cada uno. Se sigue leyendo.
+   *  2. `allyBuffs`: un catalogo de FORMULAS sin nombres. Entonces son aliados
+   *     los perfiles que el jugador tenga elegidos (los que traen build), y
+   *     cada uno recibe el catalogo entero. Un perfil cuyo burst no exponga el
+   *     parametro que la formula pide aporta 0, que es la verdad.
+   */
+  const aliados: Ally[] = template.allies?.length
+    ? template.allies.slice(0, team.maxSize)
+    : (template.allyBuffs ?? []).length
+      ? Object.keys(builds)
+          .filter((id) => builds[id])
+          .slice(0, team.maxSize)
+          .map((profileId) => ({ profileId, buffs: [...(template.allyBuffs ?? [])] }))
+      : [];
 
   const context: Record<string, number> = {};
   const aportes: TeamContext['aportes'] = [];
@@ -311,6 +389,8 @@ export function teamContext(
       ally,
       builds[ally.profileId],
       objectiveId,
+      ctxElegido,
+      opciones.talentosDeAliado,
     );
     avisos.push(...av);
 

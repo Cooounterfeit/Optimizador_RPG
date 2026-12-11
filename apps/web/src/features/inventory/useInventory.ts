@@ -32,7 +32,17 @@ const messageOf = (cause: unknown): string =>
  * Inventario del juego activo. Se suscribe al emisor de `data-access` para que
  * cualquier escritura (de esta pantalla o de otra) refresque la lista.
  */
-export function useInventory(gameId: string | undefined): UseInventoryResult {
+export function useInventory(
+  gameId: string | undefined,
+  /**
+   * Se aplica a cada lectura, antes de publicar la lista.
+   *
+   * Sirve para RECALCULAR las piezas con el catalogo vigente: un objeto guardado
+   * conserva los stats del dia que se importo, y si el catalogo mejora despues no
+   * hay que pedirle a nadie que reimporte su inventario.
+   */
+  refresh?: (items: Item[]) => Item[],
+): UseInventoryResult {
   const [items, setItems] = useState<Item[] | null>(null);
   const [loadedFor, setLoadedFor] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -52,14 +62,14 @@ export function useInventory(gameId: string | undefined): UseInventoryResult {
     try {
       const list = await getInventoryRepository().getAll(gameId);
       if (mine !== requestId.current) return;
-      setItems(list);
+      setItems(refresh ? refresh(list) : list);
       setLoadedFor(gameId);
       setError(null);
     } catch (cause) {
       if (mine !== requestId.current) return;
       setError(messageOf(cause));
     }
-  }, [gameId]);
+  }, [gameId, refresh]);
 
   useEffect(() => {
     setItems(null);

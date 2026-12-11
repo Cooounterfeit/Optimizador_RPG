@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { currentLevel, withSkillBudget, teamContext } from '@zenith/core-engine';
+import { talentsOf } from '@zenith/datasets';
 import type {
   BuildResult,
   Constraint,
@@ -11,9 +12,11 @@ import type {
 } from '@zenith/shared-types';
 
 import { CharacterPickerDialog } from '../features/game/CharacterPicker';
+import { useDataset } from '../features/datasets/useDataset';
 import { gameCopy } from '../features/game/copy';
 import { getInventoryRepository } from '../features/game/repositories';
 import { useEquipment } from '../features/game/useEquipment';
+import { withHitObjectives } from '../features/optimizer/hit-objectives';
 import { useAllyEquipment } from '../features/game/useAllyEquipment';
 import { useAllEquipment } from '../features/game/useAllEquipment';
 import { useSavedBuilds } from '../features/game/useSavedBuilds';
@@ -59,7 +62,8 @@ const clampResults = (raw: string): number => {
  * (personaje, equipo puesto y reglas completas).
  */
 export function OptimizerPage() {
-  const { id, template, sampleItems, inventory, skills } = useOptimizerWorkspace();
+  const { id, template, sampleItems, inventory, skills, talentVarsOfProfile } =
+    useOptimizerWorkspace();
   const inventoryForGame =
     template && inventory.loadedFor === template.gameId ? inventory.items : null;
   const { selection: skillSelection } = skills;
@@ -127,6 +131,44 @@ export function OptimizerPage() {
 
   const templateProfile =
     template?.baseProfiles.find((entry) => entry.id === profileId) ?? template?.baseProfiles[0];
+
+  /**
+   * Talentos del personaje activo, traducidos a lo que espera el motor.
+   *
+   * Solo se descarga si la plantilla declara ese dataset. Un juego que no lo
+   * tenga —o una plantilla que no use `from`— no paga ninguna peticion: el hook
+   * devuelve `idle` y `talentValues` queda `null`.
+   */
+  const talentsRef = template?.datasets?.['talents'] ?? null;
+  const talentsDataset = useDataset(template?.gameId ?? '', talentsRef ? 'talents' : null, talentsRef);
+  const talentValues = useMemo(
+    () => talentsOf(talentsDataset.content, templateProfile?.name),
+    [talentsDataset.content, templateProfile?.name],
+  );
+
+  /**
+   * Variables de talento del personaje: una por parametro de sus habilidades.
+   *
+   * Las genera el provider desde la regla `talentVars` de la plantilla; aqui solo
+   * se elige el personaje.
+   */
+  const talentVars = useMemo(
+    () => talentVarsOfProfile(templateProfile?.name, templateProfile?.id),
+    [talentVarsOfProfile, templateProfile?.name, templateProfile?.id],
+  );
+
+  /**
+   * La plantilla que se calcula: con los objetivos de golpe del personaje.
+   *
+   * `talentValues` ya lleva los multiplicadores al motor, pero sin estos
+   * objetivos nadie los nombra en una formula. Se generan de la regla
+   * `talentVars` y se limitan al personaje con `scope`, para que el selector no
+   * muestre los golpes de los otros 137.
+   */
+  const hitTemplate = useMemo(
+    () => withHitObjectives(template ?? ({ objectives: [] } as never), talentVars, templateProfile?.id),
+    [template, talentVars, templateProfile?.id],
+  );
   const {
     base: profileBase,
     save: saveProfileBase,
@@ -219,22 +261,49 @@ export function OptimizerPage() {
    * evita que el Maestro repita cada buff a mano.
    */
   const equipo = useMemo(() => {
-    if (!template || !template.allies?.length || !inventory.items?.length) return undefined;
+    /** Hay equipo si la plantilla lo declara de cualquiera de las dos formas. */
+    const hayEquipo = Boolean(template?.allies?.length || template?.allyBuffs?.length);
+    if (!template || !hayEquipo || !inventory.items?.length) return undefined;
     const builds: Record<string, Record<string, string> | undefined> = {};
-    for (const ally of template.allies) {
+    /**
+     * Con `allyBuffs` no hay lista fija: son aliados los perfiles que el jugador
+     * eligio. Con `allies` se recorre la lista declarada.
+     */
+    const candidatos = template.allies?.length
+      ? template.allies.map((a) => a.profileId)
+      : chosenAllies;
+    for (const profileId of candidatos) {
       // No elegido = no aporta, aunque tenga build puesta.
-      if (!chosenAllies.includes(ally.profileId)) continue;
-      const build = allyEquipment[ally.profileId];
-      if (build) builds[ally.profileId] = build;
+      if (!chosenAllies.includes(profileId)) continue;
+      const build = allyEquipment[profileId];
+      if (build) builds[profileId] = build;
     }
     if (Object.keys(builds).length === 0) return undefined;
-    const r = teamContext(template, inventory.items, builds, objectiveId);
+    /**
+     * Los ratios de talento de cada aliado: su burst declara `from` y sin la
+     * serie la formula falla y el buff vale 0. Se resuelve por el NOMBRE del
+     * perfil del aliado, igual que los del personaje activo.
+     */
+    const talentosDeAliado = (profileId: string) => {
+      const perfil = template.baseProfiles.find((p) => p.id === profileId);
+      /** El nombre visible lleva el arma pegada ("Bennett · Sword"): el dataset no. */
+      const nombre = perfil?.name?.split('·')[0].trim() ?? profileId;
+      /** `talentsOf` devuelve `null`; `teamContext` declara `undefined`. */
+      return talentsOf(talentsDataset.content, nombre) ?? undefined;
+    };
+    const r = teamContext(template, inventory.items, builds, objectiveId, {}, { talentosDeAliado });
     return Object.keys(r.context).length ? r : undefined;
-  }, [template, inventory.items, allyEquipment, objectiveId, chosenAllies]);
+  }, [template, inventory.items, allyEquipment, objectiveId, chosenAllies, talentsDataset.content]);
 
   const partyContext = equipo?.context;
-  /** La plantilla con las variables de equipo declaradas, si hay equipo. */
-  const effectiveTemplate = equipo?.template ?? template;
+  /**
+   * La plantilla con las variables de equipo declaradas, si hay equipo, y con
+   * los objetivos de golpe del personaje.
+   *
+   * `hitTemplate` trae la plantilla hidratada mas los objetivos generados; de
+   * ahi cuelga `equipo` para no perderlos al declarar los buffs del equipo.
+   */
+  const effectiveTemplate = equipo?.template ?? hitTemplate;
 
   /**
    * Peticion al motor con el estado completo del jugador. La usan la busqueda y
@@ -316,6 +385,12 @@ export function OptimizerPage() {
       ...(partyContext ? { partyContext } : {}),
       ...(restriction ? { slotRestriction: restriction } : {}),
       ...(Object.keys(mainStatPin).length ? { mainStatPin } : {}),
+      /**
+       * Los talentos del personaje. Sin esto, un objetivo con `from` cae a su
+       * `default` (0) y el dano sale cero; con esto, cada personaje usa su
+       * multiplicador real.
+       */
+      ...(talentValues ? { talentValues } : {}),
     });
   }, [
     template,
@@ -333,6 +408,7 @@ export function OptimizerPage() {
     partyContext,
     restriction,
     mainStatPin,
+    talentValues,
   ]);
 
   useEffect(() => {

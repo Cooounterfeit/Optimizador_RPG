@@ -11,20 +11,21 @@ export interface ExamplePackage {
 }
 
 /**
- * Cargar un fixture de `demo/public/examples`
- * ==========================================
- * Tres de los ejemplos (`arpg`, `gacha`, `sandbox`) son SYMLINKS en git a otros
- * archivos del mismo directorio. Git los guarda con modo `120000` y contenido
- * igual a la ruta destino.
+ * Cargar un fixture de `libs/core-engine/test-fixtures`
+ * ====================================================
+ * Los fixtures viven JUNTO AL CODIGO, no en `demo/`.
  *
- * En Windows sin modo desarrollador, el checkout materializa un symlink como un
- * archivo de TEXTO con aquella ruta dentro. `JSON.parse` recibe entonces el
- * nombre del destino y falla con `Unexpected token`.
+ * Antes se leian de `demo/public/examples`, que es el prototipo archivado y no
+ * se despliega. Eso hacia que los tests de la libreria dependieran de una
+ * carpeta que el producto ya no usa: mover o borrar la demo rompia el motor, y
+ * una libreria no puede depender de la demo de la aplicacion.
  *
- * Esto resuelve el enlace a mano: si el contenido no empieza por `{`, se trata
- * como la ruta destino y se lee esa. Un archivo real (que si empieza por `{`)
- * se lee tal cual. Asi el fixture funciona en las dos plataformas, que es lo que
- * un dato de prueba deberia hacer.
+ * Varios de aquellos ejemplos eran symlinks a otro archivo del mismo
+ * directorio. Aqui se guardan como COPIAS REALES con su propio nombre: en
+ * Windows sin modo desarrollador git materializa un symlink como un archivo de
+ * texto con la ruta destino dentro, y `JSON.parse` fallaba con
+ * `Unexpected token`. El resolutor de abajo lo tolera, pero no depender de el es
+ * mejor que tolerarlo.
  *
  * DEVUELVE EL PAQUETE VALIDADO, no `unknown`.
  *
@@ -36,13 +37,14 @@ export interface ExamplePackage {
  */
 export function loadExample(file: string): ExamplePackage {
   const here = dirname(fileURLToPath(import.meta.url));
-  const base = resolve(here, '../../../../demo/public/examples');
+  /** `src/lib` -> `test-fixtures`, subiendo dos niveles. */
+  const base = resolve(here, '../../test-fixtures');
   const read = (name: string): string => readFileSync(resolve(base, name), 'utf8');
 
   let text = read(file);
   for (let depth = 0; depth < 5; depth++) {
     if (text.trimStart().startsWith('{') || text.trimStart().startsWith('[')) break;
-    // El contenido es un nombre de archivo: es un symlink sin materializar.
+    // El contenido es un nombre de archivo: un symlink sin materializar.
     text = read(text.trim());
   }
 

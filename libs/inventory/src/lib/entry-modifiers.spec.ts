@@ -65,9 +65,18 @@ describe('listEntries · modificadores', () => {
 
 describe('entryItem · modificadores', () => {
   it('adjunta los modificadores elegidos como procedencia', () => {
-    const item = entryItem(catalog, rules, 'iron-helmet', 1, 'helmet', undefined, undefined, [
-      { id: 'protection', rank: 3 },
-    ]);
+    const item = entryItem(
+      catalog,
+      rules,
+      'iron-helmet',
+      1,
+      'helmet',
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      [{ id: 'protection', rank: 3 }],
+    );
     expect(item?.modifiers).toEqual([{ id: 'protection', rank: 3 }]);
   });
 

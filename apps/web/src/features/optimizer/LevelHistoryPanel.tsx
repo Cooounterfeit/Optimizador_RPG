@@ -5,7 +5,7 @@ import {
   futureLevels,
   projectProfile,
 } from '@zenith/core-engine';
-import type { BaseProfile, GameTemplate } from '@zenith/shared-types';
+import { baseOf, type BaseProfile, type GameTemplate } from '@zenith/shared-types';
 
 import { cn } from '../../lib/cn';
 import { gameCopy } from '../game/copy';
@@ -65,7 +65,9 @@ export function LevelHistoryPanel({ template, profile, onLevelUp }: LevelHistory
     if (target !== null && !futureOptions.includes(target)) setTarget(null);
   }, [target, futureOptions]);
 
-  const stats = template.stats.filter((stat) => typeof profile.base[stat.id] === 'number');
+  /** Los stats base del perfil, ya como objeto: `base` es opcional y se hidrata. */
+  const base = baseOf(profile);
+  const stats = template.stats.filter((stat) => typeof base[stat.id] === 'number');
 
   const {
     levels,
@@ -121,7 +123,7 @@ export function LevelHistoryPanel({ template, profile, onLevelUp }: LevelHistory
     setLevelUpBusy(true);
     setError(null);
     try {
-      await record(current, profile.base);
+      await record(current, base);
       setMessage(gameCopy.cockpit.recordedLevel);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : gameCopy.cockpit.historyError);
@@ -142,7 +144,7 @@ export function LevelHistoryPanel({ template, profile, onLevelUp }: LevelHistory
     setError(null);
     setMessage(null);
     try {
-      await record(current, profile.base);
+      await record(current, base);
       for (let level = current + 1; level < target; level += 1) {
         const step = projectProfile(template, profile, level);
         if (step.ok) await record(level, step.base);
@@ -267,15 +269,15 @@ export function LevelHistoryPanel({ template, profile, onLevelUp }: LevelHistory
         <Column
           title={past ? `${gameCopy.cockpit.past} · ${gameCopy.cockpit.level} ${past.level}` : gameCopy.cockpit.past}
           tone="past"
-          base={past ? { ...profile.base, ...past.base } : null}
-          compareBase={profile.base}
+          base={past ? { ...base, ...past.base } : null}
+          compareBase={base}
           message={pastMessage}
           stats={stats}
         />
         <Column
           title={`${gameCopy.cockpit.present} · ${gameCopy.cockpit.level} ${current ?? '—'}`}
           tone="present"
-          base={profile.base}
+          base={base}
           compareBase={null}
           message={stats.length === 0 ? gameCopy.cockpit.noStats : null}
           stats={stats}
@@ -284,7 +286,7 @@ export function LevelHistoryPanel({ template, profile, onLevelUp }: LevelHistory
           title={futureBase && target !== null ? `${gameCopy.cockpit.future} · ${gameCopy.cockpit.level} ${target}` : gameCopy.cockpit.future}
           tone="future"
           base={futureBase}
-          compareBase={profile.base}
+          compareBase={base}
           message={futureMessage}
           stats={stats}
         />

@@ -79,7 +79,7 @@ export function ImportOptimizerPage() {
         inventory: getInventoryRepository(),
         images: getImagesRepository(),
       });
-      navigate(`/optimizer/${id}/configuracion`, { replace: true, state: { created: true } });
+      void navigate(`/optimizer/${id}/configuracion`, { replace: true, state: { created: true } });
     } catch (cause) {
       setError(
         cause instanceof Error && cause.message ? cause.message : copy.importFailed,

@@ -20,6 +20,7 @@
       "bonuses": [
         {
           "cond": "w_Akuoumaru",
+          "porCarga": true,
           "statId": "dmg_burst_",
           "values": [
             0.1,
@@ -446,11 +447,14 @@
             40
           ]
         }
-      ]
+      ],
+      "notModeled": "dmg_normal_: condicion generica no modelada; dmg_charged_: condicion generica no modelada"
     },
     "CalamityQueller": {
       "bonuses": [
         {
+          "cond": "w_CalamityQueller",
+          "porCarga": true,
           "statId": "atk_",
           "values": [
             3.2,
@@ -1018,6 +1022,7 @@
     "FruitfulHook": {
       "bonuses": [
         {
+          "cond": "w_FruitfulHook",
           "statId": "dmg_normal_",
           "values": [
             16,
@@ -1028,6 +1033,7 @@
           ]
         },
         {
+          "cond": "w_FruitfulHook",
           "statId": "dmg_charged_",
           "values": [
             16,
@@ -1038,6 +1044,7 @@
           ]
         },
         {
+          "cond": "w_FruitfulHook",
           "statId": "dmg_plunge_",
           "values": [
             16,
@@ -1247,7 +1254,20 @@
       "notModeled": "atk_: no se pudo leer un array de 5 valores"
     },
     "KagurasVerity": {
-      "notModeled": "dmg_skill_: no se pudo leer un array de 5 valores"
+      "bonuses": [
+        {
+          "cond": "w_KagurasVerity",
+          "porCarga": true,
+          "statId": "dmg_skill_",
+          "values": [
+            12,
+            15,
+            18,
+            21,
+            24
+          ]
+        }
+      ]
     },
     "KatsuragikiriNagamasa": {
       "bonuses": [
@@ -1543,7 +1563,7 @@
           ]
         }
       ],
-      "notModeled": "atk_: no se pudo leer un array de 5 valores"
+      "notModeled": "atk_: condicion generica no modelada; atk_: no se pudo leer un array de 5 valores"
     },
     "NightweaversLookingGlass": {
       "bonuses": [
@@ -1709,6 +1729,8 @@
     "PrototypeRancour": {
       "bonuses": [
         {
+          "cond": "w_PrototypeRancour",
+          "porCarga": true,
           "statId": "atk_",
           "values": [
             4,
@@ -1719,6 +1741,8 @@
           ]
         },
         {
+          "cond": "w_PrototypeRancour",
+          "porCarga": true,
           "statId": "def_",
           "values": [
             4,
@@ -1734,6 +1758,7 @@
       "bonuses": [
         {
           "cond": "w_PrototypeStarglitter",
+          "porCarga": true,
           "statId": "dmg_normal_",
           "values": [
             8,
@@ -1745,6 +1770,7 @@
         },
         {
           "cond": "w_PrototypeStarglitter",
+          "porCarga": true,
           "statId": "dmg_charged_",
           "values": [
             8,
@@ -1789,6 +1815,8 @@
     "RangeGauge": {
       "bonuses": [
         {
+          "cond": "w_RangeGauge",
+          "porCarga": true,
           "statId": "atk_",
           "values": [
             3,
@@ -1852,6 +1880,7 @@
       "bonuses": [
         {
           "cond": "w_RingOfYaxche",
+          "porCarga": true,
           "statId": "dmg_normal_",
           "values": [
             0.6,
@@ -2119,6 +2148,7 @@
     "SkyriderSword": {
       "bonuses": [
         {
+          "cond": "w_SkyriderSword",
           "statId": "atk_",
           "values": [
             12,
@@ -2240,6 +2270,8 @@
     "StarsealedEdict": {
       "bonuses": [
         {
+          "cond": "w_StarsealedEdict",
+          "porCarga": true,
           "statId": "eleMas",
           "values": [
             48,
@@ -2250,6 +2282,8 @@
           ]
         },
         {
+          "cond": "w_StarsealedEdict",
+          "porCarga": true,
           "statId": "eleMas",
           "values": [
             24,
@@ -2466,7 +2500,8 @@
             20
           ]
         }
-      ]
+      ],
+      "notModeled": "dmg_normal_: condicion generica no modelada; dmg_skill_: condicion generica no modelada"
     },
     "TheDockhandsAssistant": {
       "bonuses": [
@@ -2621,6 +2656,7 @@
     "TwinNephrite": {
       "bonuses": [
         {
+          "cond": "w_TwinNephrite",
           "statId": "atk_",
           "values": [
             12,
@@ -2725,6 +2761,8 @@
     "WavebreakersFin": {
       "bonuses": [
         {
+          "cond": "w_WavebreakersFin",
+          "porCarga": true,
           "statId": "dmg_burst_",
           "values": [
             0.1,
@@ -2742,6 +2780,8 @@
     "Whiteblind": {
       "bonuses": [
         {
+          "cond": "w_Whiteblind",
+          "porCarga": true,
           "statId": "atk_",
           "values": [
             6,
@@ -2752,6 +2792,8 @@
           ]
         },
         {
+          "cond": "w_Whiteblind",
+          "porCarga": true,
           "statId": "def_",
           "values": [
             6,
@@ -2872,6 +2914,7 @@
     "w_BlackTassel",
     "w_BladeOfAtonement",
     "w_BloodtaintedGreatsword",
+    "w_CalamityQueller",
     "w_CashflowSupervision",
     "w_ChainBreaker",
     "w_ClashOfKings",
@@ -2889,6 +2932,7 @@
     "w_FluteOfEzpitzal",
     "w_FootprintOfTheRainbow",
     "w_Frostbreath",
+    "w_FruitfulHook",
     "w_FruitOfFulfillment",
     "w_GestOfTheMightyWolf",
     "w_Hamayumi",
@@ -2896,6 +2940,7 @@
     "w_HarbingerOfDawn",
     "w_IbisPiercer",
     "w_IronSting",
+    "w_KagurasVerity",
     "w_LionsRoar",
     "w_LumidouceElegy",
     "w_MagicGuide",
@@ -2905,8 +2950,10 @@
     "w_PrimordialJadeWingedSpear",
     "w_ProspectorsDrill",
     "w_PrototypeCrescent",
+    "w_PrototypeRancour",
     "w_PrototypeStarglitter",
     "w_Rainslasher",
+    "w_RangeGauge",
     "w_RavenBow",
     "w_RingOfYaxche",
     "w_RoyalBow",
@@ -2918,9 +2965,11 @@
     "w_ScionOfTheBlazingSun",
     "w_SerpentSpine",
     "w_SkyriderGreatsword",
+    "w_SkyriderSword",
     "w_SongOfStillness",
     "w_SongOfTheVigil",
     "w_SplendorOfTranquilWaters",
+    "w_StarsealedEdict",
     "w_SurfsUp",
     "w_TamayurateiNoOhanashi",
     "w_TheAlleyFlash",
@@ -2928,14 +2977,18 @@
     "w_TheWidsith",
     "w_TidalShadow",
     "w_TomeOfTheEternalFlow",
+    "w_TwinNephrite",
     "w_UltimateOverlordsMegaMagicSword",
     "w_UrakuMisugiri",
     "w_Verdict",
+    "w_WavebreakersFin",
+    "w_Whiteblind",
     "w_WindblumeOde",
     "w_WineAndSong"
   ],
   "porCarga": [
     "w_Absolution",
+    "w_Akuoumaru",
     "w_AlleyHunter",
     "w_BalladOfTheBoundlessBlue",
     "w_BlackcliffAgate",
@@ -2943,6 +2996,7 @@
     "w_BlackcliffPole",
     "w_BlackcliffSlasher",
     "w_BlackcliffWarbow",
+    "w_CalamityQueller",
     "w_CashflowSupervision",
     "w_ChainBreaker",
     "w_Cloudforged",
@@ -2952,11 +3006,16 @@
     "w_HaranGeppakuFutsu",
     "w_IbisPiercer",
     "w_IronSting",
+    "w_KagurasVerity",
     "w_LumidouceElegy",
     "w_PeakPatrolSong",
     "w_PortablePowerSaw",
     "w_PrimordialJadeWingedSpear",
     "w_ProspectorsDrill",
+    "w_PrototypeRancour",
+    "w_PrototypeStarglitter",
+    "w_RangeGauge",
+    "w_RingOfYaxche",
     "w_RoyalBow",
     "w_RoyalGreatsword",
     "w_RoyalGrimoire",
@@ -2965,11 +3024,188 @@
     "w_SerpentSpine",
     "w_SkyriderGreatsword",
     "w_SplendorOfTranquilWaters",
+    "w_StarsealedEdict",
     "w_SurfsUp",
     "w_TheDockhandsAssistant",
     "w_TheWidsith",
     "w_TomeOfTheEternalFlow",
     "w_UltimateOverlordsMegaMagicSword",
-    "w_Verdict"
-  ]
+    "w_Verdict",
+    "w_WavebreakersFin",
+    "w_Whiteblind"
+  ],
+  "topes": {
+    "w_Absolution": {
+      "min": 0,
+      "max": 3
+    },
+    "w_Akuoumaru": {
+      "min": 0,
+      "max": 360
+    },
+    "w_AlleyHunter": {
+      "min": 0,
+      "max": 10
+    },
+    "w_BalladOfTheBoundlessBlue": {
+      "min": 0,
+      "max": 3
+    },
+    "w_BlackcliffAgate": {
+      "min": 0,
+      "max": 3
+    },
+    "w_BlackcliffLongsword": {
+      "min": 0,
+      "max": 3
+    },
+    "w_BlackcliffPole": {
+      "min": 0,
+      "max": 3
+    },
+    "w_BlackcliffSlasher": {
+      "min": 0,
+      "max": 3
+    },
+    "w_BlackcliffWarbow": {
+      "min": 0,
+      "max": 3
+    },
+    "w_CalamityQueller": {
+      "min": 0,
+      "max": 6
+    },
+    "w_CashflowSupervision": {
+      "min": 0,
+      "max": 3
+    },
+    "w_ChainBreaker": {
+      "min": 0,
+      "max": 4
+    },
+    "w_Cloudforged": {
+      "min": 0,
+      "max": 2
+    },
+    "w_CompoundBow": {
+      "min": 0,
+      "max": 4
+    },
+    "w_FruitOfFulfillment": {
+      "min": 0,
+      "max": 5
+    },
+    "w_GestOfTheMightyWolf": {
+      "min": 0,
+      "max": 4
+    },
+    "w_HaranGeppakuFutsu": {
+      "min": 0,
+      "max": 2
+    },
+    "w_IbisPiercer": {
+      "min": 0,
+      "max": 2
+    },
+    "w_IronSting": {
+      "min": 0,
+      "max": 2
+    },
+    "w_KagurasVerity": {
+      "min": 0,
+      "max": 3
+    },
+    "w_LumidouceElegy": {
+      "min": 0,
+      "max": 2
+    },
+    "w_PeakPatrolSong": {
+      "min": 0,
+      "max": 2
+    },
+    "w_PortablePowerSaw": {
+      "min": 0,
+      "max": 3
+    },
+    "w_PrimordialJadeWingedSpear": {
+      "min": 0,
+      "max": 7
+    },
+    "w_ProspectorsDrill": {
+      "min": 0,
+      "max": 3
+    },
+    "w_PrototypeRancour": {
+      "min": 0,
+      "max": 4
+    },
+    "w_PrototypeStarglitter": {
+      "min": 0,
+      "max": 2
+    },
+    "w_RangeGauge": {
+      "min": 0,
+      "max": 3
+    },
+    "w_RoyalBow": {
+      "min": 0,
+      "max": 5
+    },
+    "w_RoyalGreatsword": {
+      "min": 0,
+      "max": 5
+    },
+    "w_RoyalGrimoire": {
+      "min": 0,
+      "max": 5
+    },
+    "w_RoyalLongsword": {
+      "min": 0,
+      "max": 5
+    },
+    "w_RoyalSpear": {
+      "min": 0,
+      "max": 5
+    },
+    "w_SerpentSpine": {
+      "min": 0,
+      "max": 5
+    },
+    "w_SkyriderGreatsword": {
+      "min": 0,
+      "max": 4
+    },
+    "w_SplendorOfTranquilWaters": {
+      "min": 0,
+      "max": 3
+    },
+    "w_StarsealedEdict": {
+      "min": 0,
+      "max": 3
+    },
+    "w_SurfsUp": {
+      "min": 0,
+      "max": 4
+    },
+    "w_TheDockhandsAssistant": {
+      "min": 0,
+      "max": 3
+    },
+    "w_TomeOfTheEternalFlow": {
+      "min": 0,
+      "max": 3
+    },
+    "w_UltimateOverlordsMegaMagicSword": {
+      "min": 0,
+      "max": 12
+    },
+    "w_Verdict": {
+      "min": 0,
+      "max": 2
+    },
+    "w_Whiteblind": {
+      "min": 0,
+      "max": 4
+    }
+  }
 }

@@ -1,12 +1,16 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
 import { prepareRequest, solve, validateTemplate } from '@zenith/core-engine';
 import { parsePackage } from '@zenith/data-access';
+import { hidratarPerfiles } from '@zenith/datasets';
 import { InventoryCatalogSchema, exportGood, importGood } from '@zenith/inventory';
 import { GameTemplateSchema, ItemSchema } from '@zenith/shared-types';
+
+import { enRepo } from '../../test-rutas';
+import { rutaDatosDelJuego } from '../optimizer/referencia';
 
 /**
  * FG10 — aceptación global
@@ -26,28 +30,42 @@ import { GameTemplateSchema, ItemSchema } from '@zenith/shared-types';
  * si el resolvedor es identidad, la petición no cambia y el resultado tampoco.
  */
 
-const workspaceRoot = (() => {
-  const cwd = process.cwd();
-  const candidates = [cwd, resolve(cwd, '..'), resolve(cwd, '../..'), resolve(cwd, '../../..')];
-  const found = candidates.find((candidate) =>
-    existsSync(resolve(candidate, 'demo/public/examples/gacha.zenith.json')),
-  );
-  if (!found) throw new Error('Workspace root not found');
-  return found;
-})();
+const workspaceRoot = enRepo();
 
 const readJson = (relative: string): unknown =>
   JSON.parse(readFileSync(resolve(workspaceRoot, relative), 'utf8'));
 
-const gachaRaw = readJson('demo/public/examples/gacha.zenith.json') as {
-  template: unknown;
-  items?: unknown;
+/**
+ * La copia autocontenida que mantiene el motor como referencia: la publicada
+ * cambia con el dataset y no cumple su propia autoprueba de sets. Ninguna de
+ * las dos trae `base`, asi que se hidrata con el dataset igual.
+ */
+const personajes = JSON.parse(
+  readFileSync(resolve(rutaDatosDelJuego(), 'characters.json'), 'utf8'),
+);
+const hidratada = hidratarPerfiles(
+  GameTemplateSchema.parse(
+    readJson('libs/core-engine/test-fixtures/gacha.zenith.json').template,
+  ),
+  personajes,
+).template;
+/**
+ * El fixture del motor no declara `catalogUrl` porque no descarga nada: aca el
+ * catalogo se pasa explicito. El puntero igual tiene que ser valido para que
+ * `importGood` acepte la plantilla.
+ */
+const gacha = {
+  ...hidratada,
+  extensions: {
+    ...hidratada.extensions,
+    inventory: {
+      ...(hidratada.extensions?.['inventory'] as Record<string, unknown>),
+      catalogUrl: 'test://catalog.json',
+    },
+  },
 };
-const gacha = GameTemplateSchema.parse(gachaRaw.template);
-const gachaInventory = gacha.extensions?.['inventory'] as { catalogUrl?: string } | undefined;
-if (!gachaInventory?.catalogUrl) throw new Error('el fixture gacha no declara catalogUrl');
 const catalog = InventoryCatalogSchema.parse(
-  readJson(`demo/public${gachaInventory.catalogUrl}`),
+  JSON.parse(readFileSync(resolve(rutaDatosDelJuego(), 'catalog.json'), 'utf8')),
 );
 
 /**
@@ -83,7 +101,12 @@ const goodSubset = {
   characters: (good.characters ?? []).slice(0, 1),
 };
 
-const imported = importGood(goodSubset, gacha, catalog, { minLevel: 20, minRarity: 5 });
+/**
+ * Los artefactos ya vienen filtrados (5 estrellas, nivel 20+). `minRarity` no
+ * puede quedarse en 5: desde que tambien filtra armas, descartaria las 4
+ * estrellas del GOOD y la ranura de arma quedaria vacia.
+ */
+const imported = importGood(goodSubset, gacha, catalog, { minLevel: 20, minRarity: 0 });
 
 const solveOnce = (template: typeof gacha, items: typeof imported.items, objectiveId: string) => {
   const req = {
@@ -175,7 +198,7 @@ describe('FG10 · juego no-gacha (piloto) no cambia', () => {
 
 describe('FG10 · fixtures existentes', () => {
   for (const file of [
-    'demo/public/examples/gacha.zenith.json',
+    'libs/core-engine/test-fixtures/gacha.zenith.json',
     'demo/public/examples/arpg.zenith.json',
     'demo/public/examples/sandbox.zenith.json',
   ]) {

@@ -1,0 +1,51 @@
+{
+  "about": {
+    "que": "Mapa de sinonimos del texto de refinamiento de arma a statId de la plantilla.",
+    "como": "Se aplica EN ORDEN sobre la clausula que contiene el porcentaje; gana la primera regla. Un `skip` descarta el efecto y dice por que.",
+    "por_que": "El texto usa 180 redacciones distintas para las mismas doce estadisticas. Un `if` por arma crece con el contenido; un mapa de sinonimos es configuracion y lo puede mantener un maestro.",
+    "quien_lo_usa": "El parser del cambio 3.3 (Sesion 1). Este archivo es el entregable de la Sesion 5."
+  },
+  "rules": [
+    { "skip": "stamina, velocidad o desplazamiento: no es una estadistica del calculo", "match": "stamina|movement spd|atk spd|sprint|gliding|climbing" },
+    { "skip": "critico por tipo de golpe: la plantilla tiene un `critMult` global, no por golpe", "match": "crit (rate|dmg)[^.%]{0,50}(elemental skill|elemental burst|charged|plunging|normal attack|normal and charged)" },
+    { "skip": "probabilidad o proc: no es un stat, y el valor es del golpe que dispara", "match": "chance|probability|there is a|hits? have a|attacks? have a|grants? a" },
+    { "skip": "escudo o absorcion: stat sin consumidor en la plantilla (ver Sesion 2)", "match": "shield|absorbs? dmg|absorption" },
+    { "skip": "dano plano de un proc: es la clase `flatDamage` del cambio 3.4, no un stat", "match": "(deals?|dealing)\\s+(an\\s+additional\\s+)?(aoe\\s+)?dmg|additional dmg equal|aoe dmg|dmg equal to" },
+    {
+      "skip": "escala con otro stat (X % de HP/ATK/EM/DEF): no es un bono plano, y tratarlo como tal da un numero plausible y falso",
+      "match": "% of (their )?(max )?hp|% of (their )?(elemental mastery|atk|def)|of (their )?elemental mastery|based on \\d"
+    },
+    { "skip": "vida, energia o curación que se recupera: no entra en el calculo de dano", "match": "bond of life|regenerat|restores?|recovers?|heals?|healing received|energy orb|elemental orb" },
+    { "skip": "tope o ritmo: el numero es un cap, no el efecto", "match": "maximum|until it reaches|per second|every second|reaches \\d" },
+    { "skip": "condicion de estado: el valor solo aplica en ese estado", "match": "energy is (less|full)|hp is (above|below)|less than \\d|greater than|otherwise|if not" },
+    {
+      "skip": "contadores propios del arma (simbolos, harmonias, arkhe): requieren estado",
+      "match": "symbol|harmonics|arkhe"
+    },
+    { "skip": "dano de reaccion: no hay stat por reaccion en la plantilla", "match": "reaction dmg|bloom|hyperbloom|burgeon|lunar|stellar|swirl|crystallize|electro-charged|superconduct|overload|shatter|vaporize|melt|aggravate|spread" },
+    { "skip": "dano condicionado al enemigo: sin estado del enemigo no se puede declarar", "match": "against (opponents|slimes|weak spots)|opponents affected by|opponents with less than" },
+
+    { "statIds": ["critDMG_"], "match": "crit dmg" },
+    { "statIds": ["critRate_"], "match": "crit rate|crit hits" },
+    { "statIds": ["hp_"], "match": "max hp|hp (is )?(further )?increased|increases max hp|hp increased" },
+    { "statIds": ["eleMas"], "match": "elemental mastery|elemental mastery boost" },
+    { "statIds": ["enerRech_"], "match": "energy recharge" },
+    { "statIds": ["heal_"], "match": "healing bonus|increases healing" },
+
+    { "statIds": ["dmg_skill_", "dmg_burst_"], "match": "elemental skill and elemental burst dmg|elemental skill and burst dmg|dmg dealt by elemental skill and elemental burst" },
+    { "statIds": ["dmg_normal_", "dmg_charged_"], "match": "normal and charged attack dmg|normal or charged attack dmg|dmg dealt by normal and charged attack|normal attacks? and charged attacks? deal" },
+    { "statIds": ["dmg_skill_"], "match": "elemental skill dmg" },
+    { "statIds": ["dmg_burst_"], "match": "elemental burst dmg|burst dmg" },
+    { "statIds": ["dmg_charged_"], "match": "charged attack dmg" },
+    { "statIds": ["dmg_plunge_"], "match": "plunging attack dmg" },
+    { "statIds": ["dmg_normal_"], "match": "normal attack dmg|normal attacks? deal|normal atk" },
+
+    { "statIds": ["physical_dmg_"], "match": "physical dmg" },
+    { "statIds": ["allDmg_"], "match": "all elemental dmg|elemental dmg bonus|all dmg|dmg dealt|increases? dmg|dmg bonus for" },
+
+    { "statIds": ["atk_"], "match": "atk bonus|atk (is )?(further )?increased|increases? atk|atk increased|atk will be|gain[s]? an? atk|atk increase" },
+    { "statIds": ["def_"], "match": "def (is )?increased|increases? def|def increased" },
+
+    { "skip": "duracion: va detras de un stat real («ATK +4 % for 8s»)", "match": "for \\d+ ?s|every \\d+s|lasts \\d+|duration" }
+  ]
+}

@@ -1,5 +1,6 @@
 import type { GameTemplate } from '@zenith/shared-types';
 
+import { baseOf } from './base.js';
 import { formulaVariables } from './formula.js';
 
 /**
@@ -87,7 +88,7 @@ export function removeStat(template: GameTemplate, statId: string): GameTemplate
     })),
     baseProfiles: template.baseProfiles.map((profile) => ({
       ...profile,
-      base: withoutKey(profile.base, statId),
+      base: withoutKey(baseOf(profile), statId),
     })),
   };
 

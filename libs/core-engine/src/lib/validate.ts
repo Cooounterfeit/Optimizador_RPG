@@ -23,6 +23,7 @@ import {
   particionesDe,
 } from '@zenith/shared-types'
 import { checkEffectSelection, effectPointer, withEffectContext } from '@zenith/shared-types'
+import { hidratarPerfiles } from '@zenith/datasets'
 import { statIdProblem } from './ids.js'
 import { compileFormula, formulaVariables, FormulaError } from './formula.js'
 import { findMonotonicViolation, SKILL_SLOT, solve, topoSortDerived } from './optimizer.js'
@@ -63,7 +64,7 @@ export interface ValidationReport {
   }
 }
 
-export function validateTemplate(raw: unknown, items?: Item[]): ValidationReport {
+export function validateTemplate(raw: unknown, items?: Item[], characters?: unknown): ValidationReport {
   const issues: Issue[] = []
   const selfTests: SelfTestResult[] = []
   const err = (code: string, message: string, where?: string) => issues.push({ severity: 'error', code, message, where })
@@ -103,6 +104,45 @@ export function validateTemplate(raw: unknown, items?: Item[]): ValidationReport
   if (t.schemaVersion !== '0.1') {
     warn('W_VERSION', `schemaVersion es "${t.schemaVersion}"; este motor entiende "0.1".`)
   }
+
+  /**
+   * Los `base` de los perfiles pueden venir del dataset y no de la plantilla.
+   *
+   * La plantilla es configuracion: los numeros de cada personaje son datos. Si
+   * no trae `base`, hay que hidratarla ANTES de las autopruebas, porque el motor
+   * hace `Object.keys(profile.base)` y sin el revienta con un TypeError que no
+   * dice nada.
+   *
+   * Sin dataset no se puede hidratar: se avisa en vez de dejar que las
+   * autopruebas fallen con un mensaje incomprensible.
+   */
+  const sinBase = t.baseProfiles.some((p) => !p.base || Object.keys(p.base).length === 0)
+  let hidratada = t
+  if (sinBase) {
+    if (characters === undefined) {
+      warn(
+        'W_SIN_DATOS',
+        'Los perfiles no traen sus estadisticas base y no se paso el dataset de personajes: las autopruebas no pueden ejecutarse. Pasa el dataset como tercer argumento.',
+      )
+    } else {
+      hidratada = hidratarPerfiles(t, characters).template
+      const faltan = hidratada.baseProfiles.filter((p) => !p.base || Object.keys(p.base).length === 0)
+      if (faltan.length) {
+        warn(
+          'W_SIN_DATOS',
+          `${faltan.length} perfiles no encontraron sus estadisticas en el dataset y las autopruebas no pueden ejecutarse: ${faltan.slice(0, 5).map((p) => p.id).join(', ')}.`,
+        )
+      }
+    }
+  }
+  const listosParaProbar = !sinBase || hidratada.baseProfiles.every((p) => p.base && Object.keys(p.base).length > 0)
+  /**
+   * A partir de aqui se trabaja con la plantilla HIDRATADA. El indice de
+   * variables, las curvas de nivel y los techos de las habilidades se derivan de
+   * `baseProfiles[0]`; leer los `base` originales daria "la variable base_hp no
+   * existe" en todas las plantillas que tengan los numeros en el dataset.
+   */
+  const tv = hidratada
 
   const dup = (list: { id: string }[], label: string) => {
     const seen = new Set<string>()
@@ -171,7 +211,27 @@ export function validateTemplate(raw: unknown, items?: Item[]): ValidationReport
   }
 
   // ------------------------------------------------- 3. indice de variables
-  const profile = t.baseProfiles[0]
+  const profile = tv.baseProfiles[0]
+  /**
+   * El indice se construye con las claves EXTRA del PRIMER perfil (las que no son
+   * un stat declarado). Si otro perfil trae una clave extra de mas, `base_<esa
+   * clave>` no existe para el y su formula falla con un "variable desconocida"
+   * que parece un error de la plantilla y es del dato.
+   *
+   * Las estadisticas de ascension (`atk_`, `geo_dmg_`...) SI son stats y por eso
+   * no cuentan: son datos legitimos que no todos los personajes tienen.
+   */
+  const statIdsParaExtra = new Set(t.stats.map((s) => s.id))
+  const extraDe = (p: { base?: Record<string, number> }) =>
+    Object.keys(p.base ?? {}).filter((k) => !statIdsParaExtra.has(k)).sort((a, b) => a.localeCompare(b)).join('\u0000')
+  const firma = extraDe(profile ?? {})
+  const desiguales = tv.baseProfiles.filter((p) => extraDe(p) !== firma)
+  if (desiguales.length) {
+    warn(
+      'W_BASE_DESIGUAL',
+      `${desiguales.length} perfiles no tienen las mismas claves base que "${profile?.id}": ${desiguales.slice(0, 5).map((p) => p.id).join(', ')}. Las curvas y los techos se calculan con las del primero.`,
+    )
+  }
   const S = t.stats.length
   const varIndex = new Map<string, number>()
   t.stats.forEach((s, i) => varIndex.set(s.id, i))
@@ -179,11 +239,31 @@ export function validateTemplate(raw: unknown, items?: Item[]): ValidationReport
   derived.forEach((d, i) => varIndex.set(d.id, 2 * S + i))
   const extraKeys = Object.keys(profile.base ?? {}).filter((k) => !statIds.has(k))
   extraKeys.forEach((k, i) => varIndex.set(`base_${k}`, 2 * S + derived.length + i))
+
+  /**
+   * Sin estadisticas base no hay nada que analizar: cada curva de nivel y cada
+   * formula que use `base_*` daria un "variable desconocida" que es mentira —la
+   * variable existe, lo que falta es el dato—. Se avisa UNA vez y se callan las
+   * comprobaciones que dependen de ese dato, en vez de escupir 60 errores que
+   * ocultan el unico que importa.
+   */
+  if (!listosParaProbar) {
+    info('I_SIN_ANALISIS', 'No se analizan curvas ni formulas: dependen de las estadisticas base, que no estan disponibles.')
+    return {
+      ok: issues.every((i) => i.severity !== 'error'),
+      issues,
+      selfTests,
+      summary: {
+        stats: t.stats.length, slots: t.slots.length, sets: sets.length,
+        objectives: t.objectives.length, monotonicOk: 0, profiles: t.baseProfiles.length,
+      },
+    }
+  }
   // Niveles y curvas de crecimiento.
-  const niveles = checkLeveling(t)
+  const niveles = checkLeveling(tv)
   for (const m of niveles.errors) err('E_NIVELES', m)
   for (const m of niveles.warnings) warn('W_NIVELES', m)
-  const curvas = checkCurves(t)
+  const curvas = checkCurves(tv)
   for (const m of curvas.errors) err('E_CURVA', m)
   for (const m of curvas.warnings) warn('W_CURVA', m)
 
@@ -336,7 +416,7 @@ export function validateTemplate(raw: unknown, items?: Item[]): ValidationReport
   }
 
   // Perfiles con claves distintas entre si -> formulas que fallan solo para algunos.
-  for (const p of t.baseProfiles.slice(1)) {
+  for (const p of tv.baseProfiles.slice(1)) {
     for (const k of Object.keys(p.base ?? {})) {
       if (!varIndex.has(`base_${k}`)) {
         warn('W_PERFIL', `El perfil "${p.id}" declara "${k}", que el primer perfil no tiene. Las formulas que lo usen se romperan en los demas perfiles.`, p.id)
@@ -807,7 +887,7 @@ export function validateTemplate(raw: unknown, items?: Item[]): ValidationReport
     const unknownReqs = new Set<string>()
     const groupSlots = new Map<string, Set<string>>()
     let unmeetable = 0
-    const techos = new Map(t.baseProfiles.map((p) => [p.id, maxReachable(t, p)]))
+    const techos = new Map(tv.baseProfiles.map((p) => [p.id, maxReachable(t, p)]))
     const techo = (p: { id: string }, k: string) => techos.get(p.id)?.[k] ?? -Infinity
     const baseKeys = new Set([...Object.keys(profile.base ?? {}), ...statIds])
     for (const it of items) {
@@ -818,7 +898,7 @@ export function validateTemplate(raw: unknown, items?: Item[]): ValidationReport
         // Contra la build final, el equipo puede cubrir lo que la base no alcanza.
         else if (t.requirementsFrom === 'final' && statIds.has(k)) continue
         // Con niveles cuenta lo que el perfil puede alcanzar subiendo, no solo lo que tiene hoy.
-        else if (t.baseProfiles.every((p) => Math.max(p.base?.[k] ?? 0, techo(p, k)) < need)) unmeetable++
+        else if (tv.baseProfiles.every((p) => Math.max(p.base?.[k] ?? 0, techo(p, k)) < need)) unmeetable++
       }
       if (it.exclusiveGroup) {
         const g = groupSlots.get(it.exclusiveGroup) ?? new Set<string>()
@@ -852,13 +932,21 @@ export function validateTemplate(raw: unknown, items?: Item[]): ValidationReport
     warn('W_SIN_PRUEBAS', 'La plantilla no trae autopruebas. En un catalogo comunitario, una plantilla sin pruebas no deberia poder publicarse: es la unica forma automatica de distinguir una plantilla correcta de una que devuelve numeros equivocados con total confianza.')
   }
   for (const test of tests) {
+    if (!listosParaProbar) {
+      selfTests.push({
+        name: test.name,
+        passed: false,
+        detail: 'No se ejecuto: faltan las estadisticas base de los perfiles (ver W_SIN_DATOS).',
+      })
+      continue
+    }
     try {
       if (test.skills) {
         const malas = checkSelection(t, test.skills)
         if (malas.length) { selfTests.push({ name: test.name, passed: false, detail: `Habilidades invalidas: ${malas[0].message}` }); continue }
       }
       const r = solve({
-        template: { ...t, derived },
+        template: { ...hidratada, derived },
         items: test.items,
         profileId: test.profileId,
         objectiveId: test.objectiveId,

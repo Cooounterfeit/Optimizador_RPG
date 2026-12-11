@@ -1,4 +1,4 @@
-import { contextVariables } from '@zenith/shared-types';
+import { baseOf, contextVariables } from '@zenith/shared-types';
 import type { GameTemplate } from '@zenith/shared-types';
 
 /**
@@ -33,7 +33,7 @@ export function knownVariables(template: GameTemplate): Set<string> {
   for (const derived of template.derived) names.add(derived.id);
 
   for (const profile of template.baseProfiles) {
-    for (const key of Object.keys(profile.base)) names.add(`base_${key}`);
+    for (const key of Object.keys(baseOf(profile))) names.add(`base_${key}`);
   }
 
   for (const tree of template.skillTrees ?? []) {

@@ -169,6 +169,7 @@ describe('solve · efectos', () => {
       b.finalStats,
       undefined,
       r.stats.context,
+      undefined,
       req.effects,
     );
     expect(vars.get('dmg')).toBeCloseTo(b.score, 9);
@@ -206,8 +207,7 @@ describe('evaluar · efectos', () => {
       { weapon: 'sword' },
       'p',
       {},
-      undefined,
-      [{ id: 'strength', level: 2 }, { id: 'resistance', level: 2 }],
+      { effects: [{ id: 'strength', level: 2 }, { id: 'resistance', level: 2 }] },
     );
     expect(typeof e).not.toBe('string');
     if (typeof e === 'string') return;

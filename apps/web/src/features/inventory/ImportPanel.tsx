@@ -8,7 +8,7 @@ import {
 } from '@zenith/data-access';
 import { projectProfile } from '@zenith/core-engine';
 import { clampTalent, importGood, inventoryRules, type ImportResult } from '@zenith/inventory';
-import type { GameTemplate } from '@zenith/shared-types';
+import { baseOf, baseValue, type GameTemplate } from '@zenith/shared-types';
 
 import { Button } from '../../components/ui/Button';
 import {
@@ -22,6 +22,7 @@ import { equipPlan } from '../game/equipped-from-good';
 import { inventoryCopy } from './copy';
 import { TableImport } from './TableImport';
 import { useInventoryCatalog } from './useInventoryCatalog';
+import { useWeaponEffects, stacksCondDe } from './useWeaponEffects';
 
 type Kind = 'good' | 'package' | 'unknown';
 
@@ -43,6 +44,11 @@ function detect(raw: unknown): Kind {
 
 export function ImportPanel({ template, onImported }: ImportPanelProps) {
   const inventory = useInventoryCatalog(template);
+  /**
+   * Efectos que el catalogo resume mal o no trae (el Tome pierde su +16 % de HP). Se leen del
+   * texto del dataset y entran al crear la pieza. Si el dataset no esta, la funcion no aporta nada.
+   */
+  const weaponEffects = useWeaponEffects(template);
   const rules = useMemo(() => inventoryRules(template), [template]);
   const input = useRef<HTMLInputElement>(null);
   const [raw, setRaw] = useState<unknown>(null);
@@ -96,6 +102,8 @@ export function ImportPanel({ template, onImported }: ImportPanelProps) {
         // sumaria omisiones sin motivo.
         includeEntries: includeEntries && Boolean(entrySlot) && catalogReady,
         entrySlot,
+        weaponEffects,
+        weaponStacksCond: stacksCondDe(template),
       });
     } catch {
       return null;
@@ -111,6 +119,7 @@ export function ImportPanel({ template, onImported }: ImportPanelProps) {
     minRarity,
     includeEntries,
     entrySlot,
+    weaponEffects,
   ]);
 
   const packagePreview = useMemo<{ pkg: GamePackage | null; error: string | null }>(() => {
@@ -231,9 +240,9 @@ export function ImportPanel({ template, onImported }: ImportPanelProps) {
            * la comprobacion: si el archivo dice el nivel actual no hay nada que
            * proyectar y la base se queda como esta.
            */
-          let stats: Record<string, number> = { ...profile.base };
+          let stats: Record<string, number> = { ...baseOf(profile) };
           if (levelKey && nivel !== undefined && template.leveling) {
-            const nivelBase = Number(profile.base[levelKey] ?? template.leveling.min);
+            const nivelBase = Number(baseValue(profile, levelKey) ?? template.leveling.min);
             if (nivel > nivelBase) {
               const proyectado = projectProfile(template, profile, nivel);
               if (proyectado.ok) stats = proyectado.base;
