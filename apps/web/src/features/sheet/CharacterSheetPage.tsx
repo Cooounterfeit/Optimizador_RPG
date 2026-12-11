@@ -151,9 +151,11 @@ export function CharacterSheetPage() {
    * OFRECERLA para poder explicar por que no vale. Filtrarla aqui la hacia
    * desaparecer y el aviso nunca se veia. La ranura de arma la declara la plantilla.
    */
-  const ranuraDeArma = inventoryRules(template).weaponSlot;
+  const ranuraDeArma = inventoryRules(template)?.weaponSlot;
   const cumpleRequisitos = (item: (typeof items)[number]): boolean =>
-    openSlotDef?.id !== ranuraDeArma || itemFitsProfile(item, baseDelPerfil);
+    !ranuraDeArma ||
+    openSlotDef?.id !== ranuraDeArma ||
+    itemFitsProfile(item, baseDelPerfil);
   const picked = openSlotDef
     ? items.filter(
         (item) =>
