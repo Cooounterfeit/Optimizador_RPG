@@ -9,6 +9,7 @@ import { buttonVariants } from '../../components/ui/Button';
 import { cn } from '../../lib/cn';
 import { EmptyState } from '../catalog/components/EmptyState';
 import { useDataset } from '../datasets/useDataset';
+import { inventoryRules } from '@zenith/inventory';
 import { CharacterPickerDialog } from '../game/CharacterPicker';
 import { itemFitsProfile } from '../game/equipped-from-good';
 import { useEquipment } from '../game/useEquipment';
@@ -142,8 +143,17 @@ export function CharacterSheetPage() {
    * viven en el `base` hidratado del perfil, asi que la comprobacion es generica.
    */
   const baseDelPerfil = profile.base ?? {};
+  /**
+   * SOLO la ranura de arma filtra por tipo.
+   *
+   * Una pieza de artefacto tambien declara `requires`, pero significa otra cosa: es
+   * un requisito de estadistica ("necesita 60 de CRIT DMG"), y la ficha tiene que
+   * OFRECERLA para poder explicar por que no vale. Filtrarla aqui la hacia
+   * desaparecer y el aviso nunca se veia. La ranura de arma la declara la plantilla.
+   */
+  const ranuraDeArma = inventoryRules(template).weaponSlot;
   const cumpleRequisitos = (item: (typeof items)[number]): boolean =>
-    itemFitsProfile(item, baseDelPerfil);
+    openSlotDef?.id !== ranuraDeArma || itemFitsProfile(item, baseDelPerfil);
   const picked = openSlotDef
     ? items.filter(
         (item) =>
