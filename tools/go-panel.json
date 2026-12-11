@@ -1,0 +1,73 @@
+{
+  "_como": "Numeros que muestra GO en su panel. NO se estiman. Un personaje con \"dano\": null sale como NO MEDIDO en vez de inventarse.",
+  "_pasos": "En GO: carga el GOOD, elige el personaje, pestana de golpe critico + sin reacciones, y lee (1) el dano del primer golpe del ataque normal y (2) Basic Stats.",
+  "_setup": "Tiene que coincidir con el GOOD: mismo nivel, misma arma, mismos artefactos, constelacion 0. Si GO trae otra cosa, el numero no es comparable.",
+  "_formato": "{ \"dano\": numero|null, \"golpe\": \"texto\", \"stats\": { \"hp\": n, \"atk\": n, \"def\": n } }",
+  "_fuente_eula": "apps/web/src/features/optimizer/eula-parity.spec.ts (const GO). Copiados del panel de GO el 2026-12-04.",
+  "_fuente_zhongli": "apps/web/src/features/optimizer/zhongli-parity.spec.ts (const GO). Copiados del panel de GO el 2026-12-07.",
+  "_fuente_alhaitham": "Panel de GO del usuario, 2026-12-08. Nivel 80, ascension 6, talentos 8/9/9, Wolf-Fang R1, Gladiator 4pc.",
+  "Alhaitham": {
+    "_golpe_nota": "Se usa el RUSH ATTACK, no el primer golpe normal: es el golpe de skill que escala con ATK + EM sumados, y el que ejercita el escalado doble.",
+    "_critMode_nota": "0 = pestana 'Avg. DMG' (1 + CR*CD). El desglose del panel dice literalmente '(100% + Total Crit Rate 76.9% * Total Crit DMG 126.9%)'. Eula y Zhongli eran de la pestana de golpe critico; este no.",
+    "critMode": 0,
+    "dano": 10570,
+    "golpe": "Rush Attack DMG (1/2)",
+    "stats": {
+      "atk": 1811.0,
+      "eleMas": 226.13,
+      "critRate_": 76.9,
+      "critDMG_": 126.9,
+      "dmgBonus": 91.4
+    }
+  },
+  "Eula": {
+    "dano": 3575.7,
+    "golpe": "1-Hit DMG (normal)",
+    "stats": {
+      "hp": 17064,
+      "atk": 1286.4,
+      "def": 698.09,
+      "critRate_": 46.2,
+      "critDMG_": 131.9,
+      "eleMas": 111.89
+    }
+  },
+  "Zhongli": {
+    "dano": 1144.7,
+    "golpe": "1-Hit DMG (normal)",
+    "_activos_nota": "GO tiene marcado el 4-piece de Tenacity en esta build. La casilla es del jugador; aqui se declara para poder reproducir el mismo escenario.",
+    "activos": { "tenacityBuff": 1 },
+    "stats": {
+      "atk": 1580.6
+    }
+  },
+  "Neuvillette": {
+    "_fuente": "Panel de GO del usuario, 2026-12-09. Nivel 90/90, ascension 6, talentos 10/6/7, Tome of the Eternal Flow R1, Marechaussee Hunter 4pc.",
+    "_golpe_nota": "Charged Attack: Equitable Judgment. NO el 'Charged Attack DMG' (9735,0) ni el 1-Hit (3082,6).",
+    "_critMode_nota": "1 = golpe critico. El desglose dice literalmente '(100% + Total Crit DMG 269.9%)', sin multiplicar por CR.",
+    "critMode": 1,
+    "dano": 16054,
+    "golpe": "Charged Attack: Equitable Judgment",
+    "stats": {
+      "hp": 33606,
+      "atk": 1197.3,
+      "def": 618.08,
+      "eleMas": 55.95,
+      "critRate_": 80.3,
+      "critDMG_": 269.9,
+      "dmgBonus": 103.6
+    },
+    "_desglose": {
+      "hpTotal": "14695 * (1 + 16% arma + 76.9% artefactos) + 5258 artefactos",
+      "bono": "57.0 charged (3 * 14.0 + 15 del set) + 46.6 hydro",
+      "critDMG": "38.4 personaje + 88.2 arma + 50 + 93.3 artefactos",
+      "enemigo": "DEF 48.7%, RES hydro 10%"
+    }
+  },
+  "Citlali": { "dano": null },
+  "Chiori": { "dano": null },
+  "Yoimiya": { "dano": null },
+  "Skirk": { "dano": null },
+  "Wanderer": { "dano": null },
+  "Navia": { "dano": null }
+}

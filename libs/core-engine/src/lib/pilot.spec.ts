@@ -43,7 +43,7 @@ describe('caso piloto: plantilla de un juego no-gacha', () => {
     // Las clases se modelan como marcas del perfil base, no como ramas del
     // motor: es el patron que hace generica la plantilla.
     expect(template.baseProfiles).toHaveLength(3);
-    expect(Object.keys(template.baseProfiles[0].base)).toContain('sel_melee');
+    expect(Object.keys(template.baseProfiles[0].base!)).toContain('sel_melee');
     // Y el juego tiene siete ranuras, que es mas que cualquier gacha de ejemplo.
     expect(template.slots).toHaveLength(7);
     expect(template.sets.length).toBeGreaterThanOrEqual(10);

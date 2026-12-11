@@ -70,7 +70,7 @@ describe('CharacterPickerDialog', () => {
     const orion = screen.getByRole('button', { name: /^Orion/ });
     await waitFor(() => expect(orion.textContent).toContain('Level 90'));
     expect(screen.getByRole('button', { name: /^Nova/ }).textContent).toContain('Level 1');
-    expect(orion.textContent).not.toContain(String(profiles[1].base.atk));
+    expect(orion.textContent).not.toContain(String(profiles[1]!.base!.atk));
   });
 
   it('elige un personaje y cierra con la ×', async () => {

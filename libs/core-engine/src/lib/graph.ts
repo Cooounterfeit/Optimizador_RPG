@@ -189,9 +189,11 @@ export function evalGraph(
   skills?: SkillSelection,
   /** Contexto con el que se resolvio la build, para no explicar con otros valores. */
   context?: Record<string, number>,
+  /** Coeficientes de talento con los que se resolvio, por la misma razon. */
+  talentValues?: Record<string, number[]>,
 ): Map<string, number> {
   try {
-    return explainBuild(template, profileId, objective.id, finalStats, skills, context)
+    return explainBuild(template, profileId, objective.id, finalStats, skills, context, talentValues)
   } catch {
     return new Map()
   }

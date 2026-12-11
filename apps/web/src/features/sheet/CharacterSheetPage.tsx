@@ -9,7 +9,9 @@ import { buttonVariants } from '../../components/ui/Button';
 import { cn } from '../../lib/cn';
 import { EmptyState } from '../catalog/components/EmptyState';
 import { useDataset } from '../datasets/useDataset';
+import { inventoryRules } from '@zenith/inventory';
 import { CharacterPickerDialog } from '../game/CharacterPicker';
+import { itemFitsProfile } from '../game/equipped-from-good';
 import { useEquipment } from '../game/useEquipment';
 import { useProfileBase } from '../game/useProfileBase';
 import { LevelHistoryPanel } from '../optimizer/LevelHistoryPanel';
@@ -133,9 +135,32 @@ export function CharacterSheetPage() {
 
   const level = currentLevel(template, profile);
   const openSlotDef = template.slots.find((slot) => slot.id === openSlot);
+  /**
+   * Una pieza solo vale si el perfil cumple sus `requires`.
+   *
+   * Sin esto, el selector de arma ofrecia espadas, lanzas y arcos a un catalizador:
+   * filtraba solo por ranura. `requires` es contrato (`{ wt_sword: 1 }`) y los flags
+   * viven en el `base` hidratado del perfil, asi que la comprobacion es generica.
+   */
+  const baseDelPerfil = profile.base ?? {};
+  /**
+   * SOLO la ranura de arma filtra por tipo.
+   *
+   * Una pieza de artefacto tambien declara `requires`, pero significa otra cosa: es
+   * un requisito de estadistica ("necesita 60 de CRIT DMG"), y la ficha tiene que
+   * OFRECERLA para poder explicar por que no vale. Filtrarla aqui la hacia
+   * desaparecer y el aviso nunca se veia. La ranura de arma la declara la plantilla.
+   */
+  const ranuraDeArma = inventoryRules(template)?.weaponSlot;
+  const cumpleRequisitos = (item: (typeof items)[number]): boolean =>
+    !ranuraDeArma ||
+    openSlotDef?.id !== ranuraDeArma ||
+    itemFitsProfile(item, baseDelPerfil);
   const picked = openSlotDef
     ? items.filter(
-        (item) => item.slot === openSlotDef.id || item.slots?.includes(openSlotDef.id),
+        (item) =>
+          (item.slot === openSlotDef.id || item.slots?.includes(openSlotDef.id)) &&
+          cumpleRequisitos(item),
       )
     : [];
   const save = async (next: Equipment) => {

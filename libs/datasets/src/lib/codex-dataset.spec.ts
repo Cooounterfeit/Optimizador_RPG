@@ -13,12 +13,25 @@ import { describe, expect, it } from 'vitest';
  * su propio hash y `loadDataset` lo rechazaba en todas las cargas. No fallaba
  * nada al generarlo; solo se veia al descargarlo.
  *
- * No nombra ningun juego a proposito: recorre las plantillas de ejemplo y
- * comprueba CADA puntero que encuentre. Un juego nuevo queda cubierto sin tocar
- * este archivo, y la guardia de generos sigue valiendo aqui dentro.
+ * DOS FORMAS DE PUNTERO, y las dos se comprueban:
+ *
+ *   relativa (`/examples/x.json`)  el archivo vive en `apps/web/public`
+ *   absoluta (`https://…`)         el archivo se sirve desde un CDN
+ *
+ * Antes solo entendia la primera y leia de `demo/public`, el prototipo que ya no
+ * se despliega. Comprobar el hash de un archivo que no se sirve no protege nada:
+ * un puntero roto en la app real pasaba la prueba.
+ *
+ * Las absolutas NO se descargan aqui: un test no debe depender de la red ni
+ * fallar porque un CDN tenga un mal dia. Lo que si se exige es que cumplan las
+ * dos condiciones que hacen verificable lo que llega: declarar `sha256` y fijar
+ * un commit. Si alguna falta, la comprobacion de integridad de `load.ts` no
+ * puede hacer su trabajo en produccion, y eso si es un fallo del repo.
  */
 const raiz = resolve(dirname(fileURLToPath(import.meta.url)), '../../../..');
-const ejemplos = resolve(raiz, 'demo/public/examples');
+/** Raiz servida por la app: `/x.json` se resuelve como `apps/web/public/x.json`. */
+const SERVIBLE = resolve(raiz, 'apps/web/public');
+const ejemplos = resolve(SERVIBLE, 'examples');
 
 /** Todas las plantillas de ejemplo, con su ruta. */
 const plantillas = (): { archivo: string; template: Record<string, unknown> }[] => {
@@ -35,35 +48,52 @@ const plantillas = (): { archivo: string; template: Record<string, unknown> }[] 
     });
 };
 
-interface Punitor {
+/** Si la URL apunta a otro origen: se sirve por red y no hay archivo local. */
+const esRemota = (url: string): boolean => /^https?:\/\//i.test(url);
+
+interface Puntero {
   ref: Record<string, unknown>;
+  /** Vacio si el archivo no esta en disco (caso de una URL remota). */
   texto: string;
   archivo: string;
+  url: string;
 }
 
-const punteros = (): Punitor[] => {
-  const out: Punitor[] = [];
+const punteros = (): Puntero[] => {
+  const out: Puntero[] = [];
   for (const { archivo, template } of plantillas()) {
     const datasets = template.datasets as Record<string, Record<string, unknown>> | undefined;
     for (const ref of Object.values(datasets ?? {})) {
-      const url = String(ref?.url ?? '').replace(/^\//, '');
+      const url = String(ref?.url ?? '');
       if (!url.endsWith('.json')) continue;
-      const file = resolve(raiz, 'demo/public', url);
-      out.push({ ref, texto: existsSync(file) ? readFileSync(file, 'utf8') : '', archivo });
+
+      if (esRemota(url)) {
+        out.push({ ref, texto: '', archivo, url });
+        continue;
+      }
+
+      const file = resolve(SERVIBLE, url.replace(/^\//, ''));
+      out.push({
+        ref,
+        texto: existsSync(file) ? readFileSync(file, 'utf8') : '',
+        archivo,
+        url,
+      });
     }
   }
   return out;
 };
 
-describe('punteros de dataset publicados', () => {
-  const lista = punteros();
+const locales = () => punteros().filter((p) => !esRemota(p.url));
+const remotas = () => punteros().filter((p) => esRemota(p.url));
 
+describe('punteros de dataset publicados', () => {
   it('la plantilla de ejemplo declara al menos un puntero', () => {
-    expect(lista.length).toBeGreaterThan(0);
+    expect(punteros().length).toBeGreaterThan(0);
   });
 
-  it('cada archivo existe y su sha256 es el publicado', () => {
-    for (const { ref, texto, archivo } of lista) {
+  it('cada archivo local existe y su sha256 es el publicado', () => {
+    for (const { ref, texto, archivo } of locales()) {
       // Texto vacio significa "el puntero apunta a un archivo que no esta".
       expect(texto.length, `sin archivo para un puntero de ${archivo}`).toBeGreaterThan(0);
       const real = createHash('sha256').update(texto).digest('hex');
@@ -71,22 +101,22 @@ describe('punteros de dataset publicados', () => {
     }
   });
 
-  it('la version del archivo es la que anuncia el puntero', () => {
-    for (const { ref, texto, archivo } of lista) {
+  it('la version del archivo local es la que anuncia el puntero', () => {
+    for (const { ref, texto, archivo } of locales()) {
       const contenido = JSON.parse(texto) as { version?: string };
       expect(contenido.version, `version no coincide en ${archivo}`).toBe(ref.version);
     }
   });
 
-  it('el contenido no lleva marcado HTML: la UI nunca inyecta HTML', () => {
-    for (const { texto, archivo } of lista) {
+  it('el contenido local no lleva marcado HTML: la UI nunca inyecta HTML', () => {
+    for (const { texto, archivo } of locales()) {
       expect(texto, `HTML en ${archivo}`).not.toContain('<strong>');
       expect(texto, `HTML en ${archivo}`).not.toContain('</');
     }
   });
 
-  it('el codex trae texto de personajes, armas y sets', () => {
-    for (const { ref, texto, archivo } of lista) {
+  it('el codex local trae texto de personajes, armas y sets', () => {
+    for (const { ref, texto, archivo } of locales()) {
       if (ref.kind !== 'codex') continue;
       const contenido = JSON.parse(texto) as {
         profiles?: Record<string, unknown>;
@@ -96,6 +126,24 @@ describe('punteros de dataset publicados', () => {
       expect(Object.keys(contenido.profiles ?? {}).length, `sin perfiles en ${archivo}`).toBeGreaterThan(0);
       expect(Object.keys(contenido.items ?? {}).length, `sin armas en ${archivo}`).toBeGreaterThan(0);
       expect(Object.keys(contenido.sets ?? {}).length, `sin sets en ${archivo}`).toBeGreaterThan(0);
+    }
+  });
+});
+
+describe('punteros de dataset remotos', () => {
+  it('una URL remota declara sha256: sin el no se puede verificar lo que llega', () => {
+    for (const { ref, archivo } of remotas()) {
+      expect(Boolean(ref.sha256), `sin sha256 en ${archivo}`).toBe(true);
+    }
+  });
+
+  it('una URL remota fija un commit, no una rama', () => {
+    for (const { url, archivo } of remotas()) {
+      /**
+       * Apuntar a `main` haria que cada push cambiara el archivo bajo los pies
+       * de los usuarios y el sha256 publicado dejaria de cuadrar.
+       */
+      expect(/@[0-9a-f]{7,64}(\/|$)/i.test(url), `sin commit fijo en ${archivo}: ${url}`).toBe(true);
     }
   });
 });

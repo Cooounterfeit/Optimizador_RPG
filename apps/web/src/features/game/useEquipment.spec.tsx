@@ -134,4 +134,20 @@ describe('useEquipment', () => {
     expect(result.current.equipment).toEqual({ weapon: 'sword' });
     expect(repo.save).not.toHaveBeenCalled();
   });
+
+  /**
+   * Un inventario VACIO es "todavia cargando", no "no tengo nada". Limpiar contra
+   * el borraba todo el equipo y lo guardaba encima: el sintoma era importar y ver
+   * los personajes vacios.
+   */
+  it('tampoco limpia con un inventario vacio', async () => {
+    const repo = memoryRepo({ weapon: 'sword' });
+    setEquipmentRepository(repo);
+
+    const { result } = renderHook(() => useEquipment('g1', 'nova', [] as Item[]));
+
+    await waitFor(() => expect(result.current.ready).toBe(true));
+    expect(result.current.equipment).toEqual({ weapon: 'sword' });
+    expect(repo.save).not.toHaveBeenCalled();
+  });
 });

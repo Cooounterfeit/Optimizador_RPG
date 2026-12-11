@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 import type { GamePackage } from '@zenith/data-access';
@@ -6,22 +6,15 @@ import { validateTemplate } from '@zenith/core-engine';
 import type { Item } from '@zenith/shared-types';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { enRepo } from '../../test-rutas';
 import { builtinCards, builtinGames, findBuiltinGame } from './builtin-games';
 
 /**
- * En jsdom `import.meta.url` no siempre es `file:`, asi que se ubica la raiz del
- * workspace desde el directorio de trabajo. Nx puede correr en la raiz o en el
- * proyecto, por eso se prueba hacia arriba.
+ * La raiz la publica `vite.config.mts` en `test.env`. No se sube desde `process.cwd()`:
+ * segun se lance la prueba (raiz, `apps/web` o nx) el cwd cambia, y "subir hasta encontrarle"
+ * fallaba justo en una de las tres formas.
  */
-const workspaceRoot = (() => {
-  const cwd = process.cwd();
-  const candidates = [cwd, resolve(cwd, '..'), resolve(cwd, '../..'), resolve(cwd, '../../..')];
-  const found = candidates.find((candidate) =>
-    existsSync(resolve(candidate, 'apps/web/public/seeds/gacha-demo.zenith.json')),
-  );
-  if (!found) throw new Error('Workspace root not found');
-  return found;
-})();
+const workspaceRoot = enRepo();
 
 const read = (relative: string): unknown =>
   JSON.parse(readFileSync(resolve(workspaceRoot, relative), 'utf8'));

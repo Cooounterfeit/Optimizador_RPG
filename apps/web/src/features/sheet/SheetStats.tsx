@@ -1,5 +1,5 @@
 import type { Evaluacion } from '@zenith/core-engine';
-import type { BaseProfile, Equipment, GameTemplate, Item } from '@zenith/shared-types';
+import { baseOf, type BaseProfile, type Equipment, type GameTemplate, type Item } from '@zenith/shared-types';
 
 import { sheetCopy } from './copy';
 
@@ -57,7 +57,7 @@ export function SheetStats({
         const value =
           requirements === 'final'
             ? (evaluation?.finalStats[statId] ?? 0)
-            : (profile.base[statId] ?? 0);
+            : (baseOf(profile)[statId] ?? 0);
         return value < need;
       })
       .map(([statId, need]) => {
@@ -72,7 +72,7 @@ export function SheetStats({
   const overBudget = (template.budgets ?? []).flatMap((budget) => {
     if (!evaluation) return [];
     const used =
-      (evaluation.finalStats[budget.statId] ?? 0) - (profile.base[budget.statId] ?? 0);
+      (evaluation.finalStats[budget.statId] ?? 0) - (baseOf(profile)[budget.statId] ?? 0);
     if (used <= budget.max) return [];
     const label =
       budget.name ?? template.stats.find((stat) => stat.id === budget.statId)?.name ?? budget.statId;

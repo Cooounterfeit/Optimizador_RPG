@@ -389,7 +389,7 @@ describe('OptimizerPage con juego real', () => {
     const sentProfile = request?.template.baseProfiles.find(
       (entry) => entry.id === request.profileId,
     );
-    expect(sentProfile?.base.atk).toBe(999);
+    expect(sentProfile?.base!.atk).toBe(999);
   });
 
   it('manda la base efectiva y no toca la base publicada de la plantilla', async () => {
@@ -406,8 +406,8 @@ describe('OptimizerPage con juego real', () => {
     const sentProfile = request?.template.baseProfiles.find((entry) => entry.id === request.profileId);
     const published = seed.template.baseProfiles.find((entry) => entry.id === request?.profileId);
 
-    expect(sentProfile?.base.atk).toBe(999);
-    expect(published?.base.atk).not.toBe(999);
+    expect(sentProfile?.base!.atk).toBe(999);
+    expect(published?.base!.atk).not.toBe(999);
   });
 
   it('limpia el resultado al cambiar de objetivo', async () => {
@@ -463,7 +463,7 @@ describe('OptimizerPage con juego real', () => {
     const request = sentOf('solve').request;
     expect(request?.profileId).toBe(second.id);
     const sentProfile = request?.template.baseProfiles.find((entry) => entry.id === second.id);
-    expect(sentProfile?.base.atk).toBe(777);
+    expect(sentProfile?.base!.atk).toBe(777);
   });
 
   it('limpia el resultado cuando cambia el inventario', async () => {

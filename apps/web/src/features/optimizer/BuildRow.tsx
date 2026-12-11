@@ -37,6 +37,35 @@ interface BuildRowProps {
 const MAX_SETS = 2;
 
 /**
+ * Valor de una estadistica TAL COMO SE ENSENA.
+ *
+ * `finalStats` guarda el acumulado interno, que no siempre es el numero que el
+ * jugador reconoce: una estadistica puede ser "lo que suman las piezas" y el
+ * valor real salir de aplicar la base y un porcentaje. Eso lo hace un derivado,
+ * y pintar el acumulado crudo deja al jugador con una cifra que no cuadra con
+ * la que ve en el juego.
+ *
+ * Que derivado representa a que stat lo declara la PLANTILLA en
+ * `stats[].displayAs`, igual que declara las formulas. La interfaz no adivina
+ * nada: si no hay mapeo, se devuelve el valor crudo.
+ *
+ * Se exporta porque el comparador usa la misma regla; dos criterios distintos
+ * para el mismo numero es como aparecen las incoherencias entre pantallas.
+ */
+export function valorVisibleDe(
+  build: BuildResult,
+  template: GameTemplate,
+  statId: string,
+): number {
+  const derivado = template.stats.find((s) => s.id === statId)?.displayAs;
+  if (derivado) {
+    const v = build.derivedStats?.[derivado];
+    if (typeof v === 'number' && Number.isFinite(v)) return v;
+  }
+  return build.finalStats[statId] ?? 0;
+}
+
+/**
  * Una build de la lista: fila compacta y, al abrirla, piezas, stats con su
  * diferencia contra el equipo puesto y las condiciones que cumple. Reemplaza a
  * la tarjeta por build: la lista se lee como tabla, no como pila de cajas.
@@ -66,9 +95,23 @@ export function BuildRow({
   const delta = baseline ? build.score - baseline.score : undefined;
   const showDelta = baseline !== null;
   const conditions = conditionResults(template, constraints, build.finalStats);
-  const visibleStats = template.stats.filter(
-    (stat) => Math.abs(build.finalStats[stat.id] ?? 0) > 0.05,
-  );
+
+  /**
+   * Valor que se PINTA por stat en "Current stats".
+   *
+   * `finalStats` es el acumulado interno, no lo que el jugador llama por su
+   * nombre: puede ser "lo que suman las piezas" mientras el valor real sale de
+   * aplicar la base y un porcentaje. Ensenar el crudo deja una cifra que no
+   * cuadra con la del juego, y al comparar con otra herramienta parece una
+   * diferencia enorme que no existe.
+   *
+   * El mapeo lo declara la PLANTILLA (`stats[].displayAs`), no este componente:
+   * que stat representa a cual es conocimiento del juego, no de la interfaz. Si
+   * la plantilla no lo declara, se pinta el valor crudo como siempre.
+   */
+  const valorVisible = (id: string): number => valorVisibleDe(build, template, id);
+
+  const visibleStats = template.stats.filter((stat) => Math.abs(valorVisible(stat.id)) > 0.05);
   const sets = build.activeSets.slice(0, MAX_SETS);
   const moreSets = Math.max(0, build.activeSets.length - MAX_SETS);
   const panelId = `build-${rank ?? 'equipped'}-panel`;
@@ -249,8 +292,9 @@ export function BuildRow({
 
             <div className="flex flex-col gap-1.5">
               {visibleStats.map((stat) => {
-                const value = build.finalStats[stat.id] ?? 0;
-                const diff = baseline ? value - (baseline.finalStats[stat.id] ?? 0) : undefined;
+                const value = valorVisible(stat.id);
+                const previo = baseline ? valorVisibleDe(baseline, template, stat.id) : undefined;
+                const diff = previo === undefined ? undefined : value - previo;
                 return (
                   <div
                     key={stat.id}

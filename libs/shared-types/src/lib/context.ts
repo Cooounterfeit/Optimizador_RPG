@@ -19,6 +19,34 @@ import { z } from 'zod';
  * una rama concreta, que es lo que conserva la cota rapida por esquina.
  */
 
+/**
+ * De donde sale el valor de un contexto, cuando no es fijo.
+ *
+ * POR QUE EXISTE
+ * --------------
+ * Un multiplicador de talento depende del personaje: el ataque cargado de uno da
+ * 0.742 y el de otro 0.618. Antes no habia forma de decirlo, asi que la
+ * plantilla lo cableaba con `if(nivel == 0, 230.4, ...)`: una tabla con los
+ * numeros de UN personaje aplicada a todos los demas, en silencio.
+ *
+ * `from` declara que parametro del dataset del personaje alimenta esa variable.
+ * La plantilla queda diciendo COMO se calcula; el valor viene del dato.
+ *
+ * Es opcional y aditivo: sin `from`, el contexto se resuelve como siempre, con
+ * su `default`. Una plantilla que no lo use no cambia de comportamiento.
+ */
+export const ContextSourceSchema = z.object({
+  /** Id del dataset declarado en `template.datasets` (p. ej. `talents`). */
+  dataset: z.string().min(1),
+  /**
+   * Ruta del parametro dentro del dataset del personaje, con puntos:
+   * `normal.charged.dmg`. El motor la usa como clave en los valores resueltos.
+   */
+  path: z.string().min(1),
+});
+
+export type ContextSource = z.infer<typeof ContextSourceSchema>;
+
 /** Un valor del contexto: un numero con rango y, si se quiere, opciones con nombre. */
 export const ContextValueSchema = z.object({
   label: z.string().min(1),
@@ -32,6 +60,11 @@ export const ContextValueSchema = z.object({
   options: z
     .array(z.object({ label: z.string().min(1), value: z.number() }))
     .optional(),
+  /**
+   * Si viene, el valor sale del dataset del personaje y `default` solo se usa
+   * cuando el dataset no trae ese parametro.
+   */
+  from: ContextSourceSchema.optional(),
 });
 
 export type ContextValue = z.infer<typeof ContextValueSchema>;

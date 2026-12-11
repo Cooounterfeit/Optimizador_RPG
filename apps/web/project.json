@@ -1,0 +1,12 @@
+{
+  "name": "@zenith/web",
+  "targets": {
+    "typecheck": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "tsc -b tsconfig.json --emitDeclarationOnly --force",
+        "cwd": "apps/web"
+      }
+    }
+  }
+}

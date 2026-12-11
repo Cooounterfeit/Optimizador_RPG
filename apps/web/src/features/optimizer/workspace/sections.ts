@@ -89,7 +89,8 @@ export const WORKSPACE_SECTIONS: WorkspaceSection[] = [
     label: 'Teams',
     Icon: IconGrid,
     Component: TeamsPage,
-    isAvailable: (template) => (template.allies?.length ?? 0) > 0,
+    isAvailable: (template) =>
+      (template.allies?.length ?? 0) > 0 || (template.allyBuffs?.length ?? 0) > 0,
   },
   {
     id: 'skills',

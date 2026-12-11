@@ -56,7 +56,16 @@ const main = async () => {
     if (archivo) armaPorNombre.set(normalizar(nombre), archivo);
   }
 
-  const catalogo = t.extensions?.inventory?.catalog ?? {};
+  /**
+   * El catalogo puede estar EMBEBIDO o en su archivo vecino.
+   *
+   * Leerlo solo de `t.extensions.inventory.catalog` con un `?? {}` fue un bug
+   * mudo: al separar el catalogo de la plantilla, este generador se quedaba con
+   * cero entradas y no generaba iconos de arma, sin fallar. Un `?? {}` convierte
+   * "no encontre el catalogo" en "el catalogo esta vacio", que es peor.
+   */
+  const { loadCatalog } = await import('./lib/template-io.mjs');
+  const catalogo = loadCatalog(pkg, zenithPath).catalog;
   const entradas = catalogo.entries ? Object.values(catalogo.entries) : [];
   /**
    * El catalogo mezcla ARMAS y SETS: las entradas de set vienen con

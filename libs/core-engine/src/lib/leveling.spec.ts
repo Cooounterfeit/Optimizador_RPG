@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+
 import { loadExample, type ExamplePackage } from './example-fixture.js';
 
 import { describe, expect, it } from 'vitest';
@@ -8,7 +10,7 @@ import { checkCurves, curveFormula, evalCurve } from './curves.js';
 import { scorer } from './evaluar.js';
 import { compileFormula } from './formula.js';
 import {
-  allocatePoints, checkLeveling, currentLevel, futureLevels, maxReachable, pointsBetween, projectProfile, proyectarEstadisticas,
+  allocatePoints, checkLeveling, currentLevel, futureLevels, maxReachable, pointsBetween, projectProfile, proyectarEstadisticas, statFromTable,
 } from './leveling.js';
 import { solve } from './optimizer.js';
 import { validateTemplate } from './validate.js';
@@ -38,13 +40,13 @@ describe('1. ejemplo del Jira', () => {
     expect(r.ok, 'proyecta al nivel 15').toBe(true);
     if (!r.ok) return;
     expect(close(r.base.fuerza, 28), `Fuerza 20 -> 28 (${r.base.fuerza})`).toBe(true);
-    expect(close(r.base.fuerza - guerrero.base.fuerza, 8), 'diferencia +8').toBe(true);
+    expect(close(r.base.fuerza - guerrero.base!.fuerza, 8), 'diferencia +8').toBe(true);
     expect(close(r.base.destreza, 20), 'Destreza 15 -> 20').toBe(true);
     expect(close(r.base.inteligencia, 14), 'Inteligencia 12 -> 14').toBe(true);
     expect(r.base.nivel).toBe(15);
   });
   it('no modifica el perfil original', () => {
-    expect(guerrero.base.fuerza).toBe(20);
+    expect(guerrero.base!.fuerza).toBe(20);
   });
   it('nivel actual 10', () => {
     expect(currentLevel(t, guerrero)).toBe(10);
@@ -233,7 +235,7 @@ describe('8. reparto automatico', () => {
       const N = 6 + (caso % 10);
       let mejor = -Infinity;
       for (let i = 0; i <= N; i++) for (let j = 0; i + j <= N; j++) {
-        mejor = Math.max(mejor, f({ ...p8.base, a: p8.base.a + i, b: p8.base.b + j, c: p8.base.c + N - i - j }));
+        mejor = Math.max(mejor, f({ ...p8.base!, a: p8.base!.a + i, b: p8.base!.b + j, c: p8.base!.c + N - i - j }));
       }
       const r = allocatePoints(t8, p8, 1 + N, f);
       const pr = projectProfile(t8, p8, 1 + N, r.alloc);
@@ -244,7 +246,7 @@ describe('8. reparto automatico', () => {
   });
   it('salta la meseta: 4 a fuerza para el umbral y el resto a lo que suma', () => {
     const umbral = (b: Record<string, number>) => (b.a >= 20 ? 100 : 0) + b.b;
-    const r2 = allocatePoints(t8, { ...p8, base: { ...p8.base, a: 16 } }, 9, umbral);
+    const r2 = allocatePoints(t8, { ...p8, base: { ...p8.base!, a: 16 } }, 9, umbral);
     expect((r2.alloc.a ?? 0) === 4 && (r2.alloc.b ?? 0) === 4, JSON.stringify(r2.alloc)).toBe(true);
   });
   it('cubre el requisito (c 2 -> 5) y reparte lo que sobra', () => {
@@ -279,11 +281,127 @@ describe('9. ejemplo ARPG (niveles por puntos y curvas)', () => {
     const ms = performance.now() - t0;
     const p9 = projectProfile(ts9, g9, 90, r9.alloc);
     expect(p9.ok && p9.base.fuerza >= 54, JSON.stringify(r9.alloc)).toBe(true);
-    expect(p9.ok && sc(p9.base) > sc(g9.base)).toBe(true);
+    expect(p9.ok && sc(p9.base!) > sc(g9.base!)).toBe(true);
     expect(r9.leftover).toBe(0);
     // Vida por Vigor: 27 -> 1000, 50 -> 1400.
     const tanque = needs(scorer(ts9, it9, {}, 'guerrero', {}, 'tanque'), 'scorer de tanque');
-    expect(tanque({ ...g9.base, vigor: 50 }) > tanque(g9.base)).toBe(true);
+    expect(tanque({ ...g9.base!, vigor: 50 }) > tanque(g9.base!)).toBe(true);
     expect(ms < 3000, `${ms.toFixed(0)} ms`).toBe(true);
+  });
+});
+
+
+/**
+ * LA CURVA REAL DEL JUEGO (no la recta).
+ *
+ * POR QUE ESTE BLOQUE EXISTE
+ * --------------------------
+ * La plantilla repartia el crecimiento en linea recta (base_curva / 89), que solo
+ * acierta en el nivel maximo. A nivel 12 de 90 el desvio medido era del 28,4 %: ZO
+ * decia 1987,28 de HP para Nahida donde GO dice 1547,69.
+ *
+ * El modelo real es base1 * ( curva[nivel] + ascension[fase(nivel)] ).
+ *
+ * DE DONDE SALE CADA NUMERO
+ * -------------------------
+ * - Las tablas y las ascensiones: del fixture `curvas-de-referencia.json`, que es el
+ *   bloque `leveling` de la plantilla real. Medidas en ambr y validadas en 48
+ *   personajes (peor desvio de la ascension normalizada: 1,3e-5 %, su redondeo).
+ * - Nahida 12 = 1547.6901953: el motor de GO. Es el mismo caso de su suite de
+ *   paridad, no un numero elegido.
+ * - Nahida 90 = 10359.9882 y Furina 90 = 15307.3116: el total del dataset
+ *   (base * ratio), que el proyecto ya tenia verificado.
+ *
+ * NINGUNO se escribe aqui a mano: se leen de `expected` en el fixture, para que si
+ * el dato cambia se cambie en un solo sitio.
+ */
+describe('CURVA REAL DEL JUEGO: tabla + ascension', () => {
+  const fx = JSON.parse(
+    readFileSync(new URL('../../test-fixtures/curvas-de-referencia.json', import.meta.url), 'utf8'),
+  ) as {
+    leveling: LevelingDef;
+    profiles: Record<'nahida' | 'furina' | 'bennett', BaseProfile>;
+    expected: Record<string, { hp: number; fuente: string }>;
+  };
+
+  const lv = fx.leveling;
+  const p = fx.profiles;
+
+  /**
+   * Tolerancia de las tablas: 1e-5 relativo, NO el 1e-9 del resto del archivo.
+   *
+   * POR QUE
+   * -------
+   * ambr publica la curva con 3 decimales y la ascension con 4-6. Con eso el valor
+   * a nivel 90 queda a 5e-6 del dato verificado (0,05 de HP sobre 10360), y bajar
+   * de ahi es imposible SIN inventar decimales. Fijar la constante de ascension
+   * desde el ratio del dataset haria pasar la prueba a 1e-9, pero seria calcular el
+   * dato desde el dato: deja de medir si la tabla reproduce el juego y pasa a medir
+   * si dos numeros escritos por mi coinciden.
+   *
+   * A 1e-5 el error es 0,05 de HP: irrelevante para optimizar, y honesto sobre lo
+   * que la fuente permite afirmar.
+   */
+  const closeCurva = (a: number | undefined, b: number) =>
+    a !== undefined && Math.abs(a - b) <= 1e-5 * Math.max(1, Math.abs(b));
+
+  it('la tabla se elige por el ratio, sin declarar el nombre', () => {
+    /**
+     * `curve_hp` vale 11.845 en un 5* y 10.926 en un 4*: son tablas distintas y el
+     * perfil NO trae el nombre. Si el motor eligiera S4 para Nahida, a nivel 12 daria
+     * 1538,8 en vez de 1547,69.
+     */
+    const hp12 = statFromTable(lv, 'hp', p.nahida, 12);
+    expect(hp12 !== null, 'hay tabla para hp').toBe(true);
+    expect(closeCurva(hp12 ?? 0, fx.expected['nahida@12'].hp), `Nahida 12 dio ${hp12}`).toBe(true);
+  });
+
+  it('Nahida a nivel 12 acierta al decimal contra el motor de GO', () => {
+    const r = projectProfile({ leveling: lv }, p.nahida, 12);
+    expect(r.ok, r.ok ? '' : r.error).toBe(true);
+    if (!r.ok) return;
+    expect(closeCurva(r.base.hp, fx.expected['nahida@12'].hp), `hp ${r.base.hp}`).toBe(true);
+  });
+
+  it('Nahida a nivel 90 suma la ascension', () => {
+    const r = projectProfile({ leveling: lv }, p.nahida, 90);
+    expect(r.ok, r.ok ? '' : r.error).toBe(true);
+    if (!r.ok) return;
+    /**
+     * SIN ascension daria 7048,08 (solo curva), un 32 % corto. Esta prueba es la que
+     * impide arreglar el nivel 12 y romper el 90.
+     */
+    expect(closeCurva(r.base.hp, fx.expected['nahida@90'].hp), `hp ${r.base.hp}`).toBe(true);
+  });
+
+  it('Furina a nivel 90 acierta', () => {
+    const r = projectProfile({ leveling: lv }, p.furina, 90);
+    expect(r.ok, r.ok ? '' : r.error).toBe(true);
+    if (!r.ok) return;
+    expect(closeCurva(r.base.hp, fx.expected['furina@90'].hp), `hp ${r.base.hp}`).toBe(true);
+  });
+
+  it('un 4* usa la curva S4 y su propia ascension', () => {
+    /**
+     * Bennett es 4*: curva S4 y ascension S4. Si se usara la S5 el nivel 20 saldria
+     * un 2,6 % alto. El control cruzado importa porque S4/S5 solo se distinguen por
+     * el ratio, y aqui el ratio es el otro.
+     */
+    const base = p.bennett.base ?? {};
+    const esperado = (base.hp ?? 0) * (lv.curves?.GROW_CURVE_HP_S4.values[19] ?? 0);
+    const r = projectProfile({ leveling: lv }, p.bennett, 20);
+    expect(r.ok, r.ok ? '' : r.error).toBe(true);
+    if (!r.ok) return;
+    /** A nivel 20 la fase es 0, asi que el valor es solo `base * curva`. */
+    expect(closeCurva(r.base.hp, esperado), `hp ${r.base.hp} vs ${esperado}`).toBe(true);
+  });
+
+  it('sin tablas sigue funcionando como antes (nada se rompe)', () => {
+    /** Una plantilla sin `curves` debe caer en `growth`, no fallar. */
+    const sinTablas: LevelingDef = { levelKey: 'nivel', min: 1, max: 50, growth: { fuerza: '1.6' } };
+    const r = projectProfile({ leveling: sinTablas }, guerrero, 12);
+    expect(r.ok, r.ok ? '' : r.error).toBe(true);
+    if (!r.ok) return;
+    expect(closeCurva(r.base.fuerza, 23.2), `fuerza ${r.base.fuerza}`).toBe(true);
   });
 });

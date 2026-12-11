@@ -61,6 +61,15 @@ export const InventoryPointerSchema = z
   .object({
     kind: z.literal('inventory'),
     catalogUrl: z.string().min(1).optional(),
+    /**
+     * Hash del catalogo publicado, `sha256` en hexadecimal.
+     *
+     * Opcional por compatibilidad con las plantillas que ya existen, pero
+     * cualquier catalogo servido por URL deberia declararlo: sin el se descarga
+     * y se valida la FORMA, no la procedencia, y la CSP se abre a un CDN de
+     * terceros sin nada que garantice que el archivo es el que se publico.
+     */
+    catalogSha256: z.string().regex(/^[0-9a-f]{64}$/i, 'sha256 must be 64 hex characters').optional(),
     catalogVersion: z.string().optional(),
     catalog: z.any().optional(),
     rules: InventoryRulesSchema,

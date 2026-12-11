@@ -7,6 +7,7 @@ import {
   buildFor,
   equipPlan,
   equipmentByWearer,
+  itemFitsProfile,
   wearerOf,
 } from './equipped-from-good';
 
@@ -145,5 +146,26 @@ describe('allyBuildsFrom', () => {
       pieza('b', 'flower', 'Hu Tao'),
     ]);
     expect(Object.keys(b)).toEqual(['hutao']);
+  });
+});
+
+describe('itemFitsProfile', () => {
+  const espada = { requires: { wt_sword: 1 } };
+  const catalizador = { requires: { wt_catalyst: 1 } };
+  const perfilCatalizador = { wt_catalyst: 1, wt_sword: 0 };
+
+  /** El fallo que lo destapo: a un catalizador le ofrecia espadas, lanzas y arcos. */
+  it('un catalizador no puede llevar una espada', () => {
+    expect(itemFitsProfile(espada, perfilCatalizador)).toBe(false);
+    expect(itemFitsProfile(catalizador, perfilCatalizador)).toBe(true);
+  });
+
+  it('una pieza sin requisitos vale para cualquiera', () => {
+    expect(itemFitsProfile({}, perfilCatalizador)).toBe(true);
+  });
+
+  /** Un flag ausente es "no se sabe", no un cero: no se filtra. */
+  it('si el perfil no declara el flag, no se descarta', () => {
+    expect(itemFitsProfile(espada, {})).toBe(true);
   });
 });

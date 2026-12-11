@@ -1,4 +1,4 @@
-import type { GameTemplate } from '@zenith/shared-types';
+import { baseValue, type GameTemplate } from '@zenith/shared-types';
 
 const numberFormat = new Intl.NumberFormat('en-US', { maximumFractionDigits: 1 });
 
@@ -17,7 +17,7 @@ export const profileStatsLine = (
   return entries
     .map((stat) => {
       const unit = stat.unit === 'percent' ? '%' : '';
-      return `${stat.name} ${numberFormat.format(profile.base[stat.id] ?? 0)}${unit}`;
+      return `${stat.name} ${numberFormat.format(baseValue(profile, stat.id))}${unit}`;
     })
     .join(' · ');
 };

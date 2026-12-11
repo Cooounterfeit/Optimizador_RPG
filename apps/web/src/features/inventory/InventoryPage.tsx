@@ -8,6 +8,7 @@ import type { GameTemplate, Item } from '@zenith/shared-types';
 import { Button, buttonVariants } from '../../components/ui/Button';
 import { cn } from '../../lib/cn';
 import { characterIconUrls, characterRarityOf, itemIconUrls } from '../../lib/images';
+import { RollValueCell } from './RollValueCell';
 import { EmptyState } from '../catalog/components/EmptyState';
 import {
   getGameRepository,
@@ -536,12 +537,22 @@ export function InventoryPage() {
               </EmptyState>
             ) : (
               <div className="overflow-hidden rounded-[4px] border border-line">
-                <div className="hidden grid-cols-[44px_minmax(0,1.3fr)_100px_minmax(0,150px)_70px_minmax(0,1fr)_auto] gap-3 border-b border-line bg-raised px-3 py-2 font-mono text-[9px] uppercase tracking-[0.12em] text-muted-foreground md:grid">
+                {/*
+                  Las columnas son FIJAS, no `auto`: con `auto` en la ultima,
+                  la cabecera y la fila reparten distinto (el texto "Actions" y
+                  los botones "Edit Delete" miden cosas distintas) y todas las
+                  columnas intermedias se corren unas 28 px. Se ve como "RV" y
+                  "STATS" pegados y los valores desalineados con su cabecera.
+                */}
+                <div className="hidden grid-cols-[44px_minmax(0,1.3fr)_100px_minmax(0,150px)_70px_56px_minmax(0,1fr)_104px] gap-3 border-b border-line bg-raised px-3 py-2 font-mono text-[9px] uppercase tracking-[0.12em] text-muted-foreground md:grid">
                   <span aria-hidden="true" />
                   <span>{inventoryCopy.table.item}</span>
                   <span>{inventoryCopy.table.slot}</span>
                   <span>{inventoryCopy.table.set}</span>
                   <span>{inventoryCopy.table.level}</span>
+                  <span className="text-right" title={inventoryCopy.table.rollValueHint}>
+                    {inventoryCopy.table.rollValue}
+                  </span>
                   <span>{inventoryCopy.table.stats}</span>
                   <span className="text-right">{inventoryCopy.table.actions}</span>
                 </div>
@@ -550,7 +561,7 @@ export function InventoryPage() {
                   {filtered.map((item) => (
                     <li
                       key={item.id}
-                      className="grid grid-cols-[44px_minmax(0,1fr)_auto] items-center gap-3 border-b border-line px-3 py-2.5 last:border-b-0 md:grid-cols-[44px_minmax(0,1.3fr)_100px_minmax(0,150px)_70px_minmax(0,1fr)_auto]"
+                      className="grid grid-cols-[44px_minmax(0,1fr)_auto] items-center gap-3 border-b border-line px-3 py-2.5 last:border-b-0 md:grid-cols-[44px_minmax(0,1.3fr)_100px_minmax(0,150px)_70px_56px_minmax(0,1fr)_104px]"
                     >
                       <span className="flex w-[44px] flex-col items-center gap-1">
                         {/*
@@ -607,6 +618,12 @@ export function InventoryPage() {
                       <span className="hidden font-mono text-[11px] text-muted-foreground tabular-nums md:block">
                         {inventoryCopy.level(item.level ?? 0)}
                       </span>
+                      {/*
+                        Roll value: lo que vale la pieza contra lo que podria valer.
+                        Sin `initialValue` no se puede calcular, y se pinta "—" en
+                        vez de un 0, que se leeria como "pieza mala".
+                      */}
+                      <RollValueCell item={item} />
                       <span className="hidden truncate font-mono text-[10px] text-muted-foreground md:block">
                         {statsLine(template, item)}
                       </span>

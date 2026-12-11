@@ -25,6 +25,23 @@ export const wearerOf = (item: Item): string | undefined => {
 };
 
 /**
+ * ¿La pieza puede llevarla este perfil?
+ *
+ * `requires` es contrato (`{ wt_sword: 1 }`) y los flags viven en el `base` del perfil.
+ * Si el perfil NO declara la clave, no se filtra por ella: un flag ausente es "no se
+ * sabe", no un cero. Asi un perfil sin hidratar sigue viendo todo.
+ */
+export function itemFitsProfile(
+  item: Pick<Item, 'requires'>,
+  base: Record<string, number>,
+): boolean {
+  if (!item.requires) return true;
+  return Object.entries(item.requires).every(
+    ([clave, minimo]) => !(clave in base) || Number(base[clave]) >= Number(minimo),
+  );
+}
+
+/**
  * Agrupa las piezas por personaje.
  *
  * La clave es el nombre visible del perfil, no el `key` del GOOD: los dos

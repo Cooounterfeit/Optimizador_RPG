@@ -3,7 +3,9 @@
   "version": "0.0.0",
   "license": "MIT",
   "scripts": {
-    "check:genres": "node tools/check-genres.mjs"
+    "check:genres": "node tools/check-genres.mjs",
+    "check:datasets": "node tools/audit.mjs",
+    "test:audit": "node tools/audit-selftest.mjs"
   },
   "private": true,
   "engines": {
