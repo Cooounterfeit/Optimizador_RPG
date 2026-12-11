@@ -25,12 +25,12 @@ export function TopBar() {
       return;
     }
 
-    navigate({ pathname: '/', search: next.toString() });
+    void navigate({ pathname: '/', search: next.toString() });
   };
 
   const leave = async () => {
     await signOut();
-    navigate('/', { replace: true });
+    void navigate('/', { replace: true });
   };
 
   return (
