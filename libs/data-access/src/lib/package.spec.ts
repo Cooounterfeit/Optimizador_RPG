@@ -104,6 +104,27 @@ describe('game package (export / import)', () => {
     ).toThrow(DataAccessError);
   });
 
+  it('rechaza un catalogo embebido invalido y acepta uno valido', () => {
+    const conCatalogo = (catalog: unknown) => {
+      const template = emptyTemplate('x');
+      template.extensions = { inventory: { kind: 'inventory', catalog } };
+      return { zenith: '0.1', exportedAt: 'x', template, items: [] };
+    };
+
+    expect(() =>
+      parsePackage(conCatalogo({ kind: 'inventory', entries: [{ key: 'roto' }] })),
+    ).toThrow(DataAccessError);
+
+    expect(() =>
+      parsePackage(
+        conCatalogo({
+          kind: 'inventory',
+          entries: [{ key: 'ok', name: 'Ok', rarity: 1, maxLevel: 1, stats: {} }],
+        }),
+      ),
+    ).not.toThrow();
+  });
+
   it('rechaza importar sobre un id ocupado si se pide explicitamente', async () => {
     await deps.games.save({ id: 'paladin', template: emptyTemplate('paladin', 'Paladin') });
     const pkg = makePackage(emptyTemplate('origen', 'Paladin'), []);

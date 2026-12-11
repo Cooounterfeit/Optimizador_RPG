@@ -46,6 +46,10 @@ export const InventoryEntrySchema = z.object({
   stats: z.record(z.string(), EntryStatSchema).default({}),
   /** Pasivas del arma. Se resuelven a numero al crear la pieza. */
   passives: z.array(EntryPassiveSchema).optional(),
+  /** Cuántos modificadores (encantamientos, prefijos...) admite esta pieza. */
+  modifierSlots: z.number().int().min(0).optional(),
+  /** Pools de modificadores que puede recibir esta pieza. */
+  modifierPools: z.array(z.string()).optional(),
   requires: z.record(z.string(), z.number()).optional(),
   iconKey: z.string().optional(),
 });
@@ -59,6 +63,9 @@ export interface EntrySummary {
   type: string | null;
   slot: string | null;
   maxLevel: number;
+  /** Capacidad de modificadores y pools legales, para el selector de la UI. */
+  modifierSlots?: number;
+  modifierPools?: string[];
 }
 
 /** Catalogo completo, ordenado por nombre, para la pantalla de catalogo. */
@@ -71,6 +78,8 @@ export function listEntries(catalog: InventoryCatalog): EntrySummary[] {
       type: entry.type ?? null,
       slot: entry.slot ?? null,
       maxLevel: entry.maxLevel,
+      ...(entry.modifierSlots === undefined ? {} : { modifierSlots: entry.modifierSlots }),
+      ...(entry.modifierPools === undefined ? {} : { modifierPools: entry.modifierPools }),
     }))
     .sort((a, b) => a.name.localeCompare(b.name));
 }
@@ -213,6 +222,7 @@ export function entryItem(
   extras?: readonly { statId: string; value: number }[],
   /** Contexto con el numero de cargas del arma (ver `entryPassives`). */
   stacksCond?: string,
+  modifiers?: Item['modifiers'],
 ): Item | null {
   const entry = buscarEntrada(catalog, key);
   if (!entry) return null;
@@ -232,6 +242,7 @@ export function entryItem(
     stats,
     ...(passives ? { passives } : {}),
     ...(refinement === undefined ? {} : { refinement }),
+    ...(modifiers && modifiers.length > 0 ? { modifiers } : {}),
     requires: entry.requires,
   };
 }

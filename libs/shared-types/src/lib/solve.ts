@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { GameTemplateSchema } from './game-template.js';
 import { ItemSchema } from './item.js';
 import { SkillSelectionSchema } from './skills.js';
+import { EffectSelectionSchema } from './effects.js';
 
 /**
  * Restriccion dura sobre una estadistica.
@@ -30,6 +31,15 @@ export const SolveRequestSchema = z.object({
   topN: z.number(),
   /** Habilidades elegidas. Sus efectos se suman como una pieza fija mas. */
   skills: SkillSelectionSchema.optional(),
+  /**
+   * Efectos activos (pociones, buffs, auras) con su nivel.
+   *
+   * Opt-in y vacio por defecto: sin esto el resultado es el de siempre. El
+   * motor los resuelve a `stats`/`context` antes de los derivados (FG5); lo que
+   * no este declarado en `extensions.effects` se ignora, para que un guardado
+   * viejo no rompa una plantilla que cambio.
+   */
+  effects: z.array(EffectSelectionSchema).optional(),
   /**
    * Valores del contexto para esta busqueda: enemigo, modo de critico, nivel de
    * talento, interruptores. Las claves son ids SIN prefijo (los de

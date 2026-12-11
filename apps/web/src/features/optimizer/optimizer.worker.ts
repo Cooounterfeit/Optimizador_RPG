@@ -150,6 +150,7 @@ scope.onmessage = (event: MessageEvent<WorkerIn>) => {
         {
           ...(message.request.talentValues ? { talentValues: message.request.talentValues } : {}),
           ...(message.request.context ? { context: message.request.context } : {}),
+          ...(message.request.effects ? { effects: message.request.effects } : {}),
         },
       );
       if (typeof evaluation === 'string') {

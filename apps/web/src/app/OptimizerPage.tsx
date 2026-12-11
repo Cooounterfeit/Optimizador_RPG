@@ -2,7 +2,14 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { currentLevel, withSkillBudget, teamContext } from '@zenith/core-engine';
 import { talentsOf } from '@zenith/datasets';
-import type { BuildResult, Constraint, Equipment, Item, SolveRequest } from '@zenith/shared-types';
+import type {
+  BuildResult,
+  Constraint,
+  EffectSelection,
+  Equipment,
+  Item,
+  SolveRequest,
+} from '@zenith/shared-types';
 
 import { CharacterPickerDialog } from '../features/game/CharacterPicker';
 import { useDataset } from '../features/datasets/useDataset';
@@ -80,6 +87,14 @@ export function OptimizerPage() {
    * motor aplica los valores por defecto de lo que falte.
    */
   const [context, setContext] = useState<Record<string, number>>({});
+  /**
+   * Efectos activos: pociones, buffs, auras. Vacio = ninguno.
+   *
+   * Se guarda la eleccion, no su resultado: el motor los convierte en stats y
+   * contexto en cada calculo. Cambiarlos invalida el resultado, igual que el
+   * contexto, porque el podio viejo se calculo sin ellos.
+   */
+  const [effects, setEffects] = useState<EffectSelection[]>([]);
   /**
    * Armas marcadas para la busqueda. Vacio = todas.
    *
@@ -366,6 +381,7 @@ export function OptimizerPage() {
       skills: skillSelection,
       topN,
       context,
+      ...(effects.length ? { effects } : {}),
       ...(partyContext ? { partyContext } : {}),
       ...(restriction ? { slotRestriction: restriction } : {}),
       ...(Object.keys(mainStatPin).length ? { mainStatPin } : {}),
@@ -388,6 +404,7 @@ export function OptimizerPage() {
     skillSelection,
     topN,
     context,
+    effects,
     partyContext,
     restriction,
     mainStatPin,
@@ -399,6 +416,7 @@ export function OptimizerPage() {
     setObjectiveId('');
     setConstraints([]);
     setMainStatPin({});
+    setEffects([]);
     reset();
   }, [id, reset]);
 
@@ -432,9 +450,17 @@ export function OptimizerPage() {
       ),
     [context],
   );
+  /**
+   * Los efectos invalidan igual, y el ORDEN importa: en un grupo exclusivo gana
+   * el primero, asi que reordenarlos puede cambiar el resultado. Se conserva.
+   */
+  const effectsKey = useMemo(
+    () => JSON.stringify(effects.map(({ id, level }) => [id, level])),
+    [effects],
+  );
   useEffect(() => {
     reset();
-  }, [profileId, objectiveId, constraints, inventoryKey, topN, contextKey, reset]);
+  }, [profileId, objectiveId, constraints, inventoryKey, topN, contextKey, effectsKey, reset]);
 
   /**
    * "Mi build" se evalua sola cuando cambia el equipo, el perfil, el objetivo, la
@@ -480,6 +506,7 @@ export function OptimizerPage() {
       slots,
       ...(objective?.id ? { objectiveId: objective.id } : {}),
       ...(Object.keys(context).length ? { context } : {}),
+      ...(effects.length ? { effects } : {}),
       ...(Object.keys(skillSelection).length ? { skills: skillSelection } : {}),
       ...(score === undefined ? {} : { score }),
     });
@@ -712,6 +739,8 @@ export function OptimizerPage() {
         onChangeCharacter={() => setPickerOpen(true)}
         context={context}
         onContext={setContext}
+        effects={effects}
+        onEffects={setEffects}
         onSaveBase={async (base) => {
           try {
             await saveProfileBase(base);

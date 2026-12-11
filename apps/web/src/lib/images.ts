@@ -89,6 +89,10 @@ export function skillIconUrls(assets: GameAssets | undefined, node: SkillNode): 
   return assetUrls(assets, assets?.skills?.[node.assetKey ?? node.id]);
 }
 
+export function effectIconUrls(assets: GameAssets | undefined, effectId: string): string[] {
+  return assetUrls(assets, assets?.effects?.[effectId]);
+}
+
 export function characterRarityOf(
   assets: GameAssets | undefined,
   profile: BaseProfile,

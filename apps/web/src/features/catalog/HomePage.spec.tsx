@@ -38,7 +38,7 @@ describe('HomePage', () => {
     renderHome();
 
     expect(await screen.findByText('Overdrive anomaly solver')).toBeTruthy();
-    expect(cards()).toHaveLength(13);
+    expect(cards()).toHaveLength(14);
   });
 
   it('filtra por genero y actualiza el contador', async () => {
@@ -82,7 +82,7 @@ describe('HomePage', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
 
-    await waitFor(() => expect(cards()).toHaveLength(13));
+    await waitFor(() => expect(cards()).toHaveLength(14));
   });
 
   it('el rail de novedades queda en trabajo en curso', async () => {

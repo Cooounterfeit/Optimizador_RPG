@@ -1,6 +1,10 @@
 import { useMemo, useState } from 'react';
 
 import { entryItem, inventoryRules, listEntries } from '@zenith/inventory';
+import {
+  modifierCapacityFor,
+  modifierPointer,
+} from '@zenith/shared-types';
 import type { GameTemplate, Item } from '@zenith/shared-types';
 
 import { Button } from '../../components/ui/Button';
@@ -9,6 +13,7 @@ import { entryIconUrls, setIconUrls } from '../../lib/images';
 import { EmptyState } from '../catalog/components/EmptyState';
 import { inventoryCopy } from './copy';
 import { ItemGlyph } from './ItemGlyph';
+import { ModifierPicker } from './ModifierPicker';
 import { useInventoryCatalog } from './useInventoryCatalog';
 import { useWeaponEffects, stacksCondDe } from './useWeaponEffects';
 
@@ -34,8 +39,20 @@ export function CatalogPanel({ template, onAdd }: CatalogPanelProps) {
   const [rarity, setRarity] = useState('');
   const [adding, setAdding] = useState<string | null>(null);
   const [level, setLevel] = useState(1);
+  const [draftModifiers, setDraftModifiers] = useState<NonNullable<Item['modifiers']>>([]);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+
+  const modifierDefinitions = useMemo(() => modifierPointer(template), [template]);
+  const weaponSlot = rules?.weaponSlot;
+  const modifiersFor = (entry: {
+    slot: string | null;
+    modifierSlots?: number;
+    modifierPools?: string[];
+  }) =>
+    modifierDefinitions
+      ? modifierCapacityFor(modifierDefinitions, entry.slot ?? weaponSlot ?? 'item', entry)
+      : { slots: 0, pools: [] };
 
   const labels = rules?.labels ?? {};
   const entriesLabel = labels.entries ?? inventoryCopy.catalog.entries;
@@ -63,7 +80,6 @@ export function CatalogPanel({ template, onAdd }: CatalogPanelProps) {
       ].sort((a, b) => a.localeCompare(b)),
     [entries],
   );
-  const weaponSlot = rules?.weaponSlot;
   /**
    * Ranura que representa al set. NO se cae en `slots[0]`: con armas esa es la
    * ranura del arma y un set no tiene icono de arma. Sin declarar, `setIconUrls`
@@ -107,10 +123,12 @@ export function CatalogPanel({ template, onAdd }: CatalogPanelProps) {
         undefined,
         weaponEffects(key, 1),
         stacksCondDe(template),
+        draftModifiers,
       );
       if (!item) throw new Error(inventoryCopy.catalog.entryError);
       await onAdd({ ...item, id: `${item.id}-${crypto.randomUUID().slice(0, 8)}` });
       setAdding(null);
+      setDraftModifiers([]);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : inventoryCopy.errors.unknown);
     } finally {
@@ -239,29 +257,49 @@ export function CatalogPanel({ template, onAdd }: CatalogPanelProps) {
                 </div>
 
                 {adding === entry.key ? (
-                  <div className="flex items-center gap-2">
-                    <label className="sr-only" htmlFor={`level-${entry.key}`}>
-                      {inventoryCopy.catalog.level}
-                    </label>
-                    <input
-                      id={`level-${entry.key}`}
-                      type="number"
-                      min={1}
-                      max={entry.maxLevel}
-                      value={level}
-                      onChange={(event) => setLevel(Number(event.target.value))}
-                      className={cn(controlClass, 'w-[72px] font-mono tabular-nums')}
-                    />
-                    <Button
-                      size="sm"
-                      disabled={busy}
-                      onClick={() => void addEntry(entry.key)}
-                    >
-                      {inventoryCopy.catalog.add}
-                    </Button>
-                    <Button size="sm" variant="ghost" onClick={() => setAdding(null)}>
-                      {inventoryCopy.cancel}
-                    </Button>
+                  <div className="col-span-full mt-1 flex flex-col gap-2 border-t border-line pt-2">
+                    <div className="flex items-center gap-2">
+                      <label className="sr-only" htmlFor={`level-${entry.key}`}>
+                        {inventoryCopy.catalog.level}
+                      </label>
+                      <input
+                        id={`level-${entry.key}`}
+                        type="number"
+                        min={1}
+                        max={entry.maxLevel}
+                        value={level}
+                        onChange={(event) => setLevel(Number(event.target.value))}
+                        className={cn(controlClass, 'w-[72px] font-mono tabular-nums')}
+                      />
+                      <Button
+                        size="sm"
+                        disabled={busy}
+                        onClick={() => void addEntry(entry.key)}
+                      >
+                        {inventoryCopy.catalog.add}
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => {
+                          setAdding(null);
+                          setDraftModifiers([]);
+                        }}
+                      >
+                        {inventoryCopy.cancel}
+                      </Button>
+                    </div>
+
+                    {modifierDefinitions && modifiersFor(entry).slots > 0 ? (
+                      <ModifierPicker
+                        pointer={modifierDefinitions}
+                        pools={modifiersFor(entry).pools}
+                        capacity={modifiersFor(entry).slots}
+                        value={draftModifiers}
+                        onChange={setDraftModifiers}
+                        idPrefix={`catalog-${entry.key}`}
+                      />
+                    ) : null}
                   </div>
                 ) : (
                   <Button
@@ -269,6 +307,7 @@ export function CatalogPanel({ template, onAdd }: CatalogPanelProps) {
                     variant="outline"
                     onClick={() => {
                       setLevel(entry.maxLevel);
+                      setDraftModifiers([]);
                       setAdding(entry.key);
                     }}
                   >

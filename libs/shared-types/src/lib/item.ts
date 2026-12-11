@@ -118,6 +118,18 @@ export const ItemSchema = z.object({
     )
     .optional(),
   /**
+   * Modificadores aplicados a la pieza (encantamientos, prefijos, runas, gemas).
+   *
+   * PROCEDENCIA, igual que `passives`: el motor no los interpreta. Un resolvedor
+   * los convierte a `stats` antes de buscar, y `modifiers` queda para mostrar y
+   * exportar. `rank` es el nivel del modificador (1..`maxRank`).
+   *
+   *   { id: 'protection', rank: 3 }  ->  suma `effectsPerRank.protection * 3`
+   */
+  modifiers: z
+    .array(z.object({ id: z.string(), rank: z.number().int().min(1) }))
+    .optional(),
+  /**
    * El objeto original, con los campos que este contrato no conoce.
    *
    * Se guarda para que exportar devuelva un archivo equivalente al que entro:

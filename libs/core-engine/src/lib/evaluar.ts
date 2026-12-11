@@ -2,7 +2,7 @@
  * Evalua un equipo concreto con el motor (solve + explainBuild), para la hoja
  * de personaje y la evolucion por nivel. Mismos numeros que el optimizador.
  */
-import type { GameTemplate, Item, SkillSelection } from '@zenith/shared-types'
+import type { EffectSelection, GameTemplate, Item, SkillSelection } from '@zenith/shared-types'
 import { baseOf } from './base.js'
 import { explainBuild, solve } from './optimizer.js'
 import type { Equipment } from '@zenith/shared-types'
@@ -25,16 +25,19 @@ export function evaluar(
   profileId: string,
   skills: SkillSelection,
   /**
-   * Talentos y contexto de la busqueda.
+   * Talentos, contexto y efectos con los que se esta mirando la build.
    *
-   * HACEN FALTA. Un objetivo que declara `context.values[].from` resuelve su
-   * multiplicador con `talentValues`; sin el cae a su `default`, que es 0, y el
-   * golpe sale 0 sin ningun error. La hoja de personaje los recibia de nadie, asi
-   * que cualquier objetivo de golpe daba cero ahi.
+   * Los talentos HACEN FALTA: un objetivo que declara `context.values[].from`
+   * resuelve su multiplicador con `talentValues`; sin ellos cae a su `default`,
+   * que es 0, y el golpe sale 0 sin ningun error. El contexto y los efectos
+   * comparten el motivo: "Mi build" tiene que dar el mismo numero que la
+   * busqueda, que es la unica forma de comparar dos builds. Sin nada de esto se
+   * evalua exactamente como antes.
    */
   extra: {
     talentValues?: Record<string, number[]>;
     context?: Record<string, number>;
+    effects?: EffectSelection[];
   } = {},
 ): Evaluacion | string {
   const byId = new Map(items.map((i) => [i.id, i]))
@@ -62,6 +65,7 @@ export function evaluar(
           skills,
           ...(extra.context ? { context: extra.context } : {}),
           ...(extra.talentValues ? { talentValues: extra.talentValues } : {}),
+          ...(extra.effects && extra.effects.length > 0 ? { effects: extra.effects } : {}),
         },
         { deadlineMs: 2000 },
       )
@@ -89,6 +93,7 @@ export function evaluar(
       skills,
       extra.context,
       extra.talentValues,
+      extra.effects,
     )
     return { finalStats: primera.finalStats, vars, objetivos, conjuntos: primera.activeSets }
   } catch (e) {
@@ -116,8 +121,13 @@ export const conBase = (t: GameTemplate, profileId: string, base: Record<string,
  */
 export function scorer(
   t: GameTemplate, items: Item[], eq: Equipment, profileId: string, skills: SkillSelection, objectiveId: string,
+  extra: {
+    talentValues?: Record<string, number[]>;
+    context?: Record<string, number>;
+    effects?: EffectSelection[];
+  } = {},
 ): ((base: Record<string, number>) => number) | null {
-  const e = evaluar(t, items, eq, profileId, skills)
+  const e = evaluar(t, items, eq, profileId, skills, extra)
   if (typeof e === 'string') return null
   const p0 = t.baseProfiles.find((p) => p.id === profileId)
   if (!p0) return null
@@ -126,7 +136,16 @@ export function scorer(
     // Si un atributo es tambien una estadistica, su valor final se mueve con la base.
     const fin = { ...e.finalStats }
     for (const k of Object.keys(base)) if (statIds.has(k)) fin[k] = (fin[k] ?? 0) + (base[k] - (baseOf(p0)[k] ?? 0))
-    const v = explainBuild(conBase(t, profileId, base), profileId, objectiveId, fin, skills).get(objectiveId)
+    const v = explainBuild(
+      conBase(t, profileId, base),
+      profileId,
+      objectiveId,
+      fin,
+      skills,
+      extra.context,
+      extra.talentValues,
+      extra.effects,
+    ).get(objectiveId)
     return v === undefined || !Number.isFinite(v) ? -Infinity : v
   }
 }

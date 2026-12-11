@@ -24,6 +24,8 @@ const catalog: InventoryCatalog = {
         critRate: { base: 0.072, curve: 'growth', percent: true },
       },
       requires: { blade: 1 },
+      modifierSlots: 1,
+      modifierPools: ['weapon'],
     },
   ],
   curves: { '1': { growth: 1 }, '90': { growth: 2.5 } },
@@ -71,6 +73,15 @@ const template: GameTemplate = {
         labels: { entries: 'Weapons', sets: 'Sets', entry: 'Weapon' },
       },
     },
+    modifiers: {
+      kind: 'modifiers',
+      labels: { singular: 'Enchantment', plural: 'Enchantments', rank: 'Level' },
+      definitions: [
+        { id: 'sharpness', name: 'Sharpness', maxRank: 5, effectsPerRank: { weaponAtk: 1 } },
+      ],
+      pools: { weapon: ['sharpness'] },
+      slots: {},
+    },
   },
 };
 
@@ -114,6 +125,22 @@ describe('CatalogPanel', () => {
     expect(added.name).toBe('Starlight Blade · Lv. 90');
     expect(added.slot).toBe('weapon');
     expect(added.requires).toEqual({ blade: 1 });
+  });
+
+  it('adjunta los modificadores elegidos al agregar', async () => {
+    const onAdd = vi.fn().mockResolvedValue(undefined);
+    render(<CatalogPanel template={template} onAdd={onAdd} />);
+
+    const row = (await screen.findByText('Starlight Blade')).closest('li');
+    expect(row).not.toBeNull();
+
+    fireEvent.click(within(row as HTMLElement).getByRole('button', { name: 'Add' }));
+    expect(within(row as HTMLElement).getByText('Enchantments')).toBeTruthy();
+    fireEvent.click(within(row as HTMLElement).getByRole('button', { name: 'Add modifier' }));
+    fireEvent.click(within(row as HTMLElement).getByRole('button', { name: 'Add' }));
+
+    await waitFor(() => expect(onAdd).toHaveBeenCalledTimes(1));
+    expect(onAdd.mock.calls[0][0].modifiers).toEqual([{ id: 'sharpness', rank: 1 }]);
   });
 
   it('muestra los conjuntos con sus bonos', async () => {

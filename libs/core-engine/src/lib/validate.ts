@@ -17,7 +17,12 @@
  * y avisa.
  */
 
-import { LIMITE_PARTICIONES, particionesDe } from '@zenith/shared-types'
+import {
+  LIMITE_PARTICIONES,
+  modifierPointer,
+  particionesDe,
+} from '@zenith/shared-types'
+import { checkEffectSelection, effectPointer, withEffectContext } from '@zenith/shared-types'
 import { hidratarPerfiles } from '@zenith/datasets'
 import { statIdProblem } from './ids.js'
 import { compileFormula, formulaVariables, FormulaError } from './formula.js'
@@ -27,7 +32,7 @@ import { checkLeveling, maxReachable } from './leveling.js'
 import { checkCurves } from './curves.js'
 import { compileSimple } from './team.js'
 import { contextDefaults, contextVariables } from '@zenith/shared-types'
-import type { GameTemplate, Item, SelfTest } from '@zenith/shared-types'
+import type { EffectDef, GameTemplate, Item, ModifierDef, SelfTest } from '@zenith/shared-types'
 
 export type Severity = 'error' | 'warning' | 'info'
 
@@ -66,7 +71,17 @@ export function validateTemplate(raw: unknown, items?: Item[], characters?: unkn
   const warn = (code: string, message: string, where?: string) => issues.push({ severity: 'warning', code, message, where })
   const info = (code: string, message: string, where?: string) => issues.push({ severity: 'info', code, message, where })
 
-  const t = raw as GameTemplate
+  const rawTemplate = raw as GameTemplate
+  /**
+   * Los `declares` de los efectos se fusionan en `context.values` ANTES de
+   * compilar las formulas. Sin esto, una plantilla que declara
+   * `contextValue: "resistanceLevel"` y lo usa en una formula fallaria con
+   * `E_VAR`: la clave existe para el efecto, pero no para el compilador.
+   *
+   * Se fusiona sobre una copia; el `raw` original se conserva para saber que
+   * declaro el autor de verdad (lo usa `W_EFECTO_DECLARA_DUP`).
+   */
+  const t = withEffectContext(rawTemplate)
   const empty: ValidationReport = {
     ok: false, issues, selfTests,
     summary: { stats: 0, slots: 0, sets: 0, objectives: 0, monotonicOk: 0, profiles: 0 },
@@ -538,6 +553,266 @@ export function validateTemplate(raw: unknown, items?: Item[], characters?: unkn
     }
   }
 
+  // ------------------------------------------- 5b. modificadores de item
+  /*
+   * Modificadores (encantamientos, prefijos, runas, gemas).
+   *
+   * Es una extensión opcional: si la plantilla no la declara, no se revisa nada
+   * y el resultado es el de siempre. Los chequeos cubren lo que rompe en
+   * silencio: una estadística inexistente, un pool que apunta a un modificador
+   * que no existe, un ítem con un modificador desconocido, un rango fuera de
+   * límite o dos modificadores del mismo grupo exclusivo en la misma pieza.
+   */
+  type RawCatalogEntry = { key?: string; modifierSlots?: number; modifierPools?: string[] }
+  const rawExtensions = (t.extensions ?? {}) as Record<string, unknown>
+  const rawInventory = rawExtensions.inventory as
+    | { catalog?: { entries?: unknown } }
+    | undefined
+  const catalogEntries: RawCatalogEntry[] = Array.isArray(rawInventory?.catalog?.entries)
+    ? (rawInventory?.catalog?.entries as RawCatalogEntry[])
+    : []
+
+  const modifiers = modifierPointer(t)
+  if (!modifiers && rawExtensions.modifiers !== undefined) {
+    err(
+      'E_MODIFICADOR_FORMA',
+      'extensions.modifiers esta declarado pero no cumple el contrato: revisa definitions, maxRank, pools y slots.',
+    )
+  }
+  if (modifiers) {
+    const defs = modifiers.definitions
+    const defById = new Map<string, ModifierDef>()
+    for (const def of defs) {
+      if (defById.has(def.id)) {
+        err('E_MODIFICADOR_ID', `El modificador "${def.id}" esta repetido.`, def.id)
+        continue
+      }
+      defById.set(def.id, def)
+    }
+
+    for (const def of defs) {
+      if (!Number.isInteger(def.maxRank) || def.maxRank < 1) {
+        err('E_MODIFICADOR_RANGO', `El modificador "${def.id}" debe tener maxRank entero y >= 1.`, def.id)
+      }
+
+      const effects = Object.entries(def.effectsPerRank ?? {})
+      if (effects.length === 0) {
+        info('I_MODIFICADOR_VACIO', `El modificador "${def.name}" no mueve ninguna estadistica; solo sirve como etiqueta.`, def.id)
+      }
+      for (const [stat, value] of effects) {
+        if (!statIds.has(stat)) {
+          err('E_MODIFICADOR_STAT', `El modificador "${def.id}" aporta a "${stat}", que no es una estadistica declarada.`, def.id)
+        } else if (mulStats.has(stat) && value <= -100) {
+          warn('W_MULTIPLICA_NEGATIVO', `El modificador "${def.id}" da ${value}% a "${stat}", que acumula multiplicando: el factor queda en cero o negativo.`, def.id)
+        }
+      }
+
+      if (def.cost !== undefined && !statIds.has(def.cost)) {
+        err('E_MODIFICADOR_COSTO', `El coste de "${def.id}" apunta a "${def.cost}", que no es una estadistica declarada.`, def.id)
+      }
+      for (const key of Object.keys(def.requires ?? {})) {
+        if (!statIds.has(key) && !(key in (profile.base ?? {}))) {
+          err('E_MODIFICADOR_REQUISITO', `El modificador "${def.id}" exige "${key}", que no es una estadistica ni una clave del perfil base.`, def.id)
+        }
+      }
+    }
+
+    const poolIds = new Set(Object.keys(modifiers.pools))
+    for (const [pool, ids] of Object.entries(modifiers.pools)) {
+      if (ids.length === 0) warn('W_MODIFICADOR_POOL_VACIO', `El pool "${pool}" esta vacio.`, pool)
+      const seen = new Set<string>()
+      for (const id of ids) {
+        if (!defById.has(id)) err('E_MODIFICADOR_POOL', `El pool "${pool}" referencia "${id}", que no existe.`, pool)
+        else if (seen.has(id)) warn('W_MODIFICADOR_POOL_DUP', `El pool "${pool}" repite "${id}".`, pool)
+        seen.add(id)
+      }
+    }
+
+    const groupCount = new Map<string, number>()
+    for (const def of defs) {
+      if (def.exclusiveGroup) groupCount.set(def.exclusiveGroup, (groupCount.get(def.exclusiveGroup) ?? 0) + 1)
+    }
+    for (const [group, count] of groupCount) {
+      if (count < 2) {
+        info('I_MODIFICADOR_GRUPO_SOLO', `El grupo exclusivo "${group}" tiene un solo modificador, asi que no excluye nada.`, group)
+      }
+    }
+
+    for (const [slotId, defaults] of Object.entries(modifiers.slots)) {
+      for (const pool of defaults.pools) {
+        if (!poolIds.has(pool)) {
+          err('E_MODIFICADOR_ENTRADA_POOL', `La ranura "${slotId}" usa el pool "${pool}", que no existe.`, slotId)
+        }
+      }
+    }
+
+    for (const entry of catalogEntries) {
+      const slots = entry.modifierSlots
+      if (slots !== undefined && (!Number.isInteger(slots) || slots < 0)) {
+        err('E_MODIFICADOR_SLOTS', `La entrada "${entry.key ?? '?'}" tiene modifierSlots invalido (${slots}).`, entry.key)
+      }
+      for (const pool of entry.modifierPools ?? []) {
+        if (!poolIds.has(pool)) {
+          err('E_MODIFICADOR_ENTRADA_POOL', `La entrada "${entry.key ?? '?'}" usa el pool "${pool}", que no existe.`, entry.key)
+        }
+      }
+      if (slots && slots > 0) {
+        const allowed = new Set<string>()
+        for (const pool of entry.modifierPools ?? []) {
+          for (const id of modifiers.pools[pool] ?? []) allowed.add(id)
+        }
+        if (allowed.size === 0) {
+          warn('W_MODIFICADOR_ENTRADA_VACIA', `La entrada "${entry.key ?? '?'}" acepta modificadores pero no declara un pool con modificadores.`, entry.key)
+        }
+      }
+    }
+
+    const entryByKey = new Map<string, RawCatalogEntry>()
+    for (const entry of catalogEntries) {
+      if (typeof entry.key === 'string') entryByKey.set(entry.key, entry)
+    }
+
+    for (const item of items ?? []) {
+      const applied = item.modifiers ?? []
+      if (applied.length === 0) continue
+
+      const groups = new Map<string, string>()
+      for (const modifier of applied) {
+        const def = defById.get(modifier.id)
+        if (!def) {
+          err('E_MODIFICADOR_DESCONOCIDO', `La pieza "${item.name}" lleva el modificador "${modifier.id}", que la plantilla no define.`, item.id)
+          continue
+        }
+        if (!Number.isInteger(modifier.rank) || modifier.rank < 1 || modifier.rank > def.maxRank) {
+          err('E_MODIFICADOR_RANGO_ITEM', `La pieza "${item.name}" lleva "${modifier.id}" en rango ${modifier.rank}; el maximo es ${def.maxRank}.`, item.id)
+        }
+        if (def.exclusiveGroup) {
+          const other = groups.get(def.exclusiveGroup)
+          if (other) {
+            err('E_MODIFICADOR_EXCLUSIVO', `La pieza "${item.name}" lleva "${other}" y "${modifier.id}", del mismo grupo exclusivo "${def.exclusiveGroup}".`, item.id)
+          } else {
+            groups.set(def.exclusiveGroup, modifier.id)
+          }
+        }
+      }
+
+      const entry = item.key ? entryByKey.get(item.key) : undefined
+      if (entry?.modifierSlots !== undefined && applied.length > entry.modifierSlots) {
+        err('E_MODIFICADOR_SLOTS_ITEM', `La pieza "${item.name}" lleva ${applied.length} modificadores; su entrada admite ${entry.modifierSlots}.`, item.id)
+      }
+    }
+  } else if ((items ?? []).some((item) => (item.modifiers ?? []).length > 0)) {
+    warn('W_MODIFICADOR_SIN_DECLARACION', 'Hay piezas con modificadores, pero la plantilla no declara extensions.modifiers: se ignoran.')
+  }
+
+  // ------------------------------------------------ 5c. efectos temporales
+  /*
+   * Efectos (pociones, buffs, auras).
+   *
+   * Misma forma que los modificadores: extension opcional, validacion perezosa
+   * y nada se revisa si la plantilla no la declara. Lo que se cubre aqui es lo
+   * que rompe en silencio: una estadistica inexistente, un `contextValue` que
+   * ninguna formula puede leer, un grupo exclusivo que no excluye y una
+   * inmunidad que apunta a la nada.
+   *
+   * El `contextValue` es el caso grave: las formulas compilan contra las claves
+   * declaradas en `template.context`, asi que un efecto que escriba una clave
+   * nueva no cambia un numero, rompe TODAS las formulas que la mencionen. Se
+   * acepta si la clave esta en `template.context` o si el propio mecanismo la
+   * declara en `declares`, que FG5 fusiona antes de calcular los derivados.
+   */
+  const effects = effectPointer(t)
+  if (!effects && rawExtensions.effects !== undefined) {
+    err(
+      'E_EFECTO_FORMA',
+      'extensions.effects esta declarado pero no cumple el contrato: revisa definitions, maxLevel y perLevel.',
+    )
+  }
+  if (effects) {
+    const defById = new Map<string, EffectDef>()
+    for (const def of effects.definitions) {
+      if (defById.has(def.id)) {
+        err('E_EFECTO_ID', `El efecto "${def.id}" esta repetido.`, def.id)
+        continue
+      }
+      defById.set(def.id, def)
+    }
+
+    /** Claves que las formulas pueden leer: contexto declarado + `declares`. */
+    const readableContext = new Set([
+      ...Object.keys(t.context?.values ?? {}),
+      ...Object.keys(t.context?.conditionals ?? {}),
+    ])
+    const condNames = new Set(Object.keys(t.context?.conditionals ?? {}))
+    for (const def of effects.definitions) {
+      for (const declared of def.declares ?? []) readableContext.add(declared.id)
+    }
+
+    for (const def of effects.definitions) {
+      if (def.perLevel.length === 0) {
+        info('I_EFECTO_VACIO', `El efecto "${def.name}" no mueve ninguna estadistica ni valor; solo sirve como etiqueta.`, def.id)
+      }
+
+      for (const row of def.perLevel) {
+        const writesStat = row.stat !== undefined
+        const writesContext = row.contextValue !== undefined
+        if (writesStat === writesContext) {
+          err('E_EFECTO_DESTINO', `El efecto "${def.id}" tiene una fila perLevel sin destino o con dos (stat y contextValue): pon exactamente uno.`, def.id)
+          continue
+        }
+        if (writesStat) {
+          if (!statIds.has(row.stat!)) {
+            err('E_EFECTO_STAT', `El efecto "${def.id}" aporta a "${row.stat}", que no es una estadistica declarada.`, def.id)
+          } else if (mulStats.has(row.stat!) && row.perLevel < 0) {
+            warn('W_MULTIPLICA_NEGATIVO', `El efecto "${def.id}" baja "${row.stat}" con perLevel negativo, y esa estadistica acumula multiplicando: el factor puede quedar en cero o negativo.`, def.id)
+          }
+        } else if (!readableContext.has(row.contextValue!)) {
+          err('E_EFECTO_CONTEXTO', `El efecto "${def.id}" escribe el contexto "${row.contextValue}", que ni template.context ni ningun declares exponen. Las formulas no podrian leerlo.`, def.id)
+        } else if (condNames.has(row.contextValue!)) {
+          warn('W_EFECTO_CONDICIONAL', `El efecto "${def.id}" escribe "${row.contextValue}", que es un condicional (0/1). Un valor distinto de 0 o 1 no tiene sentido para un interruptor.`, def.id)
+        }
+      }
+
+      for (const declared of def.declares ?? []) {
+        const inTemplate = Object.keys(rawTemplate.context?.values ?? {}).includes(declared.id)
+        if (inTemplate) {
+          warn('W_EFECTO_DECLARA_DUP', `El efecto "${def.id}" declara "${declared.id}", que template.context ya declara. El valor del efecto lo sobreescribiria.`, def.id)
+        }
+      }
+
+      for (const immunity of def.immunityFrom ?? []) {
+        if (!defById.has(immunity) && !effects.definitions.some((d) => d.id === immunity)) {
+          err('E_EFECTO_INMUNIDAD', `El efecto "${def.id}" anula "${immunity}", que no esta declarado.`, def.id)
+        }
+      }
+    }
+
+    const groups = new Map<string, number>()
+    for (const def of effects.definitions) {
+      if (def.exclusiveGroup) groups.set(def.exclusiveGroup, (groups.get(def.exclusiveGroup) ?? 0) + 1)
+    }
+    for (const [group, count] of groups) {
+      if (count < 2) {
+        info('I_EFECTO_GRUPO_SOLO', `El grupo exclusivo "${group}" tiene un solo efecto, asi que no excluye nada.`, group)
+      }
+    }
+
+    /**
+     * La unica seleccion que el validador conoce es la de las autopruebas: son
+     * parte de la plantilla. La de un guardado del jugador se tolera en el
+     * motor, pero aqui se rechaza porque una autoprueba con una eleccion
+     * invalida es una prueba mal escrita, no un dato viejo.
+     */
+    for (const test of t.selfTests ?? []) {
+      for (const issue of checkEffectSelection(effects, test.effects)) {
+        const code = issue.code === 'E_EFECTO_SIN_DECLARACION' ? 'E_EFECTO_SIN_DECLARACION' : issue.code
+        err(code, `Autoprueba "${test.name}": ${issue.message}`, test.name)
+      }
+    }
+  } else if ((t.selfTests ?? []).some((test) => (test.effects ?? []).length > 0)) {
+    err('E_EFECTO_SIN_DECLARACION', 'Hay autopruebas con efectos, pero la plantilla no declara extensions.effects.')
+  }
+
   // ------------------------------------- 6. sanidad numerica y monotonia
   const objectiveFns = t.objectives.filter((o) => compiled.has(o.id))
   const derivedOk = derived.every((d) => compiled.has(d.id))
@@ -678,6 +953,8 @@ export function validateTemplate(raw: unknown, items?: Item[], characters?: unkn
         constraints: [],
         topN: 1,
         skills: test.skills,
+        ...(test.context ? { context: test.context } : {}),
+        ...(test.effects ? { effects: test.effects } : {}),
       }, { deadlineMs: 4000 })
       if (r.builds.length === 0) {
         selfTests.push({ name: test.name, passed: false, detail: 'No devolvio ninguna build.' })

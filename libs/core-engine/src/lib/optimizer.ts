@@ -56,6 +56,7 @@ import {
   type CompiledFormula, type IntervalFormula,
 } from './formula.js'
 import { checkSelection, skillContribution, skillVariables } from './skills.js'
+import { applyEffects, EFFECT_SLOT, prepareRequest } from './resolve.js'
 import {
   clampContextValue, condVar, ctxVar, LIMITE_PARTICIONES, type ContextDef,
 } from '@zenith/shared-types'
@@ -710,8 +711,17 @@ export function explainBuild(
    * calcula. `context` solo cubre la mitad elegible; esto es la otra.
    */
   talentValues?: Record<string, number[]>,
+  /**
+   * Efectos activos con los que se resolvio la build.
+   *
+   * Comparten el mismo motivo que el contexto: un efecto puede cambiar una stat
+   * o escribir un valor de contexto, y el diagrama tiene que explicar el numero
+   * con las MISMAS cuentas que lo produjeron, no con las de una build sin
+   * pociones.
+   */
+  effects?: SolveRequest['effects'],
 ): Map<string, number> {
-  const L = buildLayout({
+  const prepared = applyEffects({
     template,
     items: [],
     profileId,
@@ -721,7 +731,9 @@ export function explainBuild(
     skills,
     ...(context ? { context } : {}),
     ...(talentValues ? { talentValues } : {}),
+    ...(effects && effects.length > 0 ? { effects } : {}),
   })
+  const L = buildLayout(prepared)
   const totals = new Float64Array(L.S)
   for (let i = 0; i < L.S; i++) {
     const fin = finalStats[L.statIds[i]]
@@ -787,6 +799,43 @@ function withSkills(req: SolveRequest): { req: SolveRequest; strip: <T extends {
   }
 }
 
+export interface SyntheticRequest {
+  req: SolveRequest
+  strip: <T extends { itemIds: string[] }>(b: T) => T
+  active: boolean
+  /** Ranuras sinteticas que no existen para el jugador. */
+  hidden: Set<string>
+}
+
+/**
+ * Prepara la peticion con las piezas sinteticas: modificadores y efectos ya
+ * resueltos, habilidades como pieza fija, y el `strip` que las quita del
+ * resultado.
+ *
+ * Van juntas porque comparten ranura extra: si cada una armara su propio
+ * `strip`, la segunda borraria el indice equivocado en cuanto la primera
+ * cambiara la longitud del arreglo. Recalcular los indices sobre la plantilla
+ * final es lo unico que no se rompe al combinarlas.
+ */
+function withSynthetic(req: SolveRequest): SyntheticRequest {
+  const w = withSkills(prepareRequest(req))
+  const slots = w.req.template.slots
+  const hidden = new Set([SKILL_SLOT, EFFECT_SLOT].filter((id) => slots.some((s) => s.id === id)))
+  if (hidden.size === 0) return { req: w.req, strip: <T,>(b: T) => b, active: false, hidden }
+
+  const idx = new Set<number>()
+  slots.forEach((slot, i) => { if (hidden.has(slot.id)) idx.add(i) })
+  return {
+    req: w.req,
+    strip: <T extends { itemIds: string[] }>(b: T): T => ({
+      ...b,
+      itemIds: b.itemIds.filter((_, i) => !idx.has(i)),
+    }),
+    active: true,
+    hidden,
+  }
+}
+
 /**
  * Cuanto plazo recibe la particion que arranca ahora.
  *
@@ -807,11 +856,15 @@ export function repartoDelPlazo(restante: number, quedan: number): number {
 }
 
 export function solve(req: SolveRequest, hooks: SolveHooks = {}): SolveResponse {
-  const w = withSkills(req)
+  const w = withSynthetic(req)
   // La peticion con habilidades trae TAMBIEN su pieza sintetica. Tomar solo la
   // plantilla dejaba la ranura `__skills` sin candidato y el arbol no encontraba
   // build: se veian "Cannot read properties of undefined" y podios vacios.
-  const base = w.active ? w.req : req
+  //
+  // `w.req` es la peticion ya pasada por `prepareRequest`: con habilidades es la
+  // que lleva la ranura sintetica, y sin ellas es la MISMA referencia. Usar `req`
+  // aqui dejaba fuera los modificadores resueltos cuando no habia habilidades.
+  const base = w.req
   /**
    * Particion por configuracion de conjunto (fase 12).
    *
@@ -974,7 +1027,10 @@ const MAX_PARTITIONS = LIMITE_PARTICIONES
  */
 function partitionBySets(req: SolveRequest): SetPartition[] {
   const sets = req.template.sets ?? []
-  const nSlots = req.template.slots.length
+  // Las ranuras sinteticas (habilidades, efectos) no son piezas del juego: si
+  // contaran, dos conjuntos que juntos piden mas piezas de las que existen
+  // pasarian el filtro de "configuracion imposible".
+  const nSlots = req.template.slots.filter((s) => s.id !== SKILL_SLOT && s.id !== EFFECT_SLOT).length
 
   /**
    * Cada conjunto con contexto aporta un EJE de estados:
@@ -1055,7 +1111,7 @@ function solveInto(
   setContext: Record<string, number>,
   partitionRequire: SetPartition['require'],
   hooks: SolveHooks,
-  w: ReturnType<typeof withSkills>,
+  w: SyntheticRequest,
 ): SolveResponse {
   const conContexto: SolveRequest = {
     ...req,
@@ -1064,7 +1120,7 @@ function solveInto(
     context: { ...setContext, ...(req.context ?? {}) },
     requiredSets: partitionRequire,
   }
-  const sinRanura = <T extends { slotId: string }>(l: T[]) => l.filter((c) => c.slotId !== SKILL_SLOT)
+  const sinRanura = <T extends { slotId: string }>(l: T[]) => l.filter((c) => !w.hidden.has(c.slotId))
   if (!w.active) return solveCore(conContexto, hooks)
   const r = solveCore(conContexto, {
     ...hooks,
@@ -2422,7 +2478,7 @@ function solveCore(req: SolveRequest, hooks: SolveHooks = {}): SolveResponse {
  * fusion de ejes no pueda esconderse en las dos implementaciones a la vez.
  */
 export function solveBruteForceTop(req: SolveRequest): { score: number; itemIds: string[] }[] {
-  const w = withSkills(req)
+  const w = withSynthetic(req)
   return bruteForceCore(w.req).map(w.strip)
 }
 

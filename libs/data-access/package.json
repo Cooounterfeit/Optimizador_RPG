@@ -14,6 +14,7 @@
     "./package.json": "./package.json"
   },
   "dependencies": {
+    "@zenith/inventory": "*",
     "@zenith/shared-types": "*",
     "dexie": "^4.4.6",
     "dexie-react-hooks": "^4.4.0"

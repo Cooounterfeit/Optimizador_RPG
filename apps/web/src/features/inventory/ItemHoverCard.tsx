@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 
 import type { GameTemplate, Item, StatDef } from '@zenith/shared-types';
+import { modifierName, modifierPointer } from '@zenith/shared-types';
 
 import { cn } from '../../lib/cn';
 import { itemIconUrls } from '../../lib/images';
@@ -111,6 +112,8 @@ export function ItemHoverCard({
   const set = item?.setId ? template.sets.find((entry) => entry.id === item.setId) : undefined;
   const statEntries = item ? Object.entries(item.stats) : [];
   const requires = item ? Object.entries(item.requires ?? {}) : [];
+  const modifierDefinitions = modifierPointer(template);
+  const appliedModifiers = item?.modifiers ?? [];
   const statName = (statId: string) =>
     template.stats.find((stat) => stat.id === statId)?.name ?? statId;
 
@@ -181,6 +184,29 @@ export function ItemHoverCard({
                 ))}
               </ul>
             )}
+
+            {modifierDefinitions && appliedModifiers.length > 0 ? (
+              <>
+                <p className="label-caps m-0 mt-2 border-t border-line pt-2">
+                  {modifierDefinitions.labels?.plural ?? inventoryCopy.modifiers.plural}
+                </p>
+                <ul className="m-0 mt-1 list-none p-0">
+                  {appliedModifiers.map((applied) => (
+                    <li
+                      key={`${applied.id}-${applied.rank}`}
+                      className="flex items-baseline justify-between gap-3 py-0.5"
+                    >
+                      <span className="min-w-0 truncate text-[11.5px] text-muted-foreground">
+                        {modifierName(modifierDefinitions, applied.id)}
+                      </span>
+                      <span className="shrink-0 font-mono text-[11.5px] tabular-nums">
+                        {applied.rank}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            ) : null}
 
             {requires.length > 0 ? (
               <>

@@ -82,7 +82,7 @@ beforeAll(async () => {
   // El resto de las migraciones de esquema tambien corre; las de Storage no,
   // porque PGlite no trae el esquema `storage` de Supabase.
   const otras = readdirSync(MIGRATIONS_DIR)
-    .filter((f) => f.endsWith('.sql') && f !== migracion && !f.includes('avatares'))
+    .filter((f) => f.endsWith('.sql') && f !== migracion && !/avatares|game_assets_bucket/.test(f))
     .sort();
   for (const archivo of otras) await db.exec(readFileSync(join(MIGRATIONS_DIR, archivo), 'utf8'));
 });

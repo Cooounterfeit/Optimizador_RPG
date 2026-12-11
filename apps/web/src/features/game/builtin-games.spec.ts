@@ -1,7 +1,8 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 import type { GamePackage } from '@zenith/data-access';
+import { parsePackage } from '@zenith/data-access';
 import { validateTemplate } from '@zenith/core-engine';
 import type { Item } from '@zenith/shared-types';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -20,6 +21,7 @@ const read = (relative: string): unknown =>
   JSON.parse(readFileSync(resolve(workspaceRoot, relative), 'utf8'));
 
 const seed = read('apps/web/public/seeds/gacha-demo.zenith.json');
+const minecraftSeed = read('apps/web/public/seeds/minecraft.zenith.json');
 
 describe('semilla local sintetica', () => {
   it('valida con el validador completo del motor', () => {
@@ -33,6 +35,37 @@ describe('semilla local sintetica', () => {
   it('se ofrece como tarjeta integrada en el catalogo mock', () => {
     expect(builtinCards.some((card) => card.id === 'gacha-demo')).toBe(true);
     expect(findBuiltinGame('gacha-demo')?.card.gameName).toBe('Astral Forge');
+  });
+});
+
+describe('semilla local de Minecraft', () => {
+  it('importa con el mismo camino que /abrir y valida con el motor', () => {
+    const pkg = parsePackage(minecraftSeed);
+    const report = validateTemplate(pkg.template, pkg.items);
+    const errors = report.issues.filter((issue) => issue.severity === 'error');
+    expect(errors).toEqual([]);
+    expect(report.ok).toBe(true);
+  });
+
+  it('trae el catalogo embebido y un icono por entrada', () => {
+    const pkg = parsePackage(minecraftSeed);
+    const entries = pkg.template.extensions?.inventory as
+      | { catalog?: { entries?: unknown[] } }
+      | undefined;
+    const assets = pkg.template.assets as { weapons?: Record<string, string> } | undefined;
+
+    expect(entries?.catalog?.entries).toHaveLength(56);
+    expect(Object.keys(assets?.weapons ?? {})).toHaveLength(56);
+
+    for (const path of Object.values(assets?.weapons ?? {})) {
+      expect(existsSync(resolve(workspaceRoot, 'apps/web/public/datasets/minecraft', path))).toBe(
+        true,
+      );
+    }
+  });
+
+  it('se ofrece en el catalogo mock', () => {
+    expect(findBuiltinGame('minecraft-demo')?.card.gameName).toBe('Minecraft');
   });
 });
 

@@ -5,13 +5,16 @@ import type { Evaluacion } from '@zenith/core-engine';
 import type {
   BaseProfile,
   Constraint,
+  EffectSelection,
   Equipment,
   GameTemplate,
   Item,
   SkillSelection,
 } from '@zenith/shared-types';
+import { effectPointer } from '@zenith/shared-types';
 
 import { gameCopy } from '../../game/copy';
+import { EffectsPanel } from '../../effects/EffectsPanel';
 import { ItemGlyph } from '../../inventory/ItemGlyph';
 import { ItemHoverCard } from '../../inventory/ItemHoverCard';
 import { itemIconUrls } from '../../../lib/images';
@@ -87,6 +90,9 @@ interface SetupSheetProps {
   /** Contexto elegido, por id SIN prefijo. */
   context: Record<string, number>;
   onContext: (next: Record<string, number>) => void;
+  /** Efectos activos (pociones, buffs). Vacio = ninguno. */
+  effects: readonly EffectSelection[];
+  onEffects: (next: EffectSelection[]) => void;
   onSaveBase: (base: Record<string, number>) => Promise<void> | void;
 }
 
@@ -125,6 +131,8 @@ export function SetupSheet({
   onChangeCharacter,
   context,
   onContext,
+  effects,
+  onEffects,
   onSaveBase,
 }: SetupSheetProps) {
   const character = useRef<HTMLDivElement | null>(null);
@@ -156,6 +164,17 @@ export function SetupSheet({
   const hasContext =
     Object.keys(template.context?.values ?? {}).length > 0 ||
     Object.keys(template.context?.conditionals ?? {}).length > 0;
+  /**
+   * Los efectos van al lado del contexto: los dos son "el mundo contra el que
+   * se mide la build". Sin declaracion no hay bloque, y la hoja queda igual.
+   */
+  const effectsPointer = effectPointer(template);
+  const effectLabels = effectsPointer?.definitions.length
+    ? (effectsPointer.labels ?? {})
+    : null;
+  const hasModeledEffects =
+    effectsPointer?.definitions.some((definition) => definition.perLevel.length > 0) ?? false;
+  const showEffects = Boolean(effectLabels) && (hasModeledEffects || effects.length > 0);
   const chosen = Object.entries(skillsSelection ?? {})
     .filter(([, rank]) => rank > 0)
     .map(([nodeId, rank]) => {
@@ -489,6 +508,24 @@ export function SetupSheet({
                 template={template}
                 value={context}
                 onChange={onContext}
+                disabled={running}
+              />
+            </div>
+          ) : null}
+          {showEffects ? (
+            <div className="min-w-0 rounded-[4px] border border-line bg-surface p-3.5 lg:col-span-2 xl:col-span-3">
+              <div className="mb-2.5 flex items-baseline justify-between gap-2.5">
+                <span className="label-caps">
+                  {effectLabels?.plural ?? gameCopy.effects.title}
+                </span>
+                {effects.length > 0 ? (
+                  <span className="label-caps">{gameCopy.effects.active(effects.length)}</span>
+                ) : null}
+              </div>
+              <EffectsPanel
+                template={template}
+                selection={effects}
+                onChange={onEffects}
                 disabled={running}
               />
             </div>

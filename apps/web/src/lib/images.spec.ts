@@ -5,6 +5,7 @@ import {
   assetUrls,
   characterIconUrls,
   characterRarityOf,
+  effectIconUrls,
   entryIconUrls,
   itemIconUrls,
   setIconUrls,
@@ -60,6 +61,7 @@ const assets: GameAssets = {
   characters: { nova: 'characters/nova.png' },
   weapons: { StarlightBlade: 'weapons/blade.png' },
   artifacts: { 'astral-core': { flower: 'reliquary/flower.png' } },
+  effects: { strength: 'effects/strength.png' },
   rarity: { characters: { nova: 5 }, weapons: { StarlightBlade: 4 } },
 };
 
@@ -94,6 +96,14 @@ describe('iconos', () => {
     expect(setIconUrls(assets, 'astral-core', 'flower')[0]).toBe(
       'https://storage.test/icons/reliquary/flower.png',
     );
+  });
+
+  it('resuelve el icono de un efecto por su id', () => {
+    expect(effectIconUrls(assets, 'strength')[0]).toBe(
+      'https://storage.test/icons/effects/strength.png',
+    );
+    expect(effectIconUrls(assets, 'no-existe')).toEqual([]);
+    expect(effectIconUrls(undefined, 'strength')).toEqual([]);
   });
 
   it('prefiere el conjunto y cae al nombre del arma', () => {
