@@ -11,6 +11,9 @@ por lo que las versiones reflejan hitos del plan (`F1` a `F7`).
 
 ### Added
 
+- **Portada y avatar de Minecraft (FGE2.1).** La tarjeta integrada del juego usa `Main2.webp` como portada y el
+  perfil `player` usa `Character.png`. Las rutas viven en el seed (`template.cover` y
+  `template.assets.characters.player`) y en la tarjeta de mocks; el motor no cambia.
 - **Selector visual de pociones (FGE2).** La hoja de Optimize deja la checklist de efectos y usa un dropdown con
   imagen, nombre y estadísticas. Solo ofrece los efectos que realmente mueven una stat (`perLevel` no vacío); los
   efectos de catálogo no se pueden agregar en vano, pero una selección vieja se muestra y se puede quitar. Cada

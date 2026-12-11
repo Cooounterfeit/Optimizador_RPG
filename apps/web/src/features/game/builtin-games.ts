@@ -83,6 +83,7 @@ const minecraftCard: CatalogOptimizer = {
   votesCount: 0,
   createdAt: '2026-12-10T00:00:00.000Z',
   genres: ['Sandbox', 'Survival'],
+  cover: '/datasets/minecraft/images/Main2.webp',
   published: true,
 };
 

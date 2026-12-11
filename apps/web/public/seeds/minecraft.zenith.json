@@ -3010,6 +3010,9 @@
       "sources": [
         "/datasets/minecraft"
       ],
+      "characters": {
+        "player": "images/Character.png"
+      },
       "weapons": {
         "chainmail_boots": "images/armor/chainmail_boots.png",
         "chainmail_chestplate": "images/armor/chainmail_chestplate.png",
@@ -3110,7 +3113,8 @@
         "wind_charged": "images/effects/wind_charged.png",
         "wither": "images/effects/wither.png"
       }
-    }
+    },
+    "cover": "/datasets/minecraft/images/Main2.webp"
   },
   "items": [
     {
