@@ -18,126 +18,14 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 import { evaluar } from '@zenith/core-engine';
-import { bonosDeDanoDe, hidratarPerfiles, talentContextValues, talentVarsOf } from '@zenith/datasets';
+import { bonosDeDanoDe, hidratarPerfiles } from '@zenith/datasets';
+import type { BaseProfile } from '@zenith/shared-types';
 
-import { hitObjectivesOf } from './hit-objectives';
 import { rutaDatosDelJuego, rutaPlantillaDeReferencia } from './referencia';
 
 const leer = (p: string) => JSON.parse(readFileSync(p, 'utf8'));
 const cruda = leer(rutaPlantillaDeReferencia()).template;
-const talentos = leer(`${rutaDatosDelJuego()}/talents.json`);
 const personajes = leer(`${rutaDatosDelJuego()}/characters.json`);
-
-/** El primer golpe de proyeccion evaluado con un EM dado, con el equipo vacio. */
-function proyeccionConEm(em: number): number {
-  const { template } = hidratarPerfiles(cruda, personajes);
-  const perfil = template.baseProfiles.find((p: { id: string }) => p.id === 'Alhaitham');
-  if (!perfil) throw new Error('sin perfil de Alhaitham');
-
-  /**
-   * El EM va en `eleMas`, que es lo que aportan las piezas y los bonos.
-   *
-   * OJO CON `base_eleMas`: `emTotal = base_eleMas + eleMas`, pero `base_eleMas` NO existe en
-   * ningun perfil (0 de 131) ni en el dataset (0 de 138). Se midio y esta en
-   * `docs/emTotal-campo-inexistente.md`. Poniendo el EM de prueba en `base_eleMas` el total
-   * sale 0, el bono sale 0 y la prueba compara ceros: pasaria sin medir nada.
-   */
-  const base = { ...perfil.base, ascension: 4, constellation: 0, eleMas: em, level: 90 };
-  const conFicha = {
-    ...template,
-    baseProfiles: template.baseProfiles.map((p: { id: string }) => (p.id === perfil.id ? { ...p, base } : p)),
-  };
-
-  const vars = talentVarsOf(talentos, 'Alhaitham', conFicha.talentVars, {
-    perfilId: perfil.id,
-    scaling: conFicha.statScaling,
-    base,
-    alwaysElemental: conFicha.alwaysElemental,
-  });
-
-  /** Los bonos se sacan del propio `declaradas`, no de una copia escrita en el test. */
-  const declarada = conFicha.declaradas?.Alhaitham?.[0];
-  const efecto = declarada?.effects?.find((e: { kind?: string }) => e.kind === 'dmgBonus');
-  if (!efecto) throw new Error('no hay efecto dmgBonus declarado en Alhaitham');
-
-  /**
-   * El bono se genera con `bonosDeDanoDe`, la MISMA funcion que usa la app. Reconstruirlo a
-   * mano es lo que hacia que la prueba no midiera el `min`: se escribia la formula sin tope
-   * y el test pasaba con los dos EM dando el doble.
-   */
-  const bonos = bonosDeDanoDe(declarada);
-
-  const objetivos = hitObjectivesOf(vars, perfil.id, [], bonos);
-  const proj = objetivos.find((o) => /Projection/.test(o.name));
-  if (!proj) throw new Error('sin golpe de proyeccion');
-
-  /**
-   * El multiplicador del golpe, indexado por la RUTA que espera el motor
-   * (`skill.1-Mirror Projection Attack DMG (1/2)`).
-   *
-   * Sin esto `ctx_t_skill_param4` vale 0 por su `default`, el golpe sale 0 y la prueba
-   * pasaria sin medir nada: un cero compara igual con cero. Ya paso al escribir esto.
-   */
-  const talentValues: Record<string, number[]> = {};
-  const entrada = talentos.entries.find((x: { name: string }) => /alhaitham/i.test(x.name));
-  for (const v of vars) {
-    const [hab, ...resto] = v.path.split('.');
-    const p = entrada?.abilities?.[hab]?.params?.find((x: { id: string }) => x.id === resto.join('.'));
-    if (p?.values?.length) talentValues[v.path] = p.values;
-  }
-  expect(Object.keys(talentValues).length, 'sin multiplicadores de talento').toBeGreaterThan(0);
-
-  /**
-   * `ObjectiveDef` no lleva `path`: su id es `hit_<varId>`. Se busca la variable por id
-   * para obtener la ruta real, en vez de reconstruirla a mano.
-   */
-  const varId = proj.id.replace(/^hit_/, '');
-  const variable = vars.find((v) => v.id === varId);
-  expect(variable, `sin variable para ${proj.id}`).toBeDefined();
-  const valoresDelGolpe = talentValues[variable!.path];
-  expect(valoresDelGolpe?.length, `sin valores para ${variable!.path}`).toBeGreaterThan(0);
-
-  /**
-   * EL CONTEXTO DE TALENTO SE DECLARA EN LA PLANTILLA, no se pasa por `request`.
-   *
-   * El motor solo indexa las claves que estan en `template.context.values`, y rellena cada
-   * una con el valor pedido o su `default`. Una clave pasada en `request.context` que no
-   * este declarada NO existe para el compilador de formulas: da "Variable desconocida".
-   *
-   * Es el mismo fallo que el error 80 con el RES shred. La app lo resuelve con
-   * `withHitObjectives`, que escribe las claves; aqui se hace igual.
-   */
-  const valoresDeTalento = talentContextValues(conFicha.talentVars, vars);
-  const conContexto = {
-    ...conFicha,
-    objectives: [proj],
-    context: {
-      values: { ...(conFicha.context?.values ?? {}), ...valoresDeTalento },
-      conditionals: conFicha.context?.conditionals ?? {},
-    },
-  };
-
-  const ev = evaluar(
-    conContexto as never,
-    [] as never,
-    {} as never,
-    perfil.id,
-    {},
-    {
-      talentValues,
-      /**
-       * `talent_level` es OBLIGATORIO: sin el vale 0 y el multiplicador se corta a 0. Fue
-       * lo que hacia que esta prueba diera `0` y el cociente saliera `NaN`: un cero no
-       * se puede comparar consigo mismo.
-       */
-      context: { talent_level: 8, crit_mode: 1, enemy_level: 100, enemy_res: 10 },
-    },
-  );
-  if (typeof ev === 'string') throw new Error(ev);
-  const v = ev.objetivos[proj.id];
-  if (typeof v !== 'number' || !Number.isFinite(v)) throw new Error(`no devolvio numero: ${v}`);
-  return v;
-}
 
 /**
  * EL TOPE SE PRUEBA CON EL BONO SOLO, NO CON EL GOLPE ENTERO.
@@ -175,7 +63,7 @@ describe('el tope de 100 % del bono de EM', () => {
 
     const conEm = {
       ...template,
-      baseProfiles: template.baseProfiles.map((p: { id: string }) =>
+      baseProfiles: template.baseProfiles.map((p: BaseProfile) =>
         p.id === perfil.id ? { ...p, base: { ...p.base, eleMas: em } } : p,
       ),
       objectives: [{ id: 'bono', name: 'bono', formula: bonos[0].formula, kind: 'linear' as const }],

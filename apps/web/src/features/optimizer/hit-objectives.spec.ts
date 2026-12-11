@@ -168,9 +168,8 @@ describe('withHitObjectives', () => {
   /** Cambiar de personaje tiene que cambiar la lista, no anadir otra encima. */
   it('cambiar de personaje produce una lista nueva', () => {
     const otras: TalentVar[] = [
-      { id: 't_normal_param9', path: 'normal.X', label: 'Otra · X', ability: 'normal', hit: 'X', scaling: 'atk', isHit: true },
+      { id: 't_normal_param9', path: 'normal.X', label: 'Otra · X', ability: 'normal', hit: 'X', scaling: 'atk', isHit: true, element: 'physical' },
     ];
-    const una = withHitObjectives(plantilla(), vars, 'Ayaka');
     const otra = withHitObjectives(plantilla(), otras, 'HuTao');
     expect(otra.objectives[0].id).toBe('hit_t_normal_param9');
     expect(otra.objectives.some((o) => o.id === 'hit_t_normal_param1')).toBe(false);

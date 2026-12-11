@@ -47,7 +47,7 @@ const GOLPES = [
 const formulaDe = (objetivos: { id: string; formula: string }[], id: string) => {
   const o = objetivos.find((x) => x.id === `hit_${id}`);
   expect(o, `falta el objetivo hit_${id}`).toBeDefined();
-  return o.formula;
+  return o!.formula;
 };
 
 describe('A2: bono a un subgrupo de golpes', () => {

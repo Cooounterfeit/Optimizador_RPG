@@ -20,6 +20,7 @@ import { describe, expect, it } from 'vitest';
 
 import { evaluar } from '@zenith/core-engine';
 import { hidratarPerfiles } from '@zenith/datasets';
+import type { BaseProfile } from '@zenith/shared-types';
 
 import { rutaDatosDelJuego, rutaPlantillaDeReferencia } from './referencia';
 
@@ -38,7 +39,7 @@ function valorCon(tipo: number, em = 400): number {
 
   const conEm = {
     ...template,
-    baseProfiles: template.baseProfiles.map((p: { id: string }) =>
+    baseProfiles: template.baseProfiles.map((p: BaseProfile) =>
       p.id === perfil.id ? { ...p, base: { ...p.base, eleMas: em } } : p,
     ),
     objectives: template.objectives.filter((o: { id: string }) => o.id === 'dpsReaction'),

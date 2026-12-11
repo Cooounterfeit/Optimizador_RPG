@@ -24,6 +24,7 @@ describe('el Tome cuenta las cargas', () => {
   const plantilla = hidratarPerfiles(cruda, personajes).template;
   const catalogo = leer(resolve(rutaDatosDelJuego(), 'catalog.json'));
   const rules = inventoryRules(plantilla);
+  if (!rules) throw new Error('la plantilla de referencia no declara reglas de inventario');
   const stacksCond = plantilla.extensions.inventory.weaponEffects.stacksCond as string;
 
   const item = entryItem(

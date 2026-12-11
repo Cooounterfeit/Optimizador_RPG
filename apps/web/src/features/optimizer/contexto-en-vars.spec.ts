@@ -15,7 +15,7 @@ import { resolve } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { evaluar, explainBuild, projectProfile } from '@zenith/core-engine';
+import { evaluar, projectProfile } from '@zenith/core-engine';
 import { hidratarPerfiles, talentVarsOf } from '@zenith/datasets';
 import { importGood } from '@zenith/inventory';
 

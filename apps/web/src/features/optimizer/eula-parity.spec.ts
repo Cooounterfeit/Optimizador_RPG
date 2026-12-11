@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { evaluar, projectProfile } from '@zenith/core-engine';
 import { hidratarPerfiles, talentVarsOf, talentContextValues } from '@zenith/datasets';
 import { importGood } from '@zenith/inventory';
+import type { BaseProfile } from '@zenith/shared-types';
 
 import { hitObjectivesOf } from './hit-objectives';
 import { rutaDatosDelJuego, rutaGoodDePrueba, rutaPlantillaDeReferencia } from './referencia';
@@ -259,7 +260,7 @@ describe('Eula contra el panel de GO', () => {
     /** La plantilla ya guardada: el perfil lleva los numeros del jugador. */
     const guardada = {
       ...cruda,
-      baseProfiles: (cruda.baseProfiles ?? []).map((p: { id: string }) =>
+      baseProfiles: (cruda.baseProfiles ?? []).map((p: BaseProfile) =>
         p.id === 'Eula'
           ? { ...p, base: { ...(p.base ?? {}), level: 80, ascension: 6, talent_auto: 8, talent_skill: 8, talent_burst: 9 } }
           : p,

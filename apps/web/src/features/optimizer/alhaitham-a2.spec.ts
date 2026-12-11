@@ -16,7 +16,6 @@ import { readFileSync } from 'node:fs';
 
 import { describe, expect, it } from 'vitest';
 
-import { evaluar } from '@zenith/core-engine';
 import { hidratarPerfiles, talentVarsOf } from '@zenith/datasets';
 
 import { hitObjectivesOf } from './hit-objectives';
