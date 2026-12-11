@@ -45,7 +45,11 @@ const personajes = JSON.parse(
 );
 const hidratada = hidratarPerfiles(
   GameTemplateSchema.parse(
-    readJson('libs/core-engine/test-fixtures/gacha.zenith.json').template,
+    (
+      readJson('libs/core-engine/test-fixtures/gacha.zenith.json') as {
+        template: unknown;
+      }
+    ).template,
   ),
   personajes,
 ).template;
@@ -54,16 +58,14 @@ const hidratada = hidratarPerfiles(
  * catalogo se pasa explicito. El puntero igual tiene que ser valido para que
  * `importGood` acepte la plantilla.
  */
-const gacha = {
-  ...hidratada,
-  extensions: {
-    ...hidratada.extensions,
-    inventory: {
-      ...(hidratada.extensions?.['inventory'] as Record<string, unknown>),
-      catalogUrl: 'test://catalog.json',
-    },
+const extensions: Record<string, unknown> = {
+  ...hidratada.extensions,
+  inventory: {
+    ...(hidratada.extensions?.['inventory'] as Record<string, unknown>),
+    catalogUrl: 'test://catalog.json',
   },
 };
+const gacha = { ...hidratada, extensions };
 const catalog = InventoryCatalogSchema.parse(
   JSON.parse(readFileSync(resolve(rutaDatosDelJuego(), 'catalog.json'), 'utf8')),
 );
