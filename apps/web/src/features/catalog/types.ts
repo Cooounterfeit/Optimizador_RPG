@@ -23,4 +23,9 @@ export interface CatalogOptimizer {
 
 export interface CatalogRepository {
   list(): Promise<CatalogOptimizer[]>;
+  /**
+   * Una tarjeta por id. La vista `optimizer_cards` solo expone lo publicado,
+   * asi que un borrador devuelve `undefined` (y no ofrece votarse).
+   */
+  get(id: string): Promise<CatalogOptimizer | undefined>;
 }

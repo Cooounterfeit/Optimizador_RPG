@@ -60,5 +60,15 @@ export function createSupabaseCatalogRepository(client: SupabaseClient): Catalog
 
       return (data as unknown as OptimizerCardRow[]).map(mapCard);
     },
+    async get(id: string): Promise<CatalogOptimizer | undefined> {
+      const { data, error } = await client
+        .from('optimizer_cards')
+        .select(COLUMNS)
+        .eq('id', id)
+        .maybeSingle();
+
+      if (error) throw new Error(error.message);
+      return data ? mapCard(data as unknown as OptimizerCardRow) : undefined;
+    },
   };
 }

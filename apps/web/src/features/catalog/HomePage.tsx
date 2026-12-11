@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 
 import { Button, buttonVariants } from '../../components/ui/Button';
+import { supabase } from '../../lib/supabase';
 
 import { getCatalogRepository } from './catalog-repository';
 import { CatalogGrid } from './components/CatalogGrid';
@@ -21,6 +22,7 @@ import {
 import type { CatalogOptimizer } from './types';
 import { useDrafts } from './useDrafts';
 import { useVotes } from './useVotes';
+import { useVotesLive } from './useVotesLive';
 
 export function HomePage() {
   const [params, setParams] = useSearchParams();
@@ -32,6 +34,40 @@ export function HomePage() {
   const [state, setState] = useState<CatalogFilterState>(initialFilterState);
   const drafts = useDrafts();
   const votes = useVotes(setOptimizers);
+  const pendingIds = votes.pendingIds;
+
+  /**
+   * Relee el catalogo sin volver a montar la pantalla.
+   *
+   * Lo dispara Realtime cuando otro usuario vota. Se conservan las filas con un
+   * voto propio en vuelo: si el refetch llega antes del commit, el numero del
+   * servidor todavia es el viejo y la estrella parpadearia hacia atras.
+   */
+  const refresh = useCallback(async () => {
+    try {
+      const list = await getCatalogRepository().list();
+      setOptimizers((previous) => {
+        const keep = pendingIds();
+        if (!previous || keep.size === 0) return list;
+        const optimistic = new Map(
+          previous
+            .filter((optimizer) => keep.has(optimizer.id))
+            .map((optimizer) => [optimizer.id, optimizer]),
+        );
+        return list.map((optimizer) => optimistic.get(optimizer.id) ?? optimizer);
+      });
+    } catch {
+      // Se conserva la lista en pantalla: un fallo de red no vacia el catalogo.
+    }
+  }, [pendingIds]);
+
+  useVotesLive({
+    client: supabase,
+    onChange: (change) => {
+      votes.applyRemote(change);
+      void refresh();
+    },
+  });
 
   useEffect(() => {
     let alive = true;
@@ -56,10 +92,38 @@ export function HomePage() {
 
   const all = useMemo(() => optimizers ?? [], [optimizers]);
   const facets = useMemo(() => genreFacets(all), [all]);
-  const ranks = useMemo(() => topRanks(all), [all]);
+
+  /**
+   * Foto de los puntajes de esta visita.
+   *
+   * Sin esto cada voto, propio o ajeno, reordena las tarjetas bajo el cursor:
+   * con varios usuarios votando a la vez el hub se vuelve imposible de clickear
+   * y los puestos Top saltan solos. El contador sigue en vivo; el orden y el
+   * filtro de mejor valorados se actualizan al recargar o al cambiar de filtro.
+   *
+   * Se toma con `useLayoutEffect` para que la primera pintura ya use el orden
+   * congelado y no haya un parpadeo con el orden vivo.
+   */
+  const orderKey = `${state.genre}\u0000${state.sort}\u0000${state.topOnly}\u0000${query}\u0000${attempt}`;
+  const [frozen, setFrozen] = useState<{
+    key: string;
+    scores: ReadonlyMap<string, number>;
+  } | null>(null);
+
+  useLayoutEffect(() => {
+    if (optimizers === null) return;
+    setFrozen((current) =>
+      current?.key === orderKey
+        ? current
+        : { key: orderKey, scores: new Map(optimizers.map((o) => [o.id, o.score])) },
+    );
+  }, [optimizers, orderKey]);
+
+  const scores = frozen?.key === orderKey ? frozen.scores : undefined;
+  const ranks = useMemo(() => topRanks(all, 3, scores), [all, scores]);
   const visible = useMemo(
-    () => filterOptimizers(all, { ...state, query }),
-    [all, state, query],
+    () => filterOptimizers(all, { ...state, query }, scores),
+    [all, state, query, scores],
   );
 
   const clear = () => {

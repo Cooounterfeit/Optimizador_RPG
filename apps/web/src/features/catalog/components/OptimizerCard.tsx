@@ -1,13 +1,15 @@
 import type { CSSProperties } from 'react';
 import { Link } from 'react-router-dom';
 
-import { cn } from '../../../lib/cn';
+import { IconMountain } from '../../../components/icons';
 import { relativeTime } from '../../../lib/relative-time';
 import { copy } from '../copy';
+import { formatVotes } from '../format';
 import { monogram } from '../monogram';
 import type { CatalogOptimizer } from '../types';
 import type { VoteControl } from '../useVotes';
 import { CoverArt } from './CoverArt';
+import { VoteStar } from './VoteStar';
 
 interface OptimizerCardProps {
   optimizer: CatalogOptimizer;
@@ -15,40 +17,6 @@ interface OptimizerCardProps {
   index?: number;
   /** Sin esto la tarjeta solo muestra el puntaje (instalacion sin cuentas). */
   vote?: VoteControl;
-}
-
-/**
- * La estrella. Va por encima del enlace que cubre la tarjeta (z-20), si no el
- * clic abriria el optimizador. Al propio se le pone `aria-disabled` y no
- * `disabled`: un boton deshabilitado no muestra su `title`, y el titulo es lo
- * que explica por que no se puede votar.
- */
-function VoteButton({ name, score, vote }: { name: string; score: number; vote: VoteControl }) {
-  const { state, onToggle } = vote;
-  const label =
-    state === 'guest'
-      ? copy.card.signInToVote
-      : state === 'own'
-        ? copy.card.ownVote
-        : (state === 'voted' ? copy.card.unvote : copy.card.vote).replace('{name}', name);
-
-  return (
-    <button
-      type="button"
-      title={label}
-      aria-label={`${label} (${score})`}
-      aria-pressed={state === 'own' || state === 'guest' ? undefined : state === 'voted'}
-      aria-disabled={state === 'own' ? true : undefined}
-      onClick={state === 'own' ? undefined : onToggle}
-      className={cn(
-        'relative z-20 -my-1 inline-flex items-center gap-1 rounded-[3px] px-1.5 py-1 font-mono text-[9.5px]',
-        state === 'voted' ? 'text-[oklch(0.85_0.16_85)]' : 'text-muted-foreground',
-        state === 'own' ? 'cursor-not-allowed opacity-60' : 'hover:bg-muted hover:text-foreground',
-      )}
-    >
-      <span aria-hidden="true">{state === 'voted' ? '★' : '☆'}</span> {score}
-    </button>
-  );
 }
 
 export function OptimizerCard({ optimizer, rank, index = 0, vote }: OptimizerCardProps) {
@@ -100,10 +68,11 @@ export function OptimizerCard({ optimizer, rank, index = 0, vote }: OptimizerCar
           <span className="text-[oklch(0.88_0.003_260)]">@{optimizer.author.displayName}</span>
           <span className="ml-auto flex items-center gap-2 font-mono text-[9.5px]">
             {vote ? (
-              <VoteButton name={optimizer.name} score={optimizer.score} vote={vote} />
+              <VoteStar name={optimizer.name} score={optimizer.score} vote={vote} />
             ) : (
-              <span title={copy.card.score}>
-                <span aria-hidden="true">★</span> {optimizer.score}
+              <span className="inline-flex items-center gap-1" title={copy.card.score}>
+                <IconMountain className="h-[13px] w-[13px]" />
+                <span>{formatVotes(optimizer.score)}</span>
               </span>
             )}
             <span aria-hidden="true">·</span>

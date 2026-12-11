@@ -112,6 +112,8 @@ export const copy = {
     top: 'Top',
     vote: 'Vote for {name}',
     unvote: 'Remove your vote from {name}',
+    voteLabel: 'Vote',
+    votedLabel: 'Voted',
     signInToVote: 'Sign in to vote',
     ownVote: 'You cannot vote for your own optimizer',
     voteFailed: 'Your vote could not be saved. Try again.',

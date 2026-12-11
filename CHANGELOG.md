@@ -19,6 +19,19 @@ por lo que las versiones reflejan hitos del plan (`F1` a `F7`).
   Incluye cifras de los últimos 7 días y seis gráficos: altas diarias de optimizadores, usuarios y
   votos en 30 días, optimizadores por juego, reportes abiertos por motivo y top por puntaje, cada
   uno con tooltip y su tabla de datos.
+- **Votos en vivo y desde la ficha del optimizador (F9.2).** Los contadores escuchan
+  `public.votes` por Realtime: cuando otro usuario vota o retira el voto, el hub vuelve a leer
+  `optimizer_cards` (con espera de 400 ms por ráfaga) sin recargar. El orden de las tarjetas y los
+  puestos Top quedan congelados durante la visita: se recalculan al recargar o al cambiar de filtro,
+  para que un voto no mueva la tarjeta bajo el cursor. La ficha del optimizador (`/optimizer/:id`)
+  muestra la misma estrella, con un canal filtrado por optimizador. Un voto propio que todavía está
+  en vuelo no se pisa con el refetch, la pantalla se pone al día al reconectar el socket o al
+  volver el foco a la pestaña, y el estado “ya voté” se sincroniza entre pestañas con el `user_id`
+  del evento. Los contadores se muestran compactos (`1k`, `1.2k`, `123k`, `1.2M`) y el voto pasa a
+  ser una montaña: en reposo es el contorno y al votar se llena entera en ámbar desde el pico, con
+  un brillo tenue. El botón tiene un enfriamiento de un segundo para que los clics rápidos no
+  manden un INSERT repetido (409), y un voto repetido se trata como éxito. Migración
+  `20261204000001_votos_en_vivo.sql`.
 - **Votar optimizadores del catálogo (HUB-02).** La estrella de cada tarjeta vota y, pulsada de
   nuevo, quita el voto; el contador cambia al instante y vuelve atrás si el servidor lo rechaza.
   Sin sesión lleva a iniciar sesión. El autor no puede votar el suyo: la estrella aparece apagada
