@@ -208,7 +208,7 @@ export function validateTemplate(raw: unknown, items?: Item[], characters?: unkn
    */
   const statIdsParaExtra = new Set(t.stats.map((s) => s.id))
   const extraDe = (p: { base?: Record<string, number> }) =>
-    Object.keys(p.base ?? {}).filter((k) => !statIdsParaExtra.has(k)).sort().join('\u0000')
+    Object.keys(p.base ?? {}).filter((k) => !statIdsParaExtra.has(k)).sort((a, b) => a.localeCompare(b)).join('\u0000')
   const firma = extraDe(profile ?? {})
   const desiguales = tv.baseProfiles.filter((p) => extraDe(p) !== firma)
   if (desiguales.length) {

@@ -151,7 +151,7 @@ export function extractWeaponCurves(
 
   const datos: ExtraccionArmas = {
     levels: niveles,
-    units: { percent: [...percent].sort() },
+    units: { percent: [...percent].sort((a, b) => a.localeCompare(b)) },
     curves,
     weapons,
   };
@@ -271,7 +271,7 @@ export function applyWeaponCurveStats(
       armasReescritas: reescritas,
       armasSinDatos: sinDatos,
       armas: catalogo.entries.filter((e) => e.type === 'weapon').length,
-      statsEscritos: [...statsEscritos].sort(),
+      statsEscritos: [...statsEscritos].sort((a, b) => a.localeCompare(b)),
       conValorFijo,
     },
   };

@@ -213,21 +213,15 @@ describe('CharacterSheetPage', () => {
     expect(screen.getByRole('tabpanel', { name: sheetCopy.tabs.equipment })).toBeTruthy();
 
     /**
-     * El clic se repite dentro del `waitFor` a proposito.
-     *
-     * Si el primer clic cae en el nodo que React ya no escucha —el caso de
-     * arriba— se pierde sin lanzar nada: ni error, ni `aria-selected`. Reintentar
-     * el clic sobre la pestana re-consultada es lo unico que separa "la pestana
-     * no cambia" (fallo real) de "el clic no llego" (fallo del entorno). La
-     * asercion no se relaja: al salir del `waitFor` la pestana de constelaciones
-     * tiene que estar seleccionada y su panel tiene que existir. Un producto que
-     * de verdad no cambie de pestana falla aqui igual, porque el `waitFor` se
-     * agota con el ultimo clic ya hecho.
+     * El clic va FUERA del `waitFor`: un efecto dentro de su callback se repite
+     * en cada reintento, que es lo que marca el analisis estatico y lo que
+     * disimula un fallo real. El nodo se consulta de nuevo al pulsar y otra vez
+     * al comprobar, asi que no hay referencia obsoleta que perder.
      */
-    await waitFor(() => {
-      fireEvent.click(pestana(sheetCopy.tabs.constellations));
-      expect(pestana(sheetCopy.tabs.constellations).getAttribute('aria-selected')).toBe('true');
-    });
+    fireEvent.click(pestana(sheetCopy.tabs.constellations));
+    await waitFor(() =>
+      expect(pestana(sheetCopy.tabs.constellations).getAttribute('aria-selected')).toBe('true'),
+    );
     expect(screen.getByRole('tabpanel', { name: sheetCopy.tabs.constellations })).toBeTruthy();
   });
 

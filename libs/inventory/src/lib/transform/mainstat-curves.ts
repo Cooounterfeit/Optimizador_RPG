@@ -93,12 +93,12 @@ export function normalizeMainStatCurves(
   }
 
   return {
-    curvas: { unit: { percent: [...percent].sort(), flat: [...flat].sort() }, levels },
+    curvas: { unit: { percent: [...percent].sort((a, b) => a.localeCompare(b)), flat: [...flat].sort((a, b) => a.localeCompare(b)) }, levels },
     report: {
       rarezas: Object.keys(levels),
       statsPorRareza,
       nivelesPorRareza,
-      corregidasDeFraccion: [...corregidas].sort(),
+      corregidasDeFraccion: [...corregidas].sort((a, b) => a.localeCompare(b)),
     },
   };
 }
@@ -188,9 +188,9 @@ export function applyMainStatCurves(
       escritas,
       rarezas: Object.keys(maxPorRareza),
       maxPorRareza,
-      sinStatDeclarada: [...sinStatDeclarada].sort(),
-      conMenosDeTresPuntos: [...conMenosDeTresPuntos].sort(),
-      sospechosasDeFraccion: sospechosas.sort(),
+      sinStatDeclarada: [...sinStatDeclarada].sort((a, b) => a.localeCompare(b)),
+      conMenosDeTresPuntos: [...conMenosDeTresPuntos].sort((a, b) => a.localeCompare(b)),
+      sospechosasDeFraccion: sospechosas.sort((a, b) => a.localeCompare(b)),
     },
   };
 }
