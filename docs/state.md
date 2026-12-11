@@ -597,6 +597,12 @@ pin (`AUD-DOC-02`, deriva conocida). Detalle, contradicciones resueltas y deudas
 **Cifras vigentes:** `declaradas` **2 de 131** (Zhongli, Alhaitham) · `objectives` **22** ·
 `check:genres` **486** archivos.
 
+**Flake conocido (2026-12-10):** `OptimizerPage.spec.tsx > avisa cuando se cancela antes del primer
+progreso` falla de forma intermitente con `Unable to find role="button" and name "Stop"`. Medido: en
+la suite completa salió rojo; aislado, **3 de 4 corridas verdes y 1 roja**. No es del 3.3 (esa
+pantalla no se tocó), pero queda abierto: no se declara arreglado sin una serie en verde dentro de la
+suite.
+
 ### Sesion 2026-12-09 — infra (sesion 1 del plan por dominio)
 
 **Registro completo de esta sesión:** [`docs/sesion-1-infra.md`](./sesion-1-infra.md) — commits,
