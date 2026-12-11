@@ -69,7 +69,7 @@ export function useVotes(
   const toggle = useCallback(
     async (optimizer: CatalogOptimizer) => {
       if (!userId) {
-        navigate(`/login?next=${encodeURIComponent(location.pathname + location.search)}`);
+        void navigate(`/login?next=${encodeURIComponent(location.pathname + location.search)}`);
         return;
       }
       if (optimizer.author.id === userId || pending.current.has(optimizer.id)) return;
