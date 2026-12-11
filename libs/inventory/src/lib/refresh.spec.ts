@@ -84,4 +84,18 @@ describe('refreshItemStats', () => {
     const sinKey = pieza({ key: undefined, name: 'Star Blade · Lv. 10' });
     expect(refreshItemStats(sinKey, catalog, rules).stats).toEqual({ power: 20, hp_: 35.2 });
   });
+
+  /**
+   * Un catalogo roto no puede tumbar la carga del inventario: la pieza se queda
+   * como estaba. Era el sintoma de "el equipo esta puesto y los numeros son base".
+   */
+  it('si el recalculo falla, devuelve la pieza intacta', () => {
+    const roto: InventoryCatalog = {
+      kind: 'inventory',
+      entries: [null as never],
+      curves: {},
+    };
+    const original = pieza();
+    expect(refreshItemStats(original, roto, rules)).toBe(original);
+  });
 });

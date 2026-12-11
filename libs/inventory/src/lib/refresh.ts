@@ -36,18 +36,29 @@ export function refreshItemStats(
   rules: InventoryRules,
 ): Item {
   /**
-   * `key` si existe; si no, el nombre SIN el sufijo de nivel.
+   * A PRUEBA DE FALLOS, de punta a punta.
    *
-   * Un import viejo puede no traer `key`, y el nombre guardado es
-   * "Thrilling Tales of Dragon Slayers · Lv. 90". Comparado entero, no casa con
-   * ninguna entrada del catalogo y la pieza no se refrescaba nunca: era
-   * justamente el sintoma de "el HP no se actualiza".
+   * Esto no puede tumbar la CARGA del inventario: si el catalogo trae una entrada
+   * rara (o la busqueda falla), la pieza se queda como estaba y el resto sigue.
+   * Antes, una excepcion aqui dejaba la lista sin publicar y la ficha ensenaba los
+   * numeros base con el equipo puesto.
    */
-  const entrada =
-    buscarEntrada(catalog, item.key ?? '') ?? buscarEntrada(catalog, nombreBase(item));
-  if (!entrada) return item;
+  try {
+    /**
+     * `key` si existe; si no, el nombre SIN el sufijo de nivel.
+     *
+     * Un import viejo puede no traer `key`, y el nombre guardado es
+     * "Thrilling Tales of Dragon Slayers · Lv. 90". Comparado entero, no casa con
+     * ninguna entrada del catalogo y la pieza no se refrescaba nunca.
+     */
+    const entrada =
+      buscarEntrada(catalog, item.key ?? '') ?? buscarEntrada(catalog, nombreBase(item));
+    if (!entrada) return item;
 
-  /** La ascension no vive en la pieza: se deriva del nivel con las reglas. */
-  const stats = entryStats(entrada, catalog.curves, item.level ?? 1, undefined, rules);
-  return { ...item, stats };
+    /** La ascension no vive en la pieza: se deriva del nivel con las reglas. */
+    const stats = entryStats(entrada, catalog.curves, item.level ?? 1, undefined, rules);
+    return { ...item, stats };
+  } catch {
+    return item;
+  }
 }
