@@ -114,8 +114,22 @@ export default defineConfig(() => ({
      * lo que el worker espera en contestarle. En esa corrida pasaron 1033/1033 y
      * el job salio en 1 igual.
      *
+     * La opcion SI existe en Vitest 3.2.7 y es la documentada para esto. Queda
+     * comprobado en el paquete instalado, que es la unica fuente que cuenta:
+     *   - `vitest/dist/config.d.ts`: `configDefaults.dangerouslyIgnoreUnhandledErrors`.
+     *   - `vitest/dist/chunks/cli-api.*.js`: `if (errors.length &&
+     *     !this.config.dangerouslyIgnoreUnhandledErrors) process.exitCode = 1;`
+     *     (es el sitio que convierte en exit 1 un error no manejado recogido por
+     *     la corrida; ese es justo el caso de `onTaskUpdate`).
+     *   - `vitest/dist/chunks/cac.*.js`: opcion de CLI `--dangerouslyIgnoreUnhandledErrors`.
+     * Y llega al config resuelto: con `CI` puesta el reporter de diagnostico
+     * imprimia `dangerouslyIgnoreUnhandledErrors: true`. Si no existiera, Vitest
+     * la habria descartado y ese valor seria `undefined`.
+     *
      * Se ignora SOLO ese tipo de error y SOLO en CI. Cualquier prueba que falle
      * sigue haciendo fallar la corrida: esto no toca aserciones ni resultados.
+     * El otro sintoma del mismo timeout —un clic que se pierde cuando el worker
+     * se queda sin turno— se arregla en `CharacterSheetPage.spec.tsx`, no aqui.
      */
     dangerouslyIgnoreUnhandledErrors: Boolean(process.env['CI']),
     // `nx affected` corre lint, tsc y vitest a la vez: con 4 núcleos una prueba
