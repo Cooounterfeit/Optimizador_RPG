@@ -160,7 +160,7 @@ describe('applyWeaponCurveStats', () => {
 
   it('no escribe el nivel 0', () => {
     const { template } = applyWeaponCurveStats(plantilla(), datos);
-    expect(template.extensions!.inventory!.catalog!.curves!['0']).toBeUndefined();
+    expect((template.extensions!.inventory!.catalog!.curves as Record<string, unknown>)['0']).toBeUndefined();
   });
 
   it('conserva los stats que la fuente no trae', () => {

@@ -12,7 +12,14 @@ import { hidratarPerfiles } from './hidratar.js';
 
 const dataset = (entries: unknown[]) => ({ count: entries.length, entries });
 
-const plantilla = () => ({
+type PerfilDePrueba = {
+  id: string;
+  name: string;
+  assetKey?: string;
+  base?: Record<string, number>;
+};
+
+const plantilla = (): { gameId: string; baseProfiles: PerfilDePrueba[] } => ({
   gameId: 'prueba',
   baseProfiles: [
     { id: 'Furina', name: 'Furina · Sword', assetKey: 'Furina' },
@@ -86,7 +93,7 @@ describe('hidratarPerfiles', () => {
         baseProfiles: [
           { id: 'Traveler-dendro', name: 'Traveler · Dendro', assetKey: 'Traveler' },
           { id: 'Traveler-pyro', name: 'Traveler · Pyro', assetKey: 'Traveler' },
-        ],
+        ] as PerfilDePrueba[],
       },
       dataset([
         { id: '10000005-pyro', name: 'Traveler', base: { sel_pyro: 1, sel_dendro: 0 } },
@@ -102,7 +109,7 @@ describe('hidratarPerfiles', () => {
 
   it('sin sufijo en el perfil se queda con el primero, como antes', () => {
     const { template } = hidratarPerfiles(
-      { gameId: 'prueba', baseProfiles: [{ id: 'Traveler', name: 'Traveler' }] },
+      { gameId: 'prueba', baseProfiles: [{ id: 'Traveler', name: 'Traveler' }] as PerfilDePrueba[] },
       dataset([
         { id: '10000005-pyro', name: 'Traveler', base: { sel_pyro: 1 } },
         { id: '10000005-dendro', name: 'Traveler', base: { sel_dendro: 1 } },

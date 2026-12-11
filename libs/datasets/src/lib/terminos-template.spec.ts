@@ -15,7 +15,7 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { terminosDeTemplate } from '@zenith/datasets';
+import { terminosDeTemplate } from './talent-scaling.js';
 
 describe('terminosDeTemplate', () => {
   it('lee ATK + EM en orden, cada uno con su parametro', () => {

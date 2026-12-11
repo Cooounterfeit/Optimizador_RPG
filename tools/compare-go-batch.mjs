@@ -35,7 +35,15 @@ import { hitObjectivesOf, withHitObjectives } from '../apps/web/src/features/opt
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const RAIZ = path.resolve(__dirname, '..');
 const DATOS = path.resolve(RAIZ, '..', 'Zenith_Optimizer_Datasets', 'genshin');
-const GOOD = path.resolve(RAIZ, '..', 'GOOD_solicitado.json');
+/**
+ * El GOOD: el de la maquina del autor si esta, y si no el fixture del repo.
+ *
+ * En CI no existe `../GOOD_solicitado.json`; leerlo a pelo dejaba el job en rojo.
+ */
+const GOOD = [
+  path.resolve(RAIZ, '..', 'GOOD_solicitado.json'),
+  path.join(RAIZ, 'apps', 'web', 'tests', 'fixtures', 'good.json'),
+].find((p) => fs.existsSync(p));
 const PLANTILLA = path.join(RAIZ, 'apps', 'web', 'public', 'examples', 'genshin.zenith.json');
 const CATALOGO = path.join(DATOS, 'catalog.json');
 const PANEL = path.join(__dirname, 'go-panel.json');
