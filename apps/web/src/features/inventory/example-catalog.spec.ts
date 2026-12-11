@@ -1,9 +1,11 @@
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import { importGood } from '@zenith/inventory';
 import type { GameTemplate } from '@zenith/shared-types';
+
+import { enRepo } from '../../test-rutas';
 
 /**
  * Los paquetes de ejemplo cumplen el contrato
@@ -23,16 +25,14 @@ import type { GameTemplate } from '@zenith/shared-types';
  * Ruta del workspace desde el cwd del test. jsdom no da `import.meta.url` como
  * `file:`, asi que no vale `new URL(...)`: se busca la raiz igual que hacen las
  * otras specs que leen archivos del repo.
+ *
+ * Se mira `apps/web/public`, que es lo que la app SIRVE. Antes apuntaba a
+ * `demo/public`, el prototipo archivado: comprobar paquetes que ya no se cargan
+ * no protege nada.
  */
-const EJEMPLOS = 'demo/public/examples';
+const EJEMPLOS = 'apps/web/public/examples';
 
-const workspaceRoot = (() => {
-  const cwd = process.cwd();
-  const candidates = [cwd, resolve(cwd, '..'), resolve(cwd, '../..'), resolve(cwd, '../../..')];
-  const found = candidates.find((candidate) => existsSync(resolve(candidate, EJEMPLOS)));
-  if (!found) throw new Error('Workspace root not found');
-  return found;
-})();
+const workspaceRoot = enRepo();
 
 /**
  * Todos los paquetes de ejemplo que declaran inventario.

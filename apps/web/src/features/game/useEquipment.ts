@@ -85,7 +85,13 @@ export function useEquipment(
   const ready = matches ? state.ready : false;
 
   useEffect(() => {
-    if (!gameId || !profileId || !items || !ready) return;
+    /**
+     * Un inventario VACIO no significa "el jugador no tiene nada": casi siempre es
+     * "todavia se esta cargando". Si se limpia contra el, `known` queda vacio y se
+     * borran todas las ranuras —guardando `{}` encima del equipo recien importado—.
+     * Ese era el sintoma: "equipo importado y no aparece".
+     */
+    if (!gameId || !profileId || !items || items.length === 0 || !ready) return;
 
     const last = cleanedFor.current;
     if (last && last.gameId === gameId && last.profileId === profileId && last.items === items) {

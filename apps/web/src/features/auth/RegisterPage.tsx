@@ -70,7 +70,7 @@ export function RegisterPage() {
         setSent(true);
         return;
       }
-      navigate(safeNext(params.get('next'), '/perfil'), { replace: true });
+      void navigate(safeNext(params.get('next'), '/perfil'), { replace: true });
     } catch (cause) {
       setError(authErrorMessage(cause));
     } finally {

@@ -50,6 +50,7 @@
  */
 
 import { analyzeDirections, canMergeGroup, DOWN, UNKNOWN, UP } from './analysis.js'
+import { baseOf } from './base.js'
 import {
   compileFormula, compileFormulaInterval, formulaVariables,
   type CompiledFormula, type IntervalFormula,
@@ -59,7 +60,7 @@ import {
   clampContextValue, condVar, ctxVar, LIMITE_PARTICIONES, type ContextDef,
 } from '@zenith/shared-types'
 import type {
-  BuildResult, Item, SkillSelection, SolveRequest, SolveResponse, SolveStats,
+  BuildResult, GameTemplate, Item, SkillSelection, SolveRequest, SolveResponse, SolveStats,
 } from '@zenith/shared-types'
 
 /** Modo de acumulacion de una estadistica. */
@@ -198,6 +199,14 @@ interface Layout {
   /** Maximo del objetivo cuando cada estadistica puede estar en [lo, hi]. */
   evaluateUpper: (lo: Float64Array, hi: Float64Array) => number
   fillAllDerived: () => void
+  /**
+   * Bonos de pasiva y constelacion del perfil, como `[posicion, valor]`.
+   *
+   * Son constantes de la build. La busqueda los suma al vector de totales en la hoja,
+   * junto a los efectos de conjunto, y `evaluateUpper` los suma a los dos extremos de
+   * la caja. No van en `vars` porque `evaluateFull` la reescribe con `totals`.
+   */
+  efectosDeclarados: [number, number][]
   baseOf: (i: number) => number
   varIndex: Map<string, number>
   derivedIds: string[]
@@ -208,9 +217,30 @@ interface Layout {
 }
 
 /**
+ * Valor de un parametro de talento para un nivel concreto.
+ *
+ * Los datasets guardan la serie completa (15 valores) y el nivel viene del
+ * contexto (`ctx_talent_level`, 1..15). El NIVEL 1 ES EL INDICE 0: el juego
+ * numera los talentos desde 1 y los arrays desde 0, y confundirlo desplaza todo
+ * un escalon —el nivel 10 daria el valor del 11 y el 15 se saldria del array—.
+ * Un test lo fija (`talent-context.spec.ts`).
+ *
+ * Se elige por INDICE, no interpolando: un talento salta de un valor al
+ * siguiente al subir de nivel, no hay punto medio.
+ *
+ * Se recorta al rango en vez de fallar: un nivel 0 o 16 suele venir de un
+ * guardado viejo, y romper la busqueda por eso es peor que usar el extremo.
+ */
+function talentValueAt(serie: number[] | undefined, nivel: number): number | undefined {
+  if (!serie || serie.length === 0) return undefined
+  const i = Math.min(serie.length - 1, Math.max(0, Math.round(nivel) - 1))
+  return serie[i]
+}
+
+/**
  * Contexto de esta busqueda, ya resuelto.
  *
- * Devuelve un mapa de `ctx_<id>` / `cond_<id>` a su valor final. Tres reglas:
+ * Devuelve un mapa de `ctx_<id>` / `cond_<id>` a su valor final. Cuatro reglas:
  *
  *  1. Se registran TODAS las claves declaradas, elegidas o no. Una formula que
  *     menciona un condicional que el usuario no toco tiene que compilar; si no
@@ -220,17 +250,211 @@ interface Layout {
  *     peor que usar el extremo mas cercano.
  *  3. Lo que se pida y no exista se ignora. Asi un preset de enemigo viejo no
  *     invalida una plantilla que cambio.
+ *  4. Un valor con `from` sale del DATASET del personaje, no de su `default`.
+ *     Lo que pida el usuario manda igual: si eligio un multiplicador a mano, se
+ *     respeta. El dataset solo rellena lo que nadie eligio.
+ *  5. La clave `char_level` sale del nivel REAL del perfil. Antes caia siempre a
+ *     su `default` (90), asi que Eula a nivel 80 se calculaba con 90.
+ *
+ * La regla 4 es lo que permite que la plantilla no lleve los numeros de un
+ * personaje dentro. Antes el ataque cargado de uno estaba cableado y se aplicaba
+ * a todos; ahora la plantilla dice de donde sale y el dato lo pone el dataset.
  */
+
+/**
+ * Clave de contexto que lleva el nivel del personaje.
+ *
+ * Es la misma que usa la plantilla de referencia (`char_level`) y la que nombran sus
+ * formulas (`ctx_char_level` en `enemyDefMult`). Se declara aqui una vez para que
+ * el motor y la plantilla no la escriban por separado y se desincronicen.
+ */
+const NIVEL_DE_PERSONAJE = 'char_level'
+
+/**
+ * Clave de contexto que lleva el RES shred del propio personaje.
+ *
+ * Zhongli: el escudo baja 20 % la resistencia. La consume `enemyResMult`, que la
+ * resta a `enemy_res` antes de calcular el multiplicador.
+ */
+const SHRED_DE_PERSONAJE = 'char_res_shred'
+
+/**
+ * Los efectos de STAT que las pasivas y constelaciones del perfil aportan.
+ *
+ * Devuelve `[statId, valor, esPorcentaje]`. `esPorcentaje` se decide por el modo de
+ * la estadistica en la plantilla (`aggregate: 'multiply'`), no por el nombre: `atk_`
+ * es porcentual y `atk` plano, pero la regla la declara la plantilla.
+ *
+ * FILTROS, EN ESTE ORDEN
+ * ----------------------
+ * 1. `requires.ascension` / `requires.constellation`: una A4 no existe con ascension 2.
+ * 2. `conditional`: si el condicional esta declarado y apagado, el efecto no cuenta.
+ *    Si NO esta declarado, se aplica igual — misma decision que las pasivas de arma,
+ *    donde sumar de mas se ve y silenciar esconde un bono que el jugador espera.
+ * 3. `kind`: solo `stat`. Los `flatDamage` y `resShred` se consumen en otro sitio
+ *    (la formula del golpe y `enemyResMult`), no como estadistica.
+ */
+function efectosStatDe(
+  template: GameTemplate,
+  profileId: string,
+  contextValues: Record<string, number>,
+): [string, number, boolean][] {
+  const declaradas = template.declaradas?.[profileId]
+  if (!declaradas?.length) return []
+
+  const perfil = template.baseProfiles.find((p) => p.id === profileId)
+  const base = baseOf(perfil ?? { base: {} })
+  const ascension = Number(base['ascension'] ?? 0)
+  const constelacion = Number(base['constellation'] ?? 0)
+
+  const modo = new Map(template.stats.map((s) => [s.id, s.aggregate === 'multiply']))
+
+  const out: [string, number, boolean][] = []
+  for (const d of declaradas) {
+    const req = d.requires
+    if (req?.ascension !== undefined && ascension < req.ascension) continue
+    if (req?.constellation !== undefined && constelacion < req.constellation) continue
+
+    for (const e of d.effects ?? []) {
+      if ((e.kind ?? 'stat') !== 'stat') continue
+      if (!e.statId || typeof e.value !== 'number') continue
+
+      /**
+       * El valor se ACUMULA como cualquier aporte de pieza, no se aplica a la base.
+       *
+       * `atk_` es un stat de SUMA cuyo valor es un porcentaje: `totalAtk` hace
+       * `(base + arma) * (1 + atk_/100) + atk`. Sumar aqui 20 a `atk_` es lo mismo
+       * que una pieza con +20 % ATK, y es como lo hace el resto del motor.
+       *
+       * Multiplicar la base habria dado el mismo numero en un caso simple y distinto
+       * en cuanto hubiera dos bonos: `base*(1+a)*(1+b)` no es `base*(1+a+b)`.
+       */
+      const esPorcentaje = (modo.get(e.statId) ?? false) || e.statId.endsWith('_')
+
+      if (e.conditional) {
+        const declarado = contextValues[condVar(e.conditional)] ?? contextValues[ctxVar(e.conditional)]
+        if (declarado !== undefined && declarado < 0.5) continue
+      }
+      out.push([e.statId, e.value, esPorcentaje])
+    }
+  }
+  return out
+}
+
+/**
+ * Suma el RES shred declarado para un perfil.
+ *
+ * Devuelve `null` cuando no declara ninguno, para que `contextValuesOf` use el
+ * `default` de la plantilla y no fuerce un 0 que taparia un valor declarado.
+ */
+function resShredDelPerfil(template: GameTemplate, profileId: string): number | null {
+  const declaradas = template.declaradas?.[profileId]
+  if (!declaradas?.length) return null
+
+  const perfil = template.baseProfiles.find((p) => p.id === profileId)
+  const ascension = Number(baseOf(perfil ?? { base: {} })['ascension'] ?? 0)
+  const constelacion = Number(baseOf(perfil ?? { base: {} })['constellation'] ?? 0)
+
+  let total = 0
+  let encontrado = false
+  for (const d of declaradas) {
+    const req = d.requires
+    if (req?.ascension !== undefined && ascension < req.ascension) continue
+    if (req?.constellation !== undefined && constelacion < req.constellation) continue
+    for (const e of d.effects ?? []) {
+      if (e.kind === 'resShred' && typeof e.resShredPct === 'number') {
+        total += e.resShredPct
+        encontrado = true
+      }
+    }
+  }
+  return encontrado ? total : null
+}
+
 function contextValuesOf(
   def: ContextDef | undefined,
   requested: Record<string, number> | undefined,
+  talentValues: Record<string, number[]> | undefined,
+  /**
+   * Nivel real del perfil, para la clave `char_level`.
+   *
+   * POR QUE HACE FALTA
+   * ------------------
+   * `char_level` se declaraba con `default: 90` y NADA lo rellenaba: el motor no
+   * tiene un dato llamado asi, solo el perfil. Resultado medido: Eula a nivel 80
+   * se calculaba con 90 en la formula de defensa, y un personaje a nivel 1 tambien
+   * con 90. El numero salia plausible y sin ningun error.
+   *
+   * Se recibe ya resuelto (`base[levelKey]`) en vez de mirarlo aqui: esta funcion
+   * no ve el perfil, y darle la plantilla entera seria mas de lo que necesita.
+   */
+  profileLevel?: number | null,
+  /**
+   * RES shred que impone el propio personaje, en puntos de porcentaje.
+   *
+   * POR QUE VIENE DEL PERFIL
+   * ------------------------
+   * El escudo de Zhongli baja 20 % la resistencia de todos los elementos. Eso no es
+   * una eleccion del jugador ni un valor del enemigo: es un efecto del personaje, y
+   * como `char_level`, el motor lo resuelve solo.
+   *
+   * Si llegara por `request.context` habria que enviarlo desde cada llamante, y la
+   * app y el motor podrian discrepar. Es el mismo fallo que tenia `char_level`.
+   */
+  profileResShred?: number | null,
 ): Record<string, number> {
   const out: Record<string, number> = {}
   if (!def) return out
 
+  /**
+   * El nivel de talento tiene que estar resuelto ANTES de los que dependen de
+   * el. Se calcula primero porque `from` lo necesita y no hay garantia de orden
+   * en las claves de un objeto.
+   */
+  const levelId = 'talent_level'
+  const levelRaw = requested?.[levelId]
+  const levelDef = def.values?.[levelId]
+  const talentLevel =
+    levelRaw !== undefined
+      ? levelRaw
+      : levelDef !== undefined
+        ? levelDef.default
+        : 0
+
   for (const [id, value] of Object.entries(def.values ?? {})) {
     const raw = requested?.[id]
-    out[ctxVar(id)] = clampContextValue(value, raw === undefined ? value.default : raw)
+
+    if (raw !== undefined) {
+      out[ctxVar(id)] = clampContextValue(value, raw)
+      continue
+    }
+
+    /** Sin eleccion del usuario: si declara `from`, manda el dataset. */
+    if (value.from) {
+      const serie = talentValues?.[value.from.path]
+      const delDataset = talentValueAt(serie, talentLevel)
+      out[ctxVar(id)] = delDataset !== undefined ? delDataset : clampContextValue(value, value.default)
+      continue
+    }
+
+    /**
+     * El nivel del personaje manda sobre el `default`, y por debajo de la eleccion
+     * del usuario. `level` es el nombre que usa la plantilla para esta clave; se
+     * mantiene la constante en un solo sitio para no repetir el literal en la
+     * formula, el perfil y el motor.
+     */
+    if (id === NIVEL_DE_PERSONAJE && typeof profileLevel === 'number' && Number.isFinite(profileLevel)) {
+      out[ctxVar(id)] = clampContextValue(value, profileLevel)
+      continue
+    }
+
+    /** El RES shred del personaje, misma regla: el perfil manda sobre el `default`. */
+    if (id === SHRED_DE_PERSONAJE && typeof profileResShred === 'number' && Number.isFinite(profileResShred)) {
+      out[ctxVar(id)] = clampContextValue(value, profileResShred)
+      continue
+    }
+
+    out[ctxVar(id)] = clampContextValue(value, value.default)
   }
   for (const [id, cond] of Object.entries(def.conditionals ?? {})) {
     const raw = requested?.[id]
@@ -276,7 +500,8 @@ function buildLayout(req: SolveRequest): Layout {
   derived.forEach((d, i) => varIndex.set(d.id, 2 * S + i))
 
   const D = derived.length
-  const extraKeys = Object.keys(profile.base).filter((k) => !statIndex.has(k))
+  const basePerfil = baseOf(profile)
+  const extraKeys = Object.keys(basePerfil).filter((k) => !statIndex.has(k))
   extraKeys.forEach((k, i) => varIndex.set(`base_${k}`, 2 * S + D + i))
 
   // Rango de cada habilidad (`skill_<id>`): constantes durante la busqueda.
@@ -294,14 +519,28 @@ function buildLayout(req: SolveRequest): Layout {
   // enemigo no debe obligar a cambiar de personaje. El motor no distingue unos
   // de otros —los dos son constantes— pero el dato si.
   const contextDef = template.context
-  const contextValues = contextValuesOf(contextDef, req.context)
+  /**
+   * El nivel sale del PERFIL, y `base_*` ya lleva la base efectiva: la app aplica
+   * `conBase` antes de pedir, y `projectProfile` escribio el nivel proyectado. Asi
+   * que subir de nivel y volver a calcular cambia el factor de defensa.
+   */
+  const claveNivel = template.leveling?.levelKey
+  const nivelPerfil = claveNivel ? basePerfil[claveNivel] : undefined
+  const contextValues = contextValuesOf(
+    contextDef,
+    req.context,
+    req.talentValues,
+    nivelPerfil,
+    resShredDelPerfil(template, profileId),
+  )
   const contextVars = Object.keys(contextValues)
   const contextBase = skillBase + skillVars.length
   contextVars.forEach((name, j) => varIndex.set(name, contextBase + j))
 
   const vars = new Float64Array(contextBase + contextVars.length)
-  for (let i = 0; i < S; i++) vars[S + i] = profile.base[statIds[i]] ?? neutral[i]
-  extraKeys.forEach((k, i) => { vars[2 * S + D + i] = profile.base[k] ?? 0 })
+
+  for (let i = 0; i < S; i++) vars[S + i] = basePerfil[statIds[i]] ?? neutral[i]
+  extraKeys.forEach((k, i) => { vars[2 * S + D + i] = basePerfil[k] ?? 0 })
   skillVars.forEach(([, rank], j) => { vars[skillBase + j] = rank })
   contextVars.forEach((name, j) => { vars[contextBase + j] = contextValues[name] })
 
@@ -344,10 +583,39 @@ function buildLayout(req: SolveRequest): Layout {
    * derivados se escriben donde siempre. Por eso `runProgram` recibe `vars` y no
    * una copia.
    */
+  /**
+   * Los bonos de pasiva y constelacion del perfil.
+   *
+   * DONDE VAN, Y POR QUE COSTO ENCONTRARLO
+   * --------------------------------------
+   * `evaluateFull` es la UNICA puerta por la que pasa una build: la usa la busqueda
+   * (via `evalCompact`), la evaluacion directa y la explicacion. Si el bono se suma
+   * solo en la hoja de la busqueda, la evaluacion directa no lo ve — se probo y el
+   * golpe no cambiaba aunque `vars` si lo mostrara.
+   *
+   * Y no puede quedarse sumado en `vars`: `evaluateFull` la reescribe con `totals` en
+   * cada llamada, asi que un bono escrito antes se pierde, y uno sumado dentro sin
+   * deshacerlo se acumula entre llamadas.
+   *
+   * La forma que cubre las tres: sumar al principio, evaluar, deshacer al final. Asi
+   * cada llamada ve el bono exactamente una vez, pase quien pase.
+   */
+  const efectosDeclarados = efectosStatDe(template, profileId, contextValues)
+    .map(([statId, valor]): [number, number] | null => {
+      const pos = statIndex.get(statId)
+      return pos === undefined ? null : [pos, valor]
+    })
+    .filter((x): x is [number, number] => x !== null)
+
   const evaluateFull = (totals: Float64Array): number => {
     for (let i = 0; i < S; i++) vars[i] = totals[i]
-    for (let q = 0; q < active.length; q++) { const i = active[q]; vars[2 * S + i] = derivedFns[i](vars) }
-    return objectiveFn(vars)
+    for (const [pos, valor] of efectosDeclarados) vars[pos] += valor
+    try {
+      for (let q = 0; q < active.length; q++) { const i = active[q]; vars[2 * S + i] = derivedFns[i](vars) }
+      return objectiveFn(vars)
+    } finally {
+      for (const [pos, valor] of efectosDeclarados) vars[pos] -= valor
+    }
   }
 
   // Version por intervalos: mismas variables, dos arreglos (extremo inferior y
@@ -362,6 +630,12 @@ function buildLayout(req: SolveRequest): Layout {
   const box = { hi: 0, nan: false, varNaN }
   const evaluateUpper = (lo: Float64Array, hi: Float64Array): number => {
     for (let i = 0; i < S; i++) { varsLo[i] = lo[i]; varsHi[i] = hi[i] }
+    /**
+     * El bono de la pasiva es una constante de la build, asi que va igual en los dos
+     * extremos de la caja. `lo` y `hi` llegan SIN el, porque se acumularon antes de
+     * esta capa.
+     */
+    for (const [pos, valor] of efectosDeclarados) { varsLo[pos] += valor; varsHi[pos] += valor }
     for (let q = 0; q < active.length; q++) {
       const i = active[q]
       varsLo[2 * S + i] = derivedI[i](varsLo, varsHi, box)
@@ -372,11 +646,22 @@ function buildLayout(req: SolveRequest): Layout {
     return box.hi
   }
 
-  /** Evalua TODOS los derivados con los totales actuales (para explicar una build). */
-  const fillAllDerived = () => { for (let i = 0; i < D; i++) vars[2 * S + i] = derivedFns[i](vars) }
+  /**
+   * Evalua TODOS los derivados con los totales actuales (para explicar una build).
+   *
+   * Aplica el bono de las pasivas igual que la busqueda: sin esto el diagrama
+   * explicaria la formula sin el `+20 %` que si lleva el numero.
+   */
+  const fillAllDerived = () => {
+    for (const [pos, valor] of efectosDeclarados) vars[pos] += valor
+    for (let i = 0; i < D; i++) vars[2 * S + i] = derivedFns[i](vars)
+    for (const [pos, valor] of efectosDeclarados) vars[pos] -= valor
+  }
 
   return {
     statIds, S, statIndex, mode, neutral, vars, derivedCount: D, evaluateFull, evaluateUpper, fillAllDerived,
+    /** Los bonos de pasiva, para que la busqueda los sume igual que los de conjunto. */
+    efectosDeclarados,
     baseOf: (i: number) => vars[S + i],
     varIndex, derivedIds: derived.map((d) => d.id), derived,
     context: contextForStats(contextValues),
@@ -413,6 +698,18 @@ export function explainBuild(
    * sitio que las habilidades.
    */
   context?: Record<string, number>,
+  /**
+   * Los coeficientes de talento con los que se resolvio la build.
+   *
+   * POR QUE HACE FALTA
+   * ------------------
+   * `buildLayout` resuelve cada `ctx_<talento>` desde `talentValues`; sin ellos cae a
+   * su `default`, que es 0. El score salia 10315,14 y el desglose ensenaba
+   * `ctx_t_skill_param1 = 0`: la formula que se muestra no era la que produjo el
+   * numero. Es el error 61 otra vez, pero en la mitad que explica y no en la que
+   * calcula. `context` solo cubre la mitad elegible; esto es la otra.
+   */
+  talentValues?: Record<string, number[]>,
 ): Map<string, number> {
   const L = buildLayout({
     template,
@@ -423,6 +720,7 @@ export function explainBuild(
     topN: 1,
     skills,
     ...(context ? { context } : {}),
+    ...(talentValues ? { talentValues } : {}),
   })
   const totals = new Float64Array(L.S)
   for (let i = 0; i < L.S; i++) {
@@ -797,6 +1095,9 @@ function solveCore(req: SolveRequest, hooks: SolveHooks = {}): SolveResponse {
   /** Convierte el aporte crudo de una pieza a la representacion del modo. */
   const asContribution = (i: number, raw: number) => (mode[i] === MUL ? 1 + raw / 100 : raw)
 
+  /** Los stats base del perfil, ya como objeto: `base` es opcional y se hidrata. */
+  const baseDelPerfil = baseOf(profile)
+
   // ---- Ranuras y requisitos -------------------------------------------------
   const slotIds = template.slots.map((s) => s.id)
   const slotPos = new Map(slotIds.map((id, i) => [id, i]))
@@ -812,7 +1113,15 @@ function solveCore(req: SolveRequest, hooks: SolveHooks = {}): SolveResponse {
    * que resolverse antes de entrar en la busqueda, o el vector del candidato
    * llevaria un bono que no le toca y la cota dejaria de ser valida.
    */
-  const ctxParaPasivas = contextValuesOf(template.context, req.context)
+  const ctxParaPasivas = contextValuesOf(
+    template.context,
+    req.context,
+    req.talentValues,
+    /** Mismo criterio que `buildLayout`: el nivel del perfil, no su `default`. */
+    template.leveling?.levelKey ? baseDelPerfil[template.leveling.levelKey] : undefined,
+    /** Y el RES shred del personaje, por la misma razon. */
+    resShredDelPerfil(template, profileId),
+  )
 
   /** Requisitos que se miran contra la build final (y no contra la base). */
   const isFinalReq = (k: string) => finalReqs && statIndex.has(k)
@@ -858,7 +1167,7 @@ function solveCore(req: SolveRequest, hooks: SolveHooks = {}): SolveResponse {
     let ok = true
     for (const [k, need] of Object.entries(it.requires ?? {})) {
       if (isFinalReq(k)) continue
-      if ((profile.base[k] ?? 0) < need) { ok = false; break }
+      if ((baseDelPerfil[k] ?? 0) < need) { ok = false; break }
     }
     if (!ok) { requirementFiltered++; continue }
     usable.push({ it, allowed })
@@ -1674,7 +1983,42 @@ function solveCore(req: SolveRequest, hooks: SolveHooks = {}): SolveResponse {
 
   const idToItem = new Map(items.map((i) => [i.id, i]))
 
-  /** Reconstruye las builds completas (estadisticas finales y conjuntos activos). */
+  /**
+   * Suma una pieza a `totals`: sus stats y sus pasivas.
+   *
+   * POR QUE LAS PASIVAS VAN AQUI
+   * ----------------------------
+   * El vector del candidato ya las sumaba (`:1588`), pero los dos sitios que RECONSTRUYEN los
+   * totales a partir de las piezas no: `materializar` y la hoja de la fuerza bruta. Resultado:
+   * el `score` llevaba la pasiva y `finalStats` no, asi que la ficha del personaje decia
+   * `dmg_skill_: 0` con un arma que da 16. Dos cifras del mismo personaje que no cuadraban.
+   *
+   * Se respeta `cond` y `porCarga` igual que `:1588`, para que la hoja y el candidato no
+   * puedan volver a dar numeros distintos.
+   *
+   * Es generico: `passives` es campo del contrato (`{statId, value, cond?, porCarga?}`), no
+   * una nocion de ningun juego. Un bono permanente del objeto, un modificador del arma o un
+   * efecto estatico de un accesorio se expresan con el mismo campo.
+   */
+  const sumarPasivas = (it: Item, totals: Float64Array) => {
+    for (const pasiva of it.passives ?? []) {
+      let mult = 1
+      if (pasiva.cond) {
+        const declarado = ctxParaPasivas[condVar(pasiva.cond)] ?? ctxParaPasivas[ctxVar(pasiva.cond)]
+        if (declarado !== undefined) {
+          if (pasiva.porCarga) mult = Math.max(0, declarado)
+          else if (declarado < 0.5) continue
+        }
+      }
+      if (mult === 0) continue
+      const i = statIndex.get(pasiva.statId)
+      if (i === undefined) continue
+      const valor = pasiva.value * mult
+      if (mode[i] === MUL) totals[i] *= 1 + valor / 100
+      else totals[i] += valor
+    }
+  }
+
   function materializar(found: Found[]): BuildResult[] {
     return found.map((b) => {
       const totals = new Float64Array(S)
@@ -1689,6 +2033,8 @@ function solveCore(req: SolveRequest, hooks: SolveHooks = {}): SolveResponse {
           if (mode[i] === MUL) totals[i] *= 1 + v / 100
           else totals[i] += v
         }
+        /** Las pasivas de la pieza, que antes se quedaban fuera de `finalStats`. */
+        sumarPasivas(it, totals)
         if (it.setId) counts.set(it.setId, (counts.get(it.setId) ?? 0) + 1)
       }
       const active: BuildResult['activeSets'] = []
@@ -1709,6 +2055,19 @@ function solveCore(req: SolveRequest, hooks: SolveHooks = {}): SolveResponse {
         if (tiers.length) active.push({ setId, name: def.name, pieces, tiers })
       }
       active.sort((a, b2) => b2.pieces - a.pieces)
+
+      /**
+       * Los bonos de pasiva entran en el vector del que sale `finalStats`.
+       *
+       * El SCORE ya los lleva: `evalCompact` llama a `evaluateFull`, que los suma. Pero
+       * `finalStats` se construia solo con las piezas, asi que las estadisticas que ve el
+       * usuario no incluian la pasiva aunque el daño si. Dos cifras del mismo personaje
+       * que no cuadran entre ellas.
+       *
+       * Todos los stats de esta plantilla son de SUMA (`aggregate` sin declarar), asi que
+       * se acumula el valor tal cual; el porcentaje lo aplica el derivado (`atk_/100`).
+       */
+      for (const [pos, valor] of L.efectosDeclarados) totals[pos] += valor
 
       const finalStats: Record<string, number> = {}
       statIds.forEach((id, i) => {
@@ -2096,10 +2455,11 @@ function bruteForceCore(req: SolveRequest): { score: number; itemIds: string[] }
   const { S, statIndex, mode, neutral } = L
   const profile = template.baseProfiles.find((p) => p.id === profileId)!
   const finalReqs = template.requirementsFrom === 'final'
+  const baseDelPerfil = baseOf(profile)
 
   const usable = items.filter((it) =>
     Object.entries(it.requires ?? {}).every(([k, need]) =>
-      (finalReqs && statIndex.has(k)) || (profile.base[k] ?? 0) >= need))
+      (finalReqs && statIndex.has(k)) || (baseDelPerfil[k] ?? 0) >= need))
 
   const slotIds = template.slots.map((s) => s.id)
   const bySlot: (Item | null)[][] = template.slots.map((slot) => {
@@ -2113,6 +2473,43 @@ function bruteForceCore(req: SolveRequest): { score: number; itemIds: string[] }
   const found = new Map<string, { score: number; itemIds: string[] }>()
   const pick: (Item | null)[] = new Array(slotIds.length)
   const totals = new Float64Array(S)
+
+  /**
+   * Las pasivas de la pieza, para `totals`.
+   *
+   * Este bucle reconstruye los totales desde las piezas y se dejaba `it.passives` fuera, igual
+   * que `materializar`. El resultado es que la fuerza bruta —el juez de los tests de particion—
+   * puntuaba un arma con pasiva como si no la tuviera, y no coincidia con `solve`.
+   *
+   * Duplica la logica de `sumarPasivas` a proposito: esta funcion no esta dentro de `solve` y no
+   * puede verla. Si algun dia se unifican, este es el sitio que hay que mover.
+   */
+  const ctxBruto = contextValuesOf(
+    template.context,
+    req.context,
+    req.talentValues,
+    /** Mismo criterio que `buildLayout`: el nivel del perfil, no su `default`. */
+    template.leveling?.levelKey ? baseDelPerfil[template.leveling.levelKey] : undefined,
+    resShredDelPerfil(template, profileId),
+  )
+  const sumarPasivasBruto = (it: Item) => {
+    for (const pasiva of it.passives ?? []) {
+      let mult = 1
+      if (pasiva.cond) {
+        const declarado = ctxBruto[condVar(pasiva.cond)] ?? ctxBruto[ctxVar(pasiva.cond)]
+        if (declarado !== undefined) {
+          if (pasiva.porCarga) mult = Math.max(0, declarado)
+          else if (declarado < 0.5) continue
+        }
+      }
+      if (mult === 0) continue
+      const i = statIndex.get(pasiva.statId)
+      if (i === undefined) continue
+      const valor = pasiva.value * mult
+      if (mode[i] === MUL) totals[i] *= 1 + valor / 100
+      else totals[i] += valor
+    }
+  }
 
   /**
    * Layout por contexto, calculado la primera vez que aparece.
@@ -2153,6 +2550,7 @@ function bruteForceCore(req: SolveRequest): { score: number; itemIds: string[] }
           if (i === undefined) continue
           if (mode[i] === MUL) totals[i] *= 1 + v / 100; else totals[i] += v
         }
+        sumarPasivasBruto(it)
         if (it.setId) counts.set(it.setId, (counts.get(it.setId) ?? 0) + 1)
       }
       for (const [sid, cnt] of counts) {

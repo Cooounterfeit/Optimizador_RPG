@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 
-import type { BaseProfile, GameTemplate } from '@zenith/shared-types';
+import { baseOf, type BaseProfile, type GameTemplate } from '@zenith/shared-types';
 
 import { characterIconUrls, characterRarityOf } from '../../lib/images';
 import { gameCopy } from '../game/copy';
@@ -63,12 +63,21 @@ export function CharacterPanel({
     });
   };
 
+  /**
+   * Los stats base del perfil, ya como objeto.
+   *
+   * `base` es opcional: la plantilla publicada no lo lleva y lo pone la
+   * hidratacion. Sin esto, cada `profile.base[...]` de abajo necesitaria su
+   * propio `?? {}` y bastaria olvidar uno para tener un `undefined` en pantalla.
+   */
+  const base = useMemo(() => baseOf(profile), [profile]);
+
   const rows = useMemo(
     () =>
       template.stats
-        .filter((stat) => typeof profile.base[stat.id] === 'number')
-        .map((stat) => ({ stat, value: profile.base[stat.id] ?? 0 })),
-    [profile.base, template.stats],
+        .filter((stat) => typeof base[stat.id] === 'number')
+        .map((stat) => ({ stat, value: base[stat.id] ?? 0 })),
+    [base, template.stats],
   );
 
   /**
@@ -81,13 +90,13 @@ export function CharacterPanel({
    */
   const ajustes = useMemo(() => {
     const out: { key: string; label: string; max: number; value: number }[] = [];
-    const declara = (key: string) => typeof profile.base[key] === 'number';
+    const declara = (key: string) => typeof base[key] === 'number';
     if (declara('constellation')) {
       out.push({
         key: 'constellation',
         label: gameCopy.cockpit.constellation,
         max: 6,
-        value: profile.base.constellation,
+        value: base.constellation,
       });
     }
     for (const [key, label] of [
@@ -95,7 +104,7 @@ export function CharacterPanel({
       ['talent_skill', gameCopy.cockpit.talentSkill],
       ['talent_burst', gameCopy.cockpit.talentBurst],
     ] as const) {
-      if (declara(key)) out.push({ key, label, max: 15, value: profile.base[key] });
+      if (declara(key)) out.push({ key, label, max: 15, value: base[key] });
     }
     return out;
   }, [profile.base]);

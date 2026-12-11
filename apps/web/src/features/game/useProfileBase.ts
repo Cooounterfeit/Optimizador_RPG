@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 
-import type { BaseProfile } from '@zenith/shared-types';
+import { baseOf, type BaseProfile } from '@zenith/shared-types';
 
 import { getProfileBaseRepository } from './repositories';
 
@@ -38,7 +38,13 @@ export function useProfileBase(
     }
 
     let alive = true;
-    setState({ profileId: profile.id, base: profile.base, ready: false });
+    /**
+     * `profile.base` es opcional: la plantilla publicada no lo lleva y lo pone la
+     * hidratacion. Se usa `baseOf` para que el estado tenga SIEMPRE un objeto; sin
+     * esto el tipo dice `Record | undefined` y cada consumidor tiene que defenderse.
+     */
+    const basePublicada = baseOf(profile);
+    setState({ profileId: profile.id, base: basePublicada, ready: false });
 
     getProfileBaseRepository()
       .get(gameId, profile.id)
@@ -50,7 +56,7 @@ export function useProfileBase(
           prev && prev.profileId === profile.id && !prev.ready
             ? {
                 profileId: profile.id,
-                base: saved ? { ...profile.base, ...saved } : profile.base,
+                base: saved ? { ...basePublicada, ...saved } : basePublicada,
                 ready: true,
               }
             : prev,
@@ -60,7 +66,7 @@ export function useProfileBase(
         if (!alive) return;
         setState((prev) =>
           prev && prev.profileId === profile.id && !prev.ready
-            ? { profileId: profile.id, base: profile.base, ready: true }
+            ? { profileId: profile.id, base: basePublicada, ready: true }
             : prev,
         );
       });

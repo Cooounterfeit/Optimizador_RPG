@@ -11,6 +11,14 @@ por lo que las versiones reflejan hitos del plan (`F1` a `F7`).
 
 ### Added
 
+- **Panel de administración (`/admin`).** Para cuentas con `profiles.role = 'admin'`: cifras de la
+  comunidad (usuarios, optimizadores públicos y privados, votos, reportes abiertos), la cola de
+  reportes para marcarlos revisados o descartarlos, y los últimos optimizadores con publicar,
+  despublicar y borrar. El enlace aparece en el menú de la cuenta solo para administradores; quien no
+  lo es vuelve al hub. Los permisos los sigue imponiendo la RLS (`is_admin()`).
+  Incluye cifras de los últimos 7 días y seis gráficos: altas diarias de optimizadores, usuarios y
+  votos en 30 días, optimizadores por juego, reportes abiertos por motivo y top por puntaje, cada
+  uno con tooltip y su tabla de datos.
 - **Votos en vivo y desde la ficha del optimizador (F9.2).** Los contadores escuchan
   `public.votes` por Realtime: cuando otro usuario vota o retira el voto, el hub vuelve a leer
   `optimizer_cards` (con espera de 400 ms por ráfaga) sin recargar. El orden de las tarjetas y los

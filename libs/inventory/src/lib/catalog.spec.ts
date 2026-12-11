@@ -108,6 +108,29 @@ describe('loadInventoryCatalog', () => {
       loadInventoryCatalog(pointer, fetcher as unknown as typeof fetch),
     ).rejects.toThrow(/not valid/);
   });
+
+  /**
+   * Sin hash, el catalogo se descarga de un CDN de terceros y solo se comprueba
+   * su FORMA: un archivo cambiado pasaria si sigue teniendo el mismo esquema.
+   */
+  it('comprueba el sha256 cuando el puntero lo declara', async () => {
+    const cuerpo = JSON.stringify(catalog);
+    const bytes = new TextEncoder().encode(cuerpo);
+    const digest = await crypto.subtle.digest('SHA-256', bytes);
+    const hash = [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
+
+    const fetcher = vi.fn(() => ok(catalog));
+    const conHash = { ...pointer, catalogSha256: hash };
+    await expect(
+      loadInventoryCatalog(conHash, fetcher as unknown as typeof fetch),
+    ).resolves.toMatchObject({ kind: 'inventory' });
+
+    clearInventoryCatalogCache();
+    const malo = { ...pointer, catalogSha256: 'a'.repeat(64) };
+    await expect(
+      loadInventoryCatalog(malo, fetcher as unknown as typeof fetch),
+    ).rejects.toThrow(/checksum/);
+  });
 });
 
 /**

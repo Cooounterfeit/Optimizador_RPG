@@ -150,7 +150,7 @@ export function useVoteState(onDelta: (id: string, delta: 1 | -1) => void): Vote
     async (optimizer: CatalogOptimizer) => {
       const { id } = optimizer;
       if (!userId) {
-        navigate(`/login?next=${encodeURIComponent(location.pathname + location.search)}`);
+        void navigate(`/login?next=${encodeURIComponent(location.pathname + location.search)}`);
         return;
       }
       if (optimizer.author.id === userId || pending.current.has(id) || inCooldown(id)) return;

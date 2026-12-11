@@ -64,7 +64,7 @@ export function ConfigurationPage() {
 
   useEffect(() => {
     if (!justCreated) return;
-    navigate(location.pathname, { replace: true, state: null });
+    void navigate(location.pathname, { replace: true, state: null });
     // Solo al montar: depende de la primera lectura del estado, no de la ruta.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);

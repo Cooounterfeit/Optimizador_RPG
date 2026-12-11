@@ -5,6 +5,12 @@ import type { Constraint, GameTemplate } from '@zenith/shared-types';
 import { cn } from '../../../lib/cn';
 import { gameCopy } from '../../game/copy';
 
+/**
+ * Lo que se puede tener a medio escribir: '', '-', '12', '12.', '.5'. Sin
+ * cuantificadores que se solapen, para que no explote con entradas largas.
+ */
+export const DECIMAL_DRAFT = /^-?(?:\d+(?:[.,]\d*)?|[.,]\d*)?$/;
+
 interface ConstraintRowProps {
   template: GameTemplate;
   constraint: Constraint;
@@ -151,7 +157,7 @@ export function ConstraintRow({
         }}
         onChange={(event) => {
           const next = event.target.value;
-          if (!/^-?\d*[.,]?\d*$/.test(next)) return;
+          if (!DECIMAL_DRAFT.test(next)) return;
           setDraft(next);
           if (next === '' || next === '-' || next === '.' || next === ',') return;
           commit(next);

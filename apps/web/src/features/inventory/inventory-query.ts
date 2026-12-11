@@ -1,3 +1,4 @@
+import { rollValuePct } from '@zenith/datasets';
 import type { GameTemplate, Item } from '@zenith/shared-types';
 
 /**
@@ -13,11 +14,12 @@ import type { GameTemplate, Item } from '@zenith/shared-types';
  *   2. acotar por rareza, nivel y stat principal;
  *   3. ordenar por lo que importa en ese momento.
  *
- * Se deja fuera a proposito el RV (roll value) de GO: necesita descomponer las
- * tiradas de cada subestadistica, y eso es una feature propia, no un filtro.
+ * Se deja fuera el FILTRO por RV: acotar la lista a "RV > 70" esconde piezas que
+ * el jugador quiza quiera revisar. El ORDEN por RV si esta, que es lo que hace
+ * falta para encontrar lo bueno sin descartar nada.
  */
 
-export type SortKey = 'name' | 'level' | 'rarity' | 'set' | 'mainStat';
+export type SortKey = 'name' | 'level' | 'rarity' | 'set' | 'mainStat' | 'rollValue';
 
 export interface InventoryQuery {
   /** Texto libre contra nombre y set. */
@@ -101,6 +103,13 @@ const comparador =
         const de = (i: Item) => i.mainStatKey ?? '';
         return de(a).localeCompare(de(b));
       }
+      /**
+       * Sin filtro de estadisticas: aqui se ordena por el RV con TODAS contando.
+       * Cuales valen depende del personaje, y el inventario no esta mirando a uno
+       * concreto, asi que se ofrece la medida neutra.
+       */
+      case 'rollValue':
+        return (rollValuePct(a) ?? -1) - (rollValuePct(b) ?? -1);
       case 'name':
       default:
         return a.name.localeCompare(b.name);

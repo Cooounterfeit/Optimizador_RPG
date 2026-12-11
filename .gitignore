@@ -58,3 +58,28 @@ supabase/.temp/
 
 # Vercel CLI (la vinculación es por máquina, no se comparte)
 .vercel
+
+# Documentacion de la asignatura: no forma parte del producto
+Fase 2/
+
+# Los datasets viven en su propio repo (Zenith_Optimizer_Datasets).
+# Aqui solo se guarda la URL y el sha256 que los referencia.
+#
+# CON BARRA INICIAL, y no es cosmetico: `datasets/` a secas ignora CUALQUIER
+# carpeta con ese nombre, incluida `libs/datasets/`, que es CODIGO. Sin la barra,
+# los archivos de esa libreria no llegan nunca al repo y nadie lo nota porque
+# `git status` no los menciona.
+/datasets/
+
+# Cache de compilacion incremental de TypeScript: se regenera sola y cambia en
+# cada build, asi que versionarla solo produce ruido en los diffs.
+*.tsbuildinfo
+
+# Configuracion local de la herramienta (agentes, ajustes por maquina).
+.commandcode/
+
+# Salidas y scripts sueltos de una sesion de trabajo.
+# Un `.out` es la salida de un comando volcada a un archivo para poder leerla (un pipe la
+# bufferiza entera y parece un cuelgue: error 87). No es producto y no se versiona.
+*.out
+tools/_*.mjs

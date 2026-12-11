@@ -1,0 +1,9 @@
+{
+  "hp": "totalHp",
+  "atk": "totalAtk",
+  "def": "totalDef",
+  "eleMas": "emTotal",
+  "enerRech_": "erEff",
+  "critRate_": "critRateEff",
+  "critDMG_": "critDmgEff"
+}

@@ -18,11 +18,16 @@ const errores = (r: ReturnType<typeof validateTemplate>) =>
 /**
  * Margen para validar el ejemplo grande.
  *
- * `gacha.zenith.json` es un symlink a la plantilla de un juego completo: 123
- * perfiles, 50 conjuntos y 19 objetivos. `validateTemplate` compila todas sus
- * formulas, y en frio tarda unos 5 s; en un runner de CI con otros proyectos
- * corriendo en paralelo pasa de los 20 s por defecto y el test expira sin que
- * nada este roto.
+ * `gacha.zenith.json` es una COPIA de la plantilla real (`tools/_fixture.mjs` la
+ * regenera): 131 perfiles, 63 conjuntos y 17 objetivos. `validateTemplate`
+ * compila todas sus formulas, y en frio tarda unos 5 s; en un runner de CI con
+ * otros proyectos corriendo en paralelo pasa de los 20 s por defecto y el test
+ * expira sin que nada este roto.
+ *
+ * Se copia en vez de enlazar porque la version anterior era un symlink que se
+ * materializo como copia y luego se quedo congelada: conservaba los datos de
+ * personajes que ya se habian borrado de la plantilla, y el test los validaba
+ * como si fueran buenos.
  *
  * El limite no tapa un fallo de rendimiento: se midio el coste y es lineal en
  * el tamano de la plantilla. Se deja margen para que la prueba mida lo que

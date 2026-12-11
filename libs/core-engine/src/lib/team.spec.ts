@@ -121,6 +121,96 @@ describe('teamContext', () => {
     expect(context['party_all_atk_bonus']).toBeUndefined();
   });
 
+  /**
+   * Un buff que usa un ratio del contexto (`ctx_*`) tiene que poder evaluarse.
+   *
+   * Antes de esto, `vars` solo llevaba `finalStats`, `derivedStats` y `base_*`:
+   * la formula fallaba con `variable desconocida "ctx_..."` y el buff valia 0 EN
+   * SILENCIO. Se midio con Bennett y Mona: aportaban nada mientras la interfaz
+   * decia que estaban puestos, y solo sumaba el que llevaba una constante.
+   */
+  it('un buff puede leer una variable de contexto', () => {
+    const t = plantilla({
+      context: {
+        values: { ratio: { label: 'ratio', default: 0.5 } },
+        conditionals: {},
+      },
+      allies: [
+        {
+          profileId: 'zhongli',
+          buffs: [
+            { id: 'por_ratio', label: 'x', target: 'team', formula: 'ctx_ratio * 100', stack: 'max' },
+          ],
+        },
+      ],
+    });
+    const { context, avisos } = teamContext(t, [pieza('zeta', 0)], builds, 'o');
+
+    expect(avisos).toEqual([]);
+    expect(context['party_all_por_ratio']).toBeCloseTo(50, 6);
+  });
+
+  /**
+   * El id del buff se usa TAL CUAL al prefijar, asi que una declaracion del
+   * contexto tiene que escribirse con la misma forma.
+   *
+   * `allyResShred` + `others` produce `party_others_allyResShred`; la plantilla
+   * declaraba `party_others_ally_res`, que no coincide, y el valor se perdia.
+   */
+  it('la clave declarada coincide con la que genera, mayusculas incluidas', () => {
+    const t = plantilla({
+      allies: [
+        {
+          profileId: 'zhongli',
+          buffs: [
+            { id: 'allyResShred', label: 'x', target: 'others', formula: '15', stack: 'max' },
+          ],
+        },
+      ],
+    });
+    const { context, template } = teamContext(t, [pieza('zeta', 0)], builds, 'o');
+
+    const generada = 'party_others_allyResShred';
+    expect(context[generada]).toBe(15);
+    /** Y queda declarada en el contexto, para que una formula pueda compilar. */
+    expect(template.context?.values?.[generada]).toBeDefined();
+  });
+
+  /**
+   * El buff usa el `base_*` del aliado a SU nivel, no el del nivel 1.
+   *
+   * Se midio: Bennett daba 16.15 en vez de 192.70, doce veces menos. El numero
+   * era plausible y nadie lo veia.
+   */
+  it('el aliado aporta con su base al nivel maximo, no al nivel 1', () => {
+    const t = plantilla({
+      leveling: {
+        levelKey: 'level',
+        max: 90,
+        growth: { atk: 'base_atk * base_curve_atk / 89' },
+      } as never,
+      allies: [
+        {
+          profileId: 'bennett',
+          buffs: [{ id: 'atk', label: 'x', target: 'team', formula: 'base_atk', stack: 'max' }],
+        },
+      ],
+    });
+    /** 10 al nivel 1 con curva 8.9 -> al 90 crece. */
+    t.baseProfiles = [
+      { id: 'main', name: 'Main', base: { atk: 1, hp: 100, level: 1, curve_atk: 8.9 } },
+      { id: 'bennett', name: 'Bennett', base: { atk: 10, hp: 100, level: 1, curve_atk: 8.9 } },
+    ] as never;
+    t.derived = [{ id: 'totalAtk', name: 'ATK', formula: 'base_atk + atk' }] as never;
+    t.objectives = [{ id: 'o', name: 'O', description: '', kind: 'linear', formula: 'totalAtk' }] as never;
+    t.slots = [{ id: 'weapon', name: 'Weapon' }] as never;
+
+    const { context } = teamContext(t, [pieza('zeta', 0)], { bennett: { weapon: 'zeta' } }, 'o');
+
+    /** Al nivel 90 el ATK base es mucho mayor que 10. */
+    expect(context['party_all_atk']).toBeGreaterThan(10);
+  });
+
   it('un buff `self` no viaja al contexto del receptor', () => {
     const t = plantilla({
       allies: [

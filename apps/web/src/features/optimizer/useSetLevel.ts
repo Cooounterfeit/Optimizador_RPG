@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useState } from 'react';
 
 import { currentLevel, isPointsMode, projectProfile } from '@zenith/core-engine';
-import type { BaseProfile, GameTemplate } from '@zenith/shared-types';
+import { baseOf, type BaseProfile, type GameTemplate } from '@zenith/shared-types';
 
 import { gameCopy } from '../game/copy';
 
@@ -63,7 +63,7 @@ export function useSetLevel({ template, profile, onSave, beforeSave }: UseSetLev
       setSaving(true);
       setError(null);
       try {
-        await beforeSave?.(current, profile.base);
+        await beforeSave?.(current, baseOf(profile));
         await onSave(base);
         return true;
       } catch (cause) {

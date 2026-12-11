@@ -132,20 +132,72 @@ export function entryStatsByKey(
 export function entryPassives(
   entry: InventoryEntry,
   refinement: number | undefined,
+  /**
+   * Efectos leidos del TEXTO del dataset (ver `weapon-effects.ts`).
+   *
+   * El catalogo manda: un `statId` que el catalogo ya declara NO se sustituye ni se suma dos
+   * veces. Y la lista puede quedar solo con estos: hay 93 armas cuyo catalogo no trae ninguna
+   * pasiva y cuyo texto si tiene efectos.
+   */
+  extras: readonly { statId: string; value: number }[] = [],
+  /**
+   * Contexto que lleva el NUMERO de cargas del arma equipada.
+   *
+   * El motor ya multiplica un `porCarga` por `ctx_<cond>`, pero solo si la pasiva declara
+   * `cond`; el catalogo no lo trae. Sin esto, el Tome da 14 (una carga) aunque el texto permita 3.
+   * El nombre lo declara la plantilla: son cargas de un juego concreto.
+   */
+  stacksCond?: string,
 ): Item['passives'] {
-  if (!entry.passives?.length) return undefined;
   const r = Math.max(1, Math.min(Math.floor(refinement ?? 1), 5));
 
-  return entry.passives.map((pasiva) => {
+  const delCatalogo = (entry.passives ?? []).map((pasiva) => {
     const value = pasiva.values[Math.min(r - 1, pasiva.values.length - 1)] ?? 0;
+    const cond = pasiva.cond ?? (pasiva.porCarga ? stacksCond : undefined);
     return {
-      ...(pasiva.cond ? { cond: pasiva.cond } : {}),
+      ...(cond ? { cond } : {}),
       ...(pasiva.porCarga ? { porCarga: true } : {}),
       statId: pasiva.statId,
       value,
       ...(pasiva.label ? { label: pasiva.label } : {}),
     };
   });
+
+  const yaDeclarados = new Set(delCatalogo.map((pasiva) => pasiva.statId));
+  const delTexto = extras
+    .filter((extra) => !yaDeclarados.has(extra.statId))
+    .map((extra) => ({ statId: extra.statId, value: extra.value }));
+
+  const lista = [...delCatalogo, ...delTexto];
+  return lista.length ? lista : undefined;
+}
+
+/**
+ * Clave comparable: sin mayusculas, espacios ni signos.
+ *
+ * El catalogo usa el NOMBRE visible como clave (`Dull Blade`) y los formatos de
+ * importacion usan el id del juego de origen (`DullBlade`). Comparar en crudo
+ * descartaba 401 de las 449 armas de un GOOD real, incluidas TODAS las espadas,
+ * y el optimizador devolvia cero builds porque el slot `weapon` es obligatorio.
+ *
+ * Se comprobo que normalizar no crea ambiguedad: las 316 claves del catalogo
+ * siguen siendo 316 despues de normalizar.
+ */
+export const claveDe = (texto: string): string =>
+  String(texto)
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, '');
+
+/** Entrada del catalogo por clave, aceptando el id del formato de origen. */
+export function buscarEntrada(catalog: InventoryCatalog, key: string) {
+  const exacta = catalog.entries.find((candidate) => candidate.key === key);
+  if (exacta) return exacta;
+  const buscada = claveDe(key);
+  return catalog.entries.find(
+    (candidate) => claveDe(candidate.key) === buscada || claveDe(candidate.name) === buscada,
+  );
 }
 
 /** Convierte una entrada del catalogo en una pieza del inventario. */
@@ -157,13 +209,17 @@ export function entryItem(
   slot?: string,
   ascension?: number,
   refinement?: number,
+  /** Efectos del texto del dataset, ya resueltos para este refinamiento. */
+  extras?: readonly { statId: string; value: number }[],
+  /** Contexto con el numero de cargas del arma (ver `entryPassives`). */
+  stacksCond?: string,
 ): Item | null {
-  const entry = catalog.entries.find((candidate) => candidate.key === key);
+  const entry = buscarEntrada(catalog, key);
   if (!entry) return null;
 
   const lvl = Math.max(1, Math.min(level || 1, entry.maxLevel));
   const stats = entryStats(entry, catalog.curves, lvl, ascension, rules);
-  const passives = entryPassives(entry, refinement);
+  const passives = entryPassives(entry, refinement, extras, stacksCond);
 
   return {
     id: `entry-${key}-${lvl}`,

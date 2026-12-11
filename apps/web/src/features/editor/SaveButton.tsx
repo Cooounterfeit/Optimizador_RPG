@@ -108,7 +108,7 @@ export function SaveButton({
             title={title}
             setTitle={setTitle}
             onRegister={() =>
-              navigate(`/registro?next=${encodeURIComponent(window.location.pathname)}`)
+              void navigate(`/registro?next=${encodeURIComponent(window.location.pathname)}`)
             }
           />
         </Dialog>
