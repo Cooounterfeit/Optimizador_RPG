@@ -51,8 +51,16 @@ export function refreshItemStats(
      * principal. Recalcularlo las borraria. Y su `key` es el nombre del set, que
      * puede casar con una entrada de set sin `stats`: la pieza se quedaba con
      * aporte CERO y la ficha enseñaba los numeros del personaje. Ese fue el fallo.
+     *
+     * SIN `weaponSlot` NO SE TOCA NADA. Antes la guarda era
+     * `rules.weaponSlot && item.slot !== rules.weaponSlot`: con una plantilla que no
+     * declara la ranura de arma la condicion es falsa, y entonces se recalculaban
+     * TODAS las piezas —artefactos y tablas pegadas incluidas— desde el catalogo,
+     * que solo trae la estadistica principal. Sin saber cual es la ranura de arma no
+     * se puede distinguir una pieza de otra: se devuelve intacta.
      */
-    if (rules.weaponSlot && item.slot !== rules.weaponSlot) return item;
+    if (!rules.weaponSlot) return item;
+    if (item.slot !== rules.weaponSlot) return item;
 
     /**
      * `key` si existe; si no, el nombre SIN el sufijo de nivel.

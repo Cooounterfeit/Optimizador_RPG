@@ -114,4 +114,34 @@ describe('refreshItemStats', () => {
     });
     expect(refreshItemStats(flor, catalog, rules)).toBe(flor);
   });
+
+  /**
+   * EL OTRO FALLO: una plantilla que NO declara `weaponSlot`.
+   *
+   * La guarda era `rules.weaponSlot && item.slot !== rules.weaponSlot`: sin
+   * `weaponSlot` la condicion es falsa y se recalculaban TODAS las piezas, no solo
+   * las armas. Una pieza con `stats` propios distintos de los del catalogo —un
+   * artefacto, una tabla pegada, una demo— se quedaba con el calculo del catalogo
+   * (o a cero si la entrada no trae `stats`). Sin saber cual es la ranura de arma
+   * no se puede decidir, asi que no se toca nada.
+   */
+  it('sin weaponSlot en las reglas no recalcula: la pieza conserva sus stats', () => {
+    const sinRanura: InventoryRules = InventoryRulesSchema.parse({
+      format: 'good',
+      rarities: [1, 2, 3, 4, 5],
+      artifactLevelRange: { min: 0, max: 20 },
+      itemLevelRange: { min: 0, max: 99 },
+      ascensionLevels: [5, 10],
+    });
+    expect(sinRanura.weaponSlot).toBeUndefined();
+
+    const propia = pieza({
+      id: 'flor',
+      slot: 'flower',
+      key: 'star-blade',
+      name: 'Star Blade · Lv. 10',
+      stats: { hp: 4780, hp_: 46.6 },
+    });
+    expect(refreshItemStats(propia, catalog, sinRanura).stats).toEqual({ hp: 4780, hp_: 46.6 });
+  });
 });
