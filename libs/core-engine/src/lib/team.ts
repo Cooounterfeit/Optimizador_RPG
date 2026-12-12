@@ -164,7 +164,14 @@ function evaluarAliado(
      * llamante.
      */
     const series = talentosDeAliado ? talentosDeAliado(ally.profileId) : undefined;
-    const nivelDef = template.context?.values?.['talent_level']?.default ?? 10;
+    /**
+     * El nivel de talento lo nombra la plantilla (`talentVars.levelContext`), igual
+     * que en el motor. Cableado a `talent_level`, una plantilla que llame a esa
+     * clave de otra forma leia el `default` de una clave inexistente y caia a 10:
+     * el buff del aliado salia con el escalon equivocado, sin ningun error.
+     */
+    const claveNivelTalento = template.talentVars?.levelContext ?? 'talent_level';
+    const nivelDef = template.context?.values?.[claveNivelTalento]?.default ?? 10;
     for (const [id, def] of Object.entries(template.context?.values ?? {})) {
       const pedido = ctxElegido[id];
       if (pedido !== undefined) {

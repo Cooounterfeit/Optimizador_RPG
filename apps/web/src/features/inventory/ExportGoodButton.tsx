@@ -42,7 +42,16 @@ export function ExportGoodButton({
    * (`talent_auto`, `talent_skill`, `talent_burst`, `constellation`). Se
    * reconstruye la forma de GOOD desde ahi, que es la simetria exacta del
    * importador.
+   *
+   * EL NIVEL SE LEE DE LA MISMA CLAVE QUE ESCRIBE EL IMPORT
+   * ------------------------------------------------------
+   * `ImportPanel` guarda el nivel del GOOD en `template.leveling.levelKey`. Aqui
+   * se leia `base.level` a pelo, asi que con una plantilla que llama `nivel` a
+   * esa clave el nivel entraba y no salia: GOOD escribe `level: ... ?? 1` y el
+   * jugador recuperaba un personaje a nivel 1 solo por exportar. Sin `leveling`
+   * la clave es `level`, que es lo que hacia antes.
    */
+  const levelKey = template.leveling?.levelKey ?? 'level';
   const charactersOf = async (): Promise<GoodCharacter[]> => {
     const repo = getProfileBaseRepository();
     const out: GoodCharacter[] = [];
@@ -61,7 +70,7 @@ export function ExportGoodButton({
 
       out.push({
         key: profile.id,
-        ...(base['level'] === undefined ? {} : { level: base['level'] }),
+        ...(base[levelKey] === undefined ? {} : { level: base[levelKey] }),
         ...(constellation === undefined ? {} : { constellation }),
         ...(hasTalent
           ? {

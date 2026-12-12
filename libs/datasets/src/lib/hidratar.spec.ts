@@ -143,6 +143,51 @@ describe('hidratarPerfiles', () => {
     expect(report.ambiguos[0]?.basesIguales).toBe(false);
   });
 
+  /**
+   * EL NIVEL DEL JUGADOR NO TIENE NOMBRE FIJO: LO DECLARA LA PLANTILLA.
+   *
+   * `DEL_JUGADOR` era una lista constante con `'level'` dentro. Una plantilla
+   * que llama `nivel` a esa clave guardaba el nivel del jugador (90) y el
+   * catalogo (nivel 1, ascension 0) lo pisaba, porque el nombre del jugador no
+   * estaba en la lista de exclusiones. El sintoma es un personaje de nivel 90
+   * con las estadisticas de nivel 1, sin ningun error.
+   */
+  it('no pisa el nivel del jugador cuando la plantilla lo llama `nivel`', () => {
+    const { template } = hidratarPerfiles(
+      {
+        gameId: 'prueba',
+        leveling: { levelKey: 'nivel' },
+        baseProfiles: [{ id: 'Furina', name: 'Furina', base: { nivel: 90, hp: 10 } }],
+      },
+      dataset([{ name: 'Furina', base: { nivel: 1, hp: 1191.65 } }]),
+    );
+    /** El nivel es del jugador (90); el resto sale del catalogo. */
+    expect(template.baseProfiles[0].base).toEqual({ nivel: 90, hp: 1191.65 });
+  });
+
+  it('sin `leveling` la clave del jugador sigue siendo `level`', () => {
+    const { template } = hidratarPerfiles(
+      {
+        gameId: 'prueba',
+        baseProfiles: [{ id: 'Furina', name: 'Furina', base: { level: 80, hp: 10 } }],
+      },
+      dataset([{ name: 'Furina', base: { level: 1, hp: 1191.65 } }]),
+    );
+    expect(template.baseProfiles[0].base).toEqual({ level: 80, hp: 1191.65 });
+  });
+
+  it('la ascension declarada con otro nombre tampoco se pisa', () => {
+    const { template } = hidratarPerfiles(
+      {
+        gameId: 'prueba',
+        leveling: { levelKey: 'nivel', ascensionKey: 'fase' },
+        baseProfiles: [{ id: 'Furina', name: 'Furina', base: { nivel: 80, fase: 6 } }],
+      },
+      dataset([{ name: 'Furina', base: { nivel: 1, fase: 0, hp: 1191.65 } }]),
+    );
+    expect(template.baseProfiles[0].base).toEqual({ nivel: 80, fase: 6, hp: 1191.65 });
+  });
+
   it('ignora valores de base que no son numeros', () => {
     const { template } = hidratarPerfiles(
       plantilla(),

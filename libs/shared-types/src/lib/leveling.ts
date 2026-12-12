@@ -15,6 +15,35 @@ import { z } from 'zod';
 export const LevelingDefSchema = z.object({
   /** Clave de `base` que guarda el nivel actual. La usan las formulas de crecimiento. */
   levelKey: z.string().min(1),
+  /**
+   * Clave de `base` que guarda la fase de ASCENSION del personaje.
+   *
+   * DOS CONSUMIDORES, UN SOLO NOMBRE
+   * --------------------------------
+   *  1. La fase de la curva de nivel (`statFromTable`): `base * (curva + ascension)`.
+   *  2. El filtro `requires.ascension` de `declaradas`: una A4 no existe con
+   *     ascension 2.
+   *
+   * POR QUE SE DECLARA
+   * ------------------
+   * Antes los dos leian la clave `ascension` a pelo. Si el juego llama a esa clave
+   * de otra forma (`fase`, `asc`), valia 0 y el efecto se descartaba EN SILENCIO:
+   * el numero salia, y salia mal. Se declara aqui en vez de adivinarla por
+   * parecido de nombres porque el motor no puede saber como llama cada juego a
+   * sus cosas.
+   *
+   * OPCIONAL A PROPOSITO: sin este campo se usa `ascension`, que es el nombre de
+   * todas las plantillas publicadas hasta hoy. Anadirlo no cambia ninguna.
+   */
+  ascensionKey: z.string().min(1).optional(),
+  /**
+   * Clave de `base` que guarda la CONSTELACION del personaje.
+   *
+   * La consume el filtro `requires.constellation` de `declaradas`, con la misma
+   * regla que `ascensionKey`: se declara cuando el juego la llama de otra forma y
+   * sin declararla se usa `constellation`.
+   */
+  constellationKey: z.string().min(1).optional(),
   min: z.number(),
   max: z.number(),
   /**
@@ -99,3 +128,31 @@ export const LevelingDefSchema = z.object({
 });
 
 export type LevelingDef = z.infer<typeof LevelingDefSchema>;
+
+/**
+ * Como se llama en `base` cada clave del perfil cuando la plantilla no lo dice.
+ *
+ * ES UN DEFECTO, NO UNA REGLA
+ * ---------------------------
+ * Los nombres son los de las plantillas ya publicadas, y existen para que
+ * anadir `ascensionKey` / `constellationKey` no cambie ningun numero de nadie.
+ * La plantilla es la que manda en cuanto declara los suyos.
+ *
+ * Vive aqui, y no en el motor, porque lo leen cuatro sitios de tres librerias
+ * (el motor, la hidratacion del dataset y el export de la app). Cuatro copias de
+ * `'ascension'` acaban discrepando, que es justo el fallo que esto cierra.
+ */
+export const ASCENSION_KEY_POR_DEFECTO = 'ascension';
+
+/** Lo mismo para la constelacion. */
+export const CONSTELLATION_KEY_POR_DEFECTO = 'constellation';
+
+/** Clave de `base` con la fase de ascension: la declarada o `ascension`. */
+export const ascensionKeyOf = (leveling?: Pick<LevelingDef, 'ascensionKey'> | null): string =>
+  leveling?.ascensionKey ?? ASCENSION_KEY_POR_DEFECTO;
+
+/** Clave de `base` con la constelacion: la declarada o `constellation`. */
+export const constellationKeyOf = (
+  leveling?: Pick<LevelingDef, 'constellationKey'> | null,
+): string => leveling?.constellationKey ?? CONSTELLATION_KEY_POR_DEFECTO;
+

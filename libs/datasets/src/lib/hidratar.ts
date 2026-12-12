@@ -26,6 +26,13 @@
  * sufijo, el mismo sufijo elige la entrada.
  */
 
+/**
+ * Las claves de ascension y constelacion, con sus defectos, salen de la misma
+ * definicion que usa el motor (`leveling.ascensionKey` / `leveling.constellationKey`).
+ * Una copia local de `'ascension'` seria la cuarta y acabaria discrepando.
+ */
+import { ascensionKeyOf, constellationKeyOf } from '@zenith/shared-types';
+
 /** Normaliza para comparar: sin tildes, sin espacios, sin mayusculas. */
 const normalizar = (texto: string): string =>
   String(texto)
@@ -80,10 +87,18 @@ export interface HidratarReport {
  * valido cuando el dataset falla, y eso es lo que permite cumplir "tolerar y
  * avisar" en vez de reventar.
  */
-export function hidratarPerfiles<T extends { baseProfiles?: PerfilConBase[] }>(
-  template: T,
-  contenido: unknown,
-): { template: T; report: HidratarReport } {
+export function hidratarPerfiles<
+  T extends {
+    baseProfiles?: PerfilConBase[];
+    /**
+     * Las claves del perfil que son DEL JUGADOR las declara la plantilla. Se piden
+     * aqui, en el tipo, porque la lista de exclusiones se arma con ellas: con la
+     * lista constante, una plantilla que llama `nivel` a su nivel veia el 90 del
+     * jugador pisado por el 1 del catalogo.
+     */
+    leveling?: { levelKey?: string; ascensionKey?: string; constellationKey?: string };
+  },
+>(template: T, contenido: unknown): { template: T; report: HidratarReport } {
   const report: HidratarReport = { hidratados: 0, sinDatos: [], ambiguos: [] };
   const perfiles = template.baseProfiles ?? [];
 
@@ -177,10 +192,29 @@ export function hidratarPerfiles<T extends { baseProfiles?: PerfilConBase[] }>(
      * Los cuatro campos que describen al PERSONAJE del jugador se quedan con lo que
      * traiga el perfil; el resto (stats base, curvas, flags) sale del dataset, que es
      * lo que el catalogo si sabe.
+     *
+     * EL NIVEL NO TIENE NOMBRE FIJO
+     * -----------------------------
+     * La primera version era una constante con `'level'` dentro. Una plantilla que
+     * llama `nivel` a esa clave no estaba en la lista, asi que el catalogo (nivel 1)
+     * pisaba el nivel del jugador (90): el personaje quedaba a nivel 90 con los
+     * numeros de nivel 1, y no habia ningun error. Lo mismo con la ascension: el
+     * catalogo la trae a 0 y el motor la necesita para la fase de la curva.
+     *
+     * Por eso la lista se arma EN TIEMPO DE EJECUCION con las claves que declara la
+     * plantilla, y solo cae a los nombres de siempre (`level`, `ascension`,
+     * `constellation`, los talentos) cuando no declara ninguna.
      */
-    const DEL_JUGADOR = ['level', 'ascension', 'constellation', 'talent_auto', 'talent_skill', 'talent_burst'];
+    const delJugador = [
+      template.leveling?.levelKey ?? 'level',
+      ascensionKeyOf(template.leveling),
+      constellationKeyOf(template.leveling),
+      'talent_auto',
+      'talent_skill',
+      'talent_burst',
+    ];
     const delCatalogo = { ...base };
-    for (const clave of DEL_JUGADOR) {
+    for (const clave of delJugador) {
       if (p.base?.[clave] !== undefined) delete delCatalogo[clave];
     }
     return { ...p, base: { ...(p.base ?? {}), ...delCatalogo } };

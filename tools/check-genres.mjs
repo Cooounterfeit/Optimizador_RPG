@@ -74,6 +74,23 @@ const ruleDeny = [
   [/\bMAIN_STAT\b/, 'tabla de un juego concreto'],
   [/\bELEMENTAL_DMG\b/, 'tabla de un juego concreto'],
   [/\bSLOT_NAMES\b/, 'tabla de un juego concreto'],
+  /**
+   * CLAVES DEL PERFIL LEIDAS A PELO
+   * ------------------------------
+   * El motor no puede saber como llama un juego a la clave que guarda el nivel,
+   * la ascension o el nivel de talento: eso lo declara la plantilla
+   * (`leveling.levelKey`, `leveling.ascensionKey`, `talentVars.levelContext`) y,
+   * si no lo declara, hay un defecto de compatibilidad en `shared-types`.
+   *
+   * Un acceso por literal —`base['level']`, `base['ascension']`— es la forma de
+   * volver a cablearlo, y su sintoma no es un error sino un numero plausible y
+   * falso: el efecto se descarta en silencio o el nivel del jugador se pierde al
+   * hidratar. Se prohibe el ACCESO por corchetes, no la palabra en un comentario
+   * ni en un nombre de campo del esquema.
+   */
+  [/\[\s*['"`]level['"`]\s*\]/, 'clave del perfil cableada: debe salir de la plantilla'],
+  [/\[\s*['"`]ascension['"`]\s*\]/, 'clave del perfil cableada: debe salir de la plantilla'],
+  [/\[\s*['"`]talent_level['"`]\s*\]/, 'clave de contexto cableada: debe salir de la plantilla'],
 ];
 
 const files = [];

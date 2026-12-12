@@ -58,7 +58,8 @@ import {
 import { checkSelection, skillContribution, skillVariables } from './skills.js'
 import { applyEffects, EFFECT_SLOT, prepareRequest } from './resolve.js'
 import {
-  clampContextValue, condVar, ctxVar, LIMITE_PARTICIONES, type ContextDef,
+  ascensionKeyOf, clampContextValue, condVar, constellationKeyOf, ctxVar, LIMITE_PARTICIONES,
+  type ContextDef,
 } from '@zenith/shared-types'
 import type {
   BuildResult, GameTemplate, Item, SkillSelection, SolveRequest, SolveResponse, SolveStats,
@@ -280,6 +281,19 @@ const NIVEL_DE_PERSONAJE = 'char_level'
 const SHRED_DE_PERSONAJE = 'char_res_shred'
 
 /**
+ * Clave de `context.values` que lleva el nivel de talento.
+ *
+ * La declara la plantilla (`talentVars.levelContext`) porque el nombre es suyo, no
+ * del motor: `nivel_talento`, `talent_level`, lo que use el juego. `talent_level`
+ * es solo el defecto de compatibilidad, el que usaban las plantillas publicadas
+ * antes de existir el campo. Cablearla hacia que el nivel se leyera como 0 y el
+ * multiplicador saliera el del primer escalon, sin ningun error.
+ */
+function nivelDeTalentoDe(template: GameTemplate): string {
+  return template.talentVars?.levelContext ?? 'talent_level'
+}
+
+/**
  * Los efectos de STAT que las pasivas y constelaciones del perfil aportan.
  *
  * Devuelve `[statId, valor, esPorcentaje]`. `esPorcentaje` se decide por el modo de
@@ -305,8 +319,14 @@ function efectosStatDe(
 
   const perfil = template.baseProfiles.find((p) => p.id === profileId)
   const base = baseOf(perfil ?? { base: {} })
-  const ascension = Number(base['ascension'] ?? 0)
-  const constelacion = Number(base['constellation'] ?? 0)
+  /**
+   * Las claves las declara la plantilla (`leveling.ascensionKey` /
+   * `leveling.constellationKey`) y sin declararlas valen `ascension` y
+   * `constellation`. Cablearlas aqui hacia que una plantilla que las llama de
+   * otra forma tuviera 0, y entonces `requires` descartaba el efecto en silencio.
+   */
+  const ascension = Number(base[ascensionKeyOf(template.leveling)] ?? 0)
+  const constelacion = Number(base[constellationKeyOf(template.leveling)] ?? 0)
 
   const modo = new Map(template.stats.map((s) => [s.id, s.aggregate === 'multiply']))
 
@@ -353,8 +373,10 @@ function resShredDelPerfil(template: GameTemplate, profileId: string): number | 
   if (!declaradas?.length) return null
 
   const perfil = template.baseProfiles.find((p) => p.id === profileId)
-  const ascension = Number(baseOf(perfil ?? { base: {} })['ascension'] ?? 0)
-  const constelacion = Number(baseOf(perfil ?? { base: {} })['constellation'] ?? 0)
+  const base = baseOf(perfil ?? { base: {} })
+  /** Mismas claves que `efectosStatDe`: las declara la plantilla. */
+  const ascension = Number(base[ascensionKeyOf(template.leveling)] ?? 0)
+  const constelacion = Number(base[constellationKeyOf(template.leveling)] ?? 0)
 
   let total = 0
   let encontrado = false
@@ -376,6 +398,20 @@ function contextValuesOf(
   def: ContextDef | undefined,
   requested: Record<string, number> | undefined,
   talentValues: Record<string, number[]> | undefined,
+  /**
+   * Clave de `context.values` que lleva el NIVEL DE TALENTO.
+   *
+   * La declara la plantilla en `talentVars.levelContext` (`nivelDeTalentoDe`), y
+   * si no la declara se usa `talent_level`. Se recibe ya resuelta por la misma
+   * razon que `profileLevel`: esta funcion no ve la plantilla.
+   *
+   * QUE ROMPIA
+   * ----------
+   * Cableada a `talent_level`, una plantilla que llama a esa clave de otra forma
+   * leia el nivel como 0, elegia el PRIMER escalon de la serie y el multiplicador
+   * del talento salia el del nivel 1. El numero era plausible y no habia error.
+   */
+  talentLevelId: string,
   /**
    * Nivel real del perfil, para la clave `char_level`.
    *
@@ -412,7 +448,7 @@ function contextValuesOf(
    * el. Se calcula primero porque `from` lo necesita y no hay garantia de orden
    * en las claves de un objeto.
    */
-  const levelId = 'talent_level'
+  const levelId = talentLevelId
   const levelRaw = requested?.[levelId]
   const levelDef = def.values?.[levelId]
   const talentLevel =
@@ -531,6 +567,8 @@ function buildLayout(req: SolveRequest): Layout {
     contextDef,
     req.context,
     req.talentValues,
+    /** El nivel de talento lo nombra la plantilla (`talentVars.levelContext`). */
+    nivelDeTalentoDe(template),
     nivelPerfil,
     resShredDelPerfil(template, profileId),
   )
@@ -1173,6 +1211,8 @@ function solveCore(req: SolveRequest, hooks: SolveHooks = {}): SolveResponse {
     template.context,
     req.context,
     req.talentValues,
+    /** El nivel de talento lo nombra la plantilla (`talentVars.levelContext`). */
+    nivelDeTalentoDe(template),
     /** Mismo criterio que `buildLayout`: el nivel del perfil, no su `default`. */
     template.leveling?.levelKey ? baseDelPerfil[template.leveling.levelKey] : undefined,
     /** Y el RES shred del personaje, por la misma razon. */
@@ -2544,6 +2584,8 @@ function bruteForceCore(req: SolveRequest): { score: number; itemIds: string[] }
     template.context,
     req.context,
     req.talentValues,
+    /** El nivel de talento lo nombra la plantilla (`talentVars.levelContext`). */
+    nivelDeTalentoDe(template),
     /** Mismo criterio que `buildLayout`: el nivel del perfil, no su `default`. */
     template.leveling?.levelKey ? baseDelPerfil[template.leveling.levelKey] : undefined,
     resShredDelPerfil(template, profileId),

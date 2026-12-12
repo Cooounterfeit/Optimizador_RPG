@@ -9,7 +9,7 @@
  */
 
 import { compileFormula, FormulaError, formulaVariables } from './formula.js'
-import type { BaseProfile, GameTemplate, LevelingDef } from '@zenith/shared-types'
+import { ascensionKeyOf, type BaseProfile, type GameTemplate, type LevelingDef } from '@zenith/shared-types'
 import { baseOf } from './base.js'
 
 export const levelKeyOf = (l: LevelingDef) => l.levelKey
@@ -160,12 +160,13 @@ function curveNameOf(l: LevelingDef, clave: string, perfil: BaseProfile): string
  * (fase 6); el nivel NO dice en que fase esta.
  *
  * Orden:
- *   1. `perfil.base.ascension`, que es el dato real y lo trae el GOOD.
+ *   1. la clave de ascension que declara la plantilla (`leveling.ascensionKey`),
+ *      que es el dato real y lo trae el GOOD; sin declararla, `ascension`.
  *   2. Derivar del nivel, SOLO si el perfil no lo declara. Es una aproximacion
  *      razonable ("ascendido al maximo que permite el nivel") y mejor que nada.
  */
 function faseDeNivel(l: LevelingDef, nivel: number, perfil?: BaseProfile): number {
-  const delPerfil = perfil ? baseOf(perfil)['ascension'] : undefined
+  const delPerfil = perfil ? baseOf(perfil)[ascensionKeyOf(l)] : undefined
   if (typeof delPerfil === 'number' && Number.isFinite(delPerfil)) {
     /** Se recorta a las fases que la tabla realmente tiene. */
     return Math.max(0, Math.round(delPerfil))
