@@ -1,5 +1,6 @@
 import type { BaseProfile, Constraint, GameTemplate } from '@zenith/shared-types';
 import { baseOf } from '@zenith/shared-types';
+import type { TalentVar } from '@zenith/datasets';
 import { Link } from 'react-router-dom';
 
 import { IconSkills } from '../../../components/icons';
@@ -44,6 +45,14 @@ interface SetupBarProps {
   onToggleSheet: () => void;
   /** Abre el selector de personaje. Sin esto la barra no ofrece cambiarlo. */
   onChangeCharacter?: () => void;
+  /**
+   * Variables de talento del personaje, si la plantilla las declara.
+   *
+   * Dan la HABILIDAD de cada golpe (`TalentVar.ability`), que es por lo que se
+   * agrupa el selector de objetivos. Sin ellas se agrupa con las habilidades que
+   * declara la plantilla.
+   */
+  talentVars?: readonly TalentVar[] | null;
 }
 
 const numberInput =
@@ -83,6 +92,7 @@ export function SetupBar({
   sheetOpen,
   onToggleSheet,
   onChangeCharacter,
+  talentVars,
 }: SetupBarProps) {
   /**
    * Solo los objetivos de este personaje, mas los globales.
@@ -172,9 +182,13 @@ export function SetupBar({
               {/**
                * Agrupados por habilidad. Con los objetivos por golpe hay ~14
                * entradas por personaje, y un desplegable plano de 20 opciones no
-               * se lee: hay que recorrerlo entero cada vez.
+               * se lee: hay que recorrerlo entero cada vez. Las habilidades y
+               * sus nombres los declara la plantilla, no esta barra.
                */}
-              {agruparObjetivos(objetivos).map(({ grupo, etiqueta, objetivos: delGrupo }) => (
+              {agruparObjetivos(objetivos, {
+                abilities: template.talentVars?.abilities,
+                talentVars,
+              }).map(({ grupo, etiqueta, objetivos: delGrupo }) => (
                 <optgroup key={grupo} label={etiqueta}>
                   {delGrupo.map((entry) => (
                     <option key={entry.id} value={entry.id}>

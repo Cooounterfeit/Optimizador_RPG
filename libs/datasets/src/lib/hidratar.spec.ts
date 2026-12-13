@@ -143,6 +143,51 @@ describe('hidratarPerfiles', () => {
     expect(report.ambiguos[0]?.basesIguales).toBe(false);
   });
 
+  /**
+   * EL NIVEL DEL JUGADOR NO TIENE NOMBRE FIJO: LO DECLARA LA PLANTILLA.
+   *
+   * `DEL_JUGADOR` era una lista constante con `'level'` dentro. Una plantilla
+   * que llama `nivel` a esa clave guardaba el nivel del jugador (90) y el
+   * catalogo (nivel 1, ascension 0) lo pisaba, porque el nombre del jugador no
+   * estaba en la lista de exclusiones. El sintoma es un personaje de nivel 90
+   * con las estadisticas de nivel 1, sin ningun error.
+   */
+  it('no pisa el nivel del jugador cuando la plantilla lo llama `nivel`', () => {
+    const { template } = hidratarPerfiles(
+      {
+        gameId: 'prueba',
+        leveling: { levelKey: 'nivel' },
+        baseProfiles: [{ id: 'Furina', name: 'Furina', base: { nivel: 90, hp: 10 } }],
+      },
+      dataset([{ name: 'Furina', base: { nivel: 1, hp: 1191.65 } }]),
+    );
+    /** El nivel es del jugador (90); el resto sale del catalogo. */
+    expect(template.baseProfiles[0].base).toEqual({ nivel: 90, hp: 1191.65 });
+  });
+
+  it('sin `leveling` la clave del jugador sigue siendo `level`', () => {
+    const { template } = hidratarPerfiles(
+      {
+        gameId: 'prueba',
+        baseProfiles: [{ id: 'Furina', name: 'Furina', base: { level: 80, hp: 10 } }],
+      },
+      dataset([{ name: 'Furina', base: { level: 1, hp: 1191.65 } }]),
+    );
+    expect(template.baseProfiles[0].base).toEqual({ level: 80, hp: 1191.65 });
+  });
+
+  it('la ascension declarada con otro nombre tampoco se pisa', () => {
+    const { template } = hidratarPerfiles(
+      {
+        gameId: 'prueba',
+        leveling: { levelKey: 'nivel', ascensionKey: 'fase' },
+        baseProfiles: [{ id: 'Furina', name: 'Furina', base: { nivel: 80, fase: 6 } }],
+      },
+      dataset([{ name: 'Furina', base: { nivel: 1, fase: 0, hp: 1191.65 } }]),
+    );
+    expect(template.baseProfiles[0].base).toEqual({ nivel: 80, fase: 6, hp: 1191.65 });
+  });
+
   it('ignora valores de base que no son numeros', () => {
     const { template } = hidratarPerfiles(
       plantilla(),
@@ -150,5 +195,36 @@ describe('hidratarPerfiles', () => {
     );
     /** `curve_hp` es el NOMBRE de la curva, no un stat: no entra en `base`. */
     expect(template.baseProfiles[0].base).toEqual({ hp: 1191.65 });
+  });
+
+  /**
+   * EL NIVEL DE TALENTO TAMBIEN ES DEL JUGADOR, Y SU CLAVE LA DECLARA LA PLANTILLA.
+   *
+   * Los tres nombres (`talent_auto`, `talent_skill`, `talent_burst`) eran literales
+   * de `hidratar.ts`. Una plantilla que llame de otra forma a esos niveles veia el
+   * valor del catalogo (siempre el minimo) pisar el de la ficha, sin ningun error.
+   */
+  it('respeta el nivel de talento con las claves que declara la plantilla', () => {
+    const { template } = hidratarPerfiles(
+      {
+        gameId: 'prueba',
+        talentVars: { talentLevelKeys: ['nivel_arma'] },
+        baseProfiles: [{ id: 'Furina', name: 'Furina', base: { nivel_arma: 9, hp: 10 } }],
+      },
+      dataset([{ name: 'Furina', base: { nivel_arma: 1, hp: 1191.65 } }]),
+    );
+    expect(template.baseProfiles[0].base).toEqual({ nivel_arma: 9, hp: 1191.65 });
+  });
+
+  /** Sin declararlas, los tres nombres de siempre siguen siendo del jugador. */
+  it('sin declarar claves, los talentos de siempre siguen siendo del jugador', () => {
+    const { template } = hidratarPerfiles(
+      {
+        gameId: 'prueba',
+        baseProfiles: [{ id: 'Furina', name: 'Furina', base: { talent_auto: 8, hp: 10 } }],
+      },
+      dataset([{ name: 'Furina', base: { talent_auto: 1, hp: 1191.65 } }]),
+    );
+    expect(template.baseProfiles[0].base).toEqual({ talent_auto: 8, hp: 1191.65 });
   });
 });

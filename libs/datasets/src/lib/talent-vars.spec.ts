@@ -116,6 +116,26 @@ describe('talentVarsOf', () => {
     expect(vars.some((v) => v.id.startsWith('t_burst'))).toBe(false);
   });
 
+  /**
+   * `physicalAbilities` SALE DE LA PLANTILLA, NO DEL MODULO.
+   *
+   * `normal`/`charged`/`plunge` son los golpes fisicos de UN juego de accion. Una
+   * plantilla sin ataque cargado, o con dos normales, no podia decirlo: la lista
+   * estaba cableada en `hit-element.ts`. Aqui se fija el enhebrado de la regla
+   * hasta la variable, que es lo que se pierde si alguien olvida pasarla.
+   */
+  it('physicalAbilities decide que golpes son fisicos', () => {
+    const base = { sel_cryo: 1 };
+
+    const porDefecto = talentVarsOf(dataset, 'Kamisato Ayaka', regla, { base });
+    expect(porDefecto.find((v) => v.ability === 'normal')?.element, 'normal por defecto').toBe('physical');
+    expect(porDefecto.find((v) => v.ability === 'skill')?.element, 'skill por defecto').toBe('cryo');
+
+    const declarada = talentVarsOf(dataset, 'Kamisato Ayaka', { ...regla, physicalAbilities: ['skill'] }, { base });
+    expect(declarada.find((v) => v.ability === 'normal')?.element, 'normal con la regla').toBe('cryo');
+    expect(declarada.find((v) => v.ability === 'skill')?.element, 'skill con la regla').toBe('physical');
+  });
+
   it('ignora parametros sin serie de valores', () => {
     const conNulos = {
       entries: [

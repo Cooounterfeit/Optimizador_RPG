@@ -27,7 +27,25 @@
  * golpe escale con HP. Cuando el autor escribe la lista, sabe mas que la regex.
  */
 
+/**
+ * Los stats que el TEXTO del dataset sabe nombrar.
+ *
+ * Es una lista cerrada a proposito: sale de leer "Max HP", "Max DEF" y "Elemental
+ * Mastery", que es lo que la fuente escribe. NO limita lo que el autor puede
+ * declarar en `statScaling`: ahi vale cualquier id de `stats`/`derived` de la
+ * plantilla (ver `EstadisticaDeEscalado`).
+ */
 export type ScalingStat = 'atk' | 'hp' | 'def' | 'em';
+
+/**
+ * El stat con el que escala un golpe, ya resuelto.
+ *
+ * Es TEXTO LIBRE porque el autor puede declarar cualquier id de su plantilla
+ * (`totalHp`, `eleMas`, `fuerza`). Los cuatro nombres de `ScalingStat` son los que
+ * ademas se pueden inferir del texto, y se traducen a su total (`atk` ->
+ * `totalAtk`) en `statDeEscalado` (`@zenith/shared-types`).
+ */
+export type EstadisticaDeEscalado = string;
 
 /** Un termino del template: que coeficiente multiplica a que stat. */
 export interface TerminoDeTemplate {
@@ -240,7 +258,7 @@ export function scalingFromAbility(
 }
 
 /** Lo que el autor declara a mano, por perfil y habilidad. */
-export type StatScalingConfig = Record<string, Partial<Record<string, ScalingStat>>>;
+export type StatScalingConfig = Record<string, Partial<Record<string, EstadisticaDeEscalado>>>;
 
 /**
  * Resuelve el stat de un golpe con las tres capas.
@@ -255,7 +273,7 @@ export function resolveScaling(
   habilidad: string,
   parametro: ParametroComoTexto,
   config?: StatScalingConfig,
-): ScalingStat {
+): EstadisticaDeEscalado {
   const declarado = perfil ? config?.[perfil]?.[habilidad] : undefined;
   if (declarado) return declarado;
   return scalingFromText(parametro);
@@ -266,13 +284,32 @@ export function resolveScaling(
  *
  * Un stat mal escrito no rompe nada: el golpe cae a ataque y da un numero
  * plausible. Por eso hay que revisarlo aparte.
+ *
+ * QUE ES UN STAT VALIDO
+ * ---------------------
+ * Los cuatro nombres de siempre (`atk`, `hp`, `def`, `em`) valen siempre: son la
+ * forma heredada y se traducen a su total. Cualquier otro valor tiene que existir
+ * en la plantilla, y para eso hay que pasarle `stats` y `derived`: sin esos
+ * conjuntos solo se pueden revisar los cuatro de siempre, que es lo que hacia antes
+ * de abrir el tipo.
  */
-export function revisarConfig(config: StatScalingConfig): string[] {
+export function revisarConfig(
+  config: StatScalingConfig,
+  plantilla?: { stats?: ReadonlySet<string>; derivados?: ReadonlySet<string> },
+): string[] {
   const avisos: string[] = [];
+  const deSiempre = (stat: string | undefined): boolean =>
+    stat !== undefined && (SCALING_STATS as readonly string[]).includes(stat);
+  const existeEnPlantilla = (stat: string | undefined): boolean =>
+    stat !== undefined &&
+    (deSiempre(stat) || Boolean(plantilla?.stats?.has(stat)) || Boolean(plantilla?.derivados?.has(stat)));
+
   for (const [perfil, porHabilidad] of Object.entries(config)) {
     for (const [habilidad, stat] of Object.entries(porHabilidad ?? {})) {
-      if (!SCALING_STATS.includes(stat as ScalingStat)) {
-        avisos.push(`${perfil}.${habilidad}: "${stat}" no es un stat valido (${SCALING_STATS.join(', ')})`);
+      if (!existeEnPlantilla(stat)) {
+        avisos.push(
+          `${perfil}.${habilidad}: "${stat}" no es un stat ni un derivado de la plantilla (${SCALING_STATS.join(', ')} valen siempre)`,
+        );
       }
       if (stat === 'atk') {
         avisos.push(`${perfil}.${habilidad}: declara "atk", que ya es el valor por defecto`);

@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import { formulasDe, revisarDeclaradas, type DeclaradasConfig } from './declaradas.js';
+import {
+  escalaPlanaDe,
+  formulasDe,
+  revisarDeclaradas,
+  terminosPlanosDe,
+  type DeclaradasConfig,
+} from './declaradas.js';
 
 /**
  * Pasivas y constelaciones declaradas.
@@ -68,11 +74,41 @@ describe('revisarDeclaradas', () => {
     expect(revisarDeclaradas(malo, PERFILES, STATS, CONDICIONES)[0]).toContain('ningun efecto');
   });
 
-  it('detecta una constelacion fuera de rango', () => {
-    const malo: DeclaradasConfig = {
+  /**
+   * `requires` ES UN MAPA LIBRE.
+   *
+   * Antes habia dos campos fijos (`ascension` y `constellation`) con tope 6, que
+   * es el numero de rangos de UN juego. Un juego con ocho rangos no podia
+   * declararlos, y el tope no protegía de nada: solo rechazaba plantillas
+   * validas de otros juegos.
+   */
+  it('un requisito por encima de 6 ya no es un error', () => {
+    const otro: DeclaradasConfig = {
       HuTao: [{ id: 'c9', name: 'X', requires: { constellation: 9 }, effects: [{ statId: 'atk_', value: 1 }] }],
     };
-    expect(revisarDeclaradas(malo, PERFILES, STATS, CONDICIONES)[0]).toContain('1-6');
+    expect(revisarDeclaradas(otro, PERFILES, STATS, CONDICIONES)).toEqual([]);
+
+    const rango: DeclaradasConfig = {
+      HuTao: [{ id: 'r3', name: 'R3', requires: { rango: 3 }, effects: [{ statId: 'atk_', value: 1 }] }],
+    };
+    expect(revisarDeclaradas(rango, PERFILES, STATS, CONDICIONES), 'clave propia del juego').toEqual([]);
+  });
+
+  /** Lo que si es un error: una clave sin nombre, o un minimo que no es un numero valido. */
+  it('detecta una clave vacia y un valor negativo', () => {
+    const malo: DeclaradasConfig = {
+      HuTao: [
+        {
+          id: 'c1',
+          name: 'X',
+          requires: { '  ': 1, rango: -1 },
+          effects: [{ statId: 'atk_', value: 1 }],
+        },
+      ],
+    };
+    const avisos = revisarDeclaradas(malo, PERFILES, STATS, CONDICIONES);
+    expect(avisos.some((a) => a.includes('sin nombre')), avisos.join(' | ')).toBe(true);
+    expect(avisos.some((a) => a.includes('rango')), avisos.join(' | ')).toBe(true);
   });
 });
 
@@ -104,5 +140,122 @@ describe('formulasDe', () => {
       ],
     });
     expect(f.map((x) => x.statId)).toEqual(['atk_', 'critRate_']);
+  });
+});
+
+/**
+ * EL DANO PLANO DICE DE QUE STAT CUELGA.
+ *
+ * Antes la formula llevaba `totalHp` escrito a mano dentro: era el derivado de UN
+ * juego. Una plantilla cuyo derivado se llamara `hpMax` recibia `0.0139 * totalHp`,
+ * una formula que no compila, y el error solo aparecia al calcular.
+ *
+ * El nombre viejo (`hpScalePct`) se sigue leyendo y se normaliza a
+ * `{ scaleStat: 'totalHp', scalePct }`, que es lo que traen las plantillas
+ * publicadas: por los dos caminos sale EXACTAMENTE la misma formula.
+ */
+describe('flatDamage: el stat lo declara el efecto', () => {
+  const conFormaVieja = {
+    id: 'a4',
+    name: 'A4',
+    effects: [{ kind: 'flatDamage' as const, hpScalePct: 0.0139, abilities: ['normal'] }],
+  };
+  const conFormaNueva = {
+    id: 'a4',
+    name: 'A4',
+    effects: [
+      {
+        kind: 'flatDamage' as const,
+        scaleStat: 'totalHp',
+        scalePct: 0.0139,
+        abilities: ['normal'],
+      },
+    ],
+  };
+
+  it('la forma vieja y la nueva dan la misma formula', () => {
+    expect(terminosPlanosDe(conFormaVieja)).toEqual(terminosPlanosDe(conFormaNueva));
+    expect(terminosPlanosDe(conFormaVieja)[0].formula).toBe('0.0139 * totalHp');
+  });
+
+  it('el nombre viejo se normaliza a `totalHp`', () => {
+    expect(escalaPlanaDe(conFormaVieja.effects[0])).toEqual({ scaleStat: 'totalHp', scalePct: 0.0139 });
+  });
+
+  /** Un derivado propio del juego: el termino lo nombra tal cual. */
+  it('un stat declarado por el autor se usa tal cual', () => {
+    const otro = {
+      id: 'a1',
+      name: 'A1',
+      effects: [{ kind: 'flatDamage' as const, scaleStat: 'vidaMax', scalePct: 0.5 }],
+    };
+    expect(terminosPlanosDe(otro)[0].formula).toBe('0.5 * vidaMax');
+  });
+
+  it('un efecto plano sin escala no emite termino', () => {
+    const vacio = { id: 'a1', name: 'A1', effects: [{ kind: 'flatDamage' as const }] };
+    expect(terminosPlanosDe(vacio)).toEqual([]);
+    expect(escalaPlanaDe(vacio.effects[0])).toBeNull();
+  });
+
+  /** El condicional sigue escribiendose igual con la forma nueva. */
+  it('con condicional, la forma nueva tambien lo respeta', () => {
+    const cond = {
+      id: 'a1',
+      name: 'A1',
+      effects: [{ kind: 'flatDamage' as const, scaleStat: 'totalHp', scalePct: 0.5, conditional: 'x' }],
+    };
+    expect(terminosPlanosDe(cond)[0].formula).toBe('cond_x * 0.5 * totalHp');
+  });
+});
+
+/**
+ * UN `flatDamage` QUE NOMBRA UN STAT INEXISTENTE ES UN ERROR, NO UN HUECO.
+ *
+ * Sin esta comprobacion el validador decia "todo bien" y la formula se emitia
+ * igual. El fallo aparecia al calcular, con un "variable desconocida" que parece
+ * del motor y es de la declaracion.
+ */
+describe('revisarDeclaradas: la escala del dano plano', () => {
+  const STATS = new Set(['normal_dmg_', 'atk_']);
+  const DERIVADOS = new Set(['totalHp', 'totalAtk']);
+
+  it('un derivado de la plantilla vale', () => {
+    const ok: DeclaradasConfig = {
+      HuTao: [
+        {
+          id: 'a4',
+          name: 'X',
+          effects: [{ kind: 'flatDamage', scaleStat: 'totalHp', scalePct: 0.0139 }],
+        },
+      ],
+    };
+    expect(revisarDeclaradas(ok, PERFILES, STATS, CONDICIONES, DERIVADOS)).toEqual([]);
+  });
+
+  /** La forma vieja usa `totalHp`, que aqui esta declarado: tampoco avisa. */
+  it('la forma vieja se valida contra `totalHp`', () => {
+    const vieja: DeclaradasConfig = {
+      HuTao: [{ id: 'a4', name: 'X', effects: [{ kind: 'flatDamage', hpScalePct: 0.0139 }] }],
+    };
+    expect(revisarDeclaradas(vieja, PERFILES, STATS, CONDICIONES, DERIVADOS)).toEqual([]);
+  });
+
+  it('un stat que no existe da un aviso claro', () => {
+    const malo: DeclaradasConfig = {
+      HuTao: [{ id: 'a4', name: 'X', effects: [{ kind: 'flatDamage', scaleStat: 'inventado', scalePct: 1 }] }],
+    };
+    const avisos = revisarDeclaradas(malo, PERFILES, STATS, CONDICIONES, DERIVADOS);
+    expect(avisos).toHaveLength(1);
+    expect(avisos[0], avisos[0]).toContain('inventado');
+    expect(avisos[0], avisos[0]).toContain('stat ni un derivado');
+  });
+
+  /** Sin `totalHp` entre los derivados, la forma vieja tampoco cuela. */
+  it('sin el derivado, la forma vieja avisa igual', () => {
+    const vieja: DeclaradasConfig = {
+      HuTao: [{ id: 'a4', name: 'X', effects: [{ kind: 'flatDamage', hpScalePct: 0.5 }] }],
+    };
+    expect(revisarDeclaradas(vieja, PERFILES, STATS, CONDICIONES)[0]).toContain('totalHp');
   });
 });

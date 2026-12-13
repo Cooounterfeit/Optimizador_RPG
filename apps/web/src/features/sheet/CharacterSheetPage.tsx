@@ -19,16 +19,15 @@ import { TalentPanel, talentTrees } from '../optimizer/cockpit/TalentPanel';
 import { buildSolveRequest } from '../optimizer/request';
 import { useOptimizer } from '../optimizer/useOptimizer';
 import { useOptimizerWorkspace } from '../optimizer/workspace/OptimizerWorkspaceProvider';
-import { ConstellationsPanel } from './ConstellationsPanel';
 import { EquipmentDoll } from './EquipmentDoll';
+import { RanksPanel } from './RanksPanel';
 import { SheetStats } from './SheetStats';
 import { SlotPicker } from './SlotPicker';
 import { sheetCopy } from './copy';
+import { rankKeyOf, rankPlanOf, sheetSectionsOf, type SheetSection } from './sections';
 
 /** Lista vacia estable: `inventory.items ?? []` crearia un array nuevo en cada render. */
 const NO_ITEMS: Item[] = [];
-
-type Tab = 'equipment' | 'levels' | 'talents' | 'constellations';
 
 /**
  * Hoja de personaje: vestir por ranura y ver como rinde. Es la version nueva de
@@ -47,7 +46,7 @@ export function CharacterSheetPage() {
   const [profileId, setProfileId] = useState('');
   const [openSlot, setOpenSlot] = useState<string | null>(null);
   const [pickerOpen, setPickerOpen] = useState(false);
-  const [tab, setTab] = useState<Tab>('equipment');
+  const [tab, setTab] = useState<SheetSection>('equipment');
   const [saveError, setSaveError] = useState<string | null>(null);
 
   const { evaluation, evaluationError, evaluating, evaluate } = useOptimizer();
@@ -134,6 +133,31 @@ export function CharacterSheetPage() {
   if (!profile) return null;
 
   const level = currentLevel(template, profile);
+  /**
+   * Que pestanas existen lo dice la PLANTILLA, no una lista escrita aqui: equipo
+   * siempre, niveles si declara `leveling`, talentos si declara arboles y rangos
+   * si declara rangos. `sheetCopy.tabs` solo pone el texto de cada una.
+   */
+  const sections = sheetSectionsOf(template).map((sectionId) => ({
+    id: sectionId,
+    label: sheetCopy.tabs[sectionId],
+  }));
+  /** Si la pestana guardada dejo de existir (otra plantilla), se vuelve a Equipo. */
+  const active: SheetSection = sections.some((section) => section.id === tab) ? tab : 'equipment';
+  /**
+   * Rangos: cuantos hay y en que clave del perfil se guardan.
+   *
+   * Las dos cosas las declara la plantilla (sus `declaradas.requires` y el
+   * dataset), no un `7` de botones. `rankGuardado` vale `undefined` si el perfil
+   * no trae la clave, y entonces el panel no ofrece escribirla.
+   */
+  const rankKey = rankKeyOf(template);
+  const rankPlan = rankPlanOf(
+    template,
+    codexContent,
+    templateProfile?.assetKey ?? templateProfile?.id,
+  );
+  const rankGuardado = typeof profileBase[rankKey] === 'number' ? profileBase[rankKey] : undefined;
   const openSlotDef = template.slots.find((slot) => slot.id === openSlot);
   /**
    * Una pieza solo vale si el perfil cumple sus `requires`.
@@ -193,23 +217,16 @@ export function CharacterSheetPage() {
       </div>
 
       <div role="tablist" aria-label={sheetCopy.tabs.label} className="mt-4 flex gap-5 border-b border-line">
-        {(
-          [
-            ['equipment', sheetCopy.tabs.equipment],
-            ['levels', sheetCopy.tabs.levels],
-            ['talents', sheetCopy.tabs.talents],
-            ['constellations', sheetCopy.tabs.constellations],
-          ] as const
-        ).map(([key, label]) => (
+        {sections.map(({ id: key, label }) => (
           <button
             key={key}
             role="tab"
             type="button"
-            aria-selected={tab === key}
+            aria-selected={active === key}
             aria-controls={`sheet-panel-${key}`}
             className={cn(
               'border-b-2 pb-2 font-mono text-[10px] uppercase tracking-[0.12em] transition-colors',
-              tab === key
+              active === key
                 ? 'border-foreground text-foreground'
                 : 'border-transparent text-muted-foreground hover:text-foreground',
             )}
@@ -237,7 +254,7 @@ export function CharacterSheetPage() {
         </div>
       ) : null}
 
-      {tab === 'equipment' ? (
+      {active === 'equipment' ? (
         <div
           id="sheet-panel-equipment"
           role="tabpanel"
@@ -286,7 +303,7 @@ export function CharacterSheetPage() {
         </div>
       ) : null}
 
-      {tab === 'levels' ? (
+      {active === 'levels' ? (
         <div
           id="sheet-panel-levels"
           role="tabpanel"
@@ -303,7 +320,7 @@ export function CharacterSheetPage() {
         </div>
       ) : null}
 
-      {tab === 'talents' ? (
+      {active === 'talents' ? (
         <div
           id="sheet-panel-talents"
           role="tabpanel"
@@ -322,24 +339,23 @@ export function CharacterSheetPage() {
         </div>
       ) : null}
 
-      {tab === 'constellations' ? (
-        <div
-          id="sheet-panel-constellations"
-          role="tabpanel"
-          aria-label={sheetCopy.tabs.constellations}
-          className="mt-4"
-        >
+      {active === 'ranks' ? (
+        <div id="sheet-panel-ranks" role="tabpanel" aria-label={sheetCopy.tabs.ranks} className="mt-4">
           {/*
-            Escribe en la base del perfil, que es lo que lee el motor como
-            `base_constellation`. Solo si la plantilla la declara: si no, el
-            control no tendria donde guardar.
+            Escribe en la base del perfil, en la clave que la plantilla declara
+            (`leveling.constellationKey`, generica). SOLO si el perfil la trae:
+            con un juego que no tiene rangos, este panel no existe; y con un
+            perfil que no la declara, `rankGuardado` es `undefined`, el panel no
+            pinta el selector y no hay forma de escribir una clave que el motor
+            no va a leer.
           */}
-          <ConstellationsPanel
+          <RanksPanel
             codex={codexContent}
             profileKey={templateProfile?.assetKey ?? templateProfile?.id}
-            constellation={profileBase.constellation ?? 0}
+            plan={rankPlan}
+            rank={rankGuardado}
             disabled={!profileBaseReady}
-            onChange={(next) => void saveProfileBase({ ...profileBase, constellation: next })}
+            onChange={(next) => void saveProfileBase({ ...profileBase, [rankKey]: next })}
           />
         </div>
       ) : null}

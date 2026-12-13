@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 
 import { describe, expect, it } from 'vitest';
 
-import type { LevelingDef } from '@zenith/shared-types';
+import { phaseFactorsOf, phaseLevelsOf, type LevelingDefCrudo } from '@zenith/shared-types';
 
 import { projectProfile } from './leveling.js';
 import { rutaPlantilla } from './referencia-fixture.js';
@@ -25,7 +25,15 @@ import { rutaPlantilla } from './referencia-fixture.js';
  * aparece en el codigo compilado.
  */
 describe('plantilla real: la curva del juego llega hasta el motor', () => {
-  const plantilla = JSON.parse(readFileSync(rutaPlantilla(), 'utf8')) as { template: { leveling: LevelingDef } };
+  /**
+   * La plantilla publicada todavia trae los nombres VIEJOS (`ascensionLevels`,
+   * `ascension`): se lee con `JSON.parse`, sin pasar por el esquema, asi que los
+   * accesores son los que hacen la doble lectura. Si eso se rompe, este bloque
+   * falla con "0 factores" en vez de dar numeros plausibles.
+   */
+  const plantilla = JSON.parse(readFileSync(rutaPlantilla(), 'utf8')) as {
+    template: { leveling: LevelingDefCrudo };
+  };
 
   const lv = plantilla.template.leveling;
 
@@ -43,11 +51,11 @@ describe('plantilla real: la curva del juego llega hasta el motor', () => {
 
   const close = (a: number | undefined, b: number) => a !== undefined && Math.abs(a - b) <= 1e-5 * Math.max(1, Math.abs(b));
 
-  it('la plantilla publicada declara las 4 curvas y sus ascensiones', () => {
+  it('la plantilla publicada declara las 4 curvas y sus factores de fase', () => {
     /** Si esto falla, la plantilla se publico sin las tablas y todo cae en la recta. */
     expect(Object.keys(lv.curves ?? {}).length, 'curvas').toBe(4);
-    expect(Object.keys(lv.ascension ?? {}).length, 'ascensiones').toBe(4);
-    expect(lv.ascensionLevels, 'cortes de fase').toEqual([20, 40, 50, 60, 70, 80, 90]);
+    expect(Object.keys(phaseFactorsOf(lv) ?? {}).length, 'factores de fase').toBe(4);
+    expect(phaseLevelsOf(lv), 'cortes de fase').toEqual([20, 40, 50, 60, 70, 80, 90]);
   });
 
   it('Nahida a nivel 12 cuadra con el motor de GO', () => {
@@ -99,7 +107,7 @@ describe('plantilla real: la curva del juego llega hasta el motor', () => {
      * de la tabla; es como funciona el juego. Un indice fuera por uno daria un salto
      * fuera de los cortes, y eso si lo caza esta prueba.
      */
-    const cortes = new Set((lv.ascensionLevels ?? []).map((n) => n + 1));
+    const cortes = new Set((phaseLevelsOf(lv) ?? []).map((n: number) => n + 1));
 
     let anterior = 0;
     for (let n = 2; n <= 90; n++) {

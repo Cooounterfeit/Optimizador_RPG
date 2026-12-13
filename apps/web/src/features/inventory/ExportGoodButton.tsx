@@ -2,7 +2,7 @@ import { useState } from 'react';
 
 import { downloadJson } from '@zenith/data-access';
 import { exportGood, type GoodCharacter } from '@zenith/inventory';
-import type { GameTemplate, Item } from '@zenith/shared-types';
+import { constellationKeyOf, talentLevelKeysOf, type GameTemplate, type Item } from '@zenith/shared-types';
 
 import { Button } from '../../components/ui/Button';
 import { getProfileBaseRepository } from '../game/repositories';
@@ -38,30 +38,61 @@ export function ExportGoodButton({
   const [busy, setBusy] = useState(false);
 
   /**
-   * Los valores guardados del perfil son un mapa plano con los talentos dentro
-   * (`talent_auto`, `talent_skill`, `talent_burst`, `constellation`). Se
-   * reconstruye la forma de GOOD desde ahi, que es la simetria exacta del
-   * importador.
+   * Los valores guardados del perfil son un mapa plano con los numeros del
+   * personaje dentro. Se reconstruye la forma de GOOD desde ahi, que es la
+   * simetria exacta del importador.
+   *
+   * SOLO SALE LO QUE EL PERFIL DECLARA
+   * ----------------------------------
+   * GOOD es el formato de UN juego: trae talentos y rango siempre. Leer las
+   * claves a pelo hacia que un juego sin esos conceptos exportara
+   * `talent: { auto: undefined }` o un `characters` con entradas que no existen
+   * en su perfil. La guarda es `typeof base[clave] === 'number'`, la misma del
+   * import y la de `CharacterPanel`: sin la clave en el perfil, no se escribe.
+   *
+   * Los nombres salen de la plantilla: los talentos de
+   * `talentVars.talentLevelKeys` y el rango de `leveling.constellationKey`.
+   *
+   * EL NIVEL SE LEE DE LA MISMA CLAVE QUE ESCRIBE EL IMPORT
+   * ------------------------------------------------------
+   * `ImportPanel` guarda el nivel del GOOD en `template.leveling.levelKey`. Aqui
+   * se leia `base.level` a pelo, asi que con una plantilla que llama `nivel` a
+   * esa clave el nivel entraba y no salia: GOOD escribe `level: ... ?? 1` y el
+   * jugador recuperaba un personaje a nivel 1 solo por exportar. Sin `leveling`
+   * la clave es `level`, que es lo que hacia antes.
    */
+  const levelKey = template.leveling?.levelKey ?? 'level';
   const charactersOf = async (): Promise<GoodCharacter[]> => {
     const repo = getProfileBaseRepository();
     const out: GoodCharacter[] = [];
+    const [autoKey, skillKey, burstKey] = talentLevelKeysOf(template.talentVars);
+    const rankKey = constellationKeyOf(template.leveling);
 
     for (const profile of template.baseProfiles) {
       const base = await repo.get(template.gameId, profile.id);
       if (!base) continue;
+      const declara = (clave: string) => typeof base[clave] === 'number';
       const talent = {
-        auto: base['talent_auto'],
-        skill: base['talent_skill'],
-        burst: base['talent_burst'],
+        auto: declara(autoKey) ? base[autoKey] : undefined,
+        skill: declara(skillKey) ? base[skillKey] : undefined,
+        burst: declara(burstKey) ? base[burstKey] : undefined,
       };
       const hasTalent = Object.values(talent).some((value) => value !== undefined);
-      const constellation = base['constellation'];
-      if (!hasTalent && constellation === undefined) continue;
+      const constellation = declara(rankKey) ? base[rankKey] : undefined;
+      /**
+       * El NIVEL tambien cuenta como contenido.
+       *
+       * Un juego con niveles y sin talentos ni rangos (el caso de una plantilla
+       * de otro genero) tiene personajes cuyo unico dato guardado es el nivel:
+       * saltarselos dejaria el archivo sin ellos y el nivel se perderia al
+       * exportar, que es justo el fallo que esta funcion arregla.
+       */
+      const level = typeof base[levelKey] === 'number' ? base[levelKey] : undefined;
+      if (level === undefined && !hasTalent && constellation === undefined) continue;
 
       out.push({
         key: profile.id,
-        ...(base['level'] === undefined ? {} : { level: base['level'] }),
+        ...(level === undefined ? {} : { level }),
         ...(constellation === undefined ? {} : { constellation }),
         ...(hasTalent
           ? {

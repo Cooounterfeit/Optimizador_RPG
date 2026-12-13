@@ -31,6 +31,7 @@ import {
   resolveScaling,
   scalingFromAbility,
   terminosDeTemplate,
+  type EstadisticaDeEscalado,
   type ScalingStat,
   type StatScalingConfig,
 } from './talent-scaling.js';
@@ -67,6 +68,20 @@ export interface TalentVarsRule {
   /** Prefijo de los ids generados, para no chocar con contexto escrito a mano. */
   prefix: string;
   /**
+   * Habilidades cuyos golpes son fisicos. Saca la lista de `hit-element.ts`.
+   *
+   * Sin declararla se usan los defectos de siempre: asi las plantillas publicadas
+   * siguen dando los mismos numeros.
+   */
+  physicalAbilities?: string[];
+  /** Habilidades con stat de bono de dano propio (`dmg_<habilidad>_`). */
+  abilitiesWithBonus?: string[];
+  /**
+   * Clave del elemento de los golpes NO elementales (`physical` en las plantillas
+   * publicadas). Sin declararla se usa la de siempre.
+   */
+  physicalElement?: string;
+  /**
    * Nombres que son golpe aunque no digan "DMG" (`Aimed Shot`, `DoT`, ...).
    *
    * Sin esto, esos parametros generan variable pero NO aparecen en el selector de
@@ -92,8 +107,12 @@ export interface TalentVar {
    *
    * Se resuelve al generar la variable, no al usarla: el objetivo necesita
    * `totalHp` o `totalAtk` y adivinarlo despues obligaria a releer el dataset.
+   *
+   * Es TEXTO LIBRE: los cuatro nombres clasicos (`atk`, `hp`, `def`, `em`) los
+   * infiere el texto del dataset y se traducen a su total; el autor puede declarar
+   * cualquier id de su plantilla (`totalHp`, `fuerza`) en `statScaling`.
    */
-  scaling: ScalingStat;
+  scaling: EstadisticaDeEscalado;
   /**
    * TODOS los sumandos del golpe, cuando escala con mas de un stat.
    *
@@ -241,7 +260,14 @@ export function talentVarsOf(
         ...(terms ? { terms } : {}),
         isHit: isHitDamage(parametro, regla.hitPatterns),
         ...(parametro.unit ? { unit: parametro.unit } : {}),
-        element: hitElement(habilidad, opciones.base, infusion, opciones.alwaysElemental),
+        element: hitElement(
+          habilidad,
+          opciones.base,
+          infusion,
+          opciones.alwaysElemental,
+          regla.physicalAbilities,
+          regla.physicalElement,
+        ),
       });
     }
   }

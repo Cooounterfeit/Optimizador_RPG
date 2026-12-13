@@ -677,6 +677,7 @@ export function OptimizerPage() {
         }
         running={phase === 'running'}
         canRun={canRun}
+        talentVars={talentVars}
         onRun={() => start()}
         onStop={cancel}
         sheetOpen={sheetOpen}

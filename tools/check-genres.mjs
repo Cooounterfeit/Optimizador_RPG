@@ -74,6 +74,70 @@ const ruleDeny = [
   [/\bMAIN_STAT\b/, 'tabla de un juego concreto'],
   [/\bELEMENTAL_DMG\b/, 'tabla de un juego concreto'],
   [/\bSLOT_NAMES\b/, 'tabla de un juego concreto'],
+  /**
+   * CLAVES DEL PERFIL LEIDAS A PELO
+   * ------------------------------
+   * El motor no puede saber como llama un juego a la clave que guarda el nivel,
+   * la ascension o el nivel de talento: eso lo declara la plantilla
+   * (`leveling.levelKey`, `leveling.ascensionKey`, `talentVars.levelContext`) y,
+   * si no lo declara, hay un defecto de compatibilidad en `shared-types`.
+   *
+   * Un acceso por literal —`base['level']`, `base['ascension']`— es la forma de
+   * volver a cablearlo, y su sintoma no es un error sino un numero plausible y
+   * falso: el efecto se descarta en silencio o el nivel del jugador se pierde al
+   * hidratar. Se prohibe el ACCESO por corchetes, no la palabra en un comentario
+   * ni en un nombre de campo del esquema.
+   */
+  [/\[\s*['"`]level['"`]\s*\]/, 'clave del perfil cableada: debe salir de la plantilla'],
+  [/\[\s*['"`]ascension['"`]\s*\]/, 'clave del perfil cableada: debe salir de la plantilla'],
+  [/\[\s*['"`]talent_level['"`]\s*\]/, 'clave de contexto cableada: debe salir de la plantilla'],
+  /**
+   * LO QUE YA ESTA ERRADICADO (fase 4 de genericidad)
+   * ------------------------------------------------
+   * Estas entradas nacen VERIFICADAS: cada patron de aqui abajo se comprobo con
+   * `grep` sobre `apps/web/src`, `libs/<proyecto>/src` y los targets de `targets` antes de
+   * entrar en la lista, y hoy no aparece ni una vez en produccion. Una guardia que
+   * nace en rojo se acaba desactivando, asi que la regla es "solo lo ya erradicado".
+   *
+   * Que protege cada una:
+   *  - `['constellation']`: el acceso por corchetes a una clave del perfil que un
+   *    juego llama de otra forma. El numero de rangos y su clave los declara la
+   *    plantilla; leerla por literal no da un error, da un numero plausible y falso
+   *    (el efecto se descarta en silencio, como ya pasaba con `ascension`).
+   *  - los cortes `[20, 40, ...]` COMO DEFECTO (`?? [...]`, `.default([...])`): era
+   *    el defecto silencioso de `leveling.ts`, los cortes de UN juego aplicados a
+   *    cualquier plantilla. Ahora los declara `phaseLevels`; sin ellos la fase es 0
+   *    y la validacion avisa. El literal SUELTO no se prohibe a proposito: dos
+   *    comentarios (`shared-types/leveling.ts` y `core-engine/leveling.ts`) lo citan
+   *    para documentar que se quito, y prohibirlo obligaria a borrar esa memoria.
+   *  - `max={90}`: el tope de nivel de las piezas lo declara la plantilla en
+   *    `inventoryRules(template).itemLevelRange`. 90 es el tope de UN juego: en otro
+   *    acepta un valor imposible y promete un rango que no existe.
+   *  - `C${`: el prefijo de rango de la UI (C0..C6). Con una plantilla sin rangos
+   *    pintaba un hueco con la letra de otro juego. Ahora la etiqueta y el numero de
+   *    rangos salen de la plantilla.
+   *
+   * LO QUE NO ENTRA, Y POR QUE (comprobado, sigue existiendo en produccion)
+   * ----------------------------------------------------------------------
+   *  - `char_level` / `char_res_shred`: siguen como claves de `CONTEXTO_HEREDADO`
+   *    (`shared-types/context.ts`), que es la doble lectura de las plantillas ya
+   *    publicadas. Prohibirlas seria prohibir esa compatibilidad, no una regla.
+   *  - `totalHp`: sigue como `SCALE_STAT_POR_DEFECTO` (`datasets/declaradas.ts`) y
+   *    como derivado por defecto en `shared-types/game-template.ts`. Es un valor
+   *    declarado (y sobreescribible por la plantilla), no una decision cableada.
+   *  - `allDmg_`: `datasets/hit-element.ts` sigue preguntando por ese stat; solo lo
+   *    emite si la plantilla lo declara. El nombre es del contrato, no del motor.
+   *  - `physical`: sigue como `PHYSICAL_ELEMENT_POR_DEFECTO` (`game-template.ts`),
+   *    el defecto de las plantillas publicadas. El centinela `'physical'` de
+   *    `hit-element.ts` si desaparecio, pero la constante es otra cosa.
+   */
+  [/\[\s*['"`]constellation['"`]\s*\]/, 'clave del perfil cableada: debe salir de la plantilla'],
+  [
+    /(?:\?\?|\.default\()\s*\[\s*20\s*,\s*40\s*,\s*50\s*,\s*60\s*,\s*70\s*,\s*80\s*,\s*90\s*\]/,
+    'cortes de fase por defecto: los declara la plantilla (`leveling.phaseLevels`)',
+  ],
+  [/max=\{90\}/, 'tope de nivel cableado: sale de `inventoryRules(template).itemLevelRange`'],
+  [/C\$\{/, 'prefijo de rango cableado: los rangos y su etiqueta los declara la plantilla'],
 ];
 
 const files = [];

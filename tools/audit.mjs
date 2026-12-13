@@ -598,7 +598,7 @@ if (!rotosImport) ok.push('todos los imports relativos resuelven');
  * Lo que se puede afirmar sin el juego delante:
  *
  *   - `statScaling` solo nombra perfiles que existen en la plantilla;
- *   - solo usa los cuatro stats validos;
+ *   - solo usa stats que la plantilla declara (mas los cuatro nombres heredados);
  *   - ningun golpe de un personaje queda sin stat resoluble.
  *
  * Lo que NO se puede comprobar aqui es que el stat sea el correcto: eso exige
@@ -608,7 +608,15 @@ if (!rotosImport) ok.push('todos los imports relativos resuelven');
 console.log('=== 13. escalado de talentos ===');
 if (t.statScaling && t.baseProfiles) {
   const perfiles = new Set(t.baseProfiles.map((p) => p.id));
+  /**
+   * Los cuatro nombres heredados valen siempre (`atk` -> `totalAtk`, etc., ver
+   * `statDeEscalado`). Cualquier otro valor tiene que ser un stat o un derivado de
+   * la plantilla: es lo que el autor declara desde que el campo dejo de ser una
+   * lista cerrada.
+   */
   const validos = new Set(['atk', 'hp', 'def', 'em']);
+  for (const s of t.stats ?? []) validos.add(s.id);
+  for (const d of t.derived ?? []) validos.add(d.id);
   const fantasmas = [];
   const invalidos = [];
 
@@ -624,7 +632,7 @@ if (t.statScaling && t.baseProfiles) {
       'un id mal escrito no hace nada y nadie se entera');
   if (invalidos.length)
     add(fallos, 'AUD-SCALE-02', `statScaling usa stats invalidos: ${invalidos.slice(0, 5).join(', ')}`,
-      `validos: ${[...validos].join(', ')}`);
+      'validos: atk, hp, def, em o un stat/derivado declarado en la plantilla');
   if (!fantasmas.length && !invalidos.length)
     ok.push(`statScaling coherente (${Object.keys(t.statScaling).length} perfiles declarados)`);
 } else if (t.talentVars) {

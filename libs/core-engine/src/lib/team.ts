@@ -164,14 +164,36 @@ function evaluarAliado(
      * llamante.
      */
     const series = talentosDeAliado ? talentosDeAliado(ally.profileId) : undefined;
-    const nivelDef = template.context?.values?.['talent_level']?.default ?? 10;
+    /**
+     * El nivel de talento lo nombra la plantilla (`talentVars.levelContext`), igual
+     * que en el motor. Sin defecto: si la plantilla no declara `talentVars` no hay
+     * escalon con el que indexar la serie, y adivinar un nombre hacia que el buff
+     * del aliado saliera con el escalon equivocado, sin ningun error.
+     */
+    const claveNivelTalento = template.talentVars?.levelContext;
+    const nivelDef =
+      claveNivelTalento === undefined
+        ? 0
+        : (template.context?.values?.[claveNivelTalento]?.default ?? 10);
     for (const [id, def] of Object.entries(template.context?.values ?? {})) {
       const pedido = ctxElegido[id];
       if (pedido !== undefined) {
         vars.set(`ctx_${id}`, pedido);
         continue;
       }
-      if (def.from && series) {
+      /**
+       * `from.profileKey`: el valor sale de la base del ALIADO, igual que en el
+       * motor. Las claves heredadas (`char_level`, ...) no se reescriben aqui a
+       * proposito: el buff de un aliado nunca las uso y cambiar eso moveria
+       * numeros que ya estan verificados.
+       */
+      const profileKey = def.from && 'profileKey' in def.from ? def.from.profileKey : undefined;
+      if (profileKey !== undefined) {
+        const delPerfil = baseAliado[profileKey];
+        vars.set(`ctx_${id}`, typeof delPerfil === 'number' ? delPerfil : def.default);
+        continue;
+      }
+      if (def.from && 'path' in def.from && series && claveNivelTalento !== undefined) {
         const serie = series[def.from.path];
         if (serie?.length) {
           const i = Math.min(serie.length - 1, Math.max(0, Math.round(nivelDef) - 1));

@@ -1,10 +1,17 @@
 import type { GameTemplate, ObjectiveDef } from '@zenith/shared-types';
 import {
+  constellationKeyOf,
+  contextDefaults,
+  phaseKeyOf,
+  requisitosCumplidos,
+  statDeEscalado,
+  valoresDeRequisitos,
+} from '@zenith/shared-types';
+import {
   bonosDeDanoDe,
   dmgBonusFormula,
   talentContextValues,
   terminosPlanosDe,
-  type ScalingStat,
   type TalentVar,
 } from '@zenith/datasets';
 
@@ -33,20 +40,23 @@ import {
  */
 
 /**
- * Formula del stat segun con lo que escale el golpe.
+ * El id de un objetivo generado a partir de una variable de talento.
  *
- * El stat ya viene resuelto en la variable (`TalentVar.scaling`): texto del
- * dataset o lista del autor. Aqui solo se traduce el nombre a la formula.
+ * Vive aqui, junto a quien lo escribe, porque hay dos lectores que lo deducen:
+ * el propio `hitObjectivesOf` y `objective-groups` (que lo usa para saber de que
+ * habilidad sale cada golpe). Una copia del prefijo `hit_` en cada sitio es
+ * exactamente la clase de detalle que se desincroniza sin dar error.
  */
-const STAT_FORMULA: Record<ScalingStat, string> = {
-  atk: 'totalAtk',
-  hp: 'totalHp',
-  def: 'totalDef',
-  em: 'emTotal',
-};
+export const idDeObjetivoDeGolpe = (variable: { id: string }): string => `hit_${variable.id}`;
 
 /**
  * Formula del dano de un golpe.
+ *
+ * El stat con el que escala ya viene resuelto en la variable (`TalentVar.scaling`):
+ * texto del dataset o lista del autor. Se traduce con `statDeEscalado`, que convierte
+ * los cuatro nombres de siempre (`atk`, `hp`, `def`, `em`) en su total y deja
+ * cualquier otro id tal cual: ese id es el que el autor declaro contra
+ * `stats`/`derived`, y adivinarlo aqui seria una segunda decision sobre lo mismo.
  *
  * El bono de dano NO se toma del derivado `dmgBonus`, que elige por el elemento
  * del PERSONAJE. Aqui se escribe el del ELEMENTO DEL GOLPE, que es lo que pasa en
@@ -65,7 +75,15 @@ const STAT_FORMULA: Record<ScalingStat, string> = {
  * multiplicaria igual, pero ademas se aplicaria a golpes que no le tocan y en el
  * orden equivocado. El numero saldria plausible y unas dos veces alto.
  */
-const formulaDeGolpe = (v: TalentVar, planos: string[] = [], bonos: string[] = []): string => {
+const formulaDeGolpe = (
+  v: TalentVar,
+  planos: string[] = [],
+  bonos: string[] = [],
+  /** Habilidades con bono de dano propio, segun la plantilla (`talentVars`). */
+  conBono?: readonly string[],
+  /** Stats que la plantilla declara: el bono no nombra las que no existen. */
+  stats?: ReadonlySet<string>,
+): string => {
   /**
    * LA BASE PUEDE TENER VARIOS SUMANDOS.
    *
@@ -79,8 +97,8 @@ const formulaDeGolpe = (v: TalentVar, planos: string[] = [], bonos: string[] = [
    * por completo.
    */
   const base = v.terms?.length
-    ? `(${v.terms.map((t) => `${STAT_FORMULA[t.stat]} * ctx_${idDeParam(v, t.param)}`).join(' + ')})`
-    : `${STAT_FORMULA[v.scaling]} * ctx_${v.id}`;
+    ? `(${v.terms.map((t) => `${statDeEscalado(t.stat)} * ctx_${idDeParam(v, t.param)}`).join(' + ')})`
+    : `${statDeEscalado(v.scaling)} * ctx_${v.id}`;
   const conPlanos = planos.length ? `(${base} + ${planos.join(' + ')})` : base
   /**
    * Los `bonos` (un `dmgBonus` como el de la A2 de Alhaitham) van DENTRO del factor de
@@ -88,8 +106,8 @@ const formulaDeGolpe = (v: TalentVar, planos: string[] = [], bonos: string[] = [
    * junto a los de elemento y habilidad, que es donde el juego los suma.
    */
   const bonoDeDano = bonos.length
-    ? `(${dmgBonusFormula(v.element, v.ability)}) + ${bonos.join(' + ')}`
-    : dmgBonusFormula(v.element, v.ability)
+    ? `(${dmgBonusFormula(v.element, v.ability, conBono, stats)}) + ${bonos.join(' + ')}`
+    : dmgBonusFormula(v.element, v.ability, conBono, stats)
   return `${conPlanos} * critMult * (1 + (${bonoDeDano})/100) * enemyDefMult * enemyResMult`
 };
 
@@ -180,9 +198,13 @@ function aplicaA(abilities: string[], v: TalentVar): boolean {
  *
  * FILTRO POR `requires`
  * ---------------------
- * Una pasiva A4 solo existe si el personaje tiene ascension 4 o mas; una C2, si tiene
- * la constelacion. Declarar el efecto y aplicarlo siempre daria numeros altos en
- * builds que no deberian tenerlo, sin ningun error.
+ * Una pasiva A4 solo existe si el personaje tiene fase 4 o mas; una C2, si tiene el
+ * rango. Declarar el efecto y aplicarlo siempre daria numeros altos en builds que no
+ * deberian tenerlo, sin ningun error.
+ *
+ * EL FILTRO ES EL MISMO DEL MOTOR. Antes era una tercera copia, y la unica que
+ * cableaba los nombres: leia `perfil.base.ascension` directo, asi que la clave que la
+ * plantilla declara (`phaseKey`) no servia aqui. Ahora es `requisitosCumplidos`.
  */
 function efectosDePerfil(
   template: GameTemplate,
@@ -194,14 +216,20 @@ function efectosDePerfil(
   if (!declaradas?.length) return [];
 
   const perfil = template.baseProfiles.find((p) => p.id === profileId);
-  const ascension = Number(perfil?.base?.ascension ?? 0);
-  const constelacion = Number(perfil?.base?.constellation ?? 0);
+  /**
+   * Los valores de la base del perfil y los del contexto con sus valores POR
+   * DEFECTO: aqui solo se generan formulas, y una condicion de la busqueda todavia
+   * no esta elegida. Lo que importa es que la clave exista y no sea 0.
+   */
+  const valores = valoresDeRequisitos(perfil?.base ?? {}, {
+    phaseKey: phaseKeyOf(template.leveling),
+    constellationKey: constellationKeyOf(template.leveling),
+    contexto: contextDefaults(template.context),
+  });
 
   const out: { formula: string; abilities?: string[] }[] = [];
   for (const declarada of declaradas) {
-    const req = declarada.requires;
-    if (req?.ascension !== undefined && ascension < req.ascension) continue;
-    if (req?.constellation !== undefined && constelacion < req.constellation) continue;
+    if (!requisitosCumplidos(declarada.requires, valores)) continue;
     out.push(...extraer(declarada));
   }
   return out;
@@ -242,6 +270,20 @@ export function hitObjectivesOf(
    * numero y el orden respecto al critico.
    */
   bonos: { formula: string; abilities?: string[] }[] = [],
+  /**
+   * Habilidades con bono de dano propio, tal como las declara la plantilla
+   * (`talentVars.abilitiesWithBonus`). Sin declararlas, las de siempre.
+   */
+  abilitiesWithBonus?: readonly string[],
+  /**
+   * Las estadisticas que la plantilla DECLARA (`template.stats`).
+   *
+   * El bono de dano del golpe se escribe con esta lista delante: un termino cuyo stat
+   * no existe no se emite, porque el motor valida las formulas al compilar y un
+   * nombre de mas tumba la plantilla entera. Sin pasar la lista no se filtra, que es
+   * el comportamiento de siempre.
+   */
+  stats?: ReadonlySet<string>,
 ): ObjectiveDef[] {
   if (!variables?.length || !profileId) return [];
 
@@ -277,7 +319,7 @@ export function hitObjectivesOf(
     const aplicables = planos.filter((p) => !p.abilities?.length || aplicaA(p.abilities, v));
     const bonosAplicables = bonos.filter((b) => !b.abilities?.length || aplicaA(b.abilities, v));
     return {
-      id: `hit_${v.id}`,
+      id: idDeObjetivoDeGolpe(v),
       name: nombreDeGolpe(v),
       description: v.label,
       kind: 'nonlinear' as const,
@@ -292,6 +334,8 @@ export function hitObjectivesOf(
         v,
         aplicables.map((p) => p.formula),
         bonosAplicables.map((b) => b.formula),
+        abilitiesWithBonus,
+        stats,
       ),
       scope: { profiles: [profileId] },
     };
@@ -329,7 +373,14 @@ export function withHitObjectives(
    */
   const planos = planosDePerfil(template, profileId);
   const bonos = bonosDePerfil(template, profileId);
-  const generados = hitObjectivesOf(variables, profileId, planos, bonos);
+  /** Las habilidades con bono propio las declara la plantilla; sin ella, las de siempre. */
+  const conBono = template.talentVars?.abilitiesWithBonus;
+  /**
+   * Las estadisticas que la plantilla declara. La formula del golpe no puede nombrar
+   * ninguna que no exista: `allDmg_` en un juego sin ese stat es una formula rota.
+   */
+  const stats = new Set((template.stats ?? []).map((s) => s.id));
+  const generados = hitObjectivesOf(variables, profileId, planos, bonos, conBono, stats);
   if (generados.length === 0) return template;
 
   /** Si ya estan puestos (mismo personaje), no se duplican al re-renderizar. */
