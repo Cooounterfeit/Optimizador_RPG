@@ -281,9 +281,20 @@ describe('el filtro de `requires` no cablea los nombres', () => {
  * es justo lo que se rompe si alguien pasa `undefined` de mas.
  */
 describe('withHitObjectives: `talentVars.abilitiesWithBonus`', () => {
+  /**
+   * La plantilla declara los stats del bono. Antes no hacia falta porque la formula
+   * los nombraba a ciegas; ahora solo se nombra lo que existe (ver el bloque de mas
+   * abajo), asi que un fixture sin `stats` no veria ningun termino y esta prueba
+   * mediria el filtro en vez de la regla de `abilitiesWithBonus`.
+   */
   const conBono = (abilitiesWithBonus?: string[]): GameTemplate =>
     ({
       ...plantilla(),
+      stats: ['allDmg_', 'physical_dmg_', 'cryo_dmg_', 'dmg_normal_', 'dmg_burst_'].map((id) => ({
+        id,
+        name: id,
+        unit: 'percent',
+      })),
       talentVars: {
         dataset: 'talents',
         levelContext: 'talent_level',
@@ -320,6 +331,61 @@ describe('withHitObjectives: `talentVars.abilitiesWithBonus`', () => {
     const f = formulas(conBono([]));
     expect(f.normal).not.toContain('dmg_normal_');
     expect(f.burst).not.toContain('dmg_burst_');
+  });
+});
+
+/**
+ * EL GOLPE NO NOMBRA STATS QUE LA PLANTILLA NO DECLARA.
+ *
+ * La formula del golpe se compila en el motor, asi que un nombre de mas no da un
+ * numero raro: tumba la plantilla entera. Un juego sin `allDmg_` ni bonos por
+ * elemento recibia `allDmg_ + (physical_dmg_ + base_physical_dmg_) + dmg_normal_`,
+ * o sea tres estadisticas que no existen, y el jugador veia "variable desconocida"
+ * en un juego que nunca las escribio.
+ *
+ * Con los stats declarados la formula es EXACTAMENTE la de siempre: por eso la
+ * primera prueba fija la cadena entera del golpe.
+ */
+describe('el golpe solo nombra los stats que la plantilla declara', () => {
+  /** Las estadisticas de las plantillas publicadas: el golpe se sirve de todas. */
+  const conStats = (ids: string[]): GameTemplate =>
+    ({
+      ...plantilla(),
+      stats: ids.map((id) => ({ id, name: id, unit: 'percent' })),
+    }) as unknown as GameTemplate;
+
+  const PUBLICADAS = ['allDmg_', 'physical_dmg_', 'cryo_dmg_', 'dmg_normal_', 'dmg_burst_', 'critRate_'];
+
+  it('con los stats declarados, la formula es la de siempre', () => {
+    const out = withHitObjectives(conStats(PUBLICADAS), vars, 'Ayaka');
+    const normal = out.objectives.find((o) => o.id === 'hit_t_normal_param1');
+    const burst = out.objectives.find((o) => o.id === 'hit_t_burst_param1');
+    expect(normal?.formula).toBe(
+      'totalAtk * ctx_t_normal_param1 * critMult * (1 + (allDmg_ + (physical_dmg_ + base_physical_dmg_) + dmg_normal_)/100) * enemyDefMult * enemyResMult',
+    );
+    expect(burst?.formula).toBe(
+      'totalAtk * ctx_t_burst_param1 * critMult * (1 + (allDmg_ + (cryo_dmg_ + base_cryo_dmg_) + dmg_burst_)/100) * enemyDefMult * enemyResMult',
+    );
+  });
+
+  /** Plantilla minima: `stats` vacio, sin `sel_*` ni bonos de ningun tipo. */
+  it('una plantilla sin esos stats no los nombra y el bono es 0', () => {
+    const out = withHitObjectives(conStats([]), vars, 'Ayaka');
+    for (const o of out.objectives) {
+      expect(o.formula, o.id).not.toContain('allDmg_');
+      expect(o.formula, o.id).not.toContain('physical_dmg_');
+      expect(o.formula, o.id).not.toContain('cryo_dmg_');
+      expect(o.formula, o.id).not.toContain('dmg_normal_');
+      expect(o.formula, o.id).not.toContain('dmg_burst_');
+      expect(o.formula, o.id).toContain('(1 + (0)/100)');
+    }
+  });
+
+  /** Un golpe sin elemento no recibe bono de elemento ni aunque el stat exista. */
+  it('sin elemento, el bono general y el de la habilidad siguen entrando', () => {
+    const sinElemento: TalentVar[] = [{ ...vars[0], element: '' }];
+    const [normal] = hitObjectivesOf(sinElemento, 'Ayaka', [], [], undefined, new Set(['allDmg_', 'dmg_normal_']));
+    expect(normal.formula).toContain('(allDmg_ + dmg_normal_)');
   });
 });
 

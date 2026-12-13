@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
-import { dmgBonusFormula, hitElement, tieneGolpesFisicos } from './hit-element.js';
+import {
+  SIN_ELEMENTO,
+  bonusStatDe,
+  dmgBonusFormula,
+  elementoDelPerfil,
+  hitElement,
+  tieneGolpesFisicos,
+} from './hit-element.js';
 
 /**
  * De qué elemento es cada golpe.
@@ -78,10 +85,22 @@ describe('hitElement: la regla del juego', () => {
     expect(hitElement('normal', ayaka, 'physical')).toBe('physical');
   });
 
-  /** Un perfil sin flags no puede romper: cae a fisico. */
-  it('sin base no rompe', () => {
-    expect(hitElement('normal', undefined)).toBe('physical');
-    expect(hitElement('burst', {})).toBe('physical');
+  /**
+   * UN PERFIL SIN FLAGS NO TIENE ELEMENTO, Y NO SE INVENTA UNO.
+   *
+   * Antes esto devolvia `'physical'` porque el centinela se llamaba asi, y como el
+   * stat del bono se construye con `<clave>_dmg_`, el golpe acababa nombrando
+   * `physical_dmg_`: un stat que la plantilla de ese juego puede no declarar. Ahora
+   * el elemento es DESCONOCIDO (`SIN_ELEMENTO`) y el bono de elemento no se emite.
+   */
+  it('sin flags, el golpe elemental no tiene elemento', () => {
+    expect(hitElement('burst', {})).toBe(SIN_ELEMENTO);
+    expect(hitElement('normal', undefined), 'un no elemental si tiene su clave').toBe('physical');
+  });
+  /** El centinela NO es un nombre de stat: no puede construir un `_dmg_`. */
+  it('SIN_ELEMENTO no nombra ningun stat', () => {
+    expect(SIN_ELEMENTO).toBe('');
+    expect(bonusStatDe(SIN_ELEMENTO)).toBe(SIN_ELEMENTO);
   });
 });
 
@@ -109,6 +128,46 @@ describe('dmgBonusFormula', () => {
   /** Para una habilidad sin bono propio no se inventa un termino. */
   it('sin bono del tipo, solo el elemental (con sus dos mitades)', () => {
     expect(dmgBonusFormula('pyro', 'otra')).toBe('allDmg_ + (pyro_dmg_ + base_pyro_dmg_)');
+  });
+});
+
+/**
+ * EL BONO SOLO NOMBRA STATS QUE LA PLANTILLA DECLARA.
+ *
+ * La formula del golpe se compila en el motor, asi que nombrar un stat inexistente
+ * no da un numero raro: tumba la plantilla entera. Un juego sin `allDmg_` recibia
+ * `allDmg_ + (_dmg_ + base__dmg_)`, y el jugador veia "variable desconocida" en un
+ * juego que no habia escrito esa variable jamas.
+ */
+describe('el bono de dano solo nombra lo que la plantilla declara', () => {
+  /** Las estadisticas de las plantillas publicadas, de las que el golpe se sirve. */
+  const STATS_DECLARADOS = new Set(['allDmg_', 'physical_dmg_', 'cryo_dmg_', 'dmg_normal_', 'dmg_burst_']);
+
+  it('con los stats declarados, la formula de siempre', () => {
+    expect(dmgBonusFormula('cryo', 'burst', undefined, STATS_DECLARADOS)).toBe(
+      'allDmg_ + (cryo_dmg_ + base_cryo_dmg_) + dmg_burst_',
+    );
+    expect(dmgBonusFormula('physical', 'normal', undefined, STATS_DECLARADOS)).toBe(
+      'allDmg_ + (physical_dmg_ + base_physical_dmg_) + dmg_normal_',
+    );
+  });
+
+  /** Un juego sin `allDmg_` ni bonos por elemento ni por golpe: el bono es 0. */
+  it('sin ninguno de los stats, el bono es cero y no nombra nada', () => {
+    expect(dmgBonusFormula('physical', 'normal', undefined, new Set<string>())).toBe('0');
+    expect(dmgBonusFormula(SIN_ELEMENTO, 'normal', undefined, new Set<string>())).toBe('0');
+  });
+
+  it('el termino que falta se cae solo, los demas siguen', () => {
+    expect(dmgBonusFormula('cryo', 'burst', undefined, new Set(['allDmg_']))).toBe('allDmg_');
+    expect(dmgBonusFormula('cryo', 'burst', undefined, new Set(['cryo_dmg_', 'dmg_burst_']))).toBe(
+      '(cryo_dmg_ + base_cryo_dmg_) + dmg_burst_',
+    );
+  });
+
+  /** Un golpe sin elemento no recibe el bono de ninguno. */
+  it('sin elemento no hay termino de elemento', () => {
+    expect(dmgBonusFormula(SIN_ELEMENTO, 'burst', undefined, STATS_DECLARADOS)).toBe('allDmg_ + dmg_burst_');
   });
 });
 
@@ -159,10 +218,10 @@ describe('listas de habilidades declaradas por la plantilla', () => {
  *
  * La plantilla publicada NO lleva `base`: los flags `sel_*` y `wt_*` viven en
  * `characters.json` y se hidratan al cargar. Si alguien pasa el perfil crudo, los
- * flags son `undefined`, `elementoDelPerfil` devuelve `null`, y TODOS los golpes
- * salen fisicos. No hay error: hay 1.798 objetivos con el bono equivocado.
+ * flags son `undefined`, `elementoDelPerfil` devuelve `null` y el golpe ELEMENTAL
+ * se queda sin elemento: no hay error, hay 1.798 objetivos con el bono de menos.
  *
- * Estos dos casos fijan la diferencia para que no vuelva a pasar sin que se note.
+ * Estos casos fijan la diferencia para que no vuelva a pasar sin que se note.
  */
 describe('plantilla cruda vs hidratada', () => {
   /** Perfil como lo publica la plantilla: sin `base`. */
@@ -171,8 +230,10 @@ describe('plantilla cruda vs hidratada', () => {
   /** Perfil hidratado desde el dataset: con flags. */
   const hidratado = { ...crudo, base: eula };
 
-  it('sin `base`, todo sale fisico (el fallo)', () => {
-    expect(hitElement('burst', (crudo as { base?: Record<string, number> }).base)).toBe('physical');
+  it('sin `base`, el golpe elemental se queda sin elemento (el fallo)', () => {
+    expect(hitElement('burst', (crudo as { base?: Record<string, number> }).base)).toBe(SIN_ELEMENTO);
+    /** Y `elementoDelPerfil` lo dice con `null`, que es lo que prueba que no se inventa. */
+    expect(elementoDelPerfil(undefined)).toBeNull();
   });
 
   it('con `base`, el burst es criogenico (lo correcto)', () => {
@@ -185,3 +246,4 @@ describe('plantilla cruda vs hidratada', () => {
     expect(hitElement('normal', klee, null, FLAGS_SIEMPRE_ELEMENTAL)).toBe('pyro');
   });
 });
+

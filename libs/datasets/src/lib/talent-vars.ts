@@ -31,6 +31,7 @@ import {
   resolveScaling,
   scalingFromAbility,
   terminosDeTemplate,
+  type EstadisticaDeEscalado,
   type ScalingStat,
   type StatScalingConfig,
 } from './talent-scaling.js';
@@ -76,6 +77,11 @@ export interface TalentVarsRule {
   /** Habilidades con stat de bono de dano propio (`dmg_<habilidad>_`). */
   abilitiesWithBonus?: string[];
   /**
+   * Clave del elemento de los golpes NO elementales (`physical` en las plantillas
+   * publicadas). Sin declararla se usa la de siempre.
+   */
+  physicalElement?: string;
+  /**
    * Nombres que son golpe aunque no digan "DMG" (`Aimed Shot`, `DoT`, ...).
    *
    * Sin esto, esos parametros generan variable pero NO aparecen en el selector de
@@ -101,8 +107,12 @@ export interface TalentVar {
    *
    * Se resuelve al generar la variable, no al usarla: el objetivo necesita
    * `totalHp` o `totalAtk` y adivinarlo despues obligaria a releer el dataset.
+   *
+   * Es TEXTO LIBRE: los cuatro nombres clasicos (`atk`, `hp`, `def`, `em`) los
+   * infiere el texto del dataset y se traducen a su total; el autor puede declarar
+   * cualquier id de su plantilla (`totalHp`, `fuerza`) en `statScaling`.
    */
-  scaling: ScalingStat;
+  scaling: EstadisticaDeEscalado;
   /**
    * TODOS los sumandos del golpe, cuando escala con mas de un stat.
    *
@@ -256,6 +266,7 @@ export function talentVarsOf(
           infusion,
           opciones.alwaysElemental,
           regla.physicalAbilities,
+          regla.physicalElement,
         ),
       });
     }

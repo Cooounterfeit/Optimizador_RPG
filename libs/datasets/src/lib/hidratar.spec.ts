@@ -196,4 +196,35 @@ describe('hidratarPerfiles', () => {
     /** `curve_hp` es el NOMBRE de la curva, no un stat: no entra en `base`. */
     expect(template.baseProfiles[0].base).toEqual({ hp: 1191.65 });
   });
+
+  /**
+   * EL NIVEL DE TALENTO TAMBIEN ES DEL JUGADOR, Y SU CLAVE LA DECLARA LA PLANTILLA.
+   *
+   * Los tres nombres (`talent_auto`, `talent_skill`, `talent_burst`) eran literales
+   * de `hidratar.ts`. Una plantilla que llame de otra forma a esos niveles veia el
+   * valor del catalogo (siempre el minimo) pisar el de la ficha, sin ningun error.
+   */
+  it('respeta el nivel de talento con las claves que declara la plantilla', () => {
+    const { template } = hidratarPerfiles(
+      {
+        gameId: 'prueba',
+        talentVars: { talentLevelKeys: ['nivel_arma'] },
+        baseProfiles: [{ id: 'Furina', name: 'Furina', base: { nivel_arma: 9, hp: 10 } }],
+      },
+      dataset([{ name: 'Furina', base: { nivel_arma: 1, hp: 1191.65 } }]),
+    );
+    expect(template.baseProfiles[0].base).toEqual({ nivel_arma: 9, hp: 1191.65 });
+  });
+
+  /** Sin declararlas, los tres nombres de siempre siguen siendo del jugador. */
+  it('sin declarar claves, los talentos de siempre siguen siendo del jugador', () => {
+    const { template } = hidratarPerfiles(
+      {
+        gameId: 'prueba',
+        baseProfiles: [{ id: 'Furina', name: 'Furina', base: { talent_auto: 8, hp: 10 } }],
+      },
+      dataset([{ name: 'Furina', base: { talent_auto: 1, hp: 1191.65 } }]),
+    );
+    expect(template.baseProfiles[0].base).toEqual({ talent_auto: 8, hp: 1191.65 });
+  });
 });

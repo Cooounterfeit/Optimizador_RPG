@@ -62,8 +62,18 @@ export interface Efecto {
    * Solo `flatDamage`: fraccion del HP maximo que se suma al golpe.
    *
    * 0.0139 = 1,39 %, la A4 de Zhongli.
+   *
+   * @deprecated Usa `scaleStat` + `scalePct`. Se sigue leyendo y se normaliza a
+   * `{ scaleStat: 'totalHp', scalePct }` en `escalaPlanaDe`.
    */
   hpScalePct?: number;
+  /**
+   * Solo `flatDamage`: cuanto del stat declarado se suma al golpe.
+   *
+   * Va con `scaleStat`. La A4 de Zhongli: `{ scaleStat: 'totalHp', scalePct: 0.0139 }`
+   * produce `0.0139 * totalHp`, el mismo termino que antes escribia el modulo a mano.
+   */
+  scalePct?: number;
   /**
    * Solo `resShred`: cuanto baja la resistencia enemiga, en puntos de porcentaje.
    *
@@ -72,7 +82,8 @@ export interface Efecto {
    */
   resShredPct?: number;
   /**
-   * Solo para `dmgBonus`: estadistica de la que cuelga el bono (`eleMas`, `def`...).
+   * El stat del que cuelga el efecto: `dmgBonus` (obligatorio) y `flatDamage`
+   * (obligatorio salvo por el nombre viejo `hpScalePct`).
    *
    * Se nombra la estadistica BASE, no el total derivado: el termino que se escribe es
    * `min(0.1 * eleMas, 100)` y `eleMas` ya incluye lo que aporta el equipo.
@@ -123,6 +134,53 @@ export type DeclaradasConfig = Record<string, HabilidadDeclarada[]>;
  */
 export const DECLARADAS: DeclaradasConfig = {};
 
+/**
+ * El stat del que cuelga un `flatDamage` cuando la declaracion usa el nombre viejo
+ * `hpScalePct`.
+ *
+ * ES UN DEFECTO, NO UNA REGLA: `totalHp` es el derivado de las plantillas ya
+ * publicadas. La forma nueva dice el stat a proposito (`scaleStat` + `scalePct`) y
+ * no pasa por aqui.
+ */
+export const SCALE_STAT_POR_DEFECTO = 'totalHp';
+
+/** El par `{ scaleStat, scalePct }` de un efecto plano, con doble lectura. */
+export interface EscalaPlana {
+  /** Stat o derivado de la plantilla del que cuelga el dano. */
+  scaleStat: string;
+  /** Cuanto se suma, en las unidades de ese stat (fraccion). */
+  scalePct: number;
+}
+
+/**
+ * La escala de un `flatDamage`, leyendo las DOS formas.
+ *
+ * POR QUE HACE FALTA
+ * ------------------
+ * Un solo efecto plano se puede escribir de dos maneras:
+ *
+ *   { kind: 'flatDamage', hpScalePct: 0.0139 }                        <- vieja
+ *   { kind: 'flatDamage', scaleStat: 'totalHp', scalePct: 0.0139 }    <- nueva
+ *
+ * La vieja sigue valiendo (es lo que traen las plantillas publicadas) y se
+ * normaliza a la nueva con `totalHp`, que es el stat que el modulo escribia a mano
+ * antes. Asi el mismo efecto produce EXACTAMENTE la misma formula por los dos
+ * caminos, y ninguna plantilla guardada se queda sin su dano plano.
+ *
+ * Devuelve `null` si el efecto no es plano o si no declara ninguna de las dos
+ * formas: eso es un error de la declaracion y lo dice `revisarDeclaradas`.
+ */
+export function escalaPlanaDe(e: Efecto): EscalaPlana | null {
+  if (e.kind !== 'flatDamage') return null;
+  if (e.scaleStat && Number.isFinite(e.scalePct)) {
+    return { scaleStat: e.scaleStat, scalePct: e.scalePct as number };
+  }
+  if (Number.isFinite(e.hpScalePct)) {
+    return { scaleStat: SCALE_STAT_POR_DEFECTO, scalePct: e.hpScalePct as number };
+  }
+  return null;
+}
+
 /** Lo que se puede comprobar de una configuracion declarada. */
 export function revisarDeclaradas(
   config: DeclaradasConfig,
@@ -159,8 +217,23 @@ export function revisarDeclaradas(
          * tipo de efecto nuevo. Se listan los tres explicitamente.
          */
         if (e.kind === 'flatDamage') {
-          if (!Number.isFinite(e.hpScalePct)) {
-            avisos.push(`${perfil}.${h.id}: efecto plano sin \`hpScalePct\``);
+          /**
+           * El stat del que cuelga el dano plano tiene que EXISTIR.
+           *
+           * Sin esta comprobacion, un `flatDamage` que nombra un derivado
+           * inexistente (`totalHp` en una plantilla cuyo derivado se llama `hpMax`)
+           * pasaba el validador y emitia una formula rota: el fallo aparecia al
+           * calcular, con un "variable desconocida" que parece un error del motor.
+           */
+          const escala = escalaPlanaDe(e);
+          if (!escala) {
+            avisos.push(
+              `${perfil}.${h.id}: efecto plano sin \`scalePct\` (ni el nombre viejo \`hpScalePct\`)`,
+            );
+          } else if (!statsValidas.has(escala.scaleStat) && !derivadosValidos.has(escala.scaleStat)) {
+            avisos.push(
+              `${perfil}.${h.id}: \`scaleStat\` "${escala.scaleStat}" no es un stat ni un derivado de la plantilla`,
+            );
           }
           continue;
         }
@@ -275,19 +348,27 @@ export function resShredDe(declaradas: HabilidadDeclarada[] | undefined): number
  * que no se puede precalcular aqui. Se devuelve `0.0139 * totalHp` y el motor lo
  * evalua en su contexto.
  *
- * `stat` dice de que estadistica cuelga. Hoy solo hace falta `hp`, pero el campo se
- * llama `hpScalePct` por el caso real; si aparece otro stat se anade un `stat` al
- * esquema en vez de interpretar el nombre.
+ * EL STAT LO DECLARA EL EFECTO (`scaleStat`), NO ESTE MODULO
+ * ---------------------------------------------------------
+ * Antes el termino se escribia a mano con `totalHp` dentro: una plantilla cuyo
+ * derivado se llamara de otra forma (`hpMax`) emitia `0.0139 * totalHp`, una formula
+ * que no compila. Ahora sale de lo declarado, y el nombre viejo `hpScalePct` se
+ * normaliza a `{ scaleStat: 'totalHp', scalePct }` (ver `escalaPlanaDe`), asi que la
+ * formula de las plantillas publicadas es exactamente la de siempre.
  */
 export function terminosPlanosDe(
   h: HabilidadDeclarada,
 ): { formula: string; abilities?: string[] }[] {
-  return (h.effects ?? [])
-    .filter((e) => e.kind === 'flatDamage' && typeof e.hpScalePct === 'number')
-    .map((e) => ({
-      formula: `${e.conditional ? `cond_${e.conditional} * ` : ''}${e.hpScalePct} * totalHp`,
+  const out: { formula: string; abilities?: string[] }[] = [];
+  for (const e of h.effects ?? []) {
+    const escala = escalaPlanaDe(e);
+    if (!escala) continue;
+    out.push({
+      formula: `${e.conditional ? `cond_${e.conditional} * ` : ''}${escala.scalePct} * ${escala.scaleStat}`,
       ...(e.abilities?.length ? { abilities: e.abilities } : {}),
-    }));
+    });
+  }
+  return out;
 }
 
 /**

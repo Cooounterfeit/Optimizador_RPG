@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-import { GameTemplateSchema } from './game-template.js';
+import {
+  GameTemplateSchema,
+  physicalElementOf,
+  statDeEscalado,
+  talentLevelKeysOf,
+} from './game-template.js';
 import { ItemSchema } from './item.js';
 
 const minimalTemplate = () => ({
@@ -138,6 +143,97 @@ describe('GameTemplateSchema', () => {
     });
 
     expect(result.success).toBe(false);
+  });
+});
+
+/**
+ * EL CONTRATO NO CIERRA LISTAS DE UN JUEGO CONCRETO.
+ *
+ * Tres campos tenian el vocabulario de un juego dentro del esquema: los cuatro
+ * stats de escalado, las tres claves de nivel de talento y el elemento de los
+ * golpes no elementales. Un juego con otros nombres no podia declararlos.
+ */
+describe('GameTemplateSchema: los datos que aporta el juego', () => {
+  it('acepta cualquier stat de escalado, no solo los cuatro de siempre', () => {
+    const parsed = GameTemplateSchema.parse({
+      ...minimalTemplate(),
+      statScaling: { base: { normal: 'fuerza', burst: 'totalHp' } },
+    });
+    expect(parsed.statScaling?.base?.normal).toBe('fuerza');
+  });
+
+  it('el escalado sigue exigiendo un nombre', () => {
+    const result = GameTemplateSchema.safeParse({
+      ...minimalTemplate(),
+      statScaling: { base: { normal: '' } },
+    });
+    expect(result.success).toBe(false);
+  });
+
+  /** Las dos formas del dano plano: la vieja (`hpScalePct`) y la nueva. */
+  it('acepta un `flatDamage` con `hpScalePct` y con `scaleStat` + `scalePct`', () => {
+    const vieja = GameTemplateSchema.safeParse({
+      ...minimalTemplate(),
+      declaradas: { base: [{ id: 'a4', name: 'A4', effects: [{ kind: 'flatDamage', hpScalePct: 0.0139 }] }] },
+    });
+    expect(vieja.success).toBe(true);
+
+    const nueva = GameTemplateSchema.safeParse({
+      ...minimalTemplate(),
+      declaradas: {
+        base: [
+          {
+            id: 'a4',
+            name: 'A4',
+            effects: [{ kind: 'flatDamage', scaleStat: 'vidaMax', scalePct: 0.0139 }],
+          },
+        ],
+      },
+    });
+    expect(nueva.success).toBe(true);
+  });
+
+  it('rechaza un `flatDamage` sin ninguna de las dos formas', () => {
+    const result = GameTemplateSchema.safeParse({
+      ...minimalTemplate(),
+      declaradas: { base: [{ id: 'a4', name: 'A4', effects: [{ kind: 'flatDamage' }] }] },
+    });
+    expect(result.success).toBe(false);
+  });
+
+  it('acepta las claves del jugador y el elemento no elemental declarados', () => {
+    const parsed = GameTemplateSchema.parse({
+      ...minimalTemplate(),
+      talentVars: {
+        dataset: 'talents',
+        levelContext: 'nivel',
+        abilities: ['golpe'],
+        prefix: 't',
+        physicalElement: 'fisico',
+        talentLevelKeys: ['nivel_golpe'],
+      },
+    });
+    expect(physicalElementOf(parsed.talentVars)).toBe('fisico');
+    expect(talentLevelKeysOf(parsed.talentVars)).toEqual(['nivel_golpe']);
+  });
+
+  /** Sin declararlos, los defectos de las plantillas publicadas. */
+  it('sin declararlos, los valores de siempre', () => {
+    expect(physicalElementOf(undefined)).toBe('physical');
+    expect(talentLevelKeysOf(undefined)).toEqual(['talent_auto', 'talent_skill', 'talent_burst']);
+  });
+
+  /**
+   * Los cuatro nombres de escalado siguen significando lo mismo: se traducen a su
+   * total. Cualquier otro id se usa tal cual, que es lo que el autor declaro.
+   */
+  it('`statDeEscalado` traduce los cuatro de siempre y deja el resto igual', () => {
+    expect(statDeEscalado('atk')).toBe('totalAtk');
+    expect(statDeEscalado('hp')).toBe('totalHp');
+    expect(statDeEscalado('def')).toBe('totalDef');
+    expect(statDeEscalado('em')).toBe('emTotal');
+    expect(statDeEscalado('totalHp')).toBe('totalHp');
+    expect(statDeEscalado('fuerza')).toBe('fuerza');
   });
 });
 

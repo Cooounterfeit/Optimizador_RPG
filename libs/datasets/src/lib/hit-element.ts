@@ -22,16 +22,40 @@
  *   `<clave>_dmg_`  el stat del bono de dano de ese elemento
  *   `wt_<algo>`     los flags de tipo de arma
  *
- * Si un juego no declara `sel_*`, todos los golpes son fisicos y todo sigue funcionando.
+ * Si un juego no declara `sel_*`, el elemento de sus golpes elementales es
+ * DESCONOCIDO y el termino del elemento no se emite: no se inventa un bono.
  */
 
-/** La ausencia de elemento. Un golpe fisico no tiene bono elemental. */
-export const SIN_ELEMENTO = 'physical';
+import { PHYSICAL_ELEMENT_POR_DEFECTO } from '@zenith/shared-types';
+
+/**
+ * La ausencia de elemento: un golpe al que no le toca bono de elemento.
+ *
+ * NO ES UN NOMBRE DE STAT. Antes valia `'physical'`, y como el stat del bono se
+ * construye con `<clave>_dmg_`, un juego sin elementos emitia `physical_dmg_` en
+ * todas sus formulas: un stat que su plantilla no declara y que rompe el calculo.
+ * Una cadena vacia no construye ningun stat, asi que no hay nada que emitir.
+ */
+export const SIN_ELEMENTO = '';
+
+/**
+ * La clave del elemento de los golpes que NO son elementales.
+ *
+ * Es un DEFECTO, no una regla: la plantilla lo declara en
+ * `talentVars.physicalElement`. Sin declararlo se usa el de las plantillas
+ * publicadas, para que sus numeros no se muevan.
+ */
+export const ELEMENTO_FISICO_POR_DEFECTO = PHYSICAL_ELEMENT_POR_DEFECTO;
 
 const PREFIJO_SEL = 'sel_';
 
-/** El stat del bono de dano de una clave de elemento. Derivado, no una tabla. */
-export const bonusStatDe = (clave: string): string => `${clave}_dmg_`;
+/**
+ * El stat del bono de dano de una clave de elemento. Derivado, no una tabla.
+ *
+ * Sin clave no hay stat: el centinela `SIN_ELEMENTO` no puede producir un
+ * `_dmg_` que ninguna plantilla declara.
+ */
+export const bonusStatDe = (clave: string): string => (clave ? `${clave}_dmg_` : SIN_ELEMENTO);
 
 /**
  * Habilidades cuyos golpes son fisicos por defecto.
@@ -47,15 +71,28 @@ export const HABILIDADES_FISICAS_POR_DEFECTO: readonly string[] = ['normal', 'ch
  * La clave de elemento que el perfil declara con sus flags `sel_<clave>`.
  *
  * Se leen los flags del propio perfil, asi que no hace falta saber que elementos existen.
- * Si hay varias, gana la primera que no sea la ausencia de elemento: el elemento del
- * personaje es uno solo, y el dataset que traiga dos es el defecto que este modulo arregla.
+ * Si hay varias, gana la primera que no sea la de los golpes NO elementales: el
+ * elemento del personaje es uno solo, y el dataset que traiga dos es el defecto que
+ * este modulo arregla.
+ *
+ * QUE CLAVE ES LA NO ELEMENTAL LO DICE LA PLANTILLA
+ * ------------------------------------------------
+ * Antes se saltaba el literal `'physical'`; ahora se salta la clave que declara la
+ * plantilla (`talentVars.physicalElement`) y que se pasa aqui. Asi un juego que
+ * llame `fisico` a su dano no elemental no tiene que ver su nombre en el motor.
+ *
+ * Sin flags devuelve `null`: el elemento es DESCONOCIDO, no fisico.
  */
-export function elementoDelPerfil(base: Record<string, number> | undefined): string | null {
+export function elementoDelPerfil(
+  base: Record<string, number> | undefined,
+  /** Clave del elemento de los golpes no elementales, segun la plantilla. */
+  elementoFisico: string = ELEMENTO_FISICO_POR_DEFECTO,
+): string | null {
   const b = base ?? {};
   for (const clave of Object.keys(b)) {
     if (!clave.startsWith(PREFIJO_SEL) || b[clave] !== 1) continue;
     const elemento = clave.slice(PREFIJO_SEL.length);
-    if (elemento === SIN_ELEMENTO) continue;
+    if (elemento === elementoFisico) continue;
     return elemento;
   }
   return null;
@@ -91,6 +128,13 @@ const pegaSiempreElemental = (
  *
  * La infusion manda sobre todo lo demas: es exactamente lo que hace, convertir en
  * elemental lo que seria fisico.
+ *
+ * DOS RESULTADOS, NO UNO
+ * ----------------------
+ * `SIN_ELEMENTO` (`''`) significa "a este golpe no le toca bono de elemento": ni un
+ * stat inventado ni el de otro juego. Es lo que devuelve un perfil del que no se
+ * sabe el elemento (sin flags `sel_*`, o con la plantilla cruda sin hidratar), y
+ * `dmgBonusFormula` lo traduce a "sin termino de elemento".
  */
 export function hitElement(
   habilidad: string,
@@ -99,14 +143,23 @@ export function hitElement(
   siempreElemental?: readonly string[],
   /** Las que la plantilla declara fisicas (`talentVars.physicalAbilities`). */
   fisicas: readonly string[] = HABILIDADES_FISICAS_POR_DEFECTO,
+  /** El elemento de los golpes no elementales, segun la plantilla. */
+  elementoFisico: string = ELEMENTO_FISICO_POR_DEFECTO,
 ): string {
   if (infusion && infusion !== SIN_ELEMENTO) return infusion;
 
-  if (pegaSiempreElemental(base, siempreElemental)) return elementoDelPerfil(base) ?? SIN_ELEMENTO;
+  if (pegaSiempreElemental(base, siempreElemental)) {
+    return elementoDelPerfil(base, elementoFisico) ?? SIN_ELEMENTO;
+  }
 
-  if (fisicas.includes(habilidad)) return SIN_ELEMENTO;
+  /**
+   * Un golpe declarado NO elemental usa la clave de la plantilla: es su tipo de
+   * dano, no un hueco. Los elementales, en cambio, no se inventan: sin `sel_*` no
+   * hay elemento que valga.
+   */
+  if (fisicas.includes(habilidad)) return elementoFisico;
 
-  return elementoDelPerfil(base) ?? SIN_ELEMENTO;
+  return elementoDelPerfil(base, elementoFisico) ?? SIN_ELEMENTO;
 }
 
 /**
@@ -149,16 +202,45 @@ export const HABILIDADES_CON_BONO_POR_DEFECTO: readonly string[] = ['normal', 'c
  *
  * A Eula y Zhongli no les afectaba porque sus golpes normales son fisicos, y el bono fisico
  * del personaje vale 0: el termino que faltaba se anulaba solo.
+ *
+ * SOLO SE NOMBRA LO QUE LA PLANTILLA DECLARA
+ * ------------------------------------------
+ * Antes se escribian los tres terminos a ciegas. Un juego sin `allDmg_` recibia una
+ * formula que nombra `allDmg_`, y como el motor valida las formulas al compilar, la
+ * plantilla entera dejaba de calcular. Ahora cada termino se emite solo si su stat
+ * esta en `stats`; si no queda ninguno, el bono es `0` (ni `allDmg_` ni un nombre
+ * inventado).
+ *
+ * `stats` es opcional: sin el no se filtra nada, que es el comportamiento de
+ * siempre, para no cambiar a quien ya llamaba a esta funcion.
  */
 export function dmgBonusFormula(
   elemento: string,
   habilidad: string,
   /** Las que la plantilla declara con bono propio (`talentVars.abilitiesWithBonus`). */
   conBono: readonly string[] = HABILIDADES_CON_BONO_POR_DEFECTO,
+  /** Ids de las estadisticas que la plantilla declara. Sin esto, no se filtra. */
+  stats?: ReadonlySet<string>,
 ): string {
-  const elementoStat = `(${bonusStatDe(elemento)} + base_${bonusStatDe(elemento)})`;
-  const bonoHabilidad = conBono.includes(habilidad) ? ` + dmg_${habilidad}_` : '';
-  return `allDmg_ + ${elementoStat}${bonoHabilidad}`;
+  const existe = (id: string): boolean => !stats || stats.has(id);
+
+  const terminos: string[] = [];
+  if (existe('allDmg_')) terminos.push('allDmg_');
+
+  /**
+   * El elemento del EQUIPO y el del PERSONAJE van juntos entre parentesis porque
+   * son el multiplicador del mismo elemento. Con `SIN_ELEMENTO` no hay ninguno:
+   * un golpe sin elemento no recibe `_dmg_` de ningun sitio.
+   */
+  if (elemento && elemento !== SIN_ELEMENTO) {
+    const stat = bonusStatDe(elemento);
+    if (existe(stat)) terminos.push(`(${stat} + base_${stat})`);
+  }
+
+  const statHabilidad = `dmg_${habilidad}_`;
+  if (conBono.includes(habilidad) && existe(statHabilidad)) terminos.push(statHabilidad);
+
+  return terminos.length ? terminos.join(' + ') : '0';
 }
 
 /** Si el perfil puede tener golpes fisicos. Sirve para validar. */

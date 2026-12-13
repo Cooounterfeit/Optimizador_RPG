@@ -30,8 +30,12 @@
  * Las claves de ascension y constelacion, con sus defectos, salen de la misma
  * definicion que usa el motor (`leveling.phaseKey` / `leveling.constellationKey`).
  * Una copia local de `'ascension'` seria la cuarta y acabaria discrepando.
+ *
+ * Lo mismo con las claves del nivel de talento: las declara la plantilla
+ * (`talentVars.talentLevelKeys`) y el defecto vive en `shared-types`
+ * (`talentLevelKeysOf`). Antes eran tres literales aqui dentro.
  */
-import { constellationKeyOf, phaseKeyOf } from '@zenith/shared-types';
+import { constellationKeyOf, phaseKeyOf, talentLevelKeysOf } from '@zenith/shared-types';
 
 /** Normaliza para comparar: sin tildes, sin espacios, sin mayusculas. */
 const normalizar = (texto: string): string =>
@@ -103,6 +107,11 @@ export function hidratarPerfiles<
       ascensionKey?: string;
       constellationKey?: string;
     };
+    /**
+     * El nivel de talento tambien es un numero DEL JUGADOR, y su clave la declara
+     * la plantilla. Sin este bloque se usan los tres nombres de siempre.
+     */
+    talentVars?: { talentLevelKeys?: string[] };
   },
 >(template: T, contenido: unknown): { template: T; report: HidratarReport } {
   const report: HidratarReport = { hidratados: 0, sinDatos: [], ambiguos: [] };
@@ -210,14 +219,20 @@ export function hidratarPerfiles<
      * Por eso la lista se arma EN TIEMPO DE EJECUCION con las claves que declara la
      * plantilla, y solo cae a los nombres de siempre (`level`, `ascension`,
      * `constellation`, los talentos) cuando no declara ninguna.
+     *
+     * LOS TALENTOS TAMBIEN
+     * --------------------
+     * Los tres niveles de talento eran literales de este fichero. Ahora salen de
+     * `talentVars.talentLevelKeys`, con los tres de siempre como defecto
+     * (`talentLevelKeysOf`): una plantilla sin talentos no tiene por que ver tres
+     * claves mas en la lista de exclusiones, y una que los llame de otra forma
+     * conserva la ficha del jugador.
      */
     const delJugador = [
       template.leveling?.levelKey ?? 'level',
       phaseKeyOf(template.leveling),
       constellationKeyOf(template.leveling),
-      'talent_auto',
-      'talent_skill',
-      'talent_burst',
+      ...talentLevelKeysOf(template.talentVars),
     ];
     const delCatalogo = { ...base };
     for (const clave of delJugador) {

@@ -216,4 +216,32 @@ describe('revisarConfig', () => {
   it('una config correcta no genera avisos', () => {
     expect(revisarConfig({ HuTao: { skill: 'hp' }, Noelle: { burst: 'def' } })).toEqual([]);
   });
+
+  /**
+   * EL AUTOR PUEDE ESCALAR CON CUALQUIER STAT DE SU PLANTILLA.
+   *
+   * Antes solo valian cuatro nombres (`atk`, `hp`, `def`, `em`), que son los de UN
+   * juego. Un juego que escala con `fuerza`, o que prefiere el derivado explicito
+   * (`totalHp`), no podia declararlo: el valor acababa en un numero plausible y
+   * equivocado.
+   *
+   * Los cuatro de siempre siguen valiendo sin plantilla delante (son la forma
+   * heredada); cualquier otro id tiene que existir, y para eso se le pasan los
+   * conjuntos de la plantilla.
+   */
+  it('acepta un stat de la plantilla y rechaza uno que no existe', () => {
+    const plantilla = {
+      stats: new Set(['fuerza', 'hp_']),
+      derivados: new Set(['totalHp']),
+    };
+    expect(revisarConfig({ X: { normal: 'fuerza' }, Y: { burst: 'totalHp' } }, plantilla)).toEqual([]);
+    const avisos = revisarConfig({ X: { normal: 'inventado' } }, plantilla);
+    expect(avisos[0], avisos[0]).toContain('inventado');
+    expect(avisos[0], avisos[0]).toContain('stat ni un derivado');
+  });
+
+  /** Sin los conjuntos solo se pueden revisar los cuatro de siempre. */
+  it('sin plantilla, lo que no es uno de los cuatro se avisa', () => {
+    expect(revisarConfig({ X: { normal: 'fuerza' } })[0]).toContain('fuerza');
+  });
 });

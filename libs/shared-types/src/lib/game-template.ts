@@ -276,6 +276,32 @@ export const TalentVarsSchema = z.object({
    */
   abilitiesWithBonus: z.array(z.string().min(1)).optional(),
   /**
+   * Clave del elemento de los golpes que NO son elementales.
+   *
+   * Un juego con elementos distingue el golpe elemental del que no lo es, y el
+   * bono de dano del segundo cuelga de otro stat (`physical_dmg_` en las
+   * plantillas publicadas). QUE clave sea esa es dato del juego: el motor
+   * construye el stat con la convencion `<clave>_dmg_` y no necesita saber mas.
+   *
+   * Sin declararla se usa `physical`, el valor de las plantillas ya publicadas,
+   * para que sus numeros no se muevan. Sin `_dmg_` declarado en `stats` el
+   * termino no se emite: `dmgBonusFormula` comprueba que exista.
+   */
+  physicalElement: z.string().min(1).optional(),
+  /**
+   * Claves del perfil que son DEL JUGADOR y que el catalogo no puede pisar.
+   *
+   * El dataset publica a todos los personajes con el nivel de talento minimo; la
+   * ficha del jugador dice los suyos. `hidratarPerfiles` mezcla catalogo y ficha,
+   * y necesita saber QUE claves son de la ficha: antes eran tres nombres fijos
+   * (`talent_auto`, `talent_skill`, `talent_burst`), que es el vocabulario de un
+   * juego concreto dentro del contrato generico.
+   *
+   * Sin declararlas se usan los tres nombres de siempre (`talentLevelKeysOf`),
+   * para no mover los numeros de las plantillas publicadas.
+   */
+  talentLevelKeys: z.array(z.string().min(1)).optional(),
+  /**
    * Nombres que son golpe aunque no digan "DMG".
    *
    * EL PROBLEMA
@@ -297,6 +323,35 @@ export const TalentVarsSchema = z.object({
 export type TalentVars = z.infer<typeof TalentVarsSchema>;
 
 /**
+ * Las claves del perfil con el nivel de talento cuando la plantilla no las declara.
+ *
+ * ES UN DEFECTO, NO UNA REGLA: son los nombres de las plantillas ya publicadas, y
+ * existen para que anadir `talentVars.talentLevelKeys` no cambie ningun numero. Lo
+ * leen la hidratacion del dataset y el export de la app, que hasta ahora los tenian
+ * escritos cada uno por su cuenta.
+ */
+export const TALENT_LEVEL_KEYS_POR_DEFECTO: readonly string[] = ['talent_auto', 'talent_skill', 'talent_burst'];
+
+/** Las claves del perfil con el nivel de talento: las declaradas o las de siempre. */
+export const talentLevelKeysOf = (
+  talentVars?: { talentLevelKeys?: string[] } | null,
+): readonly string[] => talentVars?.talentLevelKeys ?? TALENT_LEVEL_KEYS_POR_DEFECTO;
+
+/**
+ * La clave del elemento de los golpes NO elementales.
+ *
+ * Es un DEFECTO por el mismo motivo que el anterior: `physical` es lo que escriben
+ * las plantillas publicadas. La plantilla lo declara en
+ * `talentVars.physicalElement` y el motor solo pregunta cual es.
+ */
+export const PHYSICAL_ELEMENT_POR_DEFECTO = 'physical';
+
+/** La clave del elemento no elemental: la declarada o la de siempre. */
+export const physicalElementOf = (
+  talentVars?: { physicalElement?: string } | null,
+): string => talentVars?.physicalElement ?? PHYSICAL_ELEMENT_POR_DEFECTO;
+
+/**
  * Con que estadistica escala el dano de cada habilidad, por perfil.
  *
  * Es la EXCEPCION, no la norma. El dataset ya lo declara en el texto de cada
@@ -305,13 +360,45 @@ export type TalentVars = z.infer<typeof TalentVarsSchema>;
  * un escudo que menciona HP, o un personaje cuya habilidad no lo dice.
  *
  * Gana sobre el texto del dataset.
+ *
+ * LA CLAVE ES TEXTO, NO UNA LISTA CERRADA
+ * ---------------------------------------
+ * Antes era `z.enum(['atk','hp','def','em'])`: los cuatro stats de UN juego. Un
+ * juego que escala con otra cosa (`fuerza`, `totalHp`, `eleMas`) no podia
+ * declararlo, y el valor acababa en un numero plausible y equivocado.
+ *
+ * Ahora es una clave libre que el autor valida contra `stats` y `derived`
+ * (`revisarConfig` en `@zenith/datasets`: error si no existe). Los cuatro
+ * nombres de siempre siguen significando lo mismo y se traducen a su total
+ * (`atk` -> `totalAtk`, ...), asi que las plantillas publicadas no cambian.
  */
-export const StatScalingSchema = z.record(
-  z.string(),
-  z.record(z.string(), z.enum(['atk', 'hp', 'def', 'em'])),
-);
+export const StatScalingSchema = z.record(z.string(), z.record(z.string(), z.string().min(1)));
 
 export type StatScaling = z.infer<typeof StatScalingSchema>;
+
+/**
+ * Los cuatro nombres de escalado de las plantillas ya publicadas, y el derivado al
+ * que se traducen.
+ *
+ * SON UN DEFECTO, NO UNA REGLA: existen para que `statScaling: { skill: 'hp' }`
+ * siga dando el mismo numero que antes de abrir el tipo. Un autor nuevo escribe el
+ * id que quiere (`totalHp`, `fuerza`) y se usa tal cual.
+ */
+export const SCALING_POR_DEFECTO: Readonly<Record<string, string>> = {
+  atk: 'totalAtk',
+  hp: 'totalHp',
+  def: 'totalDef',
+  em: 'emTotal',
+};
+
+/**
+ * La formula del stat con el que escala un golpe.
+ *
+ * Los cuatro nombres de siempre se traducen a su total; cualquier otro id se usa
+ * tal cual, porque es el que el autor declaro y el que la plantilla declara en
+ * `stats`/`derived`.
+ */
+export const statDeEscalado = (escalado: string): string => SCALING_POR_DEFECTO[escalado] ?? escalado;
 
 /**
  * Infusion de elemento declarada por el autor, por perfil.
@@ -426,8 +513,22 @@ export const DeclaradaSchema = z.object({
            * 0.0139 = 1,39 % del HP maximo, que es la A4 de Zhongli. Se guarda en
            * fraccion y no en tanto por ciento para no tener dos convenciones en el
            * mismo campo.
+           *
+           * @deprecated Usa `scaleStat` + `scalePct`. Se sigue LEYENDO y se
+           * normaliza a `{ scaleStat: 'totalHp', scalePct }` (`escalaPlanaDe` en
+           * `@zenith/datasets`), porque es lo que traen las plantillas publicadas.
            */
           hpScalePct: z.number().optional(),
+          /**
+           * Solo para `kind: 'flatDamage'`: cuanto del stat declarado se suma.
+           *
+           * Es la mitad nueva del par `scaleStat` + `scalePct`: `scaleStat` dice DE
+           * QUE cuelga el dano plano (un stat o un derivado de la plantilla) y
+           * `scalePct` cuanto. Antes el stat estaba escrito a mano (`totalHp`) en la
+           * formula, asi que una plantilla cuyo derivado se llamara de otra forma
+           * emitia una formula rota que solo fallaba al calcular.
+           */
+          scalePct: z.number().optional(),
           /**
            * Solo para `kind: 'resShred'`: cuanto baja la resistencia enemiga, en
            * puntos de porcentaje.
@@ -460,7 +561,14 @@ export const DeclaradaSchema = z.object({
         })
         .refine(
           (e) => {
-            if (e.kind === 'flatDamage') return e.hpScalePct !== undefined
+            /**
+             * `flatDamage` admite las DOS formas: la vieja (`hpScalePct`, que fija
+             * el stat a `totalHp`) y la nueva (`scaleStat` + `scalePct`). Sin esta
+             * doble lectura, una plantilla ya publicada dejaria de validar.
+             */
+            if (e.kind === 'flatDamage') {
+              return e.hpScalePct !== undefined || (e.scaleStat !== undefined && e.scalePct !== undefined)
+            }
             if (e.kind === 'resShred') return e.resShredPct !== undefined
             if (e.kind === 'dmgBonus') {
               return e.scaleStat !== undefined && e.perPoint !== undefined
@@ -469,7 +577,7 @@ export const DeclaradaSchema = z.object({
           },
           {
             message:
-              'Un efecto `stat` necesita `statId`, uno `flatDamage` necesita `hpScalePct`, uno `resShred` necesita `resShredPct` y uno `dmgBonus` necesita `scaleStat` y `perPoint`.',
+              'Un efecto `stat` necesita `statId`, uno `flatDamage` necesita `scaleStat` y `scalePct` (o el nombre viejo `hpScalePct`), uno `resShred` necesita `resShredPct` y uno `dmgBonus` necesita `scaleStat` y `perPoint`.',
           },
         ),
     )

@@ -4,6 +4,7 @@ import {
   contextDefaults,
   phaseKeyOf,
   requisitosCumplidos,
+  statDeEscalado,
   valoresDeRequisitos,
 } from '@zenith/shared-types';
 import {
@@ -11,7 +12,6 @@ import {
   dmgBonusFormula,
   talentContextValues,
   terminosPlanosDe,
-  type ScalingStat,
   type TalentVar,
 } from '@zenith/datasets';
 
@@ -40,20 +40,13 @@ import {
  */
 
 /**
- * Formula del stat segun con lo que escale el golpe.
- *
- * El stat ya viene resuelto en la variable (`TalentVar.scaling`): texto del
- * dataset o lista del autor. Aqui solo se traduce el nombre a la formula.
- */
-const STAT_FORMULA: Record<ScalingStat, string> = {
-  atk: 'totalAtk',
-  hp: 'totalHp',
-  def: 'totalDef',
-  em: 'emTotal',
-};
-
-/**
  * Formula del dano de un golpe.
+ *
+ * El stat con el que escala ya viene resuelto en la variable (`TalentVar.scaling`):
+ * texto del dataset o lista del autor. Se traduce con `statDeEscalado`, que convierte
+ * los cuatro nombres de siempre (`atk`, `hp`, `def`, `em`) en su total y deja
+ * cualquier otro id tal cual: ese id es el que el autor declaro contra
+ * `stats`/`derived`, y adivinarlo aqui seria una segunda decision sobre lo mismo.
  *
  * El bono de dano NO se toma del derivado `dmgBonus`, que elige por el elemento
  * del PERSONAJE. Aqui se escribe el del ELEMENTO DEL GOLPE, que es lo que pasa en
@@ -78,6 +71,8 @@ const formulaDeGolpe = (
   bonos: string[] = [],
   /** Habilidades con bono de dano propio, segun la plantilla (`talentVars`). */
   conBono?: readonly string[],
+  /** Stats que la plantilla declara: el bono no nombra las que no existen. */
+  stats?: ReadonlySet<string>,
 ): string => {
   /**
    * LA BASE PUEDE TENER VARIOS SUMANDOS.
@@ -92,8 +87,8 @@ const formulaDeGolpe = (
    * por completo.
    */
   const base = v.terms?.length
-    ? `(${v.terms.map((t) => `${STAT_FORMULA[t.stat]} * ctx_${idDeParam(v, t.param)}`).join(' + ')})`
-    : `${STAT_FORMULA[v.scaling]} * ctx_${v.id}`;
+    ? `(${v.terms.map((t) => `${statDeEscalado(t.stat)} * ctx_${idDeParam(v, t.param)}`).join(' + ')})`
+    : `${statDeEscalado(v.scaling)} * ctx_${v.id}`;
   const conPlanos = planos.length ? `(${base} + ${planos.join(' + ')})` : base
   /**
    * Los `bonos` (un `dmgBonus` como el de la A2 de Alhaitham) van DENTRO del factor de
@@ -101,8 +96,8 @@ const formulaDeGolpe = (
    * junto a los de elemento y habilidad, que es donde el juego los suma.
    */
   const bonoDeDano = bonos.length
-    ? `(${dmgBonusFormula(v.element, v.ability, conBono)}) + ${bonos.join(' + ')}`
-    : dmgBonusFormula(v.element, v.ability, conBono)
+    ? `(${dmgBonusFormula(v.element, v.ability, conBono, stats)}) + ${bonos.join(' + ')}`
+    : dmgBonusFormula(v.element, v.ability, conBono, stats)
   return `${conPlanos} * critMult * (1 + (${bonoDeDano})/100) * enemyDefMult * enemyResMult`
 };
 
@@ -270,6 +265,15 @@ export function hitObjectivesOf(
    * (`talentVars.abilitiesWithBonus`). Sin declararlas, las de siempre.
    */
   abilitiesWithBonus?: readonly string[],
+  /**
+   * Las estadisticas que la plantilla DECLARA (`template.stats`).
+   *
+   * El bono de dano del golpe se escribe con esta lista delante: un termino cuyo stat
+   * no existe no se emite, porque el motor valida las formulas al compilar y un
+   * nombre de mas tumba la plantilla entera. Sin pasar la lista no se filtra, que es
+   * el comportamiento de siempre.
+   */
+  stats?: ReadonlySet<string>,
 ): ObjectiveDef[] {
   if (!variables?.length || !profileId) return [];
 
@@ -321,6 +325,7 @@ export function hitObjectivesOf(
         aplicables.map((p) => p.formula),
         bonosAplicables.map((b) => b.formula),
         abilitiesWithBonus,
+        stats,
       ),
       scope: { profiles: [profileId] },
     };
@@ -360,7 +365,12 @@ export function withHitObjectives(
   const bonos = bonosDePerfil(template, profileId);
   /** Las habilidades con bono propio las declara la plantilla; sin ella, las de siempre. */
   const conBono = template.talentVars?.abilitiesWithBonus;
-  const generados = hitObjectivesOf(variables, profileId, planos, bonos, conBono);
+  /**
+   * Las estadisticas que la plantilla declara. La formula del golpe no puede nombrar
+   * ninguna que no exista: `allDmg_` en un juego sin ese stat es una formula rota.
+   */
+  const stats = new Set((template.stats ?? []).map((s) => s.id));
+  const generados = hitObjectivesOf(variables, profileId, planos, bonos, conBono, stats);
   if (generados.length === 0) return template;
 
   /** Si ya estan puestos (mismo personaje), no se duplican al re-renderizar. */
