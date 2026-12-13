@@ -22,13 +22,15 @@
  * una promesa.
  */
 
-/** Que exige tener para que la pasiva aplique. */
-export interface Requisito {
-  /** Nivel de ascension (1-6). */
-  ascension?: number;
-  /** Constelacion (1-6). */
-  constellation?: number;
-}
+/**
+ * Que exige tener para que la pasiva aplique.
+ *
+ * MAPA LIBRE: clave del perfil -> minimo. Antes eran dos campos fijos
+ * (`ascension`, `constellation`) con tope 6, que es el numero de rangos de UN
+ * juego. Un juego con otra progresion escribe su propia clave (`{ rango: 3 }`)
+ * sin tocar el esquema, y el motor la resuelve igual (`requisitosCumplidos`).
+ */
+export type Requisito = Record<string, number>;
 
 /**
  * Un efecto de una pasiva o constelacion.
@@ -196,11 +198,22 @@ export function revisarDeclaradas(
           avisos.push(`${perfil}.${h.id}: el condicional "${e.conditional}" no existe en la plantilla`);
         }
       }
-      if (h.requires?.constellation !== undefined && (h.requires.constellation < 1 || h.requires.constellation > 6)) {
-        avisos.push(`${perfil}.${h.id}: constelacion fuera de 1-6`);
-      }
-      if (h.requires?.ascension !== undefined && (h.requires.ascension < 1 || h.requires.ascension > 6)) {
-        avisos.push(`${perfil}.${h.id}: ascension fuera de 1-6`);
+      /**
+       * `requires` es un mapa libre, asi que lo unico que se puede comprobar es
+       * que la clave tenga nombre y que el minimo sea un numero con sentido.
+       *
+       * NO HAY TOPE. El 6 de antes era el numero de rangos de un juego concreto:
+       * lo unico que conseguia era rechazar plantillas validas de otros juegos, y
+       * no protegia de nada (un 9 se cumple igual que un 6).
+       */
+      for (const [clave, minimo] of Object.entries(h.requires ?? {})) {
+        if (!clave.trim()) {
+          avisos.push(`${perfil}.${h.id}: un requisito sin nombre de clave`);
+          continue;
+        }
+        if (!Number.isFinite(minimo) || minimo < 0) {
+          avisos.push(`${perfil}.${h.id}: el requisito "${clave}" tiene que ser un numero finito mayor o igual que 0`);
+        }
       }
     }
   }

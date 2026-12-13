@@ -258,9 +258,18 @@ describe('el nivel de talento sale de `talentVars.levelContext`', () => {
     expect(valor(t, { nivel_de_habilidad: 3 }, serie)).toBeCloseTo(30, 6);
   });
 
-  it('sin `talentVars` la clave sigue siendo `talent_level`', () => {
+  /**
+   * SIN `talentVars` NO HAY NIVEL DE TALENTO, Y NO SE ADIVINA UNO.
+   *
+   * Antes habia un defecto cableado (`talent_level`). Tenia dos problemas: solo
+   * funcionaba si el juego llamaba asi a su clave, y si la llamaba de otra forma el
+   * nivel se leia como 0 y el multiplicador salia el del primer escalon, sin ningun
+   * error. Ahora el escalon lo declara la plantilla y, si no lo declara, un `from`
+   * se queda en su `default`: no hay serie que indexar.
+   */
+  it('sin `talentVars` no se resuelve `from`: se queda en el default', () => {
     const t = conTalento(null);
-    expect(valor(t, { talent_level: 3 }, serie)).toBeCloseTo(30, 6);
+    expect(valor(t, { talent_level: 3 }, serie)).toBe(0);
   });
 
   it('una plantilla que declara `talent_level` como nivel se comporta igual', () => {

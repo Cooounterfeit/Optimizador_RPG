@@ -233,6 +233,97 @@ describe('withHitObjectives: el contexto que las formulas nombran', () => {
 });
 
 /**
+ * EL FILTRO DE `requires` ES EL MISMO DEL MOTOR.
+ *
+ * Este modulo tenia la TERCERA copia del filtro, y era la unica que cableaba los
+ * nombres: leia `perfil.base.ascension` directo. Ahora usa
+ * `requisitosCumplidos`, asi que una clave propia del juego filtra igual y una
+ * plantilla que renombra su clave (`phaseKey` / `constellationKey`) sigue
+ * resolviendo el nombre viejo.
+ */
+describe('el filtro de `requires` no cablea los nombres', () => {
+  const conPerfil = (base: Record<string, number>, requires: Record<string, number>): GameTemplate =>
+    ({
+      ...plantilla(),
+      baseProfiles: [{ id: 'X', name: 'X', base }],
+      declaradas: {
+        X: [{ id: 'a1', name: 'A1', requires, effects: [{ kind: 'flatDamage', hpScalePct: 0.5 }] }],
+      },
+    }) as unknown as GameTemplate;
+
+  const formula = (t: GameTemplate) => withHitObjectives(t, vars, 'X').objectives[0].formula;
+
+  it('una clave propia del juego filtra igual', () => {
+    expect(formula(conPerfil({ rango: 2 }, { rango: 3 })), 'no llega').not.toContain('0.5 * totalHp');
+    expect(formula(conPerfil({ rango: 3 }, { rango: 3 })), 'llega').toContain('0.5 * totalHp');
+  });
+
+  it('`ascension` sigue funcionando con la clave declarada por la plantilla', () => {
+    const t = {
+      ...conPerfil({ etapa: 4 }, { ascension: 4 }),
+      leveling: { levelKey: 'nivel', phaseKey: 'etapa', min: 1, max: 90, growth: {} },
+    } as unknown as GameTemplate;
+    expect(formula(t)).toContain('0.5 * totalHp');
+  });
+});
+
+/**
+ * LAS HABILIDADES CON BONO PROPIO LAS DECLARA LA PLANTILLA.
+ *
+ * `dmg_normal_`/`dmg_burst_` son la estructura de las habilidades de UN juego de
+ * accion. Antes la lista vivia cableada en `hit-element.ts` y una plantilla cuyo
+ * unico golpe con bono fuera otro no podia decirlo: o recibia un termino que no
+ * le tocaba, o le faltaba el suyo, sin ningun error.
+ *
+ * La regla es `talentVars.abilitiesWithBonus`. Sin declararla se usan las de
+ * siempre, para que las plantillas publicadas sigan dando los mismos numeros.
+ * Este bloque fija el ENHEBRADO (plantilla -> `hitObjectivesOf` -> formula), que
+ * es justo lo que se rompe si alguien pasa `undefined` de mas.
+ */
+describe('withHitObjectives: `talentVars.abilitiesWithBonus`', () => {
+  const conBono = (abilitiesWithBonus?: string[]): GameTemplate =>
+    ({
+      ...plantilla(),
+      talentVars: {
+        dataset: 'talents',
+        levelContext: 'talent_level',
+        abilities: ['normal', 'burst'],
+        prefix: 't',
+        ...(abilitiesWithBonus ? { abilitiesWithBonus } : {}),
+      },
+    }) as unknown as GameTemplate;
+
+  const formulas = (t: GameTemplate) => {
+    const out = withHitObjectives(t, vars, 'Ayaka');
+    return {
+      normal: out.objectives.find((o) => o.id === 'hit_t_normal_param1')?.formula ?? '',
+      burst: out.objectives.find((o) => o.id === 'hit_t_burst_param1')?.formula ?? '',
+    };
+  };
+
+  it('sin la regla se usan las habilidades de siempre', () => {
+    const f = formulas(conBono());
+    expect(f.normal, 'normal').toContain('dmg_normal_');
+    expect(f.burst, 'burst').toContain('dmg_burst_');
+  });
+
+  it('con la regla, solo la habilidad declarada recibe su bono', () => {
+    const f = formulas(conBono(['normal']));
+    expect(f.normal, 'normal declarada').toContain('dmg_normal_');
+    expect(f.burst, 'burst no declarada').not.toContain('dmg_burst_');
+    /** Lo que NO cambia: el bono del elemento del golpe sigue entrando. */
+    expect(f.burst).toContain('cryo_dmg_');
+  });
+
+  /** Declararla vacia es "ninguna", no "las de siempre": la lista es el dato. */
+  it('declararla vacia no deja ninguna habilidad con bono', () => {
+    const f = formulas(conBono([]));
+    expect(f.normal).not.toContain('dmg_normal_');
+    expect(f.burst).not.toContain('dmg_burst_');
+  });
+});
+
+/**
  * DEFENSA Y RESISTENCIA ENEMIGAS EN EL GOLPE.
  *
  * La formula del golpe no multiplicaba por `enemyDefMult` ni por `enemyResMult`,

@@ -43,6 +43,14 @@ const plantilla = (conFrom: boolean, nivelDefecto = 10): GameTemplate =>
     ],
     baseProfiles: [{ id: 'p', name: 'P', base: { atk: 0 } }],
     constrainableStats: [],
+    /**
+     * El nivel de talento lo declara la plantilla: es lo que le dice al motor con
+     * que escalon indexar la serie del dataset. Ya no hay defecto cableado, asi
+     * que una plantilla con `from` y sin `talentVars` no resuelve nada.
+     */
+    ...(conFrom
+      ? { talentVars: { dataset: 'talents', levelContext: 'talent_level', abilities: ['normal'], prefix: 't' } }
+      : {}),
     context: {
       values: {
         talent_level: { label: 'Nivel de talento', default: nivelDefecto, min: 1, max: 15 },

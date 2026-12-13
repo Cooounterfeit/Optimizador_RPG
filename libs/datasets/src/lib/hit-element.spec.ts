@@ -123,6 +123,38 @@ describe('tieneGolpesFisicos', () => {
 });
 
 /**
+ * LAS DOS LISTAS LAS DECLARA LA PLANTILLA.
+ *
+ * `normal/charged/plunge` son fisicos y `normal/charged/plunge/skill/burst`
+ * tienen bono propio: es la ESTRUCTURA de un juego de accion con talentos. Un
+ * juego sin ataque cargado, o con un bono para una habilidad que aqui no existe,
+ * declaraba una lista que no podia cambiar.
+ *
+ * Sin declararlas, los defectos de siempre: asi las plantillas publicadas siguen
+ * dando los mismos numeros.
+ */
+describe('listas de habilidades declaradas por la plantilla', () => {
+  it('`physicalAbilities`: sin fisicas, todos los golpes son del elemento', () => {
+    expect(hitElement('normal', ayaka, null, undefined, [])).toBe('cryo');
+    expect(hitElement('charged', ayaka, null, undefined, ['normal'])).toBe('cryo');
+    /** Y si el juego declara otra, esa manda. */
+    expect(hitElement('normal', ayaka, null, undefined, ['normal'])).toBe('physical');
+  });
+
+  it('`abilitiesWithBonus`: solo las declaradas reciben `dmg_<habilidad>_`', () => {
+    expect(dmgBonusFormula('cryo', 'burst', ['normal'])).toBe('allDmg_ + (cryo_dmg_ + base_cryo_dmg_)');
+    expect(dmgBonusFormula('cryo', 'normal', ['normal', 'skill'])).toBe(
+      'allDmg_ + (cryo_dmg_ + base_cryo_dmg_) + dmg_normal_',
+    );
+  });
+
+  it('sin declararlas, los defectos de siempre', () => {
+    expect(hitElement('normal', ayaka)).toBe('physical');
+    expect(dmgBonusFormula('cryo', 'burst')).toBe('allDmg_ + (cryo_dmg_ + base_cryo_dmg_) + dmg_burst_');
+  });
+});
+
+/**
  * EL FALLO SILENCIOSO DE ESTE MODULO.
  *
  * La plantilla publicada NO lleva `base`: los flags `sel_*` y `wt_*` viven en

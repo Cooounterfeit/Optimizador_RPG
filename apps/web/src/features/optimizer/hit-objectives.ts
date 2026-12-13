@@ -1,5 +1,12 @@
 import type { GameTemplate, ObjectiveDef } from '@zenith/shared-types';
 import {
+  constellationKeyOf,
+  contextDefaults,
+  phaseKeyOf,
+  requisitosCumplidos,
+  valoresDeRequisitos,
+} from '@zenith/shared-types';
+import {
   bonosDeDanoDe,
   dmgBonusFormula,
   talentContextValues,
@@ -65,7 +72,13 @@ const STAT_FORMULA: Record<ScalingStat, string> = {
  * multiplicaria igual, pero ademas se aplicaria a golpes que no le tocan y en el
  * orden equivocado. El numero saldria plausible y unas dos veces alto.
  */
-const formulaDeGolpe = (v: TalentVar, planos: string[] = [], bonos: string[] = []): string => {
+const formulaDeGolpe = (
+  v: TalentVar,
+  planos: string[] = [],
+  bonos: string[] = [],
+  /** Habilidades con bono de dano propio, segun la plantilla (`talentVars`). */
+  conBono?: readonly string[],
+): string => {
   /**
    * LA BASE PUEDE TENER VARIOS SUMANDOS.
    *
@@ -88,8 +101,8 @@ const formulaDeGolpe = (v: TalentVar, planos: string[] = [], bonos: string[] = [
    * junto a los de elemento y habilidad, que es donde el juego los suma.
    */
   const bonoDeDano = bonos.length
-    ? `(${dmgBonusFormula(v.element, v.ability)}) + ${bonos.join(' + ')}`
-    : dmgBonusFormula(v.element, v.ability)
+    ? `(${dmgBonusFormula(v.element, v.ability, conBono)}) + ${bonos.join(' + ')}`
+    : dmgBonusFormula(v.element, v.ability, conBono)
   return `${conPlanos} * critMult * (1 + (${bonoDeDano})/100) * enemyDefMult * enemyResMult`
 };
 
@@ -180,9 +193,13 @@ function aplicaA(abilities: string[], v: TalentVar): boolean {
  *
  * FILTRO POR `requires`
  * ---------------------
- * Una pasiva A4 solo existe si el personaje tiene ascension 4 o mas; una C2, si tiene
- * la constelacion. Declarar el efecto y aplicarlo siempre daria numeros altos en
- * builds que no deberian tenerlo, sin ningun error.
+ * Una pasiva A4 solo existe si el personaje tiene fase 4 o mas; una C2, si tiene el
+ * rango. Declarar el efecto y aplicarlo siempre daria numeros altos en builds que no
+ * deberian tenerlo, sin ningun error.
+ *
+ * EL FILTRO ES EL MISMO DEL MOTOR. Antes era una tercera copia, y la unica que
+ * cableaba los nombres: leia `perfil.base.ascension` directo, asi que la clave que la
+ * plantilla declara (`phaseKey`) no servia aqui. Ahora es `requisitosCumplidos`.
  */
 function efectosDePerfil(
   template: GameTemplate,
@@ -194,14 +211,20 @@ function efectosDePerfil(
   if (!declaradas?.length) return [];
 
   const perfil = template.baseProfiles.find((p) => p.id === profileId);
-  const ascension = Number(perfil?.base?.ascension ?? 0);
-  const constelacion = Number(perfil?.base?.constellation ?? 0);
+  /**
+   * Los valores de la base del perfil y los del contexto con sus valores POR
+   * DEFECTO: aqui solo se generan formulas, y una condicion de la busqueda todavia
+   * no esta elegida. Lo que importa es que la clave exista y no sea 0.
+   */
+  const valores = valoresDeRequisitos(perfil?.base ?? {}, {
+    phaseKey: phaseKeyOf(template.leveling),
+    constellationKey: constellationKeyOf(template.leveling),
+    contexto: contextDefaults(template.context),
+  });
 
   const out: { formula: string; abilities?: string[] }[] = [];
   for (const declarada of declaradas) {
-    const req = declarada.requires;
-    if (req?.ascension !== undefined && ascension < req.ascension) continue;
-    if (req?.constellation !== undefined && constelacion < req.constellation) continue;
+    if (!requisitosCumplidos(declarada.requires, valores)) continue;
     out.push(...extraer(declarada));
   }
   return out;
@@ -242,6 +265,11 @@ export function hitObjectivesOf(
    * numero y el orden respecto al critico.
    */
   bonos: { formula: string; abilities?: string[] }[] = [],
+  /**
+   * Habilidades con bono de dano propio, tal como las declara la plantilla
+   * (`talentVars.abilitiesWithBonus`). Sin declararlas, las de siempre.
+   */
+  abilitiesWithBonus?: readonly string[],
 ): ObjectiveDef[] {
   if (!variables?.length || !profileId) return [];
 
@@ -292,6 +320,7 @@ export function hitObjectivesOf(
         v,
         aplicables.map((p) => p.formula),
         bonosAplicables.map((b) => b.formula),
+        abilitiesWithBonus,
       ),
       scope: { profiles: [profileId] },
     };
@@ -329,7 +358,9 @@ export function withHitObjectives(
    */
   const planos = planosDePerfil(template, profileId);
   const bonos = bonosDePerfil(template, profileId);
-  const generados = hitObjectivesOf(variables, profileId, planos, bonos);
+  /** Las habilidades con bono propio las declara la plantilla; sin ella, las de siempre. */
+  const conBono = template.talentVars?.abilitiesWithBonus;
+  const generados = hitObjectivesOf(variables, profileId, planos, bonos, conBono);
   if (generados.length === 0) return template;
 
   /** Si ya estan puestos (mismo personaje), no se duplican al re-renderizar. */

@@ -9,7 +9,7 @@
  */
 
 import { compileFormula, FormulaError, formulaVariables } from './formula.js'
-import { ascensionKeyOf, type BaseProfile, type GameTemplate, type LevelingDef } from '@zenith/shared-types'
+import { phaseFactorsOf, phaseKeyOf, phaseLevelsOf, type BaseProfile, type GameTemplate, type LevelingDef } from '@zenith/shared-types'
 import { baseOf } from './base.js'
 
 export const levelKeyOf = (l: LevelingDef) => l.levelKey
@@ -131,8 +131,8 @@ function curveNameOf(l: LevelingDef, clave: string, perfil: BaseProfile): string
     const curvaFinal = tabla.values[i]
     if (!Number.isFinite(curvaFinal)) continue
 
-    /** La ascension de la fase final, si la tabla la declara. */
-    const fases = l.ascension?.[nombre]
+    /** Los factores de la fase final, si la tabla los declara. */
+    const fases = phaseFactorsOf(l)?.[nombre]
     const ascFinal = fases?.length ? (fases[fases.length - 1] ?? 0) : 0
     if (!Number.isFinite(ascFinal)) continue
 
@@ -148,31 +148,39 @@ function curveNameOf(l: LevelingDef, clave: string, perfil: BaseProfile): string
 }
 
 /**
- * El factor de ascension de un tipo de curva en una fase.
+ * El factor de fase de un tipo de curva en una fase.
  *
- * LA FASE NO SE DERIVA DEL NIVEL. Medido contra GO, con Eula a nivel 80:
+ * LA FASE NO SE DERIVA DEL NIVEL. Medido contra el panel de referencia, a nivel
+ * 80 de un juego con seis fases:
  *
- *   GO usa fase 6 (su ascension real) -> Char. ATK 317.98
- *   derivar del nivel daba fase 5     -> 301.76
+ *   la ficha usa fase 6 (su fase real) -> Char. ATK 317.98
+ *   derivar del nivel daba fase 5      -> 301.76
  *
  * 16,22 de ATK base, que con los multiplicadores de equipo acaba siendo un 48 % de
  * error en el ATK total. Un personaje puede estar a nivel 80 y ya ascendido a 90
  * (fase 6); el nivel NO dice en que fase esta.
  *
  * Orden:
- *   1. la clave de ascension que declara la plantilla (`leveling.ascensionKey`),
- *      que es el dato real y lo trae el GOOD; sin declararla, `ascension`.
+ *   1. la clave de fase que declara la plantilla (`leveling.phaseKey`), que es el
+ *      dato real y lo trae el guardado; sin declararla, `ascension`.
  *   2. Derivar del nivel, SOLO si el perfil no lo declara. Es una aproximacion
  *      razonable ("ascendido al maximo que permite el nivel") y mejor que nada.
+ *
+ * SIN CORTES DECLARADOS, LA FASE ES 0.
+ * -----------------------------------
+ * Antes habia aqui `[20, 40, 50, 60, 70, 80, 90]` por defecto: los cortes de UN
+ * juego dentro del motor, aplicados en silencio a cualquier plantilla que
+ * declarara su tabla de fases y no sus cortes. Ahora los cortes los declara
+ * `phaseLevels` y, si no estan, no se inventa ninguno (la validacion avisa).
  */
 function faseDeNivel(l: LevelingDef, nivel: number, perfil?: BaseProfile): number {
-  const delPerfil = perfil ? baseOf(perfil)[ascensionKeyOf(l)] : undefined
+  const delPerfil = perfil ? baseOf(perfil)[phaseKeyOf(l)] : undefined
   if (typeof delPerfil === 'number' && Number.isFinite(delPerfil)) {
     /** Se recorta a las fases que la tabla realmente tiene. */
     return Math.max(0, Math.round(delPerfil))
   }
 
-  const cortes = l.ascensionLevels ?? [20, 40, 50, 60, 70, 80, 90]
+  const cortes = phaseLevelsOf(l) ?? []
   for (let i = 0; i < cortes.length; i++) {
     if (nivel <= cortes[i]) return i
   }
@@ -180,10 +188,10 @@ function faseDeNivel(l: LevelingDef, nivel: number, perfil?: BaseProfile): numbe
 }
 
 /**
- * El factor total de un stat en un nivel: `curva + ascension`, o `null` sin tablas.
+ * El factor total de un stat en un nivel: `curva + fase`, o `null` sin tablas.
  *
  * Los dos sumandos salen del MISMO nombre de curva, porque en el juego van juntos:
- * el Viajero es 5* y usa S4 tanto en la curva como en la ascension.
+ * un mismo personaje usa la misma familia tanto en la curva como en la fase.
  */
 function factorDeTabla(
   l: LevelingDef,
@@ -203,15 +211,14 @@ function factorDeTabla(
   if (!Number.isFinite(curva)) return null
 
   /**
-   * La ascension es opcional: una plantilla puede declarar solo curvas (un juego
-   * sin fases de ascension). Sin ella, el valor es `base * curva`, que es correcto
-   * para ese juego.
+   * La fase es opcional: una plantilla puede declarar solo curvas (un juego sin
+   * fases). Sin ella, el valor es `base * curva`, que es correcto para ese juego.
    */
-  const fases = l.ascension?.[nombreCurva]
-  const ascension = fases?.length ? (fases[faseDeNivel(l, nivel, perfil)] ?? 0) : 0
-  if (!Number.isFinite(ascension)) return null
+  const fases = phaseFactorsOf(l)?.[nombreCurva]
+  const factorFase = fases?.length ? (fases[faseDeNivel(l, nivel, perfil)] ?? 0) : 0
+  if (!Number.isFinite(factorFase)) return null
 
-  return curva + ascension
+  return curva + factorFase
 }
 
 /**
@@ -356,6 +363,22 @@ export function checkLeveling(t: Pick<GameTemplate, 'leveling' | 'baseProfiles'>
   if (!l) return { errors, warnings }
   if (!Number.isInteger(l.min) || !Number.isInteger(l.max) || l.min < 0 || l.max <= l.min) {
     errors.push(`Los niveles deben ir de un mínimo a un máximo mayor (hoy: ${l.min} a ${l.max}).`)
+  }
+  /**
+   * UNA TABLA DE FASES SIN CORTES ES UN ERROR, NO UN SILENCIO.
+   *
+   * El motor no tiene cortes por defecto (serian los de un juego concreto): sin
+   * `phaseLevels` la fase es 0, asi que `phaseFactors` no se aplicaria NUNCA y el
+   * numero saldria bajo sin ningun aviso. Declararlo es barato; descubrirlo no.
+   */
+  const factoresDeFase = phaseFactorsOf(l)
+  if (factoresDeFase && Object.keys(factoresDeFase).length > 0) {
+    const cortes = phaseLevelsOf(l) ?? []
+    if (cortes.length === 0) {
+      errors.push(
+        'Hay `phaseFactors` (tabla de fases) pero ningun corte en `phaseLevels`: sin cortes la fase es 0 y el bono no se aplica nunca.',
+      )
+    }
   }
   if (l.mode === 'points') {
     const at = l.points?.attributes ?? []

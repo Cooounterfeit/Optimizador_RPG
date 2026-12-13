@@ -68,11 +68,41 @@ describe('revisarDeclaradas', () => {
     expect(revisarDeclaradas(malo, PERFILES, STATS, CONDICIONES)[0]).toContain('ningun efecto');
   });
 
-  it('detecta una constelacion fuera de rango', () => {
-    const malo: DeclaradasConfig = {
+  /**
+   * `requires` ES UN MAPA LIBRE.
+   *
+   * Antes habia dos campos fijos (`ascension` y `constellation`) con tope 6, que
+   * es el numero de rangos de UN juego. Un juego con ocho rangos no podia
+   * declararlos, y el tope no protegía de nada: solo rechazaba plantillas
+   * validas de otros juegos.
+   */
+  it('un requisito por encima de 6 ya no es un error', () => {
+    const otro: DeclaradasConfig = {
       HuTao: [{ id: 'c9', name: 'X', requires: { constellation: 9 }, effects: [{ statId: 'atk_', value: 1 }] }],
     };
-    expect(revisarDeclaradas(malo, PERFILES, STATS, CONDICIONES)[0]).toContain('1-6');
+    expect(revisarDeclaradas(otro, PERFILES, STATS, CONDICIONES)).toEqual([]);
+
+    const rango: DeclaradasConfig = {
+      HuTao: [{ id: 'r3', name: 'R3', requires: { rango: 3 }, effects: [{ statId: 'atk_', value: 1 }] }],
+    };
+    expect(revisarDeclaradas(rango, PERFILES, STATS, CONDICIONES), 'clave propia del juego').toEqual([]);
+  });
+
+  /** Lo que si es un error: una clave sin nombre, o un minimo que no es un numero valido. */
+  it('detecta una clave vacia y un valor negativo', () => {
+    const malo: DeclaradasConfig = {
+      HuTao: [
+        {
+          id: 'c1',
+          name: 'X',
+          requires: { '  ': 1, rango: -1 },
+          effects: [{ statId: 'atk_', value: 1 }],
+        },
+      ],
+    };
+    const avisos = revisarDeclaradas(malo, PERFILES, STATS, CONDICIONES);
+    expect(avisos.some((a) => a.includes('sin nombre')), avisos.join(' | ')).toBe(true);
+    expect(avisos.some((a) => a.includes('rango')), avisos.join(' | ')).toBe(true);
   });
 });
 

@@ -107,6 +107,8 @@ describe('explainBuild tambien recibe los talentos', () => {
    */
   const conTalento: GameTemplate = {
     ...plantilla,
+    /** El nivel de talento lo declara la plantilla: no hay defecto. */
+    talentVars: { dataset: 'talents', levelContext: 'talent_level', abilities: ['skill'], prefix: 't_' },
     context: {
       values: {
         enemyDef: { label: 'Enemy defence', default: 0, min: 0, max: 200 },

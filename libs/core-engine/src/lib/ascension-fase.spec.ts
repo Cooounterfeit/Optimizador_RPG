@@ -30,8 +30,8 @@ describe('la fase de ascension sale del perfil, no del nivel', () => {
     min: 1,
     max: 90,
     growth: {},
-    ascensionLevels: [20, 40, 50, 60, 70, 80, 90],
-    ascension: { CURVA_A: [0, 0.747, 1.278, 1.986, 2.516, 3.497, 4.107] },
+    phaseLevels: [20, 40, 50, 60, 70, 80, 90],
+    phaseFactors: { CURVA_A: [0, 0.747, 1.278, 1.986, 2.516, 3.497, 4.107] },
     curves: { CURVA_A: { minLevel: 1, values: [1, 1.083, 1.166, 1.25, 1.333, 1.417, 1.5, 1.584, 1.668, 1.751, 1.835, 1.919] } },
   };
 

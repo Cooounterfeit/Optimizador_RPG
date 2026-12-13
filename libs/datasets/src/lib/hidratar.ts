@@ -28,10 +28,10 @@
 
 /**
  * Las claves de ascension y constelacion, con sus defectos, salen de la misma
- * definicion que usa el motor (`leveling.ascensionKey` / `leveling.constellationKey`).
+ * definicion que usa el motor (`leveling.phaseKey` / `leveling.constellationKey`).
  * Una copia local de `'ascension'` seria la cuarta y acabaria discrepando.
  */
-import { ascensionKeyOf, constellationKeyOf } from '@zenith/shared-types';
+import { constellationKeyOf, phaseKeyOf } from '@zenith/shared-types';
 
 /** Normaliza para comparar: sin tildes, sin espacios, sin mayusculas. */
 const normalizar = (texto: string): string =>
@@ -96,7 +96,13 @@ export function hidratarPerfiles<
      * lista constante, una plantilla que llama `nivel` a su nivel veia el 90 del
      * jugador pisado por el 1 del catalogo.
      */
-    leveling?: { levelKey?: string; ascensionKey?: string; constellationKey?: string };
+    leveling?: {
+      levelKey?: string;
+      /** Nombre nuevo y viejo: `phaseKeyOf` hace la doble lectura. */
+      phaseKey?: string;
+      ascensionKey?: string;
+      constellationKey?: string;
+    };
   },
 >(template: T, contenido: unknown): { template: T; report: HidratarReport } {
   const report: HidratarReport = { hidratados: 0, sinDatos: [], ambiguos: [] };
@@ -207,7 +213,7 @@ export function hidratarPerfiles<
      */
     const delJugador = [
       template.leveling?.levelKey ?? 'level',
-      ascensionKeyOf(template.leveling),
+      phaseKeyOf(template.leveling),
       constellationKeyOf(template.leveling),
       'talent_auto',
       'talent_skill',

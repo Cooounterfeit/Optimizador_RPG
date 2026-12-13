@@ -29,13 +29,22 @@ import { z } from 'zod';
  * plantilla lo cableaba con `if(nivel == 0, 230.4, ...)`: una tabla con los
  * numeros de UN personaje aplicada a todos los demas, en silencio.
  *
- * `from` declara que parametro del dataset del personaje alimenta esa variable.
- * La plantilla queda diciendo COMO se calcula; el valor viene del dato.
+ * `from` declara de donde sale el valor. Hay dos origenes, y los dos son datos
+ * del personaje:
+ *
+ *  `{ dataset, path }`  un parametro de su dataset (`talents`), indexado por el
+ *                       nivel de talento que declara `talentVars.levelContext`.
+ *  `{ profileKey }`     una clave de su BASE, tal cual (`level`, `fase`, ...).
+ *
+ * El segundo existe porque el motor tenia dos claves cableadas por NOMBRE
+ * (`char_level` y `char_res_shred`) resueltas por igualdad exacta de cadena: eso
+ * es saber como llama un juego a sus cosas. Con `profileKey`, la plantilla dice
+ * de donde sale y el motor solo lee un mapa.
  *
  * Es opcional y aditivo: sin `from`, el contexto se resuelve como siempre, con
  * su `default`. Una plantilla que no lo use no cambia de comportamiento.
  */
-export const ContextSourceSchema = z.object({
+export const ContextDatasetSourceSchema = z.object({
   /** Id del dataset declarado en `template.datasets` (p. ej. `talents`). */
   dataset: z.string().min(1),
   /**
@@ -44,6 +53,13 @@ export const ContextSourceSchema = z.object({
    */
   path: z.string().min(1),
 });
+
+/** El valor sale de una clave de la base del perfil (`base.<profileKey>`). */
+export const ContextProfileSourceSchema = z.object({
+  profileKey: z.string().min(1),
+});
+
+export const ContextSourceSchema = z.union([ContextDatasetSourceSchema, ContextProfileSourceSchema]);
 
 export type ContextSource = z.infer<typeof ContextSourceSchema>;
 
@@ -128,4 +144,69 @@ export function clampContextValue(value: ContextValue, raw: number): number {
   const min = value.min ?? Number.NEGATIVE_INFINITY;
   const max = value.max ?? Number.POSITIVE_INFINITY;
   return Math.min(Math.max(raw, min), max);
+}
+
+// --------------------------------------------------------- claves heredadas
+
+/**
+ * Clave de `base` donde se expone el RES shred que el propio perfil declara.
+ *
+ * POR QUE HACE FALTA UN NOMBRE
+ * ----------------------------
+ * El RES shred no es un dato del dataset ni una eleccion del jugador: son los
+ * efectos `resShred` de sus pasivas y constelaciones, ya sumados. Antes el motor
+ * lo calculaba y lo escribia a mano en la clave de contexto `char_res_shred`,
+ * comparando el nombre con una constante. Ahora es una clave mas del perfil
+ * —calculada, no guardada— y la plantilla declara con `from.profileKey` de donde
+ * sale. El nombre es generico: describe el dato, no el juego.
+ */
+export const CLAVE_RES_SHRED_DEL_PERFIL = 'res_shred';
+
+/**
+ * Claves de contexto que el motor resolvia POR NOMBRE antes de existir
+ * `from.profileKey`.
+ *
+ * DOBLE LECTURA, COMO TODO LO GUARDADO
+ * ------------------------------------
+ * Las plantillas publicadas declaran `char_level` (nivel del personaje) y
+ * `char_res_shred` (su RES shred) SIN `from`, porque el motor las rellenaba por
+ * su cuenta. Si se dejara de hacerlo, la ficha de un personaje a nivel 80 se
+ * calcularia con el `default` 90 y el escudo de otro valdria 0: los dos numeros
+ * salen plausibles y los dos estan mal.
+ *
+ * Asi que se sigue leyendo, en un solo sitio: aqui. La resolucion es la misma
+ * que la de `from.profileKey`, no una segunda regla escondida en el motor.
+ *
+ * La primera clave apunta a la clave de NIVEL que declara la plantilla
+ * (`leveling.levelKey`): el nombre `char_level` es del contexto, no del perfil, y
+ * un juego que llama `nivel` a su nivel tiene que funcionar igual.
+ */
+export const CONTEXTO_HEREDADO: Readonly<
+  Record<string, (levelKey: string | undefined) => string | null>
+> = {
+  char_level: (levelKey) => levelKey ?? null,
+  char_res_shred: () => CLAVE_RES_SHRED_DEL_PERFIL,
+};
+
+/**
+ * El contexto con `from.profileKey` puesto en las claves heredadas que no lo
+ * traen. No toca las que ya lo declaran ni las que no son heredadas.
+ *
+ * No muta: devuelve una copia (o el mismo objeto si no hay nada que anadir).
+ */
+export function contextoConClavesDePerfil(
+  def: ContextDef | undefined,
+  levelKey: string | undefined,
+): ContextDef | undefined {
+  if (!def) return def;
+  let cambiado = false;
+  const values: Record<string, ContextValue> = { ...(def.values ?? {}) };
+  for (const [id, valor] of Object.entries(def.values ?? {})) {
+    if (valor.from) continue;
+    const profileKey = CONTEXTO_HEREDADO[id]?.(levelKey);
+    if (!profileKey) continue;
+    values[id] = { ...valor, from: { profileKey } };
+    cambiado = true;
+  }
+  return cambiado ? { ...def, values } : def;
 }

@@ -58,8 +58,9 @@ import {
 import { checkSelection, skillContribution, skillVariables } from './skills.js'
 import { applyEffects, EFFECT_SLOT, prepareRequest } from './resolve.js'
 import {
-  ascensionKeyOf, clampContextValue, condVar, constellationKeyOf, ctxVar, LIMITE_PARTICIONES,
-  type ContextDef,
+  CLAVE_RES_SHRED_DEL_PERFIL, clampContextValue, condVar, constellationKeyOf, contextoConClavesDePerfil,
+  ctxVar, LIMITE_PARTICIONES, phaseKeyOf, requisitosCumplidos, valoresDeRequisitos,
+  type BaseProfile, type ContextDef,
 } from '@zenith/shared-types'
 import type {
   BuildResult, GameTemplate, Item, SkillSelection, SolveRequest, SolveResponse, SolveStats,
@@ -242,7 +243,7 @@ function talentValueAt(serie: number[] | undefined, nivel: number): number | und
 /**
  * Contexto de esta busqueda, ya resuelto.
  *
- * Devuelve un mapa de `ctx_<id>` / `cond_<id>` a su valor final. Cuatro reglas:
+ * Devuelve un mapa de `ctx_<id>` / `cond_<id>` a su valor final. Cinco reglas:
  *
  *  1. Se registran TODAS las claves declaradas, elegidas o no. Una formula que
  *     menciona un condicional que el usuario no toco tiene que compilar; si no
@@ -252,11 +253,14 @@ function talentValueAt(serie: number[] | undefined, nivel: number): number | und
  *     peor que usar el extremo mas cercano.
  *  3. Lo que se pida y no exista se ignora. Asi un preset de enemigo viejo no
  *     invalida una plantilla que cambio.
- *  4. Un valor con `from` sale del DATASET del personaje, no de su `default`.
- *     Lo que pida el usuario manda igual: si eligio un multiplicador a mano, se
- *     respeta. El dataset solo rellena lo que nadie eligio.
- *  5. La clave `char_level` sale del nivel REAL del perfil. Antes caia siempre a
- *     su `default` (90), asi que Eula a nivel 80 se calculaba con 90.
+ *  4. Un valor con `from` NO usa su `default`: sale del personaje. Dos origenes,
+ *     los dos declarados por la plantilla: un parametro de su dataset
+ *     (`{ dataset, path }`) o una clave de su base (`{ profileKey }`). Lo que pida
+ *     el usuario manda igual: si eligio un multiplicador a mano, se respeta.
+ *  5. Las claves HEREDADAS (`char_level`, `char_res_shred`) entran por la regla 4:
+ *     `contextoConClavesDePerfil` les pone su `from.profileKey` al vuelo. Antes se
+ *     resolvian aqui por igualdad exacta de nombre, que es saber como llama un
+ *     juego a sus cosas.
  *
  * La regla 4 es lo que permite que la plantilla no lleve los numeros de un
  * personaje dentro. Antes el ataque cargado de uno estaba cableado y se aplicaba
@@ -264,33 +268,48 @@ function talentValueAt(serie: number[] | undefined, nivel: number): number | und
  */
 
 /**
- * Clave de contexto que lleva el nivel del personaje.
- *
- * Es la misma que usa la plantilla de referencia (`char_level`) y la que nombran sus
- * formulas (`ctx_char_level` en `enemyDefMult`). Se declara aqui una vez para que
- * el motor y la plantilla no la escriban por separado y se desincronicen.
- */
-const NIVEL_DE_PERSONAJE = 'char_level'
-
-/**
- * Clave de contexto que lleva el RES shred del propio personaje.
- *
- * Zhongli: el escudo baja 20 % la resistencia. La consume `enemyResMult`, que la
- * resta a `enemy_res` antes de calcular el multiplicador.
- */
-const SHRED_DE_PERSONAJE = 'char_res_shred'
-
-/**
  * Clave de `context.values` que lleva el nivel de talento.
  *
- * La declara la plantilla (`talentVars.levelContext`) porque el nombre es suyo, no
- * del motor: `nivel_talento`, `talent_level`, lo que use el juego. `talent_level`
- * es solo el defecto de compatibilidad, el que usaban las plantillas publicadas
- * antes de existir el campo. Cablearla hacia que el nivel se leyera como 0 y el
+ * La declara la plantilla (`talentVars.levelContext`), porque el nombre es suyo y
+ * no del motor: `nivel_talento`, `talent_level`, lo que use el juego. No hay
+ * defecto: si la plantilla no declara `talentVars` no hay niveles de talento que
+ * resolver, y adivinar un nombre hacia que el nivel se leyera como 0 y el
  * multiplicador saliera el del primer escalon, sin ningun error.
  */
-function nivelDeTalentoDe(template: GameTemplate): string {
-  return template.talentVars?.levelContext ?? 'talent_level'
+function nivelDeTalentoDe(template: GameTemplate): string | undefined {
+  return template.talentVars?.levelContext
+}
+
+/**
+ * La base del perfil tal como la ve el contexto, con el RES shred que el propio
+ * perfil declara.
+ *
+ * El RES shred no vive en `base` porque no es un dato del personaje en el
+ * catálogo: son los efectos `resShred` de sus pasivas ya sumados. Se expone como
+ * una clave mas (`res_shred`) para que `from.profileKey` lo encuentre por el mismo
+ * camino que cualquier otro dato del perfil.
+ */
+function baseDeContexto(base: Record<string, number>, resShred: number | null): Record<string, number> {
+  return resShred === null ? base : { ...base, [CLAVE_RES_SHRED_DEL_PERFIL]: resShred }
+}
+
+/**
+ * Los valores contra los que se comprueban los `requires` de un perfil.
+ *
+ * Es la base del perfil mas el contexto resuelto: un requisito puede nombrar
+ * `rango` (una clave del personaje) o `modo` (una eleccion de la busqueda), y las
+ * dos se resuelven con el mismo filtro (`requisitosCumplidos`).
+ */
+function valoresParaRequires(
+  template: GameTemplate,
+  perfil: BaseProfile | undefined,
+  contexto: Record<string, number> = {},
+): Record<string, number> {
+  return valoresDeRequisitos(baseOf(perfil ?? { base: {} }), {
+    phaseKey: phaseKeyOf(template.leveling),
+    constellationKey: constellationKeyOf(template.leveling),
+    contexto,
+  })
 }
 
 /**
@@ -302,7 +321,9 @@ function nivelDeTalentoDe(template: GameTemplate): string {
  *
  * FILTROS, EN ESTE ORDEN
  * ----------------------
- * 1. `requires.ascension` / `requires.constellation`: una A4 no existe con ascension 2.
+ * 1. `requires`: mapa libre clave -> minimo, resuelto por `requisitosCumplidos`
+ *    (el mismo filtro que usa la app). `{ ascension: 4 }` solo cuenta con fase 4 o
+ *    mas; `{ rango: 3 }` es igual de valido sin tocar el esquema.
  * 2. `conditional`: si el condicional esta declarado y apagado, el efecto no cuenta.
  *    Si NO esta declarado, se aplica igual — misma decision que las pasivas de arma,
  *    donde sumar de mas se ve y silenciar esconde un bono que el jugador espera.
@@ -318,23 +339,13 @@ function efectosStatDe(
   if (!declaradas?.length) return []
 
   const perfil = template.baseProfiles.find((p) => p.id === profileId)
-  const base = baseOf(perfil ?? { base: {} })
-  /**
-   * Las claves las declara la plantilla (`leveling.ascensionKey` /
-   * `leveling.constellationKey`) y sin declararlas valen `ascension` y
-   * `constellation`. Cablearlas aqui hacia que una plantilla que las llama de
-   * otra forma tuviera 0, y entonces `requires` descartaba el efecto en silencio.
-   */
-  const ascension = Number(base[ascensionKeyOf(template.leveling)] ?? 0)
-  const constelacion = Number(base[constellationKeyOf(template.leveling)] ?? 0)
+  const valores = valoresParaRequires(template, perfil, contextValues)
 
   const modo = new Map(template.stats.map((s) => [s.id, s.aggregate === 'multiply']))
 
   const out: [string, number, boolean][] = []
   for (const d of declaradas) {
-    const req = d.requires
-    if (req?.ascension !== undefined && ascension < req.ascension) continue
-    if (req?.constellation !== undefined && constelacion < req.constellation) continue
+    if (!requisitosCumplidos(d.requires, valores)) continue
 
     for (const e of d.effects ?? []) {
       if ((e.kind ?? 'stat') !== 'stat') continue
@@ -373,17 +384,13 @@ function resShredDelPerfil(template: GameTemplate, profileId: string): number | 
   if (!declaradas?.length) return null
 
   const perfil = template.baseProfiles.find((p) => p.id === profileId)
-  const base = baseOf(perfil ?? { base: {} })
-  /** Mismas claves que `efectosStatDe`: las declara la plantilla. */
-  const ascension = Number(base[ascensionKeyOf(template.leveling)] ?? 0)
-  const constelacion = Number(base[constellationKeyOf(template.leveling)] ?? 0)
+  /** Mismo filtro que `efectosStatDe`: el contexto todavia no esta resuelto aqui. */
+  const valores = valoresParaRequires(template, perfil)
 
   let total = 0
   let encontrado = false
   for (const d of declaradas) {
-    const req = d.requires
-    if (req?.ascension !== undefined && ascension < req.ascension) continue
-    if (req?.constellation !== undefined && constelacion < req.constellation) continue
+    if (!requisitosCumplidos(d.requires, valores)) continue
     for (const e of d.effects ?? []) {
       if (e.kind === 'resShred' && typeof e.resShredPct === 'number') {
         total += e.resShredPct
@@ -399,49 +406,40 @@ function contextValuesOf(
   requested: Record<string, number> | undefined,
   talentValues: Record<string, number[]> | undefined,
   /**
-   * Clave de `context.values` que lleva el NIVEL DE TALENTO.
+   * Clave de `context.values` que lleva el NIVEL DE TALENTO, ya resuelta desde la
+   * plantilla (`talentVars.levelContext`). `undefined` cuando la plantilla no
+   * declara `talentVars`: entonces no hay escalon con el que indexar una serie y
+   * un `from.dataset` se queda en su `default`, que es la verdad.
    *
-   * La declara la plantilla en `talentVars.levelContext` (`nivelDeTalentoDe`), y
-   * si no la declara se usa `talent_level`. Se recibe ya resuelta por la misma
-   * razon que `profileLevel`: esta funcion no ve la plantilla.
-   *
-   * QUE ROMPIA
-   * ----------
-   * Cableada a `talent_level`, una plantilla que llama a esa clave de otra forma
-   * leia el nivel como 0, elegia el PRIMER escalon de la serie y el multiplicador
-   * del talento salia el del nivel 1. El numero era plausible y no habia error.
+   * QUE ROMPIA ANTES
+   * ----------------
+   * Habia un defecto cableado (`talent_level`). Una plantilla que llama a esa
+   * clave de otra forma leia el nivel como 0, elegia el PRIMER escalon de la serie
+   * y el multiplicador del talento salia el del nivel 1. El numero era plausible y
+   * no habia error.
    */
-  talentLevelId: string,
+  talentLevelId: string | undefined,
   /**
-   * Nivel real del perfil, para la clave `char_level`.
+   * Clave de `base` que guarda el nivel del personaje (`leveling.levelKey`).
    *
-   * POR QUE HACE FALTA
-   * ------------------
-   * `char_level` se declaraba con `default: 90` y NADA lo rellenaba: el motor no
-   * tiene un dato llamado asi, solo el perfil. Resultado medido: Eula a nivel 80
-   * se calculaba con 90 en la formula de defensa, y un personaje a nivel 1 tambien
-   * con 90. El numero salia plausible y sin ningun error.
-   *
-   * Se recibe ya resuelto (`base[levelKey]`) en vez de mirarlo aqui: esta funcion
-   * no ve el perfil, y darle la plantilla entera seria mas de lo que necesita.
+   * Solo se usa para las CLAVES HEREDADAS de `context.ts`: `char_level` apunta a
+   * la clave de nivel que declare la plantilla, no a un nombre fijo.
    */
-  profileLevel?: number | null,
+  levelKey: string | undefined,
   /**
-   * RES shred que impone el propio personaje, en puntos de porcentaje.
+   * La base del perfil, con el RES shred ya expuesto (`baseDeContexto`).
    *
-   * POR QUE VIENE DEL PERFIL
-   * ------------------------
-   * El escudo de Zhongli baja 20 % la resistencia de todos los elementos. Eso no es
-   * una eleccion del jugador ni un valor del enemigo: es un efecto del personaje, y
-   * como `char_level`, el motor lo resuelve solo.
-   *
-   * Si llegara por `request.context` habria que enviarlo desde cada llamante, y la
-   * app y el motor podrian discrepar. Es el mismo fallo que tenia `char_level`.
+   * Es lo que resuelve `from.profileKey`: el motor no sabe que claves tiene un
+   * juego, solo lee el mapa que le dan. Antes recibia dos numeros sueltos
+   * (`profileLevel`, `profileResShred`) que habia que rellenar en cada llamante,
+   * y solo existian porque esas dos claves estaban cableadas.
    */
-  profileResShred?: number | null,
+  perfilBase: Record<string, number>,
 ): Record<string, number> {
   const out: Record<string, number> = {}
   if (!def) return out
+  /** Doble lectura: las claves heredadas ganan su `from.profileKey` aqui. */
+  const valores = contextoConClavesDePerfil(def, levelKey)?.values ?? {}
 
   /**
    * El nivel de talento tiene que estar resuelto ANTES de los que dependen de
@@ -449,8 +447,8 @@ function contextValuesOf(
    * en las claves de un objeto.
    */
   const levelId = talentLevelId
-  const levelRaw = requested?.[levelId]
-  const levelDef = def.values?.[levelId]
+  const levelRaw = levelId === undefined ? undefined : requested?.[levelId]
+  const levelDef = levelId === undefined ? undefined : def.values?.[levelId]
   const talentLevel =
     levelRaw !== undefined
       ? levelRaw
@@ -458,7 +456,7 @@ function contextValuesOf(
         ? levelDef.default
         : 0
 
-  for (const [id, value] of Object.entries(def.values ?? {})) {
+  for (const [id, value] of Object.entries(valores)) {
     const raw = requested?.[id]
 
     if (raw !== undefined) {
@@ -466,28 +464,19 @@ function contextValuesOf(
       continue
     }
 
-    /** Sin eleccion del usuario: si declara `from`, manda el dataset. */
+    /** Sin eleccion del usuario: si declara `from`, manda el personaje. */
     if (value.from) {
-      const serie = talentValues?.[value.from.path]
+      if ('profileKey' in value.from) {
+        const delPerfil = perfilBase[value.from.profileKey]
+        out[ctxVar(id)] = clampContextValue(
+          value,
+          typeof delPerfil === 'number' && Number.isFinite(delPerfil) ? delPerfil : value.default,
+        )
+        continue
+      }
+      const serie = levelId === undefined ? undefined : talentValues?.[value.from.path]
       const delDataset = talentValueAt(serie, talentLevel)
       out[ctxVar(id)] = delDataset !== undefined ? delDataset : clampContextValue(value, value.default)
-      continue
-    }
-
-    /**
-     * El nivel del personaje manda sobre el `default`, y por debajo de la eleccion
-     * del usuario. `level` es el nombre que usa la plantilla para esta clave; se
-     * mantiene la constante en un solo sitio para no repetir el literal en la
-     * formula, el perfil y el motor.
-     */
-    if (id === NIVEL_DE_PERSONAJE && typeof profileLevel === 'number' && Number.isFinite(profileLevel)) {
-      out[ctxVar(id)] = clampContextValue(value, profileLevel)
-      continue
-    }
-
-    /** El RES shred del personaje, misma regla: el perfil manda sobre el `default`. */
-    if (id === SHRED_DE_PERSONAJE && typeof profileResShred === 'number' && Number.isFinite(profileResShred)) {
-      out[ctxVar(id)] = clampContextValue(value, profileResShred)
       continue
     }
 
@@ -556,21 +545,19 @@ function buildLayout(req: SolveRequest): Layout {
   // enemigo no debe obligar a cambiar de personaje. El motor no distingue unos
   // de otros —los dos son constantes— pero el dato si.
   const contextDef = template.context
-  /**
-   * El nivel sale del PERFIL, y `base_*` ya lleva la base efectiva: la app aplica
-   * `conBase` antes de pedir, y `projectProfile` escribio el nivel proyectado. Asi
-   * que subir de nivel y volver a calcular cambia el factor de defensa.
-   */
-  const claveNivel = template.leveling?.levelKey
-  const nivelPerfil = claveNivel ? basePerfil[claveNivel] : undefined
   const contextValues = contextValuesOf(
     contextDef,
     req.context,
     req.talentValues,
     /** El nivel de talento lo nombra la plantilla (`talentVars.levelContext`). */
     nivelDeTalentoDe(template),
-    nivelPerfil,
-    resShredDelPerfil(template, profileId),
+    template.leveling?.levelKey,
+    /**
+     * La base va con el nivel ya aplicado: la app llama a `conBase` antes de
+     * pedir, y `projectProfile` escribio el nivel proyectado. Asi que subir de
+     * nivel y volver a calcular cambia el factor de defensa.
+     */
+    baseDeContexto(basePerfil, resShredDelPerfil(template, profileId)),
   )
   const contextVars = Object.keys(contextValues)
   const contextBase = skillBase + skillVars.length
@@ -1213,10 +1200,9 @@ function solveCore(req: SolveRequest, hooks: SolveHooks = {}): SolveResponse {
     req.talentValues,
     /** El nivel de talento lo nombra la plantilla (`talentVars.levelContext`). */
     nivelDeTalentoDe(template),
-    /** Mismo criterio que `buildLayout`: el nivel del perfil, no su `default`. */
-    template.leveling?.levelKey ? baseDelPerfil[template.leveling.levelKey] : undefined,
-    /** Y el RES shred del personaje, por la misma razon. */
-    resShredDelPerfil(template, profileId),
+    template.leveling?.levelKey,
+    /** La base del perfil, con su RES shred, para `from.profileKey`. */
+    baseDeContexto(baseDelPerfil, resShredDelPerfil(template, profileId)),
   )
 
   /** Requisitos que se miran contra la build final (y no contra la base). */
@@ -2586,9 +2572,9 @@ function bruteForceCore(req: SolveRequest): { score: number; itemIds: string[] }
     req.talentValues,
     /** El nivel de talento lo nombra la plantilla (`talentVars.levelContext`). */
     nivelDeTalentoDe(template),
-    /** Mismo criterio que `buildLayout`: el nivel del perfil, no su `default`. */
-    template.leveling?.levelKey ? baseDelPerfil[template.leveling.levelKey] : undefined,
-    resShredDelPerfil(template, profileId),
+    template.leveling?.levelKey,
+    /** Mismo criterio que `buildLayout`: la base del perfil, con su RES shred. */
+    baseDeContexto(baseDelPerfil, resShredDelPerfil(template, profileId)),
   )
   const sumarPasivasBruto = (it: Item) => {
     for (const pasiva of it.passives ?? []) {

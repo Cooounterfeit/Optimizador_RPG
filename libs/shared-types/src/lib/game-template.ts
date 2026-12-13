@@ -245,12 +245,36 @@ export type ObjectiveDef = z.infer<typeof ObjectiveDefSchema>;
 export const TalentVarsSchema = z.object({
   /** Clave del dataset en `datasets` (normalmente `talents`). */
   dataset: z.string().min(1),
-  /** Contexto que lleva el nivel de talento (1-based). */
+  /**
+   * Contexto que lleva el nivel de talento (1-based).
+   *
+   * OBLIGATORIO: es la unica forma de que el motor sepa con que escalon indexar
+   * una serie del dataset. Antes habia un defecto cableado (`talent_level`) que
+   * hacia que una plantilla con otro nombre leyera el nivel como 0 y el
+   * multiplicador saliera el del primer escalon, sin ningun error.
+   */
   levelContext: z.string().min(1),
   /** Habilidades a materializar. El orden es el del selector. */
   abilities: z.array(z.string().min(1)).min(1),
   /** Prefijo de los ids generados, para no chocar con contexto escrito a mano. */
   prefix: z.string().min(1),
+  /**
+   * Habilidades cuyos golpes son FISICOS (sin bono elemental) por defecto.
+   *
+   * `normal`/`charged`/`plunge` son la estructura de un juego de accion, no de
+   * todos. Sin esto la lista vive cableada en `hit-element.ts` y un juego sin
+   * ataque cargado no puede decirlo. Sin declararla, se usan los de siempre.
+   */
+  physicalAbilities: z.array(z.string().min(1)).optional(),
+  /**
+   * Habilidades que tienen stat de bono de dano propio (`dmg_<habilidad>_`).
+   *
+   * La misma razon: es la estructura de las habilidades de UN juego. Sin
+   * declararla se usan las de siempre. Declarar de mas rompe la compilacion de la
+   * plantilla (la variable no existe), asi que la lista es la de las habilidades
+   * que de verdad tienen bono.
+   */
+  abilitiesWithBonus: z.array(z.string().min(1)).optional(),
   /**
    * Nombres que son golpe aunque no digan "DMG".
    *
@@ -342,12 +366,20 @@ export const DeclaradaSchema = z.object({
   id: z.string().min(1),
   name: z.string().min(1),
   source: z.string().optional(),
-  requires: z
-    .object({
-      ascension: z.number().int().min(1).max(6).optional(),
-      constellation: z.number().int().min(1).max(6).optional(),
-    })
-    .optional(),
+  /**
+   * Que hay que tener para que la declaracion cuente: clave del perfil -> minimo.
+   *
+   * MAPA LIBRE, NO DOS CAMPOS FIJOS
+   * -------------------------------
+   * Antes era `{ ascension?: 1..6, constellation?: 1..6 }`: los nombres y el
+   * tope de rangos de UN juego. Un juego con otra progresion no podia exigir
+   * nada, y el 6 rechazaba plantillas validas.
+   *
+   * Cada clave se busca en la base del perfil y, si no esta, en `ctx_<clave>` /
+   * `cond_<clave>` del contexto (`requisitosCumplidos`, un solo filtro para el
+   * motor y la app). `{ ascension: 2 }` sigue siendo valido sin migrar nada.
+   */
+  requires: z.record(z.string(), z.number()).optional(),
   effects: z
     .array(
       z

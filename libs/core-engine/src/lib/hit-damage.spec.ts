@@ -74,6 +74,12 @@ const plantilla = (): GameTemplate =>
     ],
     baseProfiles: [{ id: 'Ayaka', name: 'Kamisato Ayaka', base: { atk: 100 } }],
     constrainableStats: [],
+    /**
+     * El nivel de talento lo declara la plantilla (`levelContext`). Sin esta regla
+     * el motor no tiene con que escalon indexar la serie y el `from` cae a su
+     * `default`, que es la verdad: no se adivina un nombre.
+     */
+    talentVars: { dataset: 'talents', levelContext: 'talent_level', abilities: ['burst'], prefix: 't' },
     context: {
       values: {
         talent_level: { label: 'Talento', default: 10, min: 1, max: 15 },
@@ -188,6 +194,8 @@ describe('un golpe que escala con HP', () => {
       ],
       baseProfiles: [{ id: 'HuTao', name: 'Hu Tao', base: { hp: 200, atk: 0 } }],
       constrainableStats: [],
+      /** El escalon de talento lo declara la plantilla, no el motor. */
+      talentVars: { dataset: 'talents', levelContext: 'talent_level', abilities: ['normal'], prefix: 't' },
       context: {
         values: {
           talent_level: { label: 'Talento', default: 10, min: 1, max: 15 },

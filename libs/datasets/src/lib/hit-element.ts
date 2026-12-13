@@ -33,8 +33,15 @@ const PREFIJO_SEL = 'sel_';
 /** El stat del bono de dano de una clave de elemento. Derivado, no una tabla. */
 export const bonusStatDe = (clave: string): string => `${clave}_dmg_`;
 
-/** Habilidades cuyos golpes son fisicos por defecto. */
-const HABILIDADES_FISICAS = new Set(['normal', 'charged', 'plunge']);
+/**
+ * Habilidades cuyos golpes son fisicos por defecto.
+ *
+ * ES UN DEFECTO, NO UNA REGLA. Es la estructura de un juego de accion con ataque
+ * normal, cargado y en caida; otro juego puede no tener cargado, o tener dos
+ * normales. La plantilla lo declara en `talentVars.physicalAbilities` y esta lista
+ * solo se usa cuando no lo declara, para no mover numeros ya verificados.
+ */
+export const HABILIDADES_FISICAS_POR_DEFECTO: readonly string[] = ['normal', 'charged', 'plunge'];
 
 /**
  * La clave de elemento que el perfil declara con sus flags `sel_<clave>`.
@@ -90,12 +97,14 @@ export function hitElement(
   base: Record<string, number> | undefined,
   infusion: string | null = null,
   siempreElemental?: readonly string[],
+  /** Las que la plantilla declara fisicas (`talentVars.physicalAbilities`). */
+  fisicas: readonly string[] = HABILIDADES_FISICAS_POR_DEFECTO,
 ): string {
   if (infusion && infusion !== SIN_ELEMENTO) return infusion;
 
   if (pegaSiempreElemental(base, siempreElemental)) return elementoDelPerfil(base) ?? SIN_ELEMENTO;
 
-  if (HABILIDADES_FISICAS.has(habilidad)) return SIN_ELEMENTO;
+  if (fisicas.includes(habilidad)) return SIN_ELEMENTO;
 
   return elementoDelPerfil(base) ?? SIN_ELEMENTO;
 }
@@ -103,19 +112,19 @@ export function hitElement(
 /**
  * Las claves de habilidad que tienen stat de bono propio.
  *
- * Es la unica lista que queda, y no es dato de un juego: es la ESTRUCTURA de una
- * habilidad de combate (ataque normal, cargado, caida, habilidad, definitiva). Un juego
- * que no tenga una de esas simplemente no declara el stat, y entonces la formula no lo
- * nombra.
+ * DEFECTO, NO REGLA, por el mismo motivo que `HABILIDADES_FISICAS_POR_DEFECTO`: es
+ * la estructura de las habilidades de un juego de accion. La plantilla declara las
+ * suyas en `talentVars.abilitiesWithBonus`; sin declararlas se usan estas, para no
+ * mover numeros ya verificados.
  *
- * POR QUE HACE FALTA LA LISTA
- * ---------------------------
+ * POR QUE HACE FALTA UNA LISTA
+ * ----------------------------
  * La validacion del motor rechaza una formula que nombre una variable inexistente
  * (`E_FORMULA`). Si se añadiera `dmg_<habilidad>_` a ciegas, un parametro que no fuera un
  * golpe (un enfriamiento, un coste) generaria `dmg_cd_`, que no existe, y la plantilla
  * entera dejaria de compilar.
  */
-const HABILIDADES_CON_BONO = new Set(['normal', 'charged', 'plunge', 'skill', 'burst']);
+export const HABILIDADES_CON_BONO_POR_DEFECTO: readonly string[] = ['normal', 'charged', 'plunge', 'skill', 'burst'];
 
 /**
  * Formula del bono de dano de un golpe, dado su elemento y su habilidad.
@@ -141,9 +150,14 @@ const HABILIDADES_CON_BONO = new Set(['normal', 'charged', 'plunge', 'skill', 'b
  * A Eula y Zhongli no les afectaba porque sus golpes normales son fisicos, y el bono fisico
  * del personaje vale 0: el termino que faltaba se anulaba solo.
  */
-export function dmgBonusFormula(elemento: string, habilidad: string): string {
+export function dmgBonusFormula(
+  elemento: string,
+  habilidad: string,
+  /** Las que la plantilla declara con bono propio (`talentVars.abilitiesWithBonus`). */
+  conBono: readonly string[] = HABILIDADES_CON_BONO_POR_DEFECTO,
+): string {
   const elementoStat = `(${bonusStatDe(elemento)} + base_${bonusStatDe(elemento)})`;
-  const bonoHabilidad = HABILIDADES_CON_BONO.has(habilidad) ? ` + dmg_${habilidad}_` : '';
+  const bonoHabilidad = conBono.includes(habilidad) ? ` + dmg_${habilidad}_` : '';
   return `allDmg_ + ${elementoStat}${bonoHabilidad}`;
 }
 
