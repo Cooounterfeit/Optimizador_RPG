@@ -133,9 +133,9 @@ export function InventoryPage() {
 
   /**
    * Las reglas del inventario declaran la escala de nivel de las piezas
-   * (`itemLevelRange`). El filtro ponia `max={90}`, que es el tope de UN juego:
-   * un juego cuyas piezas llegan a 5 aceptaba escribir 90 y prometia un rango
-   * que no existe.
+   * (`itemLevelRange`). El filtro fijaba el tope en 90, que es el tope de UN
+   * juego: un juego cuyas piezas llegan a 5 aceptaba escribir 90 y prometia un
+   * rango que no existe.
    */
   const rules = inventoryRules(template);
 
