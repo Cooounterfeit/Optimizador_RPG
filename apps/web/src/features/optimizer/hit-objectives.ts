@@ -40,6 +40,16 @@ import {
  */
 
 /**
+ * El id de un objetivo generado a partir de una variable de talento.
+ *
+ * Vive aqui, junto a quien lo escribe, porque hay dos lectores que lo deducen:
+ * el propio `hitObjectivesOf` y `objective-groups` (que lo usa para saber de que
+ * habilidad sale cada golpe). Una copia del prefijo `hit_` en cada sitio es
+ * exactamente la clase de detalle que se desincroniza sin dar error.
+ */
+export const idDeObjetivoDeGolpe = (variable: { id: string }): string => `hit_${variable.id}`;
+
+/**
  * Formula del dano de un golpe.
  *
  * El stat con el que escala ya viene resuelto en la variable (`TalentVar.scaling`):
@@ -309,7 +319,7 @@ export function hitObjectivesOf(
     const aplicables = planos.filter((p) => !p.abilities?.length || aplicaA(p.abilities, v));
     const bonosAplicables = bonos.filter((b) => !b.abilities?.length || aplicaA(b.abilities, v));
     return {
-      id: `hit_${v.id}`,
+      id: idDeObjetivoDeGolpe(v),
       name: nombreDeGolpe(v),
       description: v.label,
       kind: 'nonlinear' as const,

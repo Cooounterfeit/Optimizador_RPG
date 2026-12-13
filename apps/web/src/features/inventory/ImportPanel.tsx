@@ -8,7 +8,7 @@ import {
 } from '@zenith/data-access';
 import { projectProfile } from '@zenith/core-engine';
 import { clampTalent, importGood, inventoryRules, type ImportResult } from '@zenith/inventory';
-import { baseOf, baseValue, type GameTemplate } from '@zenith/shared-types';
+import { baseOf, baseValue, constellationKeyOf, talentLevelKeysOf, type GameTemplate } from '@zenith/shared-types';
 
 import { Button } from '../../components/ui/Button';
 import {
@@ -250,24 +250,43 @@ export function ImportPanel({ template, onImported }: ImportPanelProps) {
           }
 
           /**
-           * Talentos y constelacion van al final: son numeros del personaje,
-           * no estadisticas que crezcan con el nivel, y sobreescribirlos con la
+           * Talentos y rango van al final: son numeros del personaje, no
+           * estadisticas que crezcan con el nivel, y sobreescribirlos con la
            * base proyectada los borraria.
+           *
+           * SOLO SE ESCRIBE LO QUE EL PERFIL YA DECLARA
+           * -------------------------------------------
+           * GOOD es el formato de UN juego y trae talentos y rango siempre. Si
+           * se escribieran sin mirar, un juego sin esos conceptos acabaria con
+           * claves inventadas en la base del personaje: el motor las expondria
+           * como `base_<clave>` y un `if` de la plantilla las leeria como si
+           * existieran, sin un solo error. La guarda es la misma que usa
+           * `CharacterPanel`: la clave tiene que estar en la base del perfil.
+           *
+           * Los nombres de las claves de talento salen de la plantilla
+           * (`talentVars.talentLevelKeys`, con los de siempre como defecto) y el
+           * rango de `leveling.constellationKey`. El nivel ya se resuelve arriba
+           * con `levelKey`.
            */
+          const declara = (clave: string) => typeof stats[clave] === 'number';
+          const [autoKey, skillKey, burstKey] = talentLevelKeysOf(template.talentVars);
+          const nivelDeRango = constellationKeyOf(template.leveling);
+          const talentos: [string, number | undefined][] = [
+            [autoKey, talent.auto],
+            [skillKey, talent.skill],
+            [burstKey, talent.burst],
+          ];
+          const talentBase: Record<string, number> = {};
+          for (const [clave, valor] of talentos) {
+            if (valor === undefined || !declara(clave)) continue;
+            talentBase[clave] = clampTalent(valor, ascension);
+          }
           const base = {
             ...stats,
-            ...(talent.auto === undefined
-              ? {}
-              : { talent_auto: clampTalent(talent.auto, ascension) }),
-            ...(talent.skill === undefined
-              ? {}
-              : { talent_skill: clampTalent(talent.skill, ascension) }),
-            ...(talent.burst === undefined
-              ? {}
-              : { talent_burst: clampTalent(talent.burst, ascension) }),
-            ...(character.constellation === undefined
-              ? {}
-              : { constellation: character.constellation }),
+            ...talentBase,
+            ...(character.constellation !== undefined && declara(nivelDeRango)
+              ? { [nivelDeRango]: character.constellation }
+              : {}),
             ...(levelKey && nivel !== undefined ? { [levelKey]: nivel } : {}),
           };
           await profileBase.save(template.gameId, profile.id, base);

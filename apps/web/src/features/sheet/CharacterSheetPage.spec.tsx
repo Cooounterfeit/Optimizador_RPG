@@ -182,7 +182,7 @@ describe('CharacterSheetPage', () => {
     expect(base?.nivel).toBe(90);
   });
 
-  it('tiene las cuatro pestanas y cambia entre ellas', async () => {
+  it('las pestanas las deriva la plantilla: equipo, niveles y sus arboles', async () => {
     useTemplate();
     renderPage();
 
@@ -201,11 +201,15 @@ describe('CharacterSheetPage', () => {
      */
     const pestana = (label: string): HTMLElement => screen.getByRole('tab', { name: label });
 
+    /**
+     * La demo declara `leveling` y `skillTrees`, pero NO talentos ni rangos: la
+     * ficha tiene tres pestanas y ni una mas. Antes eran cuatro literales y
+     * "Constellations" se pintaba siempre.
+     */
     expect((await screen.findAllByRole('tab')).map((p) => p.textContent)).toEqual([
       sheetCopy.tabs.equipment,
       sheetCopy.tabs.levels,
       sheetCopy.tabs.talents,
-      sheetCopy.tabs.constellations,
     ]);
 
     // La de equipo arranca seleccionada y es la unica con su panel visible.
@@ -218,11 +222,88 @@ describe('CharacterSheetPage', () => {
      * disimula un fallo real. El nodo se consulta de nuevo al pulsar y otra vez
      * al comprobar, asi que no hay referencia obsoleta que perder.
      */
-    fireEvent.click(pestana(sheetCopy.tabs.constellations));
+    fireEvent.click(pestana(sheetCopy.tabs.levels));
     await waitFor(() =>
-      expect(pestana(sheetCopy.tabs.constellations).getAttribute('aria-selected')).toBe('true'),
+      expect(pestana(sheetCopy.tabs.levels).getAttribute('aria-selected')).toBe('true'),
     );
-    expect(screen.getByRole('tabpanel', { name: sheetCopy.tabs.constellations })).toBeTruthy();
+    expect(screen.getByRole('tabpanel', { name: sheetCopy.tabs.levels })).toBeTruthy();
+  });
+
+  it('una plantilla sin niveles ni arboles solo tiene la pestana de equipo', async () => {
+    const { leveling: _niveles, skillTrees: _arboles, ...sinEsqueleto } = seed.template;
+    useTemplate(sinEsqueleto as GameTemplate);
+    renderPage();
+
+    expect((await screen.findAllByRole('tab')).map((p) => p.textContent)).toEqual([
+      sheetCopy.tabs.equipment,
+    ]);
+    expect(screen.queryByRole('tab', { name: sheetCopy.tabs.levels })).toBeNull();
+    expect(screen.queryByRole('tab', { name: sheetCopy.tabs.talents })).toBeNull();
+    expect(screen.queryByRole('tab', { name: sheetCopy.tabs.ranks })).toBeNull();
+  });
+
+  it('una plantilla que declara talentos los ofrece aunque no haya arboles', async () => {
+    useTemplate({
+      ...seed.template,
+      skillTrees: [],
+      talentVars: {
+        dataset: 'talents',
+        levelContext: 'talent_level',
+        abilities: ['burst'],
+        prefix: 't',
+      },
+    });
+    renderPage();
+
+    fireEvent.click(await screen.findByRole('tab', { name: sheetCopy.tabs.talents }));
+    expect(screen.getByRole('tabpanel', { name: sheetCopy.tabs.talents })).toBeTruthy();
+    expect(screen.getByText(sheetCopy.noTalents)).toBeTruthy();
+  });
+
+  /**
+   * RANGOS: cuantos hay lo dice la plantilla.
+   *
+   * Seis `requires: {constellation: N}` en sus declaradas son seis rangos, no
+   * siete botones fijos. Y el panel SOLO aparece si la plantilla declara rangos.
+   */
+  it('los rangos salen de las declaradas y solo se pintan si el perfil los trae', async () => {
+    const conRangos = {
+      ...seed.template,
+      skillTrees: [],
+      declaradas: {
+        nova: [{ id: 'c1', name: 'First', requires: { constellation: 6 }, effects: [{ kind: 'stat', statId: 'atk', value: 1 }] }],
+      },
+    } as unknown as GameTemplate;
+    useTemplate(conRangos);
+    // El perfil NO declara la clave: se ve el panel, pero sin selector.
+    setProfileBaseRepository(fakeProfileBaseRepository({ nivel: 90 }));
+
+    renderPage();
+    fireEvent.click(await screen.findByRole('tab', { name: sheetCopy.tabs.ranks }));
+
+    expect(await screen.findByText(sheetCopy.ranks.unavailable)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'C1' })).toBeNull();
+  });
+
+  it('con la clave de rango en el perfil se pintan los rangos declarados', async () => {
+    const conRangos = {
+      ...seed.template,
+      skillTrees: [],
+      declaradas: {
+        nova: [{ id: 'c1', name: 'First', requires: { constellation: 6 }, effects: [{ kind: 'stat', statId: 'atk', value: 1 }] }],
+      },
+    } as unknown as GameTemplate;
+    useTemplate(conRangos);
+    setProfileBaseRepository(fakeProfileBaseRepository({ nivel: 90, constellation: 3 }));
+
+    renderPage();
+    fireEvent.click(await screen.findByRole('tab', { name: sheetCopy.tabs.ranks }));
+
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'C3' }).getAttribute('aria-pressed')).toBe('true'),
+    );
+    expect(screen.getByRole('button', { name: 'C6' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'C7' })).toBeNull();
   });
 
   it('elegir una pieza en una ranura la guarda y vuelve a evaluar', async () => {

@@ -5,6 +5,7 @@ import { baseOf, type BaseProfile, type GameTemplate } from '@zenith/shared-type
 import { characterIconUrls, characterRarityOf } from '../../lib/images';
 import { gameCopy } from '../game/copy';
 import { ItemGlyph } from '../inventory/ItemGlyph';
+import { profileKnobs } from './profile-knobs';
 import { formatStat } from './stat-format';
 import { useSetLevel } from './useSetLevel';
 
@@ -81,33 +82,20 @@ export function CharacterPanel({
   );
 
   /**
-   * Constelacion / nivel de talento, si el juego los declara como claves base.
+   * Numeros del personaje que no son estadisticas: rango, nivel de talento...
    *
    * Se editan aqui y no en una pantalla aparte porque son numeros del personaje,
    * igual que su nivel: el motor ya los expone como `base_<clave>` y las
    * formulas los usan. Antes solo se podian importar del GOOD, asi que un
-   * personaje sin archivo no podia tener constelacion.
+   * personaje sin archivo no podia tener rango.
+   *
+   * QUE CLAVES Y CON QUE TOPE lo declara la plantilla (`profileKnobs`): aqui no
+   * hay ni un `6` ni un `15`. Si no declara ninguna, el bloque no aparece.
    */
-  const ajustes = useMemo(() => {
-    const out: { key: string; label: string; max: number; value: number }[] = [];
-    const declara = (key: string) => typeof base[key] === 'number';
-    if (declara('constellation')) {
-      out.push({
-        key: 'constellation',
-        label: gameCopy.cockpit.constellation,
-        max: 6,
-        value: base.constellation,
-      });
-    }
-    for (const [key, label] of [
-      ['talent_auto', gameCopy.cockpit.talentAuto],
-      ['talent_skill', gameCopy.cockpit.talentSkill],
-      ['talent_burst', gameCopy.cockpit.talentBurst],
-    ] as const) {
-      if (declara(key)) out.push({ key, label, max: 15, value: base[key] });
-    }
-    return out;
-  }, [profile.base]);
+  const ajustes = useMemo(
+    () => profileKnobs(template, base, profile.labels),
+    [base, profile.labels, template],
+  );
 
   const levelMessage = pointsMode
     ? gameCopy.cockpit.levelPointsMode

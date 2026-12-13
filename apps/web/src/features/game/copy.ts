@@ -23,11 +23,35 @@ export const gameCopy = {
     character: 'Character',
     characterHint: 'The build is calculated for this profile.',
     changeCharacter: 'Change',
-    /** Números del personaje que no son estadísticas pero cambian el cálculo. */
-    constellation: 'Constellation',
-    talentAuto: 'Normal attack',
-    talentSkill: 'Skill',
-    talentBurst: 'Burst',
+    /**
+     * Nombres visibles de las claves del perfil que no son estadisticas.
+     *
+     * Es un MAPA, no cuatro campos: las claves las declara la plantilla
+     * (`profileKnobs`) y aqui solo hay texto por defecto para las que no traen
+     * `labels`. Lo que no este se muestra con su clave cruda: inventarle un
+     * nombre a un dato que no conocemos seria peor que ensenar `etapa`.
+     */
+    profileKeyLabels: {
+      constellation: 'Constellation',
+      talent_auto: 'Normal attack',
+      talent_skill: 'Skill',
+      talent_burst: 'Burst',
+    } as Record<string, string>,
+    /**
+     * Nombre de cada grupo del selector de objetivos.
+     *
+     * La clave es la HABILIDAD que declara la plantilla (`talentVars.abilities`,
+     * `TalentVar.ability`); lo que no este aqui se muestra con su id crudo. Asi
+     * un juego con `combo`/`ultimate` ve sus propios nombres y no los de otro.
+     */
+    objectiveGroups: {
+      general: 'General',
+      labels: {
+        normal: 'Normal attacks',
+        skill: 'Elemental skill',
+        burst: 'Elemental burst',
+      } as Record<string, string>,
+    },
     chooseCharacter: 'Characters',
     chooseCharacterHint: 'Pick who the build is calculated for. Only the choice is stored; the numbers are recalculated.',
     characterLevelsError: 'Saved character levels could not be loaded.',

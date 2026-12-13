@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 
 import { downloadJson, exportGame } from '@zenith/data-access';
 import { currentLevel } from '@zenith/core-engine';
+import { inventoryRules } from '@zenith/inventory';
 import { formatModifier, modifierPointer } from '@zenith/shared-types';
 import type { GameTemplate, Item } from '@zenith/shared-types';
 
@@ -129,6 +130,14 @@ export function InventoryPage() {
   }, [template, charQuery]);
 
   if (!template) return null;
+
+  /**
+   * Las reglas del inventario declaran la escala de nivel de las piezas
+   * (`itemLevelRange`). El filtro ponia `max={90}`, que es el tope de UN juego:
+   * un juego cuyas piezas llegan a 5 aceptaba escribir 90 y prometia un rango
+   * que no existe.
+   */
+  const rules = inventoryRules(template);
 
   const closeForm = () => {
     setAdding(false);
@@ -450,7 +459,7 @@ export function InventoryPage() {
               id="inventory-minlevel-filter"
               type="number"
               min={0}
-              max={90}
+              max={rules?.itemLevelRange.max}
               placeholder={inventoryCopy.filters.minLevel}
               className={cn(controlClass, 'w-20')}
               value={queryState.minLevel ?? ''}

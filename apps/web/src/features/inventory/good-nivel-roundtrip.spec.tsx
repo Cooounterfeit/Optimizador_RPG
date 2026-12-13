@@ -139,7 +139,19 @@ const plantilla = (levelKey?: string): GameTemplate =>
     sets: [],
     derived: [],
     objectives: [{ id: 'score', name: 'Score', description: '', kind: 'linear', formula: 'atk' }],
-    baseProfiles: [{ id: 'hero', name: 'Hero', base: { atk: 100, ...(levelKey ? { [levelKey]: 1 } : {}) } }],
+    baseProfiles: [
+      {
+        id: 'hero',
+        name: 'Hero',
+        /**
+         * `constellation` SI se declara: es lo que hace que el GOOD pueda
+         * guardarla y devolverla (fase 3: solo se escribe lo que el perfil
+         * declara). Los talentos, en cambio, no se declaran a proposito: el GOOD
+         * los trae y el import NO debe inventarlos.
+         */
+        base: { atk: 100, constellation: 0, ...(levelKey ? { [levelKey]: 1 } : {}) },
+      },
+    ],
     constrainableStats: [],
     ...(levelKey
       ? { leveling: { levelKey, min: 1, max: 90, growth: {} } }
@@ -235,6 +247,13 @@ describe('GOOD: ida y vuelta del nivel con la clave que declara la plantilla', (
     const template = plantilla('nivel');
     const items = await importar(template);
     expect(memorias.perfiles['hero']['nivel'], 'el import guarda el nivel en su clave').toBe(90);
+    /**
+     * El GOOD trae talentos, pero este perfil no los declara: no se escriben.
+     * Solo entra lo que la plantilla dice que el personaje tiene.
+     */
+    expect(
+      Object.keys(memorias.perfiles['hero']).filter((key) => key.startsWith('talent_')),
+    ).toEqual([]);
 
     const personaje = await exportar(template, items);
     expect(personaje?.level, 'y el export lo lee de la misma clave').toBe(90);

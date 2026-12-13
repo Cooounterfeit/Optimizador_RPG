@@ -9,9 +9,9 @@ import type { GameTemplate, Item } from '@zenith/shared-types';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { setGameRepository, setImagesRepository, setInventoryRepository } from '../game/repositories';
+import { setGameRepository, setImagesRepository, setInventoryRepository, setProfileBaseRepository } from '../game/repositories';
 import { ImportPanel } from './ImportPanel';
-import { fakeGameRepository } from '../game/testing';
+import { fakeGameRepository, fakeProfileBaseRepository } from '../game/testing';
 
 // jsdom no implementa File.text(); el navegador real si.
 if (typeof File !== 'undefined' && typeof File.prototype.text !== 'function') {
@@ -264,5 +264,98 @@ describe('ImportPanel', () => {
 
     expect(await screen.findByText(/El paquete es de "otro"/)).toBeTruthy();
     expect(inventory.items.size).toBe(0);
+  });
+
+  /**
+   * LOS TALENTOS DEL GOOD NO SE INVENTAN
+   * ------------------------------------
+   * GOOD es el formato de UN juego y trae `talent` y `constellation` siempre.
+   * Si se escribieran sin mirar, este juego (cuyo perfil solo declara `atk`)
+   * acabaria con `talent_auto`, `talent_skill`, `talent_burst` y `constellation`
+   * en la base del personaje: el motor las expondria como `base_<clave>` y una
+   * formula las leeria como si existieran, sin un solo error.
+   */
+  it('sin claves declaradas el GOOD se importa pero no inventa talentos ni rango', async () => {
+    const guardadas: Record<string, number>[] = [];
+    setProfileBaseRepository(
+      fakeProfileBaseRepository(undefined, {
+        save: async (_gameId, _profileId, base) => {
+          guardadas.push({ ...base });
+        },
+      }),
+    );
+
+    render(<ImportPanel template={template} onImported={vi.fn()} />);
+    upload({
+      ...good,
+      characters: [
+        {
+          key: 'base',
+          level: 90,
+          ascension: 6,
+          talent: { auto: 8, skill: 8, burst: 9 },
+          constellation: 2,
+        },
+      ],
+    });
+
+    expect(await screen.findByText('Preview')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Import' }));
+
+    await waitFor(() => expect(guardadas).toHaveLength(1));
+    const [base] = guardadas;
+    expect(base).toEqual({ atk: 100 });
+    expect(base).not.toHaveProperty('talent_auto');
+    expect(base).not.toHaveProperty('talent_skill');
+    expect(base).not.toHaveProperty('talent_burst');
+    expect(base).not.toHaveProperty('constellation');
+    // Las piezas SI entran: importar sigue funcionando.
+    expect(inventory.items.size).toBe(2);
+  });
+
+  it('con las claves declaradas el GOOD si escribe talentos y rango', async () => {
+    const guardadas: Record<string, number>[] = [];
+    setProfileBaseRepository(
+      fakeProfileBaseRepository(undefined, {
+        save: async (_gameId, _profileId, base) => {
+          guardadas.push({ ...base });
+        },
+      }),
+    );
+
+    const conTalentos = {
+      ...template,
+      baseProfiles: [
+        {
+          id: 'base',
+          name: 'Base',
+          base: { atk: 100, talent_auto: 1, talent_skill: 1, talent_burst: 1, constellation: 0 },
+        },
+      ],
+    };
+    render(<ImportPanel template={conTalentos} onImported={vi.fn()} />);
+    upload({
+      ...good,
+      characters: [
+        {
+          key: 'base',
+          level: 90,
+          ascension: 6,
+          talent: { auto: 8, skill: 8, burst: 9 },
+          constellation: 2,
+        },
+      ],
+    });
+
+    expect(await screen.findByText('Preview')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Import' }));
+
+    await waitFor(() => expect(guardadas).toHaveLength(1));
+    expect(guardadas[0]).toMatchObject({
+      talent_auto: 8,
+      talent_skill: 8,
+      talent_burst: 9,
+      constellation: 2,
+    });
   });
 });
