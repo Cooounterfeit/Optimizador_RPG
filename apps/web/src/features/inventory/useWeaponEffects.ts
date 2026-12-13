@@ -34,6 +34,8 @@ interface ConfigWeaponEffects {
 }
 
 interface ArmaDelDataset {
+  /** Clave del catalogo, si la entrada la trae. Es lo que consulta el inventario. */
+  key?: string;
   name?: string;
   refinements?: Record<string, { description?: string }>;
 }
@@ -53,8 +55,10 @@ export type ResolverEfectos = (key: string, refinement: number) => EfectoSumable
 /**
  * La parte pura del hook, para poder probarla sin montar React.
  *
- * Indexa por nombre normalizado (el catalogo usa el nombre como clave), respeta las exclusiones
- * revisadas y elige la descripcion del refinamiento pedido.
+ * Indexa por la CLAVE del catalogo (`entry.key`, que es con lo que consulta el inventario) y deja
+ * el nombre visible como respaldo, porque los imports viejos y los datasets que no traen `key` solo
+ * tienen nombre. Antes se indexaba solo por nombre: la pasiva entraba unicamente cuando
+ * clave ≡ nombre. Respeta las exclusiones revisadas y elige la descripcion del refinamiento pedido.
  */
 export function crearResolver(
   entradas: readonly ArmaDelDataset[],
@@ -63,16 +67,24 @@ export function crearResolver(
   const rules = config?.rules ?? [];
   if (!rules.length) return () => [];
 
+  const porClave = new Map<string, ArmaDelDataset>();
   const porNombre = new Map<string, ArmaDelDataset>();
   for (const arma of entradas) {
+    if (arma?.key) porClave.set(claveDe(arma.key), arma);
     if (arma?.name) porNombre.set(claveDe(arma.name), arma);
   }
 
   return (key, refinement) => {
-    const arma = porNombre.get(claveDe(String(key ?? '')));
+    const buscada = claveDe(String(key ?? ''));
+    const arma = porClave.get(buscada) ?? porNombre.get(buscada);
     if (!arma?.name) return [];
     if (config?.exclude?.[arma.name]) return [];
-    const r = Math.max(1, Math.min(5, Math.floor(refinement || 1)));
+    /**
+     * El tope sale de la propia entrada: una arma con seis niveles de refinamiento se lee en R6.
+     * Un 5 cableado recortaba R6 a R5, que es otro texto (y otro numero).
+     */
+    const niveles = Object.keys(arma.refinements ?? {}).length;
+    const r = Math.max(1, Math.min(niveles > 0 ? niveles : 5, Math.floor(refinement || 1)));
     const descripcion = arma.refinements?.[`r${r}`]?.description;
     if (!descripcion) return [];
     return efectosSumables(descripcion, rules);
