@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 
 import type { Equipment, GameTemplate } from '@zenith/shared-types';
 
+import { equipmentRevision, subscribeEquipment } from './equipment-events';
 import { getEquipmentRepository } from './repositories';
 
 /**
@@ -39,6 +40,11 @@ export function useAllEquipment(
   const [estado, setEstado] = useState<AllEquipment>({ builds: {}, ready: false });
   /** Identidad estable: el array de perfiles cambia en cada render. */
   const clave = (template?.baseProfiles ?? []).length;
+  /**
+   * Equipar en otra pantalla tiene que verse aqui sin recargar el navegador.
+   * La revision solo fuerza una relectura; la verdad sigue estando en Dexie.
+   */
+  const revision = useSyncExternalStore(subscribeEquipment, equipmentRevision);
 
   useEffect(() => {
     if (!gameId) {
@@ -87,7 +93,7 @@ export function useAllEquipment(
     return () => {
       alive = false;
     };
-  }, [gameId, clave]);
+  }, [gameId, clave, revision]);
 
   return estado;
 }
