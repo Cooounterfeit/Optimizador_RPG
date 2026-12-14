@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 import type { GameTemplate, Item } from '@zenith/shared-types';
 
@@ -68,6 +68,18 @@ export function WeaponPicker({
   const [query, setQuery] = useState('');
   /** Arma ajena esperando permiso para quitarsela a su duenio. */
   const [pendiente, setPendiente] = useState<string | null>(null);
+  /**
+   * El aviso de confirmacion vive arriba del bloque, pero el jugador acaba de
+   * pulsar una carta que puede estar a media rejilla. Sin llevarlo a la vista,
+   * no marcar el arma parece un fallo: "no me deja".
+   */
+  const aviso = useRef<HTMLDivElement | null>(null);
+  const botonTomar = useRef<HTMLButtonElement | null>(null);
+  useEffect(() => {
+    if (!pendiente) return;
+    aviso.current?.scrollIntoView({ block: 'nearest' });
+    botonTomar.current?.focus();
+  }, [pendiente]);
 
   /**
    * Solo las armas que ESTE personaje puede llevar.
@@ -142,6 +154,7 @@ export function WeaponPicker({
 
       {pendiente ? (
         <div
+          ref={aviso}
           role="alertdialog"
           aria-label="Arma en uso"
           className="rounded-[2px] border border-line-strong bg-raised p-2.5"
@@ -154,6 +167,7 @@ export function WeaponPicker({
           </p>
           <div className="mt-2 flex flex-wrap gap-2">
             <button
+              ref={botonTomar}
               type="button"
               className="h-[28px] rounded-[2px] border border-line-strong px-2.5 font-mono text-[10px] uppercase tracking-[0.1em] text-foreground"
               onClick={confirmarCesion}
@@ -214,7 +228,9 @@ export function WeaponPicker({
                     key={arma.id}
                     template={template}
                     item={arma}
-                    selected={marcado.has(arma.id)}
+                    /** Mientras se pregunta, la carta ya se ve elegida: sin eso,
+                     * pulsarla parecia no hacer nada. */
+                    selected={marcado.has(arma.id) || pendiente === arma.id}
                     ownerName={duenio(arma.id)}
                     className={disabled ? 'opacity-60' : undefined}
                     onClick={() => {
