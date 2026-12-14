@@ -54,7 +54,7 @@ GOOD que el importador conserva):
 | Personaje | `base_hp` a 90 | `totalHp` ZO | ATK | DEF | CR | CD | ER |
 |---|---|---|---|---|---|---|---|
 | Zhongli | 14.695 | **40.932** | 1.417 | 883 | 56,7 | 104,5 | 136,4 |
-| Vodyanitsa | 14.817 | **51.100** | 971 | 717 | 20,9 | 76,4 | 146,0 |
+| Vodyanitsa | 14.817 | **55.367,56** | 971 | 717 | 20,9 | 76,4 | 146,0 |
 | Kirara | 12.180 | **30.970** | 1.522 | 634 | 61,3 | 95,9 | 112,3 |
 | Navia | 12.650 | **22.305** | 1.949 | 853 | 79,6 | 195,8 | 129,8 |
 | Venti | 10.531 | **17.194** | 1.281 | 722 | 57,1 | 107,5 | 185,7 |
@@ -62,6 +62,14 @@ GOOD que el importador conserva):
 
 Kazuha da 5/50 porque **su build es full Maestría Elemental** y ninguna pieza suya lleva crítico
 (verificado pieza a pieza). No es un fallo: es la base del juego.
+
+**Vodyanitsa, medida contra GO (13-12-2026).** Con el motor actual da **55.367,56** de Total HP; GO daba
+**55.358** en esa misma ficha → **+9,56 HP (+0,017 %)**, dentro de la tolerancia del 0,1 %. El número
+anterior de esta tabla (51.100) era el motor **sin el bono `hp_` de ascensión propio del personaje**:
+quitando ese término (28,8 % → 4.267,46 HP) el resultado vuelve a ser 51.100,11 exacto. La
+descomposición suma al decimal: base 14.817,55 + ascensión 4.267,46 + arma 5.215,78 + 2pc Tenacity
+2.963,51 + `hp_` de piezas 21.500,27 + `hp` plano 6.603,00 = 55.367,56. Los 9,56 de diferencia son
+redondeo de tabla del catálogo (el `hp_` del arma se guarda con un decimal: 35,19 → 35,2).
 
 **La diferencia del 4,69 % del guion de presentación** (`guion-presentacion-final.md:442`) **`NO
 VERIFICADO`**: no hay en el repo la build, el personaje ni el inventario con los que se obtuvo. No debe
