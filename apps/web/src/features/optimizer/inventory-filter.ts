@@ -72,6 +72,27 @@ export function itemsForSearch(
 }
 
 /**
+ * Cola al pool las piezas que el jugador fijo a mano.
+ *
+ * Fijar un arma es una decision explicita —"construye alrededor de esta"— y
+ * manda sobre el filtro. El filtro por defecto esconde lo que llevan otros
+ * personajes; sin esta excepcion el selector ofrecia esa arma, el jugador la
+ * fijaba, y la busqueda se quedaba con cero candidatas: la app decia "ninguna
+ * combinacion cumple las restricciones" cuando lo que pasaba es que el filtro
+ * habia quitado justo el arma pedida.
+ */
+export function withPinned(
+  items: readonly Item[],
+  permitidas: readonly Item[],
+  pinnedIds: readonly string[],
+): Item[] {
+  if (pinnedIds.length === 0) return [...permitidas];
+  const dentro = new Set(permitidas.map((item) => item.id));
+  const fijadas = items.filter((item) => pinnedIds.includes(item.id) && !dentro.has(item.id));
+  return fijadas.length === 0 ? [...permitidas] : [...permitidas, ...fijadas];
+}
+
+/**
  * Cuantas piezas deja fuera cada motivo.
  *
  * Se cuenta para poder DECIRLO. Un optimizador que calla que ha ignorado 400

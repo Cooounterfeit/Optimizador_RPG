@@ -25,6 +25,7 @@ import {
   DEFAULT_INVENTORY_FILTER,
   itemsForSearch,
   ownersOf,
+  withPinned,
   type InventoryFilter,
 } from '../features/optimizer/inventory-filter';
 import { useProfileBase } from '../features/game/useProfileBase';
@@ -344,10 +345,24 @@ export function OptimizerPage() {
     [allBuilds.builds, templateProfile?.id],
   );
 
-  /** Las piezas que la busqueda puede tocar. */
+  /**
+   * Las piezas que la busqueda puede tocar.
+   *
+   * El arma FIJADA se cuela aunque el filtro la descarte. Fijar un arma es una
+   * decision explicita del jugador —"construye alrededor de esta"— y el filtro
+   * por defecto esconde lo que llevan otros personajes. Sin esta excepcion, el
+   * selector ofrecia la TTDS de Barbara, la fijaba, y la busqueda se quedaba con
+   * cero armas: "No feasible build" cuando lo que pasaba es que el filtro habia
+   * quitado justo el arma pedida.
+   */
   const searchItems = useMemo(
-    () => itemsForSearch(inventory.items ?? NO_ITEMS, pool, owners),
-    [inventory.items, pool, owners],
+    () =>
+      withPinned(
+        inventory.items ?? NO_ITEMS,
+        itemsForSearch(inventory.items ?? NO_ITEMS, pool, owners),
+        chosenWeapons,
+      ),
+    [inventory.items, pool, owners, chosenWeapons],
   );
 
   /**
