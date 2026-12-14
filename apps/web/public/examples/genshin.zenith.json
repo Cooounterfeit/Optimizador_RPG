@@ -317,9 +317,10 @@
           },
           {
             "pieces": 4,
-            "label": "4-Piece",
-            "effects": {
-              "critRate_": 20
+            "label": "4-Piece (20% CRIT vs Cryo, 20% more vs Frozen)",
+            "effects": {},
+            "context": {
+              "blizzardBuff": 1
             }
           }
         ]
@@ -1057,12 +1058,12 @@
       {
         "id": "critRateEff",
         "name": "Effective CRIT Rate",
-        "formula": "min(base_critRate_ + critRate_ + if(cond_berserkerBuff, 24, 0) + if(cond_marechausseeBuff, 12 * ctx_marechaussee_stacks, 0), 100)"
+        "formula": "min(base_critRate_ + critRate_ + if(cond_berserkerBuff, 24, 0) + if(cond_marechausseeBuff, 12 * ctx_marechaussee_stacks, 0) + if(cond_blizzardBuff, 20 * ctx_blizzard_stacks, 0), 100)"
       },
       {
         "id": "critRateTotal",
         "name": "CRIT Rate",
-        "formula": "base_critRate_ + critRate_ + if(cond_berserkerBuff, 24, 0) + if(cond_marechausseeBuff, 12 * ctx_marechaussee_stacks, 0)"
+        "formula": "base_critRate_ + critRate_ + if(cond_berserkerBuff, 24, 0) + if(cond_marechausseeBuff, 12 * ctx_marechaussee_stacks, 0) + if(cond_blizzardBuff, 20 * ctx_blizzard_stacks, 0)"
       },
       {
         "id": "critDmgEff",
@@ -7440,6 +7441,12 @@
           "min": 0,
           "max": 3
         },
+        "blizzard_stacks": {
+          "label": "Blizzard Strayer 4pc: stacks (0 = off, 1 = vs Cryo, 2 = vs Frozen)",
+          "default": 0,
+          "min": 0,
+          "max": 2
+        },
         "enemy_level": {
           "label": "Enemy level",
           "default": 100,
@@ -7562,6 +7569,10 @@
         },
         "marechausseeBuff": {
           "label": "Marechaussee Hunter 4pc (HP changed)",
+          "default": 0
+        },
+        "blizzardBuff": {
+          "label": "Blizzard Strayer 4pc (enemy affected by Cryo)",
           "default": 0
         },
         "eulaC1": {
