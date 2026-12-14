@@ -355,6 +355,7 @@ export const gameCopy = {
     opponent: 'Against',
     custom: 'Custom',
     title: 'Context',
+    setEffects: 'Set effects',
     presets: (count: number) => `${count} preset${count === 1 ? '' : 's'}`,
   },
   /**

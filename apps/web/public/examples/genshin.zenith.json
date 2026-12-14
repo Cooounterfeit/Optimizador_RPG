@@ -7569,11 +7569,13 @@
         },
         "marechausseeBuff": {
           "label": "Marechaussee Hunter 4pc (HP changed)",
-          "default": 0
+          "default": 0,
+          "stacks": "marechaussee_stacks"
         },
         "blizzardBuff": {
           "label": "Blizzard Strayer 4pc (enemy affected by Cryo)",
-          "default": 0
+          "default": 0,
+          "stacks": "blizzard_stacks"
         },
         "eulaC1": {
           "label": "Eula C1: Grimheart stacks consumed",

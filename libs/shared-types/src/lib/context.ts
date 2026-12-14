@@ -89,6 +89,14 @@ export type ContextValue = z.infer<typeof ContextValueSchema>;
 export const ConditionalSchema = z.object({
   label: z.string().min(1),
   default: z.number().min(0).max(1),
+  /**
+   * Id del valor del contexto que cuenta las cargas (0..max).
+   *
+   * Si viene, la UI pinta la casilla y su contador JUNTOS. "Activo" sin decir
+   * cuantas cargas obliga a buscar el numero en otra parte del panel, y ahi es
+   * donde el jugador acaba activando un set con 0 cargas sin darse cuenta.
+   */
+  stacks: z.string().optional(),
 });
 
 export type Conditional = z.infer<typeof ConditionalSchema>;
