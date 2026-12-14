@@ -1,12 +1,12 @@
-import { useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useId, useLayoutEffect, useRef, useState } from 'react';
 
 import type { GameTemplate, Item, SlotDef } from '@zenith/shared-types';
 
 import { Dialog } from '../../components/ui/Dialog';
-import { ownerNamesOf } from '../game/item-owners';
-import { useAllEquipment } from '../game/useAllEquipment';
 import { ItemCard } from '../inventory/ItemCard';
 import { sheetCopy } from './copy';
+
+const SIN_DUENIOS: ReadonlyMap<string, string> = new Map();
 
 interface SlotPickerProps {
   template: GameTemplate;
@@ -15,6 +15,13 @@ interface SlotPickerProps {
   items: Item[];
   /** Ranura -> id, para marcar lo que ya esta puesto en otro sitio. */
   equipment: Record<string, string>;
+  /**
+   * Quien lleva cada pieza de TODO el equipamiento (id -> nombre).
+   *
+   * Lo calcula la pagina, no el dialogo: el equipamiento de todos los
+   * personajes se lee una vez, no cada vez que se abre el selector.
+   */
+  owners?: ReadonlyMap<string, string>;
   onPick: (itemId: string) => void;
   onClose: () => void;
 }
@@ -32,6 +39,7 @@ export function SlotPicker({
   slot,
   items,
   equipment,
+  owners,
   onPick,
   onClose,
 }: SlotPickerProps) {
@@ -42,15 +50,7 @@ export function SlotPicker({
     busqueda.current?.focus();
   }, []);
   const headingId = useId();
-  /**
-   * Quien lleva cada pieza en TODO el equipamiento.
-   *
-   * Ponerse una pieza que lleva otro personaje se le quita a esa persona, y
-   * eso se pregunta. El mapa es el mismo que usan el inventario y el selector
-   * de armas: una sola definicion de "ocupada".
-   */
-  const todos = useAllEquipment(template.gameId, template);
-  const ownerNames = useMemo(() => ownerNamesOf(todos.builds, template), [todos.builds, template]);
+  const ownerNames = owners ?? SIN_DUENIOS;
   /** Pieza ajena esperando permiso para quitarsela a su duenio. */
   const [pendiente, setPendiente] = useState<{ id: string; nombre: string; duenio: string } | null>(
     null,
