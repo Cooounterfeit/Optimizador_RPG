@@ -20,6 +20,7 @@ import {
 import { profileStatsLine } from '../game/profileSummary';
 import { useAllProfileBases } from '../game/useAllProfileBases';
 import { useAllEquipment } from '../game/useAllEquipment';
+import { ownerNamesOf } from '../game/item-owners';
 import { useOptimizerWorkspace } from '../optimizer/workspace/OptimizerWorkspaceProvider';
 import { CatalogPanel } from './CatalogPanel';
 import { inventoryCopy } from './copy';
@@ -106,6 +107,18 @@ export function InventoryPage() {
    */
   const { bases } = useAllProfileBases(template?.gameId, template);
   const allEquipment = useAllEquipment(template?.gameId, template);
+  /**
+   * Quien lleva cada pieza, con nombre.
+   *
+   * Va en la lista y no en un detalle: si una pieza esta puesta en otro
+   * personaje, se ve aqui, en el optimizador y en el selector de armas. Es la
+   * misma informacion en todas las vistas, para no quitarle nada a nadie sin
+   * darse cuenta.
+   */
+  const ownerNames = useMemo(
+    () => ownerNamesOf(allEquipment.builds, template),
+    [allEquipment.builds, template],
+  );
 
   const facets = useMemo(
     () => (template ? availableFacets(template, items) : { rarities: [], mainStats: [] }),
@@ -617,6 +630,13 @@ export function InventoryPage() {
 
                       <div className="min-w-0">
                         <p className="truncate text-[13px] font-semibold">{item.name}</p>
+                        {ownerNames.get(item.id) ? (
+                          <p className="m-0 truncate">
+                            <span className="rounded-[2px] border border-line px-1 py-0.5 font-mono text-[9px] uppercase tracking-[0.08em] text-muted-foreground">
+                              Equipped by {ownerNames.get(item.id)}
+                            </span>
+                          </p>
+                        ) : null}
                         {modifierDefinitions && item.modifiers?.length ? (
                           <p className="truncate font-mono text-[9.5px] text-muted-foreground">
                             {item.modifiers

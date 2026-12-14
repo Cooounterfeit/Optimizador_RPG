@@ -43,6 +43,13 @@ interface WeaponPickerProps {
   /** Ids marcados. Vacio = todas. */
   chosen: readonly string[];
   onChange: (ids: string[]) => void;
+  /**
+   * Quien lleva cada arma (id de pieza -> id de perfil).
+   *
+   * Marcar un arma que lleva otro personaje pide confirmacion: quitarsela a
+   * alguien cambia SU build, y eso no puede pasar sin que el jugador lo vea.
+   */
+  owners?: ReadonlyMap<string, string>;
   disabled?: boolean;
 }
 
@@ -55,9 +62,12 @@ export function WeaponPicker({
   items,
   chosen,
   onChange,
+  owners,
   disabled,
 }: WeaponPickerProps) {
   const [query, setQuery] = useState('');
+  /** Arma ajena esperando permiso para quitarsela a su duenio. */
+  const [pendiente, setPendiente] = useState<string | null>(null);
 
   /**
    * Solo las armas que ESTE personaje puede llevar.
@@ -75,11 +85,34 @@ export function WeaponPicker({
   const marcado = new Set(chosen);
   const todas = chosen.length === 0;
 
+  const nombreDePersonaje = (profileId: string) =>
+    template.baseProfiles.find((profile) => profile.id === profileId)?.name ?? profileId;
+  /** Nombre del duenio, si el arma esta puesta en alguien. */
+  const duenio = (id: string): string | undefined => {
+    const profileId = owners?.get(id);
+    return profileId ? nombreDePersonaje(profileId) : undefined;
+  };
+
   const alternar = (id: string) => {
     const next = new Set(marcado);
-    if (next.has(id)) next.delete(id);
-    else next.add(id);
+    if (next.has(id)) {
+      next.delete(id);
+      onChange([...next]);
+      return;
+    }
+    /** Quitarle el arma a otro personaje se pregunta, no se hace. */
+    if (duenio(id)) {
+      setPendiente(id);
+      return;
+    }
+    next.add(id);
     onChange([...next]);
+  };
+
+  const confirmarCesion = () => {
+    if (!pendiente) return;
+    onChange([...new Set([...marcado, pendiente])]);
+    setPendiente(null);
   };
 
   const needle = query.trim().toLocaleLowerCase();
@@ -106,6 +139,37 @@ export function WeaponPicker({
       <p className="m-0 text-[12.5px] text-muted-foreground">
         {todas ? gameCopy.cockpit.weapons.hintAll : gameCopy.cockpit.weapons.hintSome}
       </p>
+
+      {pendiente ? (
+        <div
+          role="alertdialog"
+          aria-label="Arma en uso"
+          className="rounded-[2px] border border-line-strong bg-raised p-2.5"
+        >
+          <p className="m-0 text-[12.5px]">
+            <strong className="font-semibold">
+              {armas.find((arma) => arma.id === pendiente)?.name ?? pendiente}
+            </strong>{' '}
+            {gameCopy.cockpit.weapons.takenBy(duenio(pendiente) ?? '')}
+          </p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            <button
+              type="button"
+              className="h-[28px] rounded-[2px] border border-line-strong px-2.5 font-mono text-[10px] uppercase tracking-[0.1em] text-foreground"
+              onClick={confirmarCesion}
+            >
+              {gameCopy.cockpit.weapons.takeIt}
+            </button>
+            <button
+              type="button"
+              className="h-[28px] rounded-[2px] border border-line px-2.5 font-mono text-[10px] uppercase tracking-[0.1em] text-muted-foreground"
+              onClick={() => setPendiente(null)}
+            >
+              {gameCopy.cockpit.weapons.cancel}
+            </button>
+          </div>
+        </div>
+      ) : null}
 
       <div className="flex flex-wrap items-center gap-2">
         <input
@@ -151,6 +215,7 @@ export function WeaponPicker({
                     template={template}
                     item={arma}
                     selected={marcado.has(arma.id)}
+                    ownerName={duenio(arma.id)}
                     className={disabled ? 'opacity-60' : undefined}
                     onClick={() => {
                       if (!disabled) alternar(arma.id);

@@ -483,6 +483,7 @@ export function SetupSheet({
                 items={items}
                 chosen={chosenWeapons}
                 onChange={onWeapons}
+                owners={pool?.owners}
                 disabled={running}
               />
             </div>

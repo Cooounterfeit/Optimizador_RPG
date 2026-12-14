@@ -226,6 +226,10 @@ export const gameCopy = {
       chosen: '{n} selected',
       hintAll: 'Tick one to build around that weapon, or several to find which of them wins.',
       hintSome: 'The search only tries the weapons ticked here. Untick all to use every one again.',
+      /** Un arma que lleva otro personaje: se avisa antes de quitarsela. */
+      takenBy: (name: string) => `is equipped by ${name}. Taking it changes their build.`,
+      takeIt: 'Take it anyway',
+      cancel: 'Cancel',
       search: 'Search weapons',
       clear: 'Use all',
       rarity: '{n}-star',
