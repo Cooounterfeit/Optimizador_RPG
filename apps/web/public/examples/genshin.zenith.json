@@ -55,7 +55,7 @@
         "id": "critRate_",
         "name": "CRIT Rate",
         "unit": "percent",
-        "displayAs": "critRateEff"
+        "displayAs": "critRateTotal"
       },
       {
         "id": "critDMG_",
@@ -1060,6 +1060,11 @@
         "formula": "min(base_critRate_ + critRate_ + if(cond_berserkerBuff, 24, 0) + if(cond_marechausseeBuff, 12 * ctx_marechaussee_stacks, 0), 100)"
       },
       {
+        "id": "critRateTotal",
+        "name": "CRIT Rate",
+        "formula": "base_critRate_ + critRate_ + if(cond_berserkerBuff, 24, 0) + if(cond_marechausseeBuff, 12 * ctx_marechaussee_stacks, 0)"
+      },
+      {
         "id": "critDmgEff",
         "name": "Effective CRIT DMG",
         "formula": "base_critDMG_ + critDMG_"
@@ -1195,8 +1200,8 @@
         "monotonic": true,
         "decimals": 1,
         "unit": "%",
-        "description": "Linear in effective CRIT Rate, capped at 100. Reads the same derived the damage formulas use, so the cap and any conditional rate are identical in both places.",
-        "formula": "critRateEff"
+        "description": "Linear in TOTAL CRIT Rate, without the 100 cap: the player decides whether overshooting is worth it. The damage formulas keep using the capped `critRateEff`, so overshooting still does nothing for damage.",
+        "formula": "critRateTotal"
       },
       {
         "id": "maxCd",
