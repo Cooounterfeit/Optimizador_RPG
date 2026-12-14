@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useId, useMemo, useState } from 'react';
 
 import type { GameTemplate, Item } from '@zenith/shared-types';
 
+import { Dialog } from '../../../components/ui/Dialog';
 import { gameCopy } from '../../game/copy';
 import { ItemCard } from '../../inventory/ItemCard';
 import { groupByRarity } from '../weapon-choice';
@@ -68,18 +69,7 @@ export function WeaponPicker({
   const [query, setQuery] = useState('');
   /** Arma ajena esperando permiso para quitarsela a su duenio. */
   const [pendiente, setPendiente] = useState<string | null>(null);
-  /**
-   * El aviso de confirmacion vive arriba del bloque, pero el jugador acaba de
-   * pulsar una carta que puede estar a media rejilla. Sin llevarlo a la vista,
-   * no marcar el arma parece un fallo: "no me deja".
-   */
-  const aviso = useRef<HTMLDivElement | null>(null);
-  const botonTomar = useRef<HTMLButtonElement | null>(null);
-  useEffect(() => {
-    if (!pendiente) return;
-    aviso.current?.scrollIntoView({ block: 'nearest' });
-    botonTomar.current?.focus();
-  }, [pendiente]);
+  const avisoId = useId();
 
   /**
    * Solo las armas que ESTE personaje puede llevar.
@@ -152,37 +142,45 @@ export function WeaponPicker({
         {todas ? gameCopy.cockpit.weapons.hintAll : gameCopy.cockpit.weapons.hintSome}
       </p>
 
+      {/*
+        Se pregunta en una ventana centrada y no en un aviso en linea: el aviso
+        vivia arriba del bloque mientras el jugador pulsaba una carta a media
+        rejilla, asi que marcar el arma parecia no hacer nada.
+      */}
       {pendiente ? (
-        <div
-          ref={aviso}
-          role="alertdialog"
-          aria-label="Arma en uso"
-          className="rounded-[2px] border border-line-strong bg-raised p-2.5"
+        <Dialog
+          titleId={avisoId}
+          onClose={() => setPendiente(null)}
+          widthClassName="max-w-[420px]"
         >
-          <p className="m-0 text-[12.5px]">
-            <strong className="font-semibold">
-              {armas.find((arma) => arma.id === pendiente)?.name ?? pendiente}
-            </strong>{' '}
-            {gameCopy.cockpit.weapons.takenBy(duenio(pendiente) ?? '')}
-          </p>
-          <div className="mt-2 flex flex-wrap gap-2">
-            <button
-              ref={botonTomar}
-              type="button"
-              className="h-[28px] rounded-[2px] border border-line-strong px-2.5 font-mono text-[10px] uppercase tracking-[0.1em] text-foreground"
-              onClick={confirmarCesion}
-            >
-              {gameCopy.cockpit.weapons.takeIt}
-            </button>
-            <button
-              type="button"
-              className="h-[28px] rounded-[2px] border border-line px-2.5 font-mono text-[10px] uppercase tracking-[0.1em] text-muted-foreground"
-              onClick={() => setPendiente(null)}
-            >
-              {gameCopy.cockpit.weapons.cancel}
-            </button>
+          <div className="grid gap-3">
+            <h3 id={avisoId} className="m-0 text-[13px] font-semibold">
+              {gameCopy.cockpit.weapons.inUseTitle}
+            </h3>
+            <p className="m-0 text-[12.5px] text-muted-foreground">
+              <strong className="font-semibold text-foreground">
+                {armas.find((arma) => arma.id === pendiente)?.name ?? pendiente}
+              </strong>{' '}
+              {gameCopy.cockpit.weapons.takenBy(duenio(pendiente) ?? '')}
+            </p>
+            <div className="flex flex-wrap justify-end gap-2">
+              <button
+                type="button"
+                className="h-[28px] rounded-[2px] border border-line px-2.5 font-mono text-[10px] uppercase tracking-[0.1em] text-muted-foreground"
+                onClick={() => setPendiente(null)}
+              >
+                {gameCopy.cockpit.weapons.cancel}
+              </button>
+              <button
+                type="button"
+                className="h-[28px] rounded-[2px] border border-line-strong px-2.5 font-mono text-[10px] uppercase tracking-[0.1em] text-foreground"
+                onClick={confirmarCesion}
+              >
+                {gameCopy.cockpit.weapons.takeIt}
+              </button>
+            </div>
           </div>
-        </div>
+        </Dialog>
       ) : null}
 
       <div className="flex flex-wrap items-center gap-2">
