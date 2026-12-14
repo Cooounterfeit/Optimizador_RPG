@@ -1,8 +1,10 @@
-import { useId, useLayoutEffect, useRef, useState } from 'react';
+import { useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
 import type { GameTemplate, Item, SlotDef } from '@zenith/shared-types';
 
 import { Dialog } from '../../components/ui/Dialog';
+import { ownerNamesOf } from '../game/item-owners';
+import { useAllEquipment } from '../game/useAllEquipment';
 import { ItemCard } from '../inventory/ItemCard';
 import { sheetCopy } from './copy';
 
@@ -40,6 +42,19 @@ export function SlotPicker({
     busqueda.current?.focus();
   }, []);
   const headingId = useId();
+  /**
+   * Quien lleva cada pieza en TODO el equipamiento.
+   *
+   * Ponerse una pieza que lleva otro personaje se le quita a esa persona, y
+   * eso se pregunta. El mapa es el mismo que usan el inventario y el selector
+   * de armas: una sola definicion de "ocupada".
+   */
+  const todos = useAllEquipment(template.gameId, template);
+  const ownerNames = useMemo(() => ownerNamesOf(todos.builds, template), [todos.builds, template]);
+  /** Pieza ajena esperando permiso para quitarsela a su duenio. */
+  const [pendiente, setPendiente] = useState<{ id: string; nombre: string; duenio: string } | null>(
+    null,
+  );
   const visible = items
     .filter((item) => item.name.toLowerCase().includes(query.trim().toLowerCase()))
     .slice(0, 80);
@@ -89,6 +104,38 @@ export function SlotPicker({
         />
       </label>
 
+      {pendiente ? (
+        <div
+          role="alertdialog"
+          aria-label="Piece in use"
+          className="mt-2 rounded-[2px] border border-line-strong bg-raised p-2.5"
+        >
+          <p className="m-0 text-[12.5px]">
+            <strong className="font-semibold">{pendiente.nombre}</strong>{' '}
+            {sheetCopy.picker.takenBy(pendiente.duenio)}
+          </p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            <button
+              type="button"
+              className="h-7 rounded-[2px] border border-line-strong px-2.5 font-mono text-[9.5px] uppercase tracking-[0.1em] text-foreground"
+              onClick={() => {
+                onPick(pendiente.id);
+                setPendiente(null);
+              }}
+            >
+              {sheetCopy.picker.takeIt}
+            </button>
+            <button
+              type="button"
+              className="h-7 rounded-[2px] border border-line px-2.5 font-mono text-[9.5px] uppercase tracking-[0.1em] text-muted-foreground"
+              onClick={() => setPendiente(null)}
+            >
+              {sheetCopy.picker.cancel}
+            </button>
+          </div>
+        </div>
+      ) : null}
+
       {visible.length === 0 ? (
         <p className="mt-3 text-[11.5px] text-muted-foreground">{sheetCopy.picker.empty}</p>
       ) : (
@@ -96,13 +143,26 @@ export function SlotPicker({
           {visible.map((item) => {
             const current = equipment[slot.id] === item.id;
             const elsewhere = usedElsewhere(item.id);
+            /**
+             * Ya es tuyo si esta en TU equipamiento; lo demas, si tiene duenio,
+             * se le quita a alguien.
+             */
+            const propio = Object.values(equipment).includes(item.id);
+            const duenio = propio ? undefined : ownerNames.get(item.id);
             return (
               <ItemCard
                 key={item.id}
                 template={template}
                 item={item}
                 selected={current}
-                onClick={() => onPick(item.id)}
+                ownerName={duenio}
+                onClick={() => {
+                  if (duenio) {
+                    setPendiente({ id: item.id, nombre: item.name, duenio });
+                    return;
+                  }
+                  onPick(item.id);
+                }}
                 footer={
                   elsewhere ? (
                     <span className="font-mono text-[9px] uppercase tracking-[0.1em] text-[oklch(0.78_0.16_60)]">
