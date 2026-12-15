@@ -33,6 +33,7 @@ import { buildSolveRequest } from '../features/optimizer/request';
 import { equippedBuild, hasEquipped } from '../features/optimizer/equipped-build';
 import { skillPoints } from '../features/optimizer/skill-points';
 import { useOptimizer } from '../features/optimizer/useOptimizer';
+import { reevaluateBuilds, sameContext } from '../features/optimizer/reevaluate';
 import { weaponRestriction, weaponSlotOf } from '../features/optimizer/weapon-choice';
 import { resolveObjective } from '../features/optimizer/objective-list';
 import { piecesFor } from '../features/optimizer/cockpit/TeamPicker';
@@ -129,6 +130,24 @@ export function OptimizerPage() {
     cancel,
     reset,
   } = useOptimizer();
+
+  /**
+   * Las builds ensenadas bajo el contexto ACTUAL, no bajo el de la busqueda.
+   *
+   * Cambiar de vista (critico, reaccion) no obliga a buscar otra vez: se
+   * reevaluan las MISMAS builds con el contexto nuevo para ver cuanto harian
+   * sin critico o con critico promedio. El orden de la busqueda no cambia; solo
+   * los numeros.
+   */
+  const shownResult = useMemo(() => {
+    if (!result || !ranFor) return result;
+    if (sameContext(ranFor.context, context)) return result;
+    try {
+      return { ...result, builds: reevaluateBuilds(ranFor, context, result.builds) };
+    } catch {
+      return result;
+    }
+  }, [result, ranFor, context]);
 
   const templateProfile =
     template?.baseProfiles.find((entry) => entry.id === profileId) ?? template?.baseProfiles[0];
@@ -823,7 +842,7 @@ export function OptimizerPage() {
           <OptimizerResult
             template={template}
             objective={resultObjective}
-            result={result}
+            result={shownResult ?? undefined}
             items={items}
             equipment={equipment}
             onEquip={(build) => void equip(build)}

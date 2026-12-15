@@ -160,11 +160,21 @@ export function OptimizerResult({
     );
   };
 
-  const resultRows = result?.builds.map((build) => ({
-    build,
-    rank: 0 as number | null,
-    equipped: isEquipped(build),
-  })) ?? [];
+  /**
+   * El orden es el de la BUSQUEDA, no el del puntaje recien recalculado.
+   *
+   * Al cambiar de vista las builds se reevaluan con otro contexto y sus numeros
+   * cambian; reordenar por ese numero haria que la insignia OPTIMAL cayera en una
+   * build que la busqueda no eligio. La equipada, si no esta en la lista, va al
+   * final.
+   */
+  const resultRows = result
+    ? result.builds.map((build, index) => ({
+        build,
+        rank: (index + 1) as number | null,
+        equipped: isEquipped(build),
+      }))
+    : [];
   const alreadyListed = resultRows.some((row) => row.equipped);
 
   const rows: Row[] = [
@@ -172,9 +182,7 @@ export function OptimizerResult({
     ...(equipped && !alreadyListed
       ? [{ build: equipped, rank: null as number | null, equipped: true }]
       : []),
-  ]
-    .sort((a, b) => b.build.score - a.build.score)
-    .map((row, index) => ({ ...row, rank: row.rank === null ? null : index + 1 }));
+  ];
 
   if (rows.length === 0) return null;
 
