@@ -20,6 +20,7 @@ import { ItemHoverCard } from '../../inventory/ItemHoverCard';
 import { itemIconUrls } from '../../../lib/images';
 import { CharacterPanel } from '../CharacterPanel';
 import { ConstraintEditor } from '../ConstraintEditor';
+import type { ConstraintImpact } from '../constraints-impact';
 import { objectivesFor, resolveObjective } from '../objective-list';
 import { ContextPanel } from './ContextPanel';
 import { WeaponPicker } from './WeaponPicker';
@@ -43,6 +44,9 @@ interface SetupSheetProps {
   onObjective: (id: string) => void;
   constraints: Constraint[];
   onConstraints: (next: Constraint[]) => void;
+  /** Impacto de quitar cada condicion, ya calculado (mismo orden). */
+  constraintImpact?: ConstraintImpact[] | null;
+  onComputeConstraintImpact?: () => void;
   /** Ranura de arma del juego, si declara una. Sin ella no hay selector. */
   weaponSlot: string | undefined;
   chosenWeapons: readonly string[];
@@ -111,6 +115,8 @@ export function SetupSheet({
   onObjective,
   constraints,
   onConstraints,
+  constraintImpact,
+  onComputeConstraintImpact,
   weaponSlot,
   chosenWeapons,
   onWeapons,
@@ -393,6 +399,8 @@ export function SetupSheet({
                   constraints={constraints}
                   onChange={onConstraints}
                   layout="column"
+                  impacts={constraintImpact ?? undefined}
+                  onComputeImpact={onComputeConstraintImpact}
                 />
               </div>
             </div>

@@ -4,6 +4,7 @@ import type { Constraint, GameTemplate } from '@zenith/shared-types';
 
 import { gameCopy } from '../game/copy';
 import { makePreset, readPresets, writePresets, type ConstraintPreset } from './constraint-presets';
+import type { ConstraintImpact } from './constraints-impact';
 import { ConstraintPicker } from './cockpit/ConstraintPicker';
 import { ConstraintRow } from './cockpit/ConstraintRow';
 import { useConstraintStrip } from './cockpit/use-constraint-strip';
@@ -16,6 +17,9 @@ interface ConstraintEditorProps {
   addLabel?: string;
   /** `strip`: tira horizontal (barra). `column`: lista vertical (hoja). */
   layout?: 'strip' | 'column';
+  /** Impacto por condicion ya calculado (mismo orden que `constraints`). */
+  impacts?: ConstraintImpact[];
+  onComputeImpact?: () => void;
 }
 
 /**
@@ -28,6 +32,8 @@ export function ConstraintEditor({
   onChange,
   addLabel = gameCopy.cockpit.addConstraint,
   layout = 'strip',
+  impacts,
+  onComputeImpact,
 }: ConstraintEditorProps) {
   const { stripRef, addStat } = useConstraintStrip(template, constraints, onChange);
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -199,6 +205,34 @@ export function ConstraintEditor({
             setPickerOpen(false);
           }}
         />
+      ) : null}
+
+      {column && constraints.length > 0 && onComputeImpact ? (
+        impacts ? (
+          <div className="flex flex-col gap-0.5">
+            {constraints.map((constraint, index) => {
+              const impact = impacts[index];
+              const stat = template.stats.find((entry) => entry.id === constraint.statId);
+              return (
+                <p key={index} className="m-0 font-mono text-[9.5px] text-muted-foreground">
+                  without {stat?.name ?? constraint.statId}:{' '}
+                  {impact?.gain === null || impact === undefined
+                    ? '—'
+                    : `${impact.gain >= 0 ? '+' : '−'}${Math.abs(impact.gain).toFixed(1)}`}
+                  {impact && !impact.exact ? ' (estimate)' : ''}
+                </p>
+              );
+            })}
+          </div>
+        ) : (
+          <button
+            type="button"
+            onClick={onComputeImpact}
+            className="h-6 self-start rounded-[2px] border border-line px-2 font-mono text-[9.5px] uppercase tracking-[0.08em] text-muted-foreground transition-colors hover:border-line-strong hover:text-foreground"
+          >
+            Measure impact
+          </button>
+        )
       ) : null}
     </div>
   );

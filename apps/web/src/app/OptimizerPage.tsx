@@ -35,6 +35,7 @@ import { buildSolveRequest } from '../features/optimizer/request';
 import { equippedBuild, hasEquipped } from '../features/optimizer/equipped-build';
 import { skillPoints } from '../features/optimizer/skill-points';
 import { useOptimizer } from '../features/optimizer/useOptimizer';
+import { computeConstraintImpact, type ConstraintImpact } from '../features/optimizer/constraints-impact';
 import { evaluateObjectives, reevaluateBuilds, sameContext } from '../features/optimizer/reevaluate';
 import {
   readPreferredLayout,
@@ -81,6 +82,12 @@ export function OptimizerPage() {
   const [pickerOpen, setPickerOpen] = useState(false);
   const [objectiveId, setObjectiveId] = useState('');
   const [constraints, setConstraints] = useState<Constraint[]>([]);
+  /** Impacto por condicion ya medido; se descarta en cuanto cambian. */
+  const [constraintImpact, setConstraintImpact] = useState<ConstraintImpact[] | null>(null);
+  const handleConstraints = useCallback((next: Constraint[]) => {
+    setConstraints(next);
+    setConstraintImpact(null);
+  }, []);
   const [deadlineSeconds, setDeadlineSeconds] = useState('0');
   /**
    * Hilos de busqueda. `''` = todos los del equipo, que es el defecto: lo que
@@ -749,7 +756,7 @@ export function OptimizerPage() {
         objectiveId={objective?.id ?? ''}
         onObjective={setObjectiveId}
         constraints={constraints}
-        onConstraints={setConstraints}
+        onConstraints={handleConstraints}
         skills={points}
         resultsCount={resultsCount}
         onResultsCount={setResultsCount}
@@ -789,7 +796,14 @@ export function OptimizerPage() {
         objectiveId={objective?.id ?? ''}
         onObjective={setObjectiveId}
         constraints={constraints}
-        onConstraints={setConstraints}
+        onConstraints={handleConstraints}
+        constraintImpact={constraintImpact}
+        onComputeConstraintImpact={() => {
+          const req = buildRequest();
+          const base = result?.builds[0]?.score;
+          if (!req || base === undefined) return;
+          setConstraintImpact(computeConstraintImpact(req, base));
+        }}
         weaponSlot={weaponSlot}
         chosenWeapons={chosenWeapons}
         onWeapons={setChosenWeapons}
