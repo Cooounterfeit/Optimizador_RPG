@@ -9,6 +9,24 @@ import { ItemHoverCard } from '../inventory/ItemHoverCard';
 import { conditionResults } from './conditions';
 import { formatDelta, formatNumber, formatStat } from './stat-format';
 
+/** Fondo de la mitad-icono segun rareza (numero generico; sin rareza, neutro). */
+function rarityBackground(rarity: number | undefined): string {
+  switch (rarity) {
+    case 5:
+      return 'bg-[linear-gradient(135deg,oklch(0.60_0.11_78),oklch(0.40_0.07_60))]';
+    case 4:
+      return 'bg-[linear-gradient(135deg,oklch(0.54_0.11_300),oklch(0.37_0.07_290))]';
+    case 3:
+      return 'bg-[linear-gradient(135deg,oklch(0.52_0.09_245),oklch(0.35_0.06_245))]';
+    case 2:
+      return 'bg-[linear-gradient(135deg,oklch(0.50_0.07_160),oklch(0.34_0.05_160))]';
+    case 1:
+      return 'bg-[linear-gradient(135deg,oklch(0.45_0.02_250),oklch(0.32_0.02_250))]';
+    default:
+      return 'bg-raised';
+  }
+}
+
 interface BuildRowProps {
   template: GameTemplate;
   /** Formula del objetivo, para el desglose del puntaje. */
@@ -288,68 +306,96 @@ export function BuildRow({
               <span className="label-caps">{build.itemIds.filter(Boolean).length}</span>
             </div>
 
-            <div className="grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-2">
-              {slots.map(({ slot, item }) => (
-                <ItemHoverCard
-                  key={slot.id}
-                  as="div"
-                  className="min-w-0 rounded-[4px] border border-line bg-surface p-2"
-                  template={template}
-                  item={item}
-                >
-                  <div className="flex items-center gap-2">
-                    <ItemGlyph
-                      name={item?.name ?? slot.name}
-                      rarity={item?.rarity}
-                      sources={item ? itemIconUrls(template.assets, item) : []}
-                      className="h-9 w-9 shrink-0 text-[8px]"
-                    />
-                    <div className="min-w-0">
-                      <p className="m-0 truncate text-[11.5px] font-semibold leading-tight">
-                        {item?.name ?? gameCopy.cockpit.emptySlot}
-                      </p>
-                      <p className="m-0 truncate font-mono text-[8.5px] uppercase tracking-[0.06em] text-muted-foreground">
-                        {slot.name}
-                        {item?.level === undefined ? '' : ` · Lv. ${item.level}`}
-                      </p>
-                    </div>
-                  </div>
-                  {item ? (
-                    <>
-                      <ul className="m-0 mt-2 list-none space-y-0.5 p-0">
-                        {Object.entries(item.stats).map(([statId, value]) => {
-                          const stat = template.stats.find((entry) => entry.id === statId);
-                          return (
-                            <li
-                              key={statId}
-                              className="flex items-baseline justify-between gap-2 font-mono text-[9.5px]"
-                            >
-                              <span className="min-w-0 truncate text-muted-foreground">
-                                {stat?.name ?? statId}
-                              </span>
-                              <span className="shrink-0 tabular-nums text-foreground">
-                                {formatStat(value, stat)}
-                              </span>
-                            </li>
-                          );
-                        })}
-                      </ul>
-                      {(() => {
-                        const rv = rollValuePct(item);
-                        if (rv === null) return null;
-                        return (
-                          <p className="m-0 mt-2 flex items-baseline justify-between border-t border-line pt-1.5 font-mono text-[9px]">
+            {/*
+              Rejilla auto-fit: las piezas se reparten TODO el ancho disponible en
+              vez de dejar huecos. Cada tarjeta es generica: usa ranura, nombre,
+              rareza, nivel, stats e iconos de la plantilla; si un juego no trae
+              nivel o rareza, esos adornos simplemente no se pintan.
+            */}
+            <div className="grid grid-cols-[repeat(auto-fit,minmax(185px,1fr))] gap-2">
+              {slots.map(({ slot, item }) => {
+                const entries = item
+                  ? Object.entries(item.stats).sort(([a], [b]) => {
+                      if (a === item.mainStatKey) return -1;
+                      if (b === item.mainStatKey) return 1;
+                      return 0;
+                    })
+                  : [];
+                const rv = item ? rollValuePct(item) : null;
+                return (
+                  <ItemHoverCard
+                    key={slot.id}
+                    as="div"
+                    className="min-w-0 overflow-hidden rounded-[6px] border border-line bg-surface"
+                    template={template}
+                    item={item}
+                  >
+                    <div className="flex min-h-[128px]">
+                      <div
+                        className={cn(
+                          'relative flex w-[46%] min-w-[96px] shrink-0 items-center justify-center p-1.5',
+                          rarityBackground(item?.rarity),
+                        )}
+                      >
+                        <ItemGlyph
+                          name={item?.name ?? slot.name}
+                          rarity={item?.rarity}
+                          sources={item ? itemIconUrls(template.assets, item) : []}
+                          className="h-full w-full rounded-none border-0 bg-transparent text-[10px]"
+                        />
+                        {item?.level === undefined ? null : (
+                          <span className="absolute left-1 top-1 rounded-[3px] bg-[oklch(0.15_0_0/0.78)] px-1.5 py-0.5 font-mono text-[9.5px] font-bold leading-none text-white">
+                            +{item.level}
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="flex min-w-0 flex-1 flex-col p-2">
+                        <p
+                          className="m-0 truncate text-[11px] font-semibold leading-tight"
+                          title={item?.name}
+                        >
+                          {item?.name ?? gameCopy.cockpit.emptySlot}
+                        </p>
+                        <p className="m-0 truncate font-mono text-[8px] uppercase tracking-[0.06em] text-muted-foreground">
+                          {slot.name}
+                        </p>
+
+                        {item ? (
+                          <ul className="m-0 mt-1.5 list-none space-y-0.5 p-0">
+                            {entries.map(([statId, value], index) => {
+                              const stat = template.stats.find((entry) => entry.id === statId);
+                              return (
+                                <li
+                                  key={statId}
+                                  className={cn(
+                                    'flex items-baseline justify-between gap-1.5 font-mono',
+                                    index === 0
+                                      ? 'text-[11px] font-semibold text-foreground'
+                                      : 'text-[9.5px] text-muted-foreground',
+                                  )}
+                                >
+                                  <span className="min-w-0 truncate">{stat?.name ?? statId}</span>
+                                  <span className="shrink-0 tabular-nums">{formatStat(value, stat)}</span>
+                                </li>
+                              );
+                            })}
+                          </ul>
+                        ) : null}
+
+                        {rv === null ? null : (
+                          <p className="m-0 mt-auto flex items-baseline justify-between border-t border-line pt-1 font-mono text-[9px]">
                             <span className="text-muted-foreground">RV</span>
                             <span className="font-semibold tabular-nums text-[oklch(0.75_0.13_250)]">
                               {rv}%
                             </span>
                           </p>
-                        );
-                      })()}
-                    </>
-                  ) : null}
-                </ItemHoverCard>
-              ))}
+                        )}
+                      </div>
+                    </div>
+                  </ItemHoverCard>
+                );
+              })}
             </div>
           </div>
 
