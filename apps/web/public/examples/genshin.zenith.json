@@ -7401,6 +7401,20 @@
         }
       }
     },
+    "ui": {
+      "layout": {
+        "default": "cards",
+        "allowed": ["cards", "compact", "grid"]
+      },
+      "views": [
+        { "id": "no-crit", "group": "crit", "label": "Non-CRIT", "context": { "crit_mode": 0 } },
+        { "id": "avg", "group": "crit", "label": "Avg", "context": { "crit_mode": 0.5 } },
+        { "id": "crit", "group": "crit", "label": "CRIT", "context": { "crit_mode": 1 } },
+        { "id": "no-reaction", "group": "reaction", "label": "No reaction", "context": { "reaction_type": 0 } },
+        { "id": "amplify-1.5", "group": "reaction", "label": "Amplify x1.5", "context": { "reaction_type": 1 } },
+        { "id": "amplify-2.0", "group": "reaction", "label": "Amplify x2.0", "context": { "reaction_type": 2 } }
+      ]
+    },
     "context": {
       "values": {
         "weapon_stacks": {

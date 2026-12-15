@@ -3115,7 +3115,54 @@
    "powerLevel",
    "densityBonus",
    "sweepingLevel"
-  ]
+  ],
+  "ui": {
+   "layout": {
+    "default": "cards",
+    "allowed": [
+     "cards",
+     "compact",
+     "grid"
+    ]
+   },
+   "views": [
+    {
+     "id": "melee",
+     "label": "Melee",
+     "group": "mode",
+     "context": {
+      "spearCharge": 0,
+      "sweeping": 0
+     }
+    },
+    {
+     "id": "spear-charge",
+     "label": "Spear charge",
+     "group": "mode",
+     "context": {
+      "spearCharge": 1,
+      "sweeping": 0
+     }
+    },
+    {
+     "id": "sweeping",
+     "label": "Sweeping",
+     "group": "mode",
+     "context": {
+      "spearCharge": 0,
+      "sweeping": 1
+     }
+    },
+    {
+     "id": "mace-smash",
+     "label": "Mace smash",
+     "group": "mode",
+     "context": {
+      "fallDistance": 10
+     }
+    }
+   ]
+  }
  },
  "items": [
   {

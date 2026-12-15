@@ -758,8 +758,61 @@ export const DamageCalculatorSchema = z
 
 export type DamageCalculator = z.infer<typeof DamageCalculatorSchema>;
 
+/** Vistas de layout que la interfaz sabe dibujar. La plantilla decide cuales ofrece. */
+export const UiLayoutSchema = z.object({
+  /** La que se usa si el jugador no ha elegido otra. */
+  default: z.enum(['cards', 'compact', 'grid']).optional(),
+  /** Si viene, la interfaz solo ofrece estas. */
+  allowed: z.array(z.enum(['cards', 'compact', 'grid'])).optional(),
+});
+
+/**
+ * Una vista de ataque o de reaccion: lo que en Genshin son las pestanas
+ * "Non-CRIT / Avg / CRIT x No reactions / Vaporize".
+ *
+ * No lleva formulas: solo QUE valores de contexto fija al elegirla. Asi la UI
+ * no sabe de criticos ni de reacciones; lee esto y ajusta el contexto.
+ */
+export const UiViewSchema = z.object({
+  id: z.string().min(1),
+  label: z.string().min(1),
+  /** Grupo visual al que pertenece (p. ej. "crit", "reaction"). */
+  group: z.string().min(1).optional(),
+  context: z.record(z.string(), z.number()).optional(),
+});
+
+/** Un bloque de desglose: una lista de objetivos derivados que se ensena junta. */
+export const UiReportSchema = z.object({
+  id: z.string().min(1),
+  label: z.string().min(1),
+  objectives: z.array(z.string()).default([]),
+});
+
+/** Un par de ejes para la grafica del podio. */
+export const UiPlotSchema = z.object({
+  id: z.string().min(1),
+  label: z.string().min(1),
+  x: z.string().min(1),
+  y: z.string().min(1),
+});
+
+/**
+ * Presentacion declarada por la plantilla. Todo opcional: una plantilla sin
+ * `ui` se dibuja con los valores por defecto de la interfaz.
+ */
+export const UiSchema = z.object({
+  layout: UiLayoutSchema.optional(),
+  views: z.array(UiViewSchema).optional(),
+  reports: z.array(UiReportSchema).optional(),
+  plots: z.array(UiPlotSchema).optional(),
+});
+
+export type UiDef = z.infer<typeof UiSchema>;
+
 /** Plantilla completa de un juego. Es el unico input especifico del juego. */
 export const GameTemplateSchema = z.object({
+  /** Presentacion: vistas, desglose, grafica y layout. Opcional. */
+  ui: UiSchema.optional(),
   schemaVersion: z.literal('0.1'),
   gameId: z.string(),
   name: z.string(),
