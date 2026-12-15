@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 
 import { downloadJson, exportGame } from '@zenith/data-access';
@@ -24,6 +24,12 @@ import { ownerNamesOf } from '../game/item-owners';
 import { useOptimizerWorkspace } from '../optimizer/workspace/OptimizerWorkspaceProvider';
 import { CatalogPanel } from './CatalogPanel';
 import { DuplicatesButton } from './DuplicatesButton';
+import { InventoryCard } from './InventoryCard';
+import {
+  readInventoryView,
+  writeInventoryView,
+  type InventoryView,
+} from './inventory-view-preference';
 import { inventoryCopy } from './copy';
 import { ExportGoodButton } from './ExportGoodButton';
 import { ImportPanel } from './ImportPanel';
@@ -94,6 +100,21 @@ export function InventoryPage() {
   const [queryState, setQueryState] = useState<InventoryQuery>(EMPTY_QUERY);
   /** Piezas marcadas a mano. Vacio = las acciones actuan sobre lo filtrado. */
   const [selected, setSelected] = useState<Set<string>>(new Set());
+  /** Vista del inventario: Cards / Compact / List; recordada por juego en Dexie. */
+  const [view, setView] = useState<InventoryView>('cards');
+  useEffect(() => {
+    let alive = true;
+    void readInventoryView(template?.gameId).then((stored) => {
+      if (alive && stored) setView(stored);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [template?.gameId]);
+  const changeView = (next: InventoryView) => {
+    setView(next);
+    void writeInventoryView(template?.gameId, next);
+  };
 
   const items = inventory.items ?? [];
   const modifierDefinitions = useMemo(
@@ -546,6 +567,24 @@ export function InventoryPage() {
           />
 
           <div className="mt-2 flex flex-wrap items-center gap-2">
+            <div className="inline-flex overflow-hidden rounded-[2px] border border-line" role="group" aria-label="Inventory view">
+              {(['cards', 'compact', 'list'] as const).map((option) => (
+                <button
+                  key={option}
+                  type="button"
+                  aria-pressed={view === option}
+                  onClick={() => changeView(option)}
+                  className={cn(
+                    'h-8 border-r border-line px-2.5 font-mono text-[9px] uppercase tracking-[0.08em] transition-colors last:border-r-0',
+                    view === option
+                      ? 'bg-raised font-bold text-foreground'
+                      : 'text-muted-foreground hover:text-foreground',
+                  )}
+                >
+                  {option}
+                </button>
+              ))}
+            </div>
             <DuplicatesButton items={items} onDelete={(ids) => void applyDelete(ids)} />
           </div>
 
@@ -586,7 +625,7 @@ export function InventoryPage() {
                   {inventoryCopy.clearFilters}
                 </Button>
               </EmptyState>
-            ) : (
+            ) : view === 'list' ? (
               <div className="overflow-hidden rounded-[4px] border border-line">
                 {/*
                   Las columnas son FIJAS, no `auto`: con `auto` en la ultima,
@@ -733,6 +772,34 @@ export function InventoryPage() {
                   ))}
                 </ul>
               </div>
+            ) : (
+              <ul
+                aria-label={inventoryCopy.tabs.items}
+                className={cn(
+                  'm-0 grid list-none gap-2 p-0',
+                  view === 'compact'
+                    ? 'grid-cols-1 min-[900px]:grid-cols-2 min-[1400px]:grid-cols-4'
+                    : 'grid-cols-1 min-[900px]:grid-cols-2 min-[1400px]:grid-cols-3',
+                )}
+              >
+                {filtered.map((item) => (
+                  <li key={item.id} className="contents">
+                    <InventoryCard
+                      template={template}
+                      item={item}
+                      ownerName={ownerNames.get(item.id)}
+                      selected={selected.has(item.id)}
+                      onSelect={() => toggleSelected(item.id)}
+                      onToggleLock={() => void inventory.setLocked([item.id], !item.lock)}
+                      onEdit={() => openEdit(item)}
+                      confirming={confirming === item.id}
+                      onAskDelete={() => setConfirming(item.id)}
+                      onConfirmDelete={() => void remove(item.id)}
+                      onCancelDelete={() => setConfirming(null)}
+                    />
+                  </li>
+                ))}
+              </ul>
             )}
           </div>
         </section>
