@@ -23,6 +23,7 @@ import { useAllEquipment } from '../game/useAllEquipment';
 import { ownerNamesOf } from '../game/item-owners';
 import { useOptimizerWorkspace } from '../optimizer/workspace/OptimizerWorkspaceProvider';
 import { CatalogPanel } from './CatalogPanel';
+import { DuplicatesButton } from './DuplicatesButton';
 import { inventoryCopy } from './copy';
 import { ExportGoodButton } from './ExportGoodButton';
 import { ImportPanel } from './ImportPanel';
@@ -543,6 +544,10 @@ export function InventoryPage() {
             onDeleteSelected={() => void applyDelete([...selected])}
             onClearSelection={() => setSelected(new Set())}
           />
+
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+            <DuplicatesButton items={items} onDelete={(ids) => void applyDelete(ids)} />
+          </div>
 
           <div className="mt-3">
             {inventory.error ? (
