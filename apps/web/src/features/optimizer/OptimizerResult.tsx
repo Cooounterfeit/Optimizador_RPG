@@ -229,7 +229,7 @@ export function OptimizerResult({
   }
 
   return (
-    <section className="overflow-hidden rounded-[4px] border border-line bg-surface">
+    <section className="overflow-clip rounded-[4px] border border-line bg-surface">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 border-b border-line bg-background px-4 py-2.5">
         <h2 className="m-0 text-[16px] font-semibold tracking-[-0.01em]">
           {result ? gameCopy.cockpit.bestBuilds : gameCopy.cockpit.currentBuild}
@@ -250,7 +250,7 @@ export function OptimizerResult({
       </div>
 
       {chips.length > 0 ? (
-        <div className="flex flex-wrap items-center gap-1.5 border-b border-line bg-background px-4 py-1.5">
+        <div className="sticky top-[calc(4rem+var(--setup-bar-height,0px))] z-20 flex flex-wrap items-center gap-1.5 border-b border-line bg-background px-4 py-1.5">
           {chips.map((chip) => (
             <span
               key={chip.key}
