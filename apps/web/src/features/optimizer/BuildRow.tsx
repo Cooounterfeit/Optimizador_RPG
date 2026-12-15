@@ -7,7 +7,6 @@ import { gameCopy } from '../game/copy';
 import { ItemGlyph } from '../inventory/ItemGlyph';
 import { ItemHoverCard } from '../inventory/ItemHoverCard';
 import { conditionResults } from './conditions';
-import { scoreBreakdown } from './score-breakdown';
 import { formatDelta, formatNumber, formatStat } from './stat-format';
 
 interface BuildRowProps {
@@ -79,7 +78,6 @@ export function valorVisibleDe(
  */
 export function BuildRow({
   template,
-  objectiveFormula,
   build,
   rank,
   equipped,
@@ -92,8 +90,6 @@ export function BuildRow({
   onEquip,
   onSave,
   profileName,
-  evaluated,
-  elapsedMs,
   dense = false,
   card = false,
   objectiveValues,
@@ -126,8 +122,6 @@ export function BuildRow({
   const sets = build.activeSets.slice(0, MAX_SETS);
   const moreSets = Math.max(0, build.activeSets.length - MAX_SETS);
   const panelId = `build-${rank ?? 'equipped'}-panel`;
-  /** Los sumandos que la formula del objetivo usa, con su valor en esta build. */
-  const desglose = objectiveFormula ? scoreBreakdown(template, objectiveFormula, build) : [];
 
   return (
     <li
@@ -281,8 +275,14 @@ export function BuildRow({
           </div>
         ) : null}
 
-        <div className="grid grid-cols-1 gap-2.5 p-2.5 pt-0 min-[861px]:grid-cols-2 min-[1081px]:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)_280px]">
-          <div className="min-w-0 rounded-[4px] border border-line bg-background p-3 min-[861px]:col-span-2 min-[1081px]:col-span-3">
+        {equipped ? (
+          <p className="m-0 px-4 pb-2 text-[11.5px] text-muted-foreground">
+            {profileName ? gameCopy.cockpit.alreadyOn(profileName) : gameCopy.cockpit.equippedRow}
+          </p>
+        ) : null}
+
+        <div className="grid grid-cols-1 gap-2.5 p-2.5 pt-0 min-[861px]:grid-cols-2">
+          <div className="min-w-0 rounded-[4px] border border-line bg-background p-3 min-[861px]:col-span-2">
             <div className="mb-2 flex items-baseline justify-between gap-2.5">
               <span className="label-caps">{gameCopy.cockpit.pieces}</span>
               <span className="label-caps">{build.itemIds.filter(Boolean).length}</span>
@@ -477,65 +477,6 @@ export function BuildRow({
             </div>
           ) : null}
 
-          <div
-            className={cn(
-              'flex min-w-0 flex-col rounded-[4px] border border-line bg-background p-3',
-              reports.length === 0 || !objectiveValues ? 'min-[1081px]:col-span-2' : undefined,
-            )}
-          >
-            <div className="flex items-center justify-between gap-2">
-              <span className="label-caps">{gameCopy.cockpit.score}</span>
-              <span className="font-mono text-[11px] tabular-nums text-foreground">
-                {formatNumber(build.score)}
-              </span>
-            </div>
-
-            {/*
-              Desglose: los sumandos que la formula del objetivo usa, con su
-              valor en ESTA build. No se reparte el puntaje entre ellos porque
-              una formula multiplicativa no se descompone en sumandos, y dar
-              porcentajes de aporte seria inventar.
-            */}
-            {desglose.length >= 2 ? (
-              <dl className="mt-2 grid grid-cols-[1fr_auto] gap-x-3 gap-y-1">
-                {desglose.map((fila) => (
-                  <div key={fila.id} className="contents">
-                    <dt
-                      className={cn(
-                        'm-0 truncate text-[11px]',
-                        fila.fromStats ? 'text-muted-foreground' : 'text-foreground',
-                      )}
-                      title={fila.fromStats ? undefined : 'Derived value'}
-                    >
-                      {fila.label}
-                    </dt>
-                    <dd className="m-0 text-end font-mono text-[11px] tabular-nums">
-                      {formatNumber(fila.value)}
-                    </dd>
-                  </div>
-                ))}
-              </dl>
-            ) : (
-              <p className="mt-2 text-[11px] leading-snug text-muted-foreground">
-                {gameCopy.cockpit.scoreWipNote}
-              </p>
-            )}
-
-            {equipped ? (
-              <p className="mt-2 text-[12px] text-muted-foreground">
-                {profileName
-                  ? gameCopy.cockpit.alreadyOn(profileName)
-                  : gameCopy.cockpit.equippedRow}
-              </p>
-            ) : null}
-
-            {evaluated === undefined ? null : (
-              <p className="mt-auto pt-3 font-mono text-[9px] text-muted-foreground">
-                {formatNumber(evaluated)} {gameCopy.cockpit.evaluatedNow} ·{' '}
-                {((elapsedMs ?? 0) / 1000).toFixed(1)} s
-              </p>
-            )}
-          </div>
         </div>
       </div>
     </li>
