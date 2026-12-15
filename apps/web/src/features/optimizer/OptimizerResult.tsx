@@ -90,9 +90,17 @@ export function OptimizerResult({
   const byId = new Map(items.map((item) => [item.id, item]));
   const best = result?.builds[0];
 
+  /**
+   * La ficha abierta se cierra solo cuando cambian las BUILDS (una busqueda
+   * nueva). Cambiar de vista (CRIT/Avg/reaccion) crea un `result` nuevo con las
+   * mismas builds reevaluadas: eso no debe colapsar la que estas mirando.
+   */
+  const buildsSignature = result
+    ? result.builds.map((build) => build.itemIds.join('|')).join(';')
+    : '';
   useEffect(() => {
     setOpenKey(null);
-  }, [result]);
+  }, [buildsSignature]);
 
   if (result && !best) {
     const message =
