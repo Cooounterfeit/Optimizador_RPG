@@ -744,6 +744,28 @@ export function OptimizerPage() {
       <header className="flex flex-wrap items-baseline gap-x-3 gap-y-1 px-1 pb-2">
         <p className="label-caps m-0">{gameCopy.eyebrow}</p>
         <h1 className="m-0 text-[16px] font-extrabold tracking-[-0.02em]">{template.name}</h1>
+        {/*
+          Checklist de preparacion: lo que falta se dice ANTES de pulsar Run, no
+          se descubre cuando la busqueda no arranca.
+        */}
+        <div className="flex flex-wrap items-center gap-1.5">
+          {[
+            { ok: Boolean(objective), label: 'Target' },
+            { ok: items.length > 0, label: 'Artifacts' },
+            { ok: Boolean(templateProfile), label: 'Profile' },
+          ].map((check) => (
+            <span
+              key={check.label}
+              className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 font-mono text-[9px] uppercase tracking-[0.08em] ${
+                check.ok
+                  ? 'border-line text-muted-foreground'
+                  : 'border-[oklch(0.80_0.11_72)] text-[oklch(0.80_0.11_72)]'
+              }`}
+            >
+              {check.ok ? '✓' : '!'} {check.label}
+            </span>
+          ))}
+        </div>
         <span className="ml-auto font-mono text-[10px] uppercase tracking-[0.1em] text-muted-foreground">
           {template.slots.length} slots · {template.sets.length} sets
         </span>
