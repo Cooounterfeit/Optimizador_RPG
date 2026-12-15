@@ -64,6 +64,13 @@ export const SlotDefSchema = z.object({
    * sin una pieza para caber en el limite de carga es una build legitima.
    */
   optional: z.boolean().optional(),
+  /**
+   * Slot de inventario que admite esta ranura cuando su id no coincide con el de
+   * las piezas: las ranuras generadas de un `slotGroup` (`accessory_1`...) se
+   * declaran con `accepts: 'accessory'` para que las piezas de accesorio caigan
+   * en cualquiera de ellas.
+   */
+  accepts: z.string().optional(),
 });
 
 export type SlotDef = z.infer<typeof SlotDefSchema>;
@@ -80,6 +87,8 @@ export type SlotDef = z.infer<typeof SlotDefSchema>;
 export const SlotGroupSchema = z.object({
   id: z.string().min(1),
   label: z.string().min(1),
+  /** Slot de inventario de las piezas que van en estas ranuras (p. ej. accessory). */
+  slot: z.string().min(1),
   /** Id del valor de contexto que dice cuantas ranuras hay (se redondea). */
   countFrom: z.string().min(1),
   max: z.number().int().min(1),

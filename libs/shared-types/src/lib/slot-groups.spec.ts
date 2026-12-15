@@ -6,6 +6,7 @@ import { countOfGroup, slotsWithGroups } from './slot-groups.js';
 const grupo: SlotGroupDef = {
   id: 'accessory',
   label: 'Accessories',
+  slot: 'accessory',
   countFrom: 'accessorySlots',
   max: 7,
   optional: true,
@@ -29,7 +30,11 @@ describe('slotGroups', () => {
       'accessory_5',
       'accessory_6',
     ]);
-    expect(slots[1]).toMatchObject({ name: 'Accessories 1', optional: true });
+    expect(slots[1]).toMatchObject({
+      name: 'Accessories 1',
+      optional: true,
+      accepts: 'accessory',
+    });
   });
 
   it('sin contexto usa el default de la plantilla', () => {

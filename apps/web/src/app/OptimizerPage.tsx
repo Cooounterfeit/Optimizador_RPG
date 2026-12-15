@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { currentLevel, withSkillBudget, teamContext } from '@zenith/core-engine';
 import { talentsOf } from '@zenith/datasets';
+import { slotsWithGroups } from '@zenith/shared-types';
 import type {
   BuildResult,
   Constraint,
@@ -114,6 +115,15 @@ export function OptimizerPage() {
   const layout = useMemo(
     () => resolveLayout(template, preferredLayout),
     [template, preferredLayout],
+  );
+
+  /**
+   * Plantilla con las ranuras de grupo expandidas segun el contexto actual.
+   * Es la que se ensena: las builds traen un itemId por ranura efectiva.
+   */
+  const displayTemplate = useMemo(
+    () => (template ? { ...template, slots: slotsWithGroups(template, context) } : undefined),
+    [template, context],
   );
 
   const changeLayout = useCallback(
@@ -888,7 +898,7 @@ export function OptimizerPage() {
           />
         ) : result && resultObjective ? (
           <OptimizerResult
-            template={template}
+            template={displayTemplate ?? template}
             objective={resultObjective}
             result={shownResult ?? undefined}
             items={items}
@@ -914,7 +924,7 @@ export function OptimizerPage() {
           />
         ) : equipped && objective ? (
           <OptimizerResult
-            template={template}
+            template={displayTemplate ?? template}
             objective={objective}
             items={items}
             equipment={equipment}

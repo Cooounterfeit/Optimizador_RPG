@@ -1,4 +1,5 @@
 import { conBase, currentLevel, sanitizeSelection, withSkillBudget } from '@zenith/core-engine';
+import { slotsWithGroups } from '@zenith/shared-types';
 import type {
   Constraint,
   EffectSelection,
@@ -114,9 +115,15 @@ export function buildSolveRequest({
    * el calculado. Es la misma regla que ya usa el contexto de la particion.
    */
   const merged = { ...(partyContext ?? {}), ...(context ?? {}) };
+  /**
+   * Ranuras efectivas: las fijas mas las de los slotGroups, tantas como diga el
+   * contexto. Asi la busqueda nunca combina mas accesorios de los que la
+   * dificultad permite.
+   */
+  const conRanuras = { ...withBudget, slots: slotsWithGroups(withBudget, merged) };
 
   return {
-    template: withBudget,
+    template: conRanuras,
     items,
     profileId,
     objectiveId: objective.id,

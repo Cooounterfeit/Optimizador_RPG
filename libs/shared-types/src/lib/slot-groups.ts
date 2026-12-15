@@ -36,6 +36,7 @@ export function slotsWithGroups(
       extra.push({
         id: `${group.id}_${i}`,
         name: `${group.label} ${i}`,
+        accepts: group.slot,
         ...(group.optional === undefined ? {} : { optional: group.optional }),
       });
     }
