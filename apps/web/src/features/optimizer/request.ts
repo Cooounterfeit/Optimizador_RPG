@@ -43,7 +43,7 @@ interface BuildSolveRequestInput {
    * motor usa para descartar piezas antes de buscar. No toca el inventario: solo
    * limita lo que esta busqueda considera.
    */
-  mainStatPin?: Record<string, string>;
+  mainStatPin?: Record<string, string | string[]>;
   /**
    * Buffs del equipo ya resueltos, con prefijo (`ctx_party_all_*`...).
    *

@@ -404,7 +404,7 @@ export function OptimizerPage() {
    * quiere el jugador en cada ranura. El motor descarta las piezas que no
    * cumplen antes de buscar, asi que ademas explora menos.
    */
-  const [mainStatPin, setMainStatPin] = useState<Record<string, string>>({});
+  const [mainStatPin, setMainStatPin] = useState<Record<string, string | string[]>>({});
 
   /**
    * Quien lleva cada pieza. Se recalculan las builds de TODOS los perfiles que

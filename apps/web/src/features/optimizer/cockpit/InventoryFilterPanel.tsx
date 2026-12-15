@@ -28,8 +28,8 @@ interface InventoryFilterPanelProps {
   /** Plantilla, para saber que principales existen por ranura. */
   template: GameTemplate;
   /** Principal fijado por ranura: `{ slotId: statId }`. */
-  mainStatPin: Record<string, string>;
-  onMainStatPin: (next: Record<string, string>) => void;
+  mainStatPin: Record<string, string | string[]>;
+  onMainStatPin: (next: Record<string, string | string[]>) => void;
   disabled?: boolean;
 }
 
@@ -152,7 +152,10 @@ export function InventoryFilterPanel({
                 <select
                   aria-label={`${slot.name} main stat`}
                   className="h-6 max-w-full truncate rounded-[2px] border border-line bg-background px-1.5 text-[11.5px] text-foreground outline-none transition-colors focus:border-line-strong disabled:opacity-50"
-                  value={mainStatPin[slot.id] ?? ''}
+                  value={(() => {
+                    const v = mainStatPin[slot.id];
+                    return Array.isArray(v) ? (v[0] ?? '') : (v ?? '');
+                  })()}
                   disabled={disabled}
                   onChange={(event) => {
                     const next = { ...mainStatPin };

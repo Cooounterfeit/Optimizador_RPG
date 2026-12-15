@@ -1235,9 +1235,12 @@ function solveCore(req: SolveRequest, hooks: SolveHooks = {}): SolveResponse {
    *    resultado pero explorando igual, que es el problema que esto resuelve.
    */
   const mainStatPin = req.mainStatPin
-  const pinDeRanura = (slotPosicion: number): string | undefined => {
+  /** Principales permitidos por ranura; un string vale como lista de uno. */
+  const pinDeRanura = (slotPosicion: number): string[] | undefined => {
     if (!mainStatPin) return undefined
-    return mainStatPin[slotIds[slotPosicion]]
+    const v = mainStatPin[slotIds[slotPosicion]]
+    if (v === undefined) return undefined
+    return Array.isArray(v) ? v : [v]
   }
   /**
    * Posiciones que admiten piezas por su slot de inventario cuando el id de la
@@ -1261,7 +1264,7 @@ function solveCore(req: SolveRequest, hooks: SolveHooks = {}): SolveResponse {
      * queda si encaja en al menos una de las ranuras pedidas.
      */
     const pedidos = mainStatPin
-      ? allowed.map(pinDeRanura).filter((x): x is string => x !== undefined)
+      ? allowed.flatMap((p) => pinDeRanura(p) ?? [])
       : []
     if (mainStatPin && pedidos.length > 0) {
       // Sin `mainStatKey` no se puede demostrar que cumple: queda fuera.
