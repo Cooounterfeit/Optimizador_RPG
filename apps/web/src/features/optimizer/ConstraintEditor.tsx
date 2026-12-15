@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import type { Constraint, GameTemplate } from '@zenith/shared-types';
 
 import { gameCopy } from '../game/copy';
+import { makePreset, readPresets, writePresets, type ConstraintPreset } from './constraint-presets';
 import { ConstraintPicker } from './cockpit/ConstraintPicker';
 import { ConstraintRow } from './cockpit/ConstraintRow';
 import { useConstraintStrip } from './cockpit/use-constraint-strip';
@@ -30,6 +31,34 @@ export function ConstraintEditor({
 }: ConstraintEditorProps) {
   const { stripRef, addStat } = useConstraintStrip(template, constraints, onChange);
   const [pickerOpen, setPickerOpen] = useState(false);
+  const [presets, setPresets] = useState<ConstraintPreset[]>([]);
+  const [saving, setSaving] = useState(false);
+  const [nombre, setNombre] = useState('');
+
+  useEffect(() => {
+    let alive = true;
+    void readPresets(template.gameId).then((lista) => {
+      if (alive) setPresets(lista);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [template.gameId]);
+
+  const guardarPreset = async () => {
+    const preset = makePreset(nombre || `Preset ${presets.length + 1}`, constraints);
+    const next = [...presets, preset];
+    setPresets(next);
+    setNombre('');
+    setSaving(false);
+    await writePresets(template.gameId, next);
+  };
+
+  const borrarPreset = async (id: string) => {
+    const next = presets.filter((preset) => preset.id !== id);
+    setPresets(next);
+    await writePresets(template.gameId, next);
+  };
 
   if (template.constrainableStats.length === 0) return null;
 
@@ -46,6 +75,70 @@ export function ConstraintEditor({
       data-no-toggle
       className={column ? 'flex min-w-0 flex-col gap-1.5' : 'flex min-w-0 items-center gap-1.5'}
     >
+      {column ? (
+        <div className="flex flex-wrap items-center gap-1.5">
+          {presets.map((preset) => (
+            <span
+              key={preset.id}
+              className="inline-flex h-6 items-center gap-0.5 rounded-[2px] border border-line bg-background pl-2 pr-1"
+            >
+              <button
+                type="button"
+                title={`Apply preset ${preset.name}`}
+                className="text-[11px] text-muted-foreground transition-colors hover:text-foreground"
+                onClick={() => onChange(preset.constraints.map((c) => ({ ...c })))}
+              >
+                {preset.name}
+              </button>
+              <button
+                type="button"
+                aria-label={`Delete preset ${preset.name}`}
+                className="px-1 text-[11px] text-muted-foreground hover:text-foreground"
+                onClick={() => void borrarPreset(preset.id)}
+              >
+                ×
+              </button>
+            </span>
+          ))}
+
+          {constraints.length > 0 ? (
+            saving ? (
+              <span className="inline-flex items-center gap-1">
+                <input
+                  aria-label="Preset name"
+                  placeholder="Name"
+                  className="h-6 w-28 rounded-[2px] border border-line bg-background px-1.5 text-[11.5px] text-foreground outline-none focus:border-line-strong"
+                  value={nombre}
+                  onChange={(event) => setNombre(event.target.value)}
+                />
+                <button
+                  type="button"
+                  className="h-6 rounded-[2px] border border-line-strong px-2 text-[11px] text-foreground"
+                  onClick={() => void guardarPreset()}
+                >
+                  Save
+                </button>
+                <button
+                  type="button"
+                  className="h-6 rounded-[2px] border border-line px-2 text-[11px] text-muted-foreground"
+                  onClick={() => setSaving(false)}
+                >
+                  Cancel
+                </button>
+              </span>
+            ) : (
+              <button
+                type="button"
+                className="h-6 rounded-[2px] border border-dashed border-line-strong px-2 text-[10.5px] text-muted-foreground transition-colors hover:text-foreground"
+                onClick={() => setSaving(true)}
+              >
+                + Save preset
+              </button>
+            )
+          ) : null}
+        </div>
+      ) : null}
+
       <div
         ref={stripRef}
         className={

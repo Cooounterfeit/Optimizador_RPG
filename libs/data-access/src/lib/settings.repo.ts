@@ -14,6 +14,22 @@ const validators: Record<string, (value: unknown) => boolean> = {
     Object.values(value as Record<string, unknown>).every(
       (entry) => entry === 'cards' || entry === 'compact' || entry === 'grid',
     ),
+  /** Presets de condiciones por juego: { [gameId]: [{ id, name, constraints }] }. */
+  constraintPresets: (value) =>
+    typeof value === 'object' &&
+    value !== null &&
+    !Array.isArray(value) &&
+    Object.values(value as Record<string, unknown>).every(
+      (lista) =>
+        Array.isArray(lista) &&
+        lista.every(
+          (preset) =>
+            typeof preset === 'object' &&
+            preset !== null &&
+            typeof (preset as { name?: unknown }).name === 'string' &&
+            Array.isArray((preset as { constraints?: unknown }).constraints),
+        ),
+    ),
 };
 
 export type SettingKey = keyof typeof validators;

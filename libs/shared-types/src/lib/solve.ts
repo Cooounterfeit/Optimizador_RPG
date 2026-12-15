@@ -18,6 +18,8 @@ export const ConstraintSchema = z.object({
   statId: z.string(),
   min: z.number().optional(),
   max: z.number().optional(),
+  /** Anclada: se conserva al cambiar de objetivo o de preset. */
+  pinned: z.boolean().optional(),
 });
 
 export type Constraint = z.infer<typeof ConstraintSchema>;
