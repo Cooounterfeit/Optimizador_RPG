@@ -3,7 +3,6 @@ export * from './lib/base.js';
 export * from './lib/ids.js';
 export * from './lib/game-template.js';
 export * from './lib/ui.js';
-export * from './lib/efficiency.js';
 export * from './lib/context.js';
 export * from './lib/requisitos.js';
 export * from './lib/datasets.js';

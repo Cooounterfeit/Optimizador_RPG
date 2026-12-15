@@ -1,5 +1,5 @@
+import { rollValuePct } from '@zenith/datasets';
 import type { BuildResult, Constraint, GameTemplate, Item } from '@zenith/shared-types';
-import { rollValueOf } from '@zenith/shared-types';
 
 import { cn } from '../../lib/cn';
 import { itemIconUrls } from '../../lib/images';
@@ -335,13 +335,13 @@ export function BuildRow({
                         })}
                       </ul>
                       {(() => {
-                        const rv = rollValueOf(item, template.efficiency);
-                        if (rv === undefined) return null;
+                        const rv = rollValuePct(item);
+                        if (rv === null) return null;
                         return (
                           <p className="m-0 mt-2 flex items-baseline justify-between border-t border-line pt-1.5 font-mono text-[9px]">
                             <span className="text-muted-foreground">RV</span>
                             <span className="font-semibold tabular-nums text-[oklch(0.75_0.13_250)]">
-                              {rv.toFixed(1)}
+                              {rv}%
                             </span>
                           </p>
                         );
