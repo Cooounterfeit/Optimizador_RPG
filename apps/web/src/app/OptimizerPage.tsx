@@ -832,6 +832,8 @@ export function OptimizerPage() {
             constraints={ranFor?.constraints}
             profileName={profile?.name}
             expected={ranFor?.topN ?? topN}
+            context={context}
+            onContext={setContext}
             onRunWithoutConstraints={
               ranFor && (ranFor.constraints?.length ?? 0) > 0
                 ? () => start([])
@@ -848,6 +850,8 @@ export function OptimizerPage() {
             onEquip={(build) => void equip(build)}
             equipped={equipped}
             profileName={profile?.name}
+            context={context}
+            onContext={setContext}
           />
         ) : (
           <section className="rounded-[4px] border border-line bg-surface p-5">

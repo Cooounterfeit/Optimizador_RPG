@@ -13,6 +13,7 @@ import { gameCopy } from '../game/copy';
 import { CompareBar } from './cockpit/CompareBar';
 import { BuildRow } from './BuildRow';
 import { SearchSummary } from './cockpit/SearchSummary';
+import { ViewTabs } from './cockpit/ViewTabs';
 import { formatCount } from './search-summary';
 
 interface OptimizerResultProps {
@@ -34,6 +35,9 @@ interface OptimizerResultProps {
   profileName?: string;
   /** Cuantas builds se pidieron: para el pie `shown of expected`. */
   expected?: number;
+  /** Contexto con el que se busca; las vistas declaradas en `ui.views` lo editan. */
+  context?: Record<string, number>;
+  onContext?: (next: Record<string, number>) => void;
   onRunWithoutConstraints?: () => void;
   onEditConstraints?: () => void;
 }
@@ -64,6 +68,8 @@ export function OptimizerResult({
   constraints,
   profileName,
   expected,
+  context,
+  onContext,
   onRunWithoutConstraints,
   onEditConstraints,
 }: OptimizerResultProps) {
@@ -185,6 +191,9 @@ export function OptimizerResult({
             {objective.name}
           </span>
         )}
+        {onContext ? (
+          <ViewTabs template={template} value={context ?? {}} onChange={onContext} />
+        ) : null}
       </div>
 
       <ul className="m-0 list-none p-0">
