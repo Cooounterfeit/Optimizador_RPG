@@ -7413,6 +7413,26 @@
         { "id": "no-reaction", "group": "reaction", "label": "No reaction", "context": { "reaction_type": 0 } },
         { "id": "amplify-1.5", "group": "reaction", "label": "Amplify x1.5", "context": { "reaction_type": 1 } },
         { "id": "amplify-2.0", "group": "reaction", "label": "Amplify x2.0", "context": { "reaction_type": 2 } }
+      ],
+      "reports": [
+        { "id": "damage", "label": "Damage per hit", "objectives": ["dps", "dpsReaction", "hitPhysical"] },
+        {
+          "id": "reactions",
+          "label": "Transformative",
+          "objectives": [
+            "reaction_overloaded",
+            "reaction_superconduct",
+            "reaction_electrocharged",
+            "reaction_shattered",
+            "reaction_swirl",
+            "reaction_burning",
+            "reaction_bloom",
+            "reaction_burgeon",
+            "reaction_hyperbloom",
+            "reaction_aggravate",
+            "reaction_spread"
+          ]
+        }
       ]
     },
     "context": {

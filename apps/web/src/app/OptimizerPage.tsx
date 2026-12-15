@@ -34,7 +34,7 @@ import { buildSolveRequest } from '../features/optimizer/request';
 import { equippedBuild, hasEquipped } from '../features/optimizer/equipped-build';
 import { skillPoints } from '../features/optimizer/skill-points';
 import { useOptimizer } from '../features/optimizer/useOptimizer';
-import { reevaluateBuilds, sameContext } from '../features/optimizer/reevaluate';
+import { evaluateObjectives, reevaluateBuilds, sameContext } from '../features/optimizer/reevaluate';
 import {
   readPreferredLayout,
   resolveLayout,
@@ -123,6 +123,7 @@ export function OptimizerPage() {
     },
     [template?.gameId],
   );
+
   /**
    * Efectos activos: pociones, buffs, auras. Vacio = ninguno.
    *
@@ -182,6 +183,19 @@ export function OptimizerPage() {
       return result;
     }
   }, [result, ranFor, context]);
+
+  /** Objetivos de la plantilla para una build abierta (panel de dano). */
+  const objectiveValues = useCallback(
+    (build: BuildResult) => {
+      if (!ranFor) return undefined;
+      try {
+        return evaluateObjectives(ranFor, context, build);
+      } catch {
+        return undefined;
+      }
+    },
+    [ranFor, context],
+  );
 
   const templateProfile =
     template?.baseProfiles.find((entry) => entry.id === profileId) ?? template?.baseProfiles[0];
@@ -890,6 +904,7 @@ export function OptimizerPage() {
             layout={layout.layout}
             allowedLayouts={layout.allowed}
             onLayoutChange={changeLayout}
+            objectiveValues={objectiveValues}
             onRunWithoutConstraints={
               ranFor && (ranFor.constraints?.length ?? 0) > 0
                 ? () => start([])

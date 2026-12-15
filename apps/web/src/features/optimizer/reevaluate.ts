@@ -1,4 +1,4 @@
-import { solve } from '@zenith/core-engine';
+import { evaluar, solve } from '@zenith/core-engine';
 import type {
   BuildResult,
   Equipment,
@@ -27,6 +27,25 @@ function equipmentOf(template: GameTemplate, build: BuildResult): Equipment {
     eq[slot.id] = build.itemIds[index] ?? '';
   });
   return eq;
+}
+
+/**
+ * Valor de TODOS los objetivos de la plantilla para una build concreta, con el
+ * contexto actual. Es lo que alimenta el panel de dano por golpe de la ficha.
+ */
+export function evaluateObjectives(
+  request: SolveRequest,
+  context: Record<string, number> | undefined,
+  build: BuildResult,
+): Record<string, number> {
+  const t = request.template;
+  const eq = equipmentOf(t, build);
+  const r = evaluar(t, request.items, eq, request.profileId, request.skills ?? {}, {
+    ...(request.talentValues ? { talentValues: request.talentValues } : {}),
+    ...(context ? { context } : {}),
+    ...(request.effects && request.effects.length > 0 ? { effects: request.effects } : {}),
+  });
+  return typeof r === 'string' ? {} : r.objetivos;
 }
 
 /**

@@ -44,6 +44,8 @@ interface OptimizerResultProps {
   layout?: LayoutId;
   allowedLayouts?: readonly LayoutId[];
   onLayoutChange?: (next: LayoutId) => void;
+  /** Evalua todos los objetivos de la plantilla para una build (panel de dano). */
+  objectiveValues?: (build: BuildResult) => Record<string, number> | undefined;
   onRunWithoutConstraints?: () => void;
   onEditConstraints?: () => void;
 }
@@ -79,6 +81,7 @@ export function OptimizerResult({
   layout,
   allowedLayouts,
   onLayoutChange,
+  objectiveValues,
   onRunWithoutConstraints,
   onEditConstraints,
 }: OptimizerResultProps) {
@@ -193,6 +196,12 @@ export function OptimizerResult({
       : []),
   ];
 
+  const keyOf = (row: Row) => (row.equipped ? 'equipped' : `rank-${row.rank}`);
+  const openRow = openKey ? rows.find((row) => keyOf(row) === openKey) : undefined;
+  /** Objetivos de la build abierta: alimentan el panel de dano de su ficha. */
+  const openObjectives =
+    objectiveValues && openRow ? objectiveValues(openRow.build) : undefined;
+
   if (rows.length === 0) return null;
 
   return (
@@ -246,6 +255,7 @@ export function OptimizerResult({
               profileName={profileName}
               evaluated={result?.stats.evaluated}
               elapsedMs={result?.stats.elapsedMs}
+              objectiveValues={openObjectives}
             />
           );
         })}

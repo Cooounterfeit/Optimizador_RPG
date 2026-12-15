@@ -36,6 +36,8 @@ interface BuildRowProps {
   dense?: boolean;
   /** Vista Grid: la fila se pinta como tarjeta dentro de una rejilla. */
   card?: boolean;
+  /** Objetivos de la plantilla evaluados para ESTA build (panel de dano). */
+  objectiveValues?: Record<string, number>;
 }
 
 const MAX_SETS = 2;
@@ -93,7 +95,9 @@ export function BuildRow({
   elapsedMs,
   dense = false,
   card = false,
+  objectiveValues,
 }: BuildRowProps) {
+  const reports = template.ui?.reports ?? [];
   const slots = template.slots.map((slot, index) => ({
     slot,
     item: items.get(build.itemIds[index] ?? ''),
@@ -245,50 +249,58 @@ export function BuildRow({
         hidden={!open}
       >
         <div className="grid grid-cols-1 gap-2.5 p-2.5 pt-0 min-[861px]:grid-cols-2 min-[1081px]:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)_280px]">
-          <div className="min-w-0 rounded-[4px] border border-line bg-background p-3">
+          <div className="min-w-0 rounded-[4px] border border-line bg-background p-3 min-[861px]:col-span-2 min-[1081px]:col-span-3">
             <div className="mb-2 flex items-baseline justify-between gap-2.5">
               <span className="label-caps">{gameCopy.cockpit.pieces}</span>
               <span className="label-caps">{build.itemIds.filter(Boolean).length}</span>
             </div>
 
-            <div className="flex flex-col">
+            <div className="grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-2">
               {slots.map(({ slot, item }) => (
                 <ItemHoverCard
                   key={slot.id}
                   as="div"
-                  className="grid grid-cols-[22px_minmax(0,1fr)_auto] items-center gap-2.5 py-[7px]"
+                  className="min-w-0 rounded-[4px] border border-line bg-surface p-2"
                   template={template}
                   item={item}
                 >
-                  <ItemGlyph
-                    name={item?.name ?? slot.name}
-                    rarity={item?.rarity}
-                    sources={item ? itemIconUrls(template.assets, item) : []}
-                    className="h-[22px] w-[22px] text-[7px]"
-                  />
-                  <div className="min-w-0">
-                    <p className="m-0 truncate text-[12px] font-semibold leading-tight">
-                      {item?.name ?? gameCopy.cockpit.emptySlot}
-                    </p>
-                    <p className="m-0 truncate font-mono text-[9px] text-muted-foreground">
-                      {slot.name}
-                      {item?.level === undefined ? '' : ` · Lv. ${item.level}`}
-                    </p>
+                  <div className="flex items-center gap-2">
+                    <ItemGlyph
+                      name={item?.name ?? slot.name}
+                      rarity={item?.rarity}
+                      sources={item ? itemIconUrls(template.assets, item) : []}
+                      className="h-9 w-9 shrink-0 text-[8px]"
+                    />
+                    <div className="min-w-0">
+                      <p className="m-0 truncate text-[11.5px] font-semibold leading-tight">
+                        {item?.name ?? gameCopy.cockpit.emptySlot}
+                      </p>
+                      <p className="m-0 truncate font-mono text-[8.5px] uppercase tracking-[0.06em] text-muted-foreground">
+                        {slot.name}
+                        {item?.level === undefined ? '' : ` · Lv. ${item.level}`}
+                      </p>
+                    </div>
                   </div>
-                  <span className="shrink-0 text-end font-mono text-[10px] leading-snug text-muted-foreground">
-                    {item
-                      ? Object.entries(item.stats)
-                          .slice(0, 2)
-                          .map(([statId, value]) => {
-                            const stat = template.stats.find((entry) => entry.id === statId);
-                            return (
-                              <b key={statId} className="block font-normal text-foreground">
-                                {formatStat(value, stat)} {stat?.name ?? statId}
-                              </b>
-                            );
-                          })
-                      : null}
-                  </span>
+                  {item ? (
+                    <ul className="m-0 mt-2 list-none space-y-0.5 p-0">
+                      {Object.entries(item.stats).map(([statId, value]) => {
+                        const stat = template.stats.find((entry) => entry.id === statId);
+                        return (
+                          <li
+                            key={statId}
+                            className="flex items-baseline justify-between gap-2 font-mono text-[9.5px]"
+                          >
+                            <span className="min-w-0 truncate text-muted-foreground">
+                              {stat?.name ?? statId}
+                            </span>
+                            <span className="shrink-0 tabular-nums text-foreground">
+                              {formatStat(value, stat)}
+                            </span>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  ) : null}
                 </ItemHoverCard>
               ))}
             </div>
@@ -381,7 +393,49 @@ export function BuildRow({
             ) : null}
           </div>
 
-          <div className="flex min-w-0 flex-col rounded-[4px] border border-line bg-background p-3">
+          {reports.length > 0 && objectiveValues ? (
+            <div className="min-w-0 rounded-[4px] border border-line bg-background p-3">
+              <div className="mb-2 flex items-baseline justify-between gap-2.5">
+                <span className="label-caps">{gameCopy.cockpit.damage}</span>
+              </div>
+              <div className="flex flex-col gap-3">
+                {reports.map((report) => (
+                  <div key={report.id}>
+                    <p className="m-0 mb-1 font-mono text-[9px] uppercase tracking-[0.1em] text-muted-foreground">
+                      {report.label}
+                    </p>
+                    <div className="flex flex-col gap-1">
+                      {report.objectives.map((id) => {
+                        const value = objectiveValues[id];
+                        if (value === undefined) return null;
+                        const obj = template.objectives.find((entry) => entry.id === id);
+                        return (
+                          <div
+                            key={id}
+                            className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-2 text-[11.5px]"
+                          >
+                            <span className="truncate text-muted-foreground">
+                              {obj?.name ?? id}
+                            </span>
+                            <span className="font-mono text-[11.5px] tabular-nums">
+                              {formatNumber(value)}
+                            </span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ) : null}
+
+          <div
+            className={cn(
+              'flex min-w-0 flex-col rounded-[4px] border border-line bg-background p-3',
+              reports.length === 0 || !objectiveValues ? 'min-[1081px]:col-span-2' : undefined,
+            )}
+          >
             <div className="flex items-center justify-between gap-2">
               <span className="label-caps">{gameCopy.cockpit.score}</span>
               <span className="font-mono text-[11px] tabular-nums text-foreground">
