@@ -1,4 +1,5 @@
 import type { BuildResult, Constraint, GameTemplate, Item } from '@zenith/shared-types';
+import { rollValueOf } from '@zenith/shared-types';
 
 import { cn } from '../../lib/cn';
 import { itemIconUrls } from '../../lib/images';
@@ -314,24 +315,38 @@ export function BuildRow({
                     </div>
                   </div>
                   {item ? (
-                    <ul className="m-0 mt-2 list-none space-y-0.5 p-0">
-                      {Object.entries(item.stats).map(([statId, value]) => {
-                        const stat = template.stats.find((entry) => entry.id === statId);
+                    <>
+                      <ul className="m-0 mt-2 list-none space-y-0.5 p-0">
+                        {Object.entries(item.stats).map(([statId, value]) => {
+                          const stat = template.stats.find((entry) => entry.id === statId);
+                          return (
+                            <li
+                              key={statId}
+                              className="flex items-baseline justify-between gap-2 font-mono text-[9.5px]"
+                            >
+                              <span className="min-w-0 truncate text-muted-foreground">
+                                {stat?.name ?? statId}
+                              </span>
+                              <span className="shrink-0 tabular-nums text-foreground">
+                                {formatStat(value, stat)}
+                              </span>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                      {(() => {
+                        const rv = rollValueOf(item, template.efficiency);
+                        if (rv === undefined) return null;
                         return (
-                          <li
-                            key={statId}
-                            className="flex items-baseline justify-between gap-2 font-mono text-[9.5px]"
-                          >
-                            <span className="min-w-0 truncate text-muted-foreground">
-                              {stat?.name ?? statId}
+                          <p className="m-0 mt-2 flex items-baseline justify-between border-t border-line pt-1.5 font-mono text-[9px]">
+                            <span className="text-muted-foreground">RV</span>
+                            <span className="font-semibold tabular-nums text-[oklch(0.75_0.13_250)]">
+                              {rv.toFixed(1)}
                             </span>
-                            <span className="shrink-0 tabular-nums text-foreground">
-                              {formatStat(value, stat)}
-                            </span>
-                          </li>
+                          </p>
                         );
-                      })}
-                    </ul>
+                      })()}
+                    </>
                   ) : null}
                 </ItemHoverCard>
               ))}

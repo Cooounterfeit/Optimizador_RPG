@@ -7435,6 +7435,21 @@
         }
       ]
     },
+    "efficiency": {
+      "maxRolls": 9,
+      "rolls": {
+        "hp": 299,
+        "atk": 19,
+        "def": 23,
+        "hp_": 5.8,
+        "atk_": 5.8,
+        "def_": 7.3,
+        "eleMas": 23,
+        "enerRech_": 6.5,
+        "critRate_": 3.9,
+        "critDMG_": 7.8
+      }
+    },
     "context": {
       "values": {
         "weapon_stacks": {

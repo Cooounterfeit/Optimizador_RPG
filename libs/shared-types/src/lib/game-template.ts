@@ -758,6 +758,24 @@ export const DamageCalculatorSchema = z
 
 export type DamageCalculator = z.infer<typeof DamageCalculatorSchema>;
 
+/**
+ * Valor de una tirada por estadistica, para calcular el roll value de una pieza.
+ *
+ * `rolls[statId]` es el valor MAXIMO de una sola tirada de esa sub-estadistica
+ * (en Genshin: CRIT Rate 3.9, CRIT DMG 7.8, ATK% 5.8...). `maxRolls` es cuantas
+ * tiradas caben en una pieza al maximo (9 en un artefacto 5* a +20: 4 lineas
+ * que nacen + 5 subidas).
+ *
+ * Son datos del juego, como las curvas de nivel: un juego sin bloque
+ * `efficiency` no muestra roll value y nada mas cambia.
+ */
+export const EfficiencySchema = z.object({
+  rolls: z.record(z.string(), z.number().positive()),
+  maxRolls: z.number().positive().optional(),
+});
+
+export type EfficiencyDef = z.infer<typeof EfficiencySchema>;
+
 /** Vistas de layout que la interfaz sabe dibujar. La plantilla decide cuales ofrece. */
 export const UiLayoutSchema = z.object({
   /** La que se usa si el jugador no ha elegido otra. */
@@ -813,6 +831,8 @@ export type UiDef = z.infer<typeof UiSchema>;
 export const GameTemplateSchema = z.object({
   /** Presentacion: vistas, desglose, grafica y layout. Opcional. */
   ui: UiSchema.optional(),
+  /** Tiradas por estadistica para el roll value de una pieza. Opcional. */
+  efficiency: EfficiencySchema.optional(),
   schemaVersion: z.literal('0.1'),
   gameId: z.string(),
   name: z.string(),
