@@ -7433,6 +7433,9 @@
             "reaction_spread"
           ]
         }
+      ],
+      "plots": [
+        { "id": "score-vs-er", "label": "Score vs Energy Recharge", "x": "erEff", "y": "score" }
       ]
     },
     "context": {

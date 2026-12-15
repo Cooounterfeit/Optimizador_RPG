@@ -14,6 +14,7 @@ import { gameCopy } from '../game/copy';
 import { CompareBar } from './cockpit/CompareBar';
 import { BuildRow } from './BuildRow';
 import { LayoutSwitcher } from './cockpit/LayoutSwitcher';
+import { PlotPanel } from './cockpit/PlotPanel';
 import { SearchSummary } from './cockpit/SearchSummary';
 import { ViewTabs } from './cockpit/ViewTabs';
 import { formatCount } from './search-summary';
@@ -297,6 +298,10 @@ export function OptimizerResult({
           );
         })}
       </ul>
+
+      {result && template.ui?.plots?.length ? (
+        <PlotPanel template={template} builds={result.builds} />
+      ) : null}
 
       {result ? (
         <CompareBar
