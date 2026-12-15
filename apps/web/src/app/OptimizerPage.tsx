@@ -8,6 +8,7 @@ import type {
   EffectSelection,
   Equipment,
   Item,
+  LayoutId,
   SolveRequest,
 } from '@zenith/shared-types';
 
@@ -34,6 +35,11 @@ import { equippedBuild, hasEquipped } from '../features/optimizer/equipped-build
 import { skillPoints } from '../features/optimizer/skill-points';
 import { useOptimizer } from '../features/optimizer/useOptimizer';
 import { reevaluateBuilds, sameContext } from '../features/optimizer/reevaluate';
+import {
+  readPreferredLayout,
+  resolveLayout,
+  writePreferredLayout,
+} from '../features/optimizer/layout-preference';
 import { weaponRestriction, weaponSlotOf } from '../features/optimizer/weapon-choice';
 import { resolveObjective } from '../features/optimizer/objective-list';
 import { piecesFor } from '../features/optimizer/cockpit/TeamPicker';
@@ -89,6 +95,28 @@ export function OptimizerPage() {
    * motor aplica los valores por defecto de lo que falte.
    */
   const [context, setContext] = useState<Record<string, number>>({});
+  /**
+   * Layout de presentacion elegido por el jugador para ESTE juego. Vive aparte
+   * de la plantilla: cambiarlo no cambia la busqueda ni lo que ven los demas.
+   */
+  const [preferredLayout, setPreferredLayout] = useState<LayoutId | undefined>(undefined);
+
+  useEffect(() => {
+    setPreferredLayout(readPreferredLayout(template?.gameId));
+  }, [template?.gameId]);
+
+  const layout = useMemo(
+    () => resolveLayout(template, preferredLayout),
+    [template, preferredLayout],
+  );
+
+  const changeLayout = useCallback(
+    (next: LayoutId) => {
+      setPreferredLayout(next);
+      writePreferredLayout(template?.gameId, next);
+    },
+    [template?.gameId],
+  );
   /**
    * Efectos activos: pociones, buffs, auras. Vacio = ninguno.
    *
@@ -853,6 +881,9 @@ export function OptimizerPage() {
             expected={ranFor?.topN ?? topN}
             context={context}
             onContext={setContext}
+            layout={layout.layout}
+            allowedLayouts={layout.allowed}
+            onLayoutChange={changeLayout}
             onRunWithoutConstraints={
               ranFor && (ranFor.constraints?.length ?? 0) > 0
                 ? () => start([])
@@ -871,6 +902,9 @@ export function OptimizerPage() {
             profileName={profile?.name}
             context={context}
             onContext={setContext}
+            layout={layout.layout}
+            allowedLayouts={layout.allowed}
+            onLayoutChange={changeLayout}
           />
         ) : (
           <section className="rounded-[4px] border border-line bg-surface p-5">

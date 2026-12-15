@@ -6,12 +6,14 @@ import type {
   Equipment,
   GameTemplate,
   Item,
+  LayoutId,
   SolveResponse,
 } from '@zenith/shared-types';
 
 import { gameCopy } from '../game/copy';
 import { CompareBar } from './cockpit/CompareBar';
 import { BuildRow } from './BuildRow';
+import { LayoutSwitcher } from './cockpit/LayoutSwitcher';
 import { SearchSummary } from './cockpit/SearchSummary';
 import { ViewTabs } from './cockpit/ViewTabs';
 import { formatCount } from './search-summary';
@@ -38,6 +40,10 @@ interface OptimizerResultProps {
   /** Contexto con el que se busca; las vistas declaradas en `ui.views` lo editan. */
   context?: Record<string, number>;
   onContext?: (next: Record<string, number>) => void;
+  /** Presentacion elegida; solo se ofrece lo que la plantilla permite. */
+  layout?: LayoutId;
+  allowedLayouts?: readonly LayoutId[];
+  onLayoutChange?: (next: LayoutId) => void;
   onRunWithoutConstraints?: () => void;
   onEditConstraints?: () => void;
 }
@@ -70,6 +76,9 @@ export function OptimizerResult({
   expected,
   context,
   onContext,
+  layout,
+  allowedLayouts,
+  onLayoutChange,
   onRunWithoutConstraints,
   onEditConstraints,
 }: OptimizerResultProps) {
@@ -201,6 +210,9 @@ export function OptimizerResult({
         )}
         {onContext ? (
           <ViewTabs template={template} value={context ?? {}} onChange={onContext} />
+        ) : null}
+        {layout && allowedLayouts && onLayoutChange ? (
+          <LayoutSwitcher layout={layout} allowed={allowedLayouts} onChange={onLayoutChange} />
         ) : null}
       </div>
 

@@ -298,6 +298,12 @@ export const gameCopy = {
     stoppedNoBuild: 'You stopped the search before it found a build. Try again or add more items.',
     cancelled: 'Search cancelled before it produced a result. Run it again when you are ready.',
     bestBuilds: 'Best builds',
+    layouts: {
+      cards: 'Cards',
+      compact: 'Compact',
+      grid: 'Grid',
+      label: 'Layout',
+    },
     currentBuild: 'My build',
     currentBuildTitle: 'Current build',
     currentBuildScore: 'Score',
