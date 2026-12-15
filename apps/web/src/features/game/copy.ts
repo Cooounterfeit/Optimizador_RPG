@@ -269,6 +269,7 @@ export const gameCopy = {
       clearExcluded: 'Include again',
       pinMain: 'Pin a main stat',
       anyMain: 'Any',
+      minLevel: 'Min artifact level',
     },
     /**
      * Builds guardadas. "Saved" y no "Builds" porque es lo que las distingue de

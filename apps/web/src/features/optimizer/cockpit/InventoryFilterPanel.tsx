@@ -111,6 +111,31 @@ export function InventoryFilterPanel({
         </span>
       </label>
 
+      <label className="flex flex-wrap items-center gap-2 text-[12.5px]">
+        <span className="font-mono text-[9.5px] uppercase tracking-[0.1em] text-muted-foreground">
+          {gameCopy.cockpit.pool.minLevel}
+        </span>
+        <select
+          aria-label={gameCopy.cockpit.pool.minLevel}
+          className="h-6 rounded-[2px] border border-line bg-background px-1.5 text-[11.5px] text-foreground outline-none transition-colors focus:border-line-strong disabled:opacity-50"
+          value={filter.minLevel == null ? '' : String(filter.minLevel)}
+          disabled={disabled}
+          onChange={(event) =>
+            onChange({
+              ...filter,
+              minLevel: event.target.value === '' ? null : Number(event.target.value),
+            })
+          }
+        >
+          <option value="">Any</option>
+          {[20, 16, 12, 8, 4].map((lvl) => (
+            <option key={lvl} value={lvl}>
+              +{lvl}
+            </option>
+          ))}
+        </select>
+      </label>
+
       {filter.excludedIds.length > 0 ? (
         <div className="flex flex-wrap items-center gap-2">
           <span className="font-mono text-[10.5px] text-muted-foreground">

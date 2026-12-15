@@ -29,11 +29,18 @@ export interface InventoryFilter {
   useOtherCharacters: boolean;
   /** Ids vetados a mano. */
   excludedIds: readonly string[];
+  /**
+   * Nivel minimo de pieza para entrar en la busqueda (como el filtro de nivel
+   * de GO). `null` o ausente = todas. Una pieza sin nivel declarado no pasa si
+   * hay minimo: no se puede demostrar que llegue.
+   */
+  minLevel?: number | null;
 }
 
 export const DEFAULT_INVENTORY_FILTER: InventoryFilter = {
   useOtherCharacters: false,
   excludedIds: [],
+  minLevel: null,
 };
 
 /** Quien lleva cada pieza, indexado por id, a partir de las builds guardadas. */
@@ -66,6 +73,12 @@ export function itemsForSearch(
   const vetados = new Set(filter.excludedIds);
   return items.filter((item) => {
     if (vetados.has(item.id)) return false;
+    if (
+      filter.minLevel != null &&
+      (typeof item.level !== 'number' || item.level < filter.minLevel)
+    ) {
+      return false;
+    }
     if (filter.useOtherCharacters) return true;
     return !owners.has(item.id);
   });
@@ -114,6 +127,13 @@ export function exclusionSummary(
       excluded += 1;
       continue;
     }
+    if (
+      filter.minLevel != null &&
+      (typeof item.level !== 'number' || item.level < filter.minLevel)
+    ) {
+      excluded += 1;
+      continue;
+    }
     if (!filter.useOtherCharacters && owners.has(item.id)) {
       equippedElsewhere += 1;
       continue;
@@ -126,5 +146,9 @@ export function exclusionSummary(
 
 /** ¿Hay algo que el jugador haya decidido, o todo esta por defecto? */
 export function hasInventoryFilter(filter: InventoryFilter): boolean {
-  return filter.useOtherCharacters || filter.excludedIds.length > 0;
+  return (
+    filter.useOtherCharacters ||
+    filter.excludedIds.length > 0 ||
+    (filter.minLevel ?? null) !== null
+  );
 }
