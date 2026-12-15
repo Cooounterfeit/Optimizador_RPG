@@ -102,7 +102,13 @@ export function OptimizerPage() {
   const [preferredLayout, setPreferredLayout] = useState<LayoutId | undefined>(undefined);
 
   useEffect(() => {
-    setPreferredLayout(readPreferredLayout(template?.gameId));
+    let alive = true;
+    void readPreferredLayout(template?.gameId).then((saved) => {
+      if (alive) setPreferredLayout(saved);
+    });
+    return () => {
+      alive = false;
+    };
   }, [template?.gameId]);
 
   const layout = useMemo(
@@ -113,7 +119,7 @@ export function OptimizerPage() {
   const changeLayout = useCallback(
     (next: LayoutId) => {
       setPreferredLayout(next);
-      writePreferredLayout(template?.gameId, next);
+      void writePreferredLayout(template?.gameId, next);
     },
     [template?.gameId],
   );

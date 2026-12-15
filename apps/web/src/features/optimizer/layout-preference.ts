@@ -1,49 +1,52 @@
 import { uiDefaults, LAYOUTS } from '@zenith/shared-types';
 import type { GameTemplate, LayoutId, UiResolved } from '@zenith/shared-types';
+import type { SettingsRepository } from '@zenith/data-access';
 
-const key = (gameId: string) => `zo.layout.${gameId}`;
+import { getSettingsRepository } from '../game/repositories';
 
-export interface LayoutStorage {
-  getItem(key: string): string | null;
-  setItem(key: string, value: string): void;
-}
-
-function defaultStorage(): LayoutStorage | undefined {
-  try {
-    return typeof localStorage === 'undefined' ? undefined : localStorage;
-  } catch {
-    return undefined;
-  }
-}
+/** Clave de `local_settings` que guarda { [gameId]: layout }. */
+const KEY = 'layoutByGame';
 
 export function isLayoutId(value: unknown): value is LayoutId {
   return typeof value === 'string' && (LAYOUTS as readonly string[]).includes(value);
 }
 
-/** Preferencia guardada por el jugador para este juego, si la hay. */
-export function readPreferredLayout(
+type Lectura = Pick<SettingsRepository, 'get'>;
+type Escritura = Pick<SettingsRepository, 'get' | 'set'>;
+
+/**
+ * Preferencia de layout del jugador para este juego.
+ *
+ * Vive en `local_settings` (Dexie), como el resto del estado del jugador: no
+ * en `localStorage`. Un mapa por gameId en una sola fila, validado al leer y al
+ * escribir; si la lectura falla o el valor es basura, se responde "sin
+ * preferencia" y manda el default de la plantilla.
+ */
+export async function readPreferredLayout(
   gameId: string | undefined,
-  storage: LayoutStorage | undefined = defaultStorage(),
-): LayoutId | undefined {
-  if (!gameId || !storage) return undefined;
+  repo: Lectura = getSettingsRepository(),
+): Promise<LayoutId | undefined> {
+  if (!gameId) return undefined;
   try {
-    const raw = storage.getItem(key(gameId));
+    const map = (await repo.get<Record<string, string>>(KEY)) ?? {};
+    const raw = map[gameId];
     return isLayoutId(raw) ? raw : undefined;
   } catch {
     return undefined;
   }
 }
 
-export function writePreferredLayout(
+export async function writePreferredLayout(
   gameId: string | undefined,
   layout: LayoutId,
-  storage: LayoutStorage | undefined = defaultStorage(),
-): void {
-  if (!gameId || !storage) return;
+  repo: Escritura = getSettingsRepository(),
+): Promise<void> {
+  if (!gameId) return;
   try {
-    storage.setItem(key(gameId), layout);
+    const map = (await repo.get<Record<string, string>>(KEY)) ?? {};
+    await repo.set(KEY, { ...map, [gameId]: layout });
   } catch {
-    // Sin almacenamiento (modo privado, cuota llena): la preferencia dura la sesion.
+    // Sin almacenamiento disponible: la eleccion dura lo que dure la sesion.
   }
 }
 
