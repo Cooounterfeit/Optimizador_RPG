@@ -216,12 +216,20 @@ export function OptimizerResult({
         ) : null}
       </div>
 
-      <ul className="m-0 list-none p-0">
+      <ul
+        className={
+          layout === 'grid'
+            ? 'm-0 grid list-none gap-2 p-2 sm:grid-cols-2'
+            : 'm-0 list-none p-0'
+        }
+      >
         {rows.map((row) => {
           const key = row.equipped ? 'equipped' : `rank-${row.rank}`;
           return (
             <BuildRow
               key={key}
+              dense={layout === 'compact'}
+              card={layout === 'grid'}
               template={template}
               objectiveFormula={objective.formula}
               build={row.build}

@@ -32,6 +32,10 @@ interface BuildRowProps {
   profileName?: string;
   evaluated?: number;
   elapsedMs?: number;
+  /** Vista Compact: fila mas baja y letra mas pequena. */
+  dense?: boolean;
+  /** Vista Grid: la fila se pinta como tarjeta dentro de una rejilla. */
+  card?: boolean;
 }
 
 const MAX_SETS = 2;
@@ -87,6 +91,8 @@ export function BuildRow({
   profileName,
   evaluated,
   elapsedMs,
+  dense = false,
+  card = false,
 }: BuildRowProps) {
   const slots = template.slots.map((slot, index) => ({
     slot,
@@ -119,7 +125,11 @@ export function BuildRow({
   const desglose = objectiveFormula ? scoreBreakdown(template, objectiveFormula, build) : [];
 
   return (
-    <li className="border-b border-line last:border-b-0">
+    <li
+      className={cn(
+        card ? 'overflow-hidden rounded-[4px] border border-line bg-surface' : 'border-b border-line last:border-b-0',
+      )}
+    >
       <button
         type="button"
         onClick={onToggle}
@@ -128,7 +138,9 @@ export function BuildRow({
         aria-label={rank === null ? gameCopy.cockpit.equippedRow : `#${rank}`}
         className={cn(
           'grid w-full grid-cols-[12px_22px_1fr_auto] items-center gap-x-2.5 gap-y-1.5 px-4 py-2.5 text-left transition-colors hover:bg-raised',
-          'min-[861px]:h-[46px] min-[861px]:grid-cols-[12px_24px_96px_72px_minmax(0,1fr)_auto_84px] min-[861px]:py-0',
+          dense
+            ? 'min-[861px]:h-[38px] min-[861px]:grid-cols-[12px_20px_84px_62px_minmax(0,1fr)_auto_72px] min-[861px]:py-0'
+            : 'min-[861px]:h-[46px] min-[861px]:grid-cols-[12px_24px_96px_72px_minmax(0,1fr)_auto_84px] min-[861px]:py-0',
           open && 'bg-raised shadow-[inset_2px_0_0_var(--color-foreground)]',
           equipped && open && 'shadow-[inset_2px_0_0_var(--color-line-strong)]',
         )}
@@ -149,7 +161,7 @@ export function BuildRow({
           {rank === null ? '—' : String(rank).padStart(2, '0')}
         </span>
 
-        <span className="font-mono text-[14.5px] font-semibold tabular-nums">
+        <span className={cn('font-mono font-semibold tabular-nums', dense ? 'text-[13px]' : 'text-[14.5px]')}>
           {formatNumber(build.score)}
         </span>
 
