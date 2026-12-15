@@ -549,21 +549,6 @@ export function OptimizerPage() {
     [inventory.items],
   );
   /**
-   * El contexto tambien invalida el resultado: cambiarlo cambia los numeros, y
-   * dejar el podio viejo junto a un enemigo nuevo seria mostrar una build
-   * calculada contra otro enemigo. Se serializa con las claves ordenadas para
-   * que el orden de insercion no dispare reinicios falsos.
-   */
-  const contextKey = useMemo(
-    () =>
-      JSON.stringify(
-        Object.entries(context)
-          .filter(([, value]) => Number.isFinite(value))
-          .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)),
-      ),
-    [context],
-  );
-  /**
    * Los efectos invalidan igual, y el ORDEN importa: en un grupo exclusivo gana
    * el primero, asi que reordenarlos puede cambiar el resultado. Se conserva.
    */
@@ -571,9 +556,14 @@ export function OptimizerPage() {
     () => JSON.stringify(effects.map(({ id, level }) => [id, level])),
     [effects],
   );
+  /*
+   * El CONTEXTO no resetea el resultado: las pestanas de vista (CRIT / Avg /
+   * reaccion) escriben en el contexto y deben reevaluar las builds mostradas
+   * (`shownResult`), no borrar el podio. Cambiarlo ya no descarta la busqueda.
+   */
   useEffect(() => {
     reset();
-  }, [profileId, objectiveId, constraints, inventoryKey, topN, contextKey, effectsKey, reset]);
+  }, [profileId, objectiveId, constraints, inventoryKey, topN, effectsKey, reset]);
 
   /**
    * "Mi build" se evalua sola cuando cambia el equipo, el perfil, el objetivo, la

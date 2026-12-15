@@ -703,7 +703,8 @@ describe('OptimizerPage · build actual', () => {
     act(() => workerSent('solve').emit({ type: 'done', result: solveWith(100) }));
 
     // La build puesta entra en la lista y la mejor se mide contra ella.
-    expect(await screen.findByText('+20')).toBeTruthy();
+    // `+20` tambien puede salir como sello de nivel de una pieza: basta con uno.
+    expect((await screen.findAllByText('+20')).length).toBeGreaterThan(0);
   });
 
   it('deriva los puntos de habilidad del nivel del perfil', async () => {
