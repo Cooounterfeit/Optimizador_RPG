@@ -34,6 +34,12 @@ export interface InventoryQuery {
   minRollValue: number | null;
   /** Stats principales permitidos. Vacio = todos. */
   mainStats: readonly string[];
+  /**
+   * Subestadisticas que debe tener la pieza (todas las marcadas). Vacio = no
+   * filtrar. Se ignora la principal: una pieza con HP% de principal no cuenta
+   * como "tiene HP% de sub".
+   */
+  substats?: readonly string[];
   sort: SortKey;
   ascending: boolean;
 }
@@ -92,6 +98,13 @@ export function matchesQuery(
   if (query.mainStats.length) {
     const principal = item.mainStatKey;
     if (!principal || !query.mainStats.includes(principal)) return false;
+  }
+
+  const subs = query.substats ?? [];
+  if (subs.length) {
+    for (const statId of subs) {
+      if (statId === item.mainStatKey || !(statId in item.stats)) return false;
+    }
   }
 
   const needle = query.text.trim().toLocaleLowerCase();
