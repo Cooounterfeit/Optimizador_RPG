@@ -140,38 +140,53 @@ export function InventoryFilterPanel({
         <p className="m-0 font-mono text-[9.5px] uppercase tracking-[0.1em] text-muted-foreground">
           {gameCopy.cockpit.pool.pinMain}
         </p>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-col gap-1.5">
           {template.slots.map((slot) => {
             const opciones = mainStatsOf(items, slot.id);
             if (opciones.length < 2) return null;
+            const valor = mainStatPin[slot.id];
+            const elegidas = Array.isArray(valor) ? valor : valor ? [valor] : [];
             return (
-              <label key={slot.id} className="flex min-w-0 flex-col gap-0.5">
-                <span className="font-mono text-[9px] uppercase tracking-[0.1em] text-muted-foreground">
+              <div key={slot.id} className="flex flex-wrap items-center gap-1">
+                <span className="w-16 shrink-0 font-mono text-[9px] uppercase tracking-[0.1em] text-muted-foreground">
                   {slot.name}
                 </span>
-                <select
+                <div
+                  role="group"
                   aria-label={`${slot.name} main stat`}
-                  className="h-6 max-w-full truncate rounded-[2px] border border-line bg-background px-1.5 text-[11.5px] text-foreground outline-none transition-colors focus:border-line-strong disabled:opacity-50"
-                  value={(() => {
-                    const v = mainStatPin[slot.id];
-                    return Array.isArray(v) ? (v[0] ?? '') : (v ?? '');
-                  })()}
-                  disabled={disabled}
-                  onChange={(event) => {
-                    const next = { ...mainStatPin };
-                    if (event.target.value) next[slot.id] = event.target.value;
-                    else delete next[slot.id];
-                    onMainStatPin(next);
-                  }}
+                  className="flex flex-wrap gap-1"
                 >
-                  <option value="">{gameCopy.cockpit.pool.anyMain}</option>
-                  {opciones.map((id) => (
-                    <option key={id} value={id}>
-                      {template.stats.find((s) => s.id === id)?.name ?? id}
-                    </option>
-                  ))}
-                </select>
-              </label>
+                  {opciones.map((id) => {
+                    const name = template.stats.find((s) => s.id === id)?.name ?? id;
+                    const activo = elegidas.includes(id);
+                    return (
+                      <button
+                        key={id}
+                        type="button"
+                        aria-pressed={activo}
+                        disabled={disabled}
+                        onClick={() => {
+                          const set = new Set(elegidas);
+                          if (set.has(id)) set.delete(id);
+                          else set.add(id);
+                          const arr = [...set];
+                          const next = { ...mainStatPin };
+                          if (arr.length === 0) delete next[slot.id];
+                          else next[slot.id] = arr.length === 1 ? arr[0] : arr;
+                          onMainStatPin(next);
+                        }}
+                        className={`h-6 rounded-[2px] border px-1.5 text-[11px] transition-colors disabled:opacity-50 ${
+                          activo
+                            ? 'border-line-strong bg-raised text-foreground'
+                            : 'border-line text-muted-foreground hover:border-line-strong hover:text-foreground'
+                        }`}
+                      >
+                        {name}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
             );
           })}
         </div>
