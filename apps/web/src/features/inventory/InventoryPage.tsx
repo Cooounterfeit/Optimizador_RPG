@@ -484,6 +484,25 @@ export function InventoryPage() {
               }
             />
 
+            <label className="sr-only" htmlFor="inventory-minrv-filter">
+              {inventoryCopy.filters.minRv}
+            </label>
+            <input
+              id="inventory-minrv-filter"
+              type="number"
+              min={0}
+              max={100}
+              placeholder={inventoryCopy.filters.minRv}
+              className={cn(controlClass, 'w-24')}
+              value={queryState.minRollValue ?? ''}
+              onChange={(event) =>
+                setQueryState((previo) => ({
+                  ...previo,
+                  minRollValue: event.target.value === '' ? null : Number(event.target.value),
+                }))
+              }
+            />
+
             <label className="sr-only" htmlFor="inventory-sort">
               {inventoryCopy.filters.sort}
             </label>

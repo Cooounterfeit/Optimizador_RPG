@@ -30,6 +30,8 @@ export interface InventoryQuery {
   rarities: readonly number[];
   minLevel: number | null;
   maxLevel: number | null;
+  /** Roll value minimo (0-100). `null` = no filtrar. */
+  minRollValue: number | null;
   /** Stats principales permitidos. Vacio = todos. */
   mainStats: readonly string[];
   sort: SortKey;
@@ -43,6 +45,7 @@ export const EMPTY_QUERY: InventoryQuery = {
   rarities: [],
   minLevel: null,
   maxLevel: null,
+  minRollValue: null,
   mainStats: [],
   sort: 'name',
   ascending: true,
@@ -76,6 +79,15 @@ export function matchesQuery(
    */
   if (query.minLevel !== null && nivelDe(item) < query.minLevel) return false;
   if (query.maxLevel !== null && nivelDe(item) > query.maxLevel) return false;
+
+  /**
+   * RV minimo. Una pieza sin datos de tirada no pasa el filtro: no se puede
+   * demostrar que llegue, y mostrarla haria dudar de por que esta ahi.
+   */
+  if (query.minRollValue !== null) {
+    const rv = rollValuePct(item);
+    if (rv === null || rv < query.minRollValue) return false;
+  }
 
   if (query.mainStats.length) {
     const principal = item.mainStatKey;
