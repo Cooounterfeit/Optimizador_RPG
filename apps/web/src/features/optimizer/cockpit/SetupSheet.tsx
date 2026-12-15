@@ -392,6 +392,7 @@ export function SetupSheet({
                   template={template}
                   constraints={constraints}
                   onChange={onConstraints}
+                  layout="column"
                 />
               </div>
             </div>

@@ -21,6 +21,8 @@ describe('ConstraintEditor', () => {
     render(<Harness />);
 
     fireEvent.click(screen.getByRole('button', { name: 'Add constraint' }));
+    // El dialogo lista las stats restringibles; elegir una crea la fila.
+    fireEvent.click(screen.getByRole('button', { name: 'ATK' }));
 
     const max = screen.getByRole('radio', { name: 'Maximum' }) as HTMLInputElement;
     fireEvent.click(max);
