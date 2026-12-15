@@ -69,6 +69,26 @@ export const SlotDefSchema = z.object({
 export type SlotDef = z.infer<typeof SlotDefSchema>;
 
 /**
+ * Un grupo de ranuras repetibles cuyo numero sale del contexto: los accesorios
+ * de Terraria, que son 5 en Classic, 6 en Expert y 7 en Master.
+ *
+ * La plantilla declara cuantas puede haber como maximo y QUE valor de contexto
+ * manda; la UI y el motor expanden el grupo a ranuras reales (`accessory_1`,
+ * `accessory_2`...) antes de buscar, asi no se ofrecen combinaciones que esa
+ * dificultad no permite.
+ */
+export const SlotGroupSchema = z.object({
+  id: z.string().min(1),
+  label: z.string().min(1),
+  /** Id del valor de contexto que dice cuantas ranuras hay (se redondea). */
+  countFrom: z.string().min(1),
+  max: z.number().int().min(1),
+  optional: z.boolean().optional(),
+});
+
+export type SlotGroupDef = z.infer<typeof SlotGroupSchema>;
+
+/**
  * Un escalon de bono de conjunto: N piezas otorgan estos efectos.
  *
  * `effects` son numeros que SUMAN (o multiplican, segun el modo del eje). Sirven
@@ -819,6 +839,8 @@ export const GameTemplateSchema = z.object({
   description: z.string(),
   stats: z.array(StatDefSchema),
   slots: z.array(SlotDefSchema),
+  /** Ranuras repetibles que dependen del contexto (accesorios por dificultad). */
+  slotGroups: z.array(SlotGroupSchema).optional(),
   sets: z.array(SetDefSchema),
   derived: z.array(DerivedDefSchema),
   objectives: z.array(ObjectiveDefSchema),
