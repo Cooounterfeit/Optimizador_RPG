@@ -237,6 +237,11 @@ export function OptimizerResult({
     chips.push({ key: `x-${id}`, label: `${def?.label ?? cond?.label ?? id}: ${value}` });
   }
 
+  const showViewBar =
+    Boolean(onContext) ||
+    Boolean(layout && allowedLayouts && onLayoutChange) ||
+    chips.length > 0;
+
   return (
     <section className="overflow-clip rounded-[4px] border border-line bg-surface">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 border-b border-line bg-background px-4 py-2.5">
@@ -250,24 +255,38 @@ export function OptimizerResult({
             {objective.name}
           </span>
         )}
-        {onContext ? (
-          <ViewTabs template={template} value={context ?? {}} onChange={onContext} />
-        ) : null}
-        {layout && allowedLayouts && onLayoutChange ? (
-          <LayoutSwitcher layout={layout} allowed={allowedLayouts} onChange={onLayoutChange} />
-        ) : null}
       </div>
 
-      {chips.length > 0 ? (
-        <div className="sticky top-[calc(4rem+var(--setup-bar-height,0px))] z-20 flex flex-wrap items-center gap-1.5 border-b border-line bg-background px-4 py-1.5">
-          {chips.map((chip) => (
-            <span
-              key={chip.key}
-              className="inline-flex items-center gap-1 rounded-full border border-line px-2 py-0.5 font-mono text-[9.5px] uppercase tracking-[0.06em] text-muted-foreground"
-            >
-              {chip.label}
-            </span>
-          ))}
+      {/*
+        Vistas, layout y chips pegados bajo la barra de setup: al hacer scroll
+        dentro de una ficha larga se puede seguir cambiando CRIT/Avg/reaccion
+        sin volver arriba.
+      */}
+      {showViewBar ? (
+        <div className="sticky top-[calc(4rem+var(--setup-bar-height,0px))] z-20 border-b border-line bg-background">
+          {onContext || (layout && allowedLayouts && onLayoutChange) ? (
+            <div className="flex flex-wrap items-center gap-1.5 px-4 py-1.5">
+              {onContext ? (
+                <ViewTabs template={template} value={context ?? {}} onChange={onContext} />
+              ) : null}
+              {layout && allowedLayouts && onLayoutChange ? (
+                <LayoutSwitcher layout={layout} allowed={allowedLayouts} onChange={onLayoutChange} />
+              ) : null}
+            </div>
+          ) : null}
+
+          {chips.length > 0 ? (
+            <div className="flex flex-wrap items-center gap-1.5 border-t border-line px-4 py-1.5">
+              {chips.map((chip) => (
+                <span
+                  key={chip.key}
+                  className="inline-flex items-center gap-1 rounded-full border border-line px-2 py-0.5 font-mono text-[9.5px] uppercase tracking-[0.06em] text-muted-foreground"
+                >
+                  {chip.label}
+                </span>
+              ))}
+            </div>
+          ) : null}
         </div>
       ) : null}
 
