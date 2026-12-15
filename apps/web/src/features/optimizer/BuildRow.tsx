@@ -248,6 +248,38 @@ export function BuildRow({
         aria-label={`${rank === null ? gameCopy.cockpit.equippedRow : `#${rank}`} build details`}
         hidden={!open}
       >
+        {/*
+          La fila plegable ya ensena rank, score, delta, sets y estado. Repetir
+          todo eso aqui seria duplicarlo dos lineas mas abajo. Lo que la ficha
+          necesita arriba son las ACCIONES: Equip y Save, sin tener que bajar
+          hasta el final del desglose.
+        */}
+        {!equipped && onEquip ? (
+          <div className="flex flex-wrap items-center justify-end gap-1.5 border-b border-line px-4 py-2">
+            {rank === 1 && provenOptimal ? (
+              <span className="mr-auto font-mono text-[9px] uppercase tracking-[0.08em] text-[oklch(0.76_0.13_155)]">
+                {gameCopy.cockpit.optimal}
+              </span>
+            ) : null}
+            <button
+              type="button"
+              onClick={() => onEquip(build)}
+              className="inline-flex h-8 items-center justify-center rounded-[2px] border border-transparent bg-primary px-3 text-[12.5px] font-bold text-primary-foreground transition-colors hover:bg-[oklch(0.99_0_0)] active:scale-[0.98]"
+            >
+              {gameCopy.cockpit.equip}
+            </button>
+            {onSave ? (
+              <button
+                type="button"
+                onClick={() => onSave(build)}
+                className="inline-flex h-8 items-center justify-center rounded-[2px] border border-line px-3 text-[12.5px] font-semibold text-foreground transition-colors hover:border-line-strong"
+              >
+                {gameCopy.cockpit.saved.saveAs}
+              </button>
+            ) : null}
+          </div>
+        ) : null}
+
         <div className="grid grid-cols-1 gap-2.5 p-2.5 pt-0 min-[861px]:grid-cols-2 min-[1081px]:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)_280px]">
           <div className="min-w-0 rounded-[4px] border border-line bg-background p-3 min-[861px]:col-span-2 min-[1081px]:col-span-3">
             <div className="mb-2 flex items-baseline justify-between gap-2.5">
@@ -480,30 +512,6 @@ export function BuildRow({
                   ? gameCopy.cockpit.alreadyOn(profileName)
                   : gameCopy.cockpit.equippedRow}
               </p>
-            ) : onEquip ? (
-              <div className="mt-2 flex flex-wrap gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => onEquip(build)}
-                  className="inline-flex h-8 items-center justify-center rounded-[2px] border border-transparent bg-primary px-3 text-[12.5px] font-bold text-primary-foreground transition-colors hover:bg-[oklch(0.99_0_0)] active:scale-[0.98]"
-                >
-                  {gameCopy.cockpit.equip}
-                </button>
-                {/*
-                  Guardar y equipar son dos botones porque son dos decisiones.
-                  Uno cambia el personaje; el otro solo apunta la build para
-                  volver a mirarla.
-                */}
-                {onSave ? (
-                  <button
-                    type="button"
-                    onClick={() => onSave(build)}
-                    className="inline-flex h-8 items-center justify-center rounded-[2px] border border-line px-3 text-[12.5px] font-semibold text-foreground transition-colors hover:border-line-strong"
-                  >
-                    {gameCopy.cockpit.saved.saveAs}
-                  </button>
-                ) : null}
-              </div>
             ) : null}
 
             {evaluated === undefined ? null : (
