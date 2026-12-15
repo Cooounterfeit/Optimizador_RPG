@@ -146,6 +146,8 @@ export const gameCopy = {
     addConstraint: 'Add constraint',
     addCondition: 'Add condition',
     removeConstraint: 'Remove constraint',
+    pinConstraint: 'Pin constraint',
+    unpinConstraint: 'Unpin constraint',
     run: 'Run search',
     runHint: 'Runs locally in a Web Worker.',
     resultsCount: 'Results',

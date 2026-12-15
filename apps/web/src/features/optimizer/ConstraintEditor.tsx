@@ -60,6 +60,16 @@ export function ConstraintEditor({
     await writePresets(template.gameId, next);
   };
 
+  /** Aplicar un preset conserva las condiciones ancladas de ahora. */
+  const aplicarPreset = (preset: ConstraintPreset) => {
+    const fijadas = constraints.filter((c) => c.pinned);
+    const yaEsta = new Set(fijadas.map((c) => c.statId));
+    const delPreset = preset.constraints
+      .filter((c) => !yaEsta.has(c.statId))
+      .map((c) => ({ ...c }));
+    onChange([...fijadas, ...delPreset]);
+  };
+
   if (template.constrainableStats.length === 0) return null;
 
   const column = layout === 'column';
@@ -86,7 +96,7 @@ export function ConstraintEditor({
                 type="button"
                 title={`Apply preset ${preset.name}`}
                 className="text-[11px] text-muted-foreground transition-colors hover:text-foreground"
-                onClick={() => onChange(preset.constraints.map((c) => ({ ...c })))}
+                onClick={() => aplicarPreset(preset)}
               >
                 {preset.name}
               </button>

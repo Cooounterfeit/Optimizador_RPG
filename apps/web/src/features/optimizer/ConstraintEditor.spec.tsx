@@ -36,6 +36,20 @@ describe('ConstraintEditor', () => {
     expect(screen.queryByRole('radiogroup', { name: 'Rule' })).toBeNull();
   });
 
+  it('marca una condicion como anclada', () => {
+    const onChange = vi.fn();
+    render(
+      <ConstraintEditor
+        template={template}
+        constraints={[{ statId: 'atk', min: 40 }]}
+        onChange={onChange}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Pin constraint' }));
+    expect(onChange).toHaveBeenCalledWith([{ statId: 'atk', min: 40, pinned: true }]);
+  });
+
   it('mueve el valor al cambiar de dirección', () => {
     const onChange = vi.fn();
     render(

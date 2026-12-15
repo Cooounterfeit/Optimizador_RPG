@@ -204,6 +204,30 @@ export function OptimizerResult({
 
   if (rows.length === 0) return null;
 
+  /**
+   * Resumen de la busqueda en chips: condiciones (con su ancla) y valores de
+   * contexto que la plantilla conoce. Se leen mientras se miran las builds, sin
+   * volver a la hoja de setup.
+   */
+  const chips: { key: string; label: string }[] = [];
+  for (const [index, constraint] of (constraints ?? []).entries()) {
+    const stat = template.stats.find((entry) => entry.id === constraint.statId);
+    const isMax = constraint.max !== undefined;
+    const value = (isMax ? constraint.max : constraint.min) ?? 0;
+    chips.push({
+      key: `c-${constraint.statId}-${index}`,
+      label: `${constraint.pinned ? '⚓ ' : ''}${stat?.name ?? constraint.statId} ${isMax ? '≤' : '≥'} ${value}${
+        stat?.unit === 'percent' ? '%' : ''
+      }`,
+    });
+  }
+  for (const [id, value] of Object.entries(context ?? {})) {
+    const def = template.context?.values?.[id];
+    const cond = template.context?.conditionals?.[id];
+    if (!def && !cond) continue;
+    chips.push({ key: `x-${id}`, label: `${def?.label ?? cond?.label ?? id}: ${value}` });
+  }
+
   return (
     <section className="overflow-hidden rounded-[4px] border border-line bg-surface">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 border-b border-line bg-background px-4 py-2.5">
@@ -224,6 +248,19 @@ export function OptimizerResult({
           <LayoutSwitcher layout={layout} allowed={allowedLayouts} onChange={onLayoutChange} />
         ) : null}
       </div>
+
+      {chips.length > 0 ? (
+        <div className="flex flex-wrap items-center gap-1.5 border-b border-line bg-background px-4 py-1.5">
+          {chips.map((chip) => (
+            <span
+              key={chip.key}
+              className="inline-flex items-center gap-1 rounded-full border border-line px-2 py-0.5 font-mono text-[9.5px] uppercase tracking-[0.06em] text-muted-foreground"
+            >
+              {chip.label}
+            </span>
+          ))}
+        </div>
+      ) : null}
 
       <ul
         className={
