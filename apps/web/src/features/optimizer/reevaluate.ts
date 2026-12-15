@@ -40,7 +40,22 @@ export function evaluateObjectives(
 ): Record<string, number> {
   const t = request.template;
   const eq = equipmentOf(t, build);
-  const r = evaluar(t, request.items, eq, request.profileId, request.skills ?? {}, {
+
+  /**
+   * `evaluar` corre un solve por CADA objetivo de la plantilla. En Genshin son
+   * ~100 y al abrir una ficha se congelaba varios segundos. Solo se piden los
+   * objetivos que pintan los reportes de la interfaz, y solo con las piezas de
+   * la build (el resto del inventario no participa).
+   */
+  const wanted = new Set((t.ui?.reports ?? []).flatMap((report) => report.objectives));
+  const tpl: GameTemplate =
+    wanted.size === 0 || wanted.size === t.objectives.length
+      ? t
+      : { ...t, objectives: t.objectives.filter((objective) => wanted.has(objective.id)) };
+  const usedIds = new Set(Object.values(eq));
+  const items = request.items.filter((item) => usedIds.has(item.id));
+
+  const r = evaluar(tpl, items, eq, request.profileId, request.skills ?? {}, {
     ...(request.talentValues ? { talentValues: request.talentValues } : {}),
     ...(context ? { context } : {}),
     ...(request.effects && request.effects.length > 0 ? { effects: request.effects } : {}),

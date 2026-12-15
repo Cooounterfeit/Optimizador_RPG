@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { currentLevel, withSkillBudget, teamContext } from '@zenith/core-engine';
 import { talentsOf } from '@zenith/datasets';
@@ -201,12 +201,26 @@ export function OptimizerPage() {
     }
   }, [result, ranFor, context]);
 
-  /** Objetivos de la plantilla para una build abierta (panel de dano). */
+  /**
+   * Objetivos de la plantilla para una build abierta (panel de dano).
+   *
+   * Se cachea por build mientras el resultado y el contexto no cambien: sin
+   * esto, cada re-render con la ficha abierta repetia la evaluacion entera.
+   */
+  const objectiveCache = useRef(new Map<string, Record<string, number>>());
+  useEffect(() => {
+    objectiveCache.current.clear();
+  }, [ranFor, context]);
   const objectiveValues = useCallback(
     (build: BuildResult) => {
       if (!ranFor) return undefined;
+      const key = build.itemIds.join('|');
+      const cached = objectiveCache.current.get(key);
+      if (cached) return cached;
       try {
-        return evaluateObjectives(ranFor, context, build);
+        const values = evaluateObjectives(ranFor, context, build);
+        objectiveCache.current.set(key, values);
+        return values;
       } catch {
         return undefined;
       }
