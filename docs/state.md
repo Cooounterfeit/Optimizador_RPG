@@ -13,13 +13,15 @@ Ultimo bloque cerrado: **sets Crimson Witch / Pale Flame / Emblem y paridad de i
 - **Crimson Witch 4pc**: condicional `crimsonWitchBuff` con `crimsonWitch_stacks` (0-3): +7.5 % Pyro por stack (max 22.5), +15 % Vaporize/Melt (`reactionBonus`) y +40 % Overloaded/Burning/Burgeon. El 4pc ya no da +22.5 % fijo.
 - **Pale Flame 4pc**: condicional `paleFlameBuff` con `paleFlame_stacks` (0-2): +9 % ATK por stack (hasta +18 %) y +25 % Physical extra con 2 stacks (total 50 % con el 2pc). El 4pc ya no da +18 ATK / +25 % Physical fijos.
 - **Emblem 4pc**: condicional `emblemBuff`; `dmgBonusBurst` suma `min(75, erEff * 0.25)`. El 4pc ya no da +25 % `allDmg_` fijo.
-- Assets de Genshin regenerados con `tools/gen-assets.mjs` desde **EnkaNetwork API-docs** (677/677 iconos verificados, 63/63 sets). Nada copiado de GO.
+- `ded2aa5`: sets Crimson Witch / Pale Flame / Emblem con condicionales y stacks reales (valida `validateTemplate`).
+- **Sets de soporte**: Noblesse 4pc (`noblesseBuff`, +20 % ATK al equipo en `totalAtk` y `grantedAtkPct`), Instructor 4pc (`instructorBuff`, +120 EM en `emTotal` y nuevo objetivo `grantedEm`), Archaic Petra 4pc (`archaicBuff`, +35 % DMG elemental en las 6 fórmulas `dmgBonus*` y nuevo objetivo `grantedDmgPct`). 24 objetivos en total; `validateTemplate` 0 errores.
 
 **Sigue pendiente (abierto de los planes `optimizador-completar-paridad` y `paridad-por-dominio-paralelo`)**:
 
-- Publicar la plantilla actualizada en Storage/Supabase y subir su version (local solo funciona tras limpiar cache de IndexedDB).
+- Publicar la plantilla actualizada en Storage/Supabase y subir su version (local solo funciona tras limpiar cache de IndexedDB). **No subir version hasta que el usuario lo pida.**
 - 252 constelaciones candidatas sin revisar; Neuvillette C2 bloqueado por contrato (`abilities` en efectos `stat`).
-- Stats defensivas y de cura (`heal_`, `incHeal_`, `res_*`) -> faltan objetivos `maxHeal`/`maxRes`; faltan `grantedEm`/`grantedDmgPct`.
+- Stats defensivas y de cura (`res_pyro..res_physical`, `incHeal_`, `shield_`) + sus `constrainableStats` → faltan objetivos `maxHeal`/`maxRes`.
+- Scroll of the Hero of Cinder City 4pc (12 %/28 % según Nightsoul y elementos de la reacción) y Gilded Dreams 4pc (bonos propios por composición de equipo: contadores de aliados) quedan bloqueados hasta decidir su modelado.
 - Shimenawa / Desert Pavilion: necesitan condicionar stats planas de dano (cambio de modelo); los 3 sets Prayers tienen icono parcial (solo corona).
 - Rendimiento: `evaluar()` hace un `solve` por objetivo; falta layout unico multi-objetivo.
 
