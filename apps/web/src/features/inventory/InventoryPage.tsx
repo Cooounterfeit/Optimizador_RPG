@@ -73,6 +73,30 @@ const statsLine = (template: GameTemplate, item: Item): string => {
     .join(' · ');
 };
 
+const chipClass = (active: boolean) =>
+  cn(
+    'rounded-[2px] border px-2 py-1 text-[11px] transition-colors',
+    active
+      ? 'border-transparent bg-foreground font-bold text-background'
+      : 'border-line bg-background text-muted-foreground hover:border-line-strong hover:text-foreground',
+  );
+
+function ActiveChip({ label, onClear }: { label: string; onClear: () => void }) {
+  return (
+    <span className="inline-flex items-center gap-1 rounded-full border border-line-strong bg-raised px-2 py-0.5 font-mono text-[9px] uppercase tracking-[0.05em]">
+      {label}
+      <button
+        type="button"
+        aria-label={`Remove ${label}`}
+        onClick={onClear}
+        className="text-muted-foreground hover:text-foreground"
+      >
+        ×
+      </button>
+    </span>
+  );
+}
+
 export function InventoryPage() {
   const { template, sampleItems, inventory } = useOptimizerWorkspace();
 
@@ -118,6 +142,8 @@ export function InventoryPage() {
   };
   /** Buscador dentro del desplegable de sets (son muchos). */
   const [setSearch, setSetSearch] = useState('');
+  /** Estado de propiedad: todos, equipada, libre o bloqueada. */
+  const [ownership, setOwnership] = useState<'all' | 'equipped' | 'free' | 'locked'>('all');
 
   const items = inventory.items ?? [];
   const modifierDefinitions = useMemo(
@@ -152,13 +178,17 @@ export function InventoryPage() {
 
   const filtered = useMemo(() => {
     if (!template) return [];
-    return queryInventory(template, items, {
+    const base = queryInventory(template, items, {
       ...queryState,
       ...(slotFilter ? { slot: slotFilter } : {}),
       ...(setFilter ? { set: setFilter } : {}),
       text: query,
     });
-  }, [items, query, slotFilter, setFilter, template, queryState]);
+    if (ownership === 'all') return base;
+    if (ownership === 'equipped') return base.filter((item) => ownerNames.has(item.id));
+    if (ownership === 'free') return base.filter((item) => !ownerNames.has(item.id));
+    return base.filter((item) => Boolean(item.lock));
+  }, [items, query, slotFilter, setFilter, template, queryState, ownership, ownerNames]);
 
   const characters = useMemo(() => {
     if (!template) return [];
@@ -393,7 +423,7 @@ export function InventoryPage() {
             </label>
             <select
               id="inventory-slot-filter"
-              className={controlClass}
+              className="sr-only"
               value={slotFilter}
               onChange={(event) => setSlotFilter(event.target.value)}
             >
@@ -404,6 +434,19 @@ export function InventoryPage() {
                 </option>
               ))}
             </select>
+            <div className="flex flex-wrap gap-1.5">
+              {template.slots.map((slot) => (
+                <button
+                  key={slot.id}
+                  type="button"
+                  aria-pressed={slotFilter === slot.id}
+                  onClick={() => setSlotFilter(slotFilter === slot.id ? '' : slot.id)}
+                  className={chipClass(slotFilter === slot.id)}
+                >
+                  {slot.name}
+                </button>
+              ))}
+            </div>
 
             <label className="sr-only" htmlFor="inventory-set-filter">
               {inventoryCopy.filters.set}
@@ -493,24 +536,29 @@ export function InventoryPage() {
             <label className="sr-only" htmlFor="inventory-rarity-filter">
               {inventoryCopy.filters.rarity}
             </label>
-            <select
-              id="inventory-rarity-filter"
-              className={controlClass}
-              value={queryState.rarities[0] === undefined ? '' : String(queryState.rarities[0])}
-              onChange={(event) =>
-                setQueryState((previo) => ({
-                  ...previo,
-                  rarities: event.target.value === '' ? [] : [Number(event.target.value)],
-                }))
-              }
-            >
-              <option value="">{inventoryCopy.filters.allRarities}</option>
-              {facets.rarities.map((r) => (
-                <option key={r} value={r}>
-                  {inventoryCopy.filters.rarityOption(r)}
-                </option>
-              ))}
-            </select>
+            <div className="flex flex-wrap gap-1.5">
+              {facets.rarities.map((r) => {
+                const active = queryState.rarities.includes(r);
+                return (
+                  <button
+                    key={r}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() =>
+                      setQueryState((previo) => ({
+                        ...previo,
+                        rarities: active
+                          ? previo.rarities.filter((value) => value !== r)
+                          : [...previo.rarities, r],
+                      }))
+                    }
+                    className={chipClass(active)}
+                  >
+                    {inventoryCopy.filters.rarityOption(r)}
+                  </button>
+                );
+              })}
+            </div>
 
             <label className="sr-only" htmlFor="inventory-mainstat-filter">
               {inventoryCopy.filters.mainStat}
@@ -534,43 +582,76 @@ export function InventoryPage() {
               onChange={(substats) => setQueryState((previo) => ({ ...previo, substats }))}
             />
 
-            <label className="sr-only" htmlFor="inventory-minlevel-filter">
-              {inventoryCopy.filters.minLevel}
-            </label>
-            <input
-              id="inventory-minlevel-filter"
-              type="number"
-              min={0}
-              max={rules?.itemLevelRange.max}
-              placeholder={inventoryCopy.filters.minLevel}
-              className={cn(controlClass, 'w-20')}
-              value={queryState.minLevel ?? ''}
-              onChange={(event) =>
-                setQueryState((previo) => ({
-                  ...previo,
-                  minLevel: event.target.value === '' ? null : Number(event.target.value),
-                }))
-              }
-            />
+            <div className="flex flex-wrap gap-1.5" role="group" aria-label={inventoryCopy.filters.minLevel}>
+              {[
+                ...new Set(
+                  [0.6, 0.8, 1].map((share) =>
+                    Math.round((rules?.itemLevelRange.max ?? 20) * share),
+                  ),
+                ),
+              ].map((level) => {
+                const active = queryState.minLevel === level;
+                return (
+                  <button
+                    key={level}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() =>
+                      setQueryState((previo) => ({
+                        ...previo,
+                        minLevel: active ? null : level,
+                      }))
+                    }
+                    className={chipClass(active)}
+                  >
+                    ≥ +{level}
+                  </button>
+                );
+              })}
+            </div>
 
-            <label className="sr-only" htmlFor="inventory-minrv-filter">
-              {inventoryCopy.filters.minRv}
+            <label className="flex flex-col gap-1 text-[11.5px]" htmlFor="inventory-minrv-filter">
+              <span>
+                {inventoryCopy.filters.minRv}{' '}
+                <b className="font-mono">{queryState.minRollValue ?? 0}%</b>
+              </span>
+              <input
+                id="inventory-minrv-filter"
+                type="range"
+                min={0}
+                max={100}
+                step={5}
+                value={queryState.minRollValue ?? 0}
+                onChange={(event) => {
+                  const value = Number(event.target.value);
+                  setQueryState((previo) => ({
+                    ...previo,
+                    minRollValue: value === 0 ? null : value,
+                  }));
+                }}
+                className="w-full accent-[oklch(0.72_0.13_250)]"
+              />
             </label>
-            <input
-              id="inventory-minrv-filter"
-              type="number"
-              min={0}
-              max={100}
-              placeholder={inventoryCopy.filters.minRv}
-              className={cn(controlClass, 'w-24')}
-              value={queryState.minRollValue ?? ''}
-              onChange={(event) =>
-                setQueryState((previo) => ({
-                  ...previo,
-                  minRollValue: event.target.value === '' ? null : Number(event.target.value),
-                }))
-              }
-            />
+
+            <div className="flex flex-wrap gap-1.5" role="group" aria-label="State">
+              {(['all', 'equipped', 'free', 'locked'] as const).map((option) => (
+                <button
+                  key={option}
+                  type="button"
+                  aria-pressed={ownership === option}
+                  onClick={() => setOwnership(option)}
+                  className={chipClass(ownership === option)}
+                >
+                  {option === 'all'
+                    ? 'All'
+                    : option === 'equipped'
+                      ? 'Equipped'
+                      : option === 'free'
+                        ? 'Free'
+                        : 'Locked'}
+                </button>
+              ))}
+            </div>
 
             <label className="sr-only" htmlFor="inventory-sort">
               {inventoryCopy.filters.sort}
@@ -598,6 +679,87 @@ export function InventoryPage() {
           </aside>
 
           <div className="min-w-0">
+          {(slotFilter ||
+              setFilter ||
+              query ||
+              queryState.rarities.length ||
+              queryState.mainStats.length ||
+              (queryState.substats ?? []).length ||
+              queryState.minLevel !== null ||
+              queryState.minRollValue !== null ||
+              ownership !== 'all') ? (
+            <div className="mb-2 flex flex-wrap items-center gap-1.5 rounded-[4px] border border-dashed border-line bg-surface px-2 py-1.5">
+              {slotFilter ? (
+                <ActiveChip
+                  label={`Slot: ${template.slots.find((slot) => slot.id === slotFilter)?.name ?? slotFilter}`}
+                  onClear={() => setSlotFilter('')}
+                />
+              ) : null}
+              {setFilter ? (
+                <ActiveChip
+                  label={`Set: ${template.sets.find((set) => set.id === setFilter)?.name ?? setFilter}`}
+                  onClear={() => setSetFilter('')}
+                />
+              ) : null}
+              {query ? <ActiveChip label={`Search: ${query}`} onClear={() => setQuery('')} /> : null}
+              {queryState.rarities.length ? (
+                <ActiveChip
+                  label={`Rarity: ${queryState.rarities.map(inventoryCopy.filters.rarityOption).join(', ')}`}
+                  onClear={() =>
+                    setQueryState((previo) => ({ ...previo, rarities: [] }))
+                  }
+                />
+              ) : null}
+              {queryState.mainStats.length ? (
+                <ActiveChip
+                  label={`Main: ${queryState.mainStats
+                    .map((id) => template.stats.find((s) => s.id === id)?.name ?? id)
+                    .join(', ')}`}
+                  onClear={() =>
+                    setQueryState((previo) => ({ ...previo, mainStats: [] }))
+                  }
+                />
+              ) : null}
+              {(queryState.substats ?? []).length ? (
+                <ActiveChip
+                  label={`Subs: ${(queryState.substats ?? [])
+                    .map((id) => template.stats.find((s) => s.id === id)?.name ?? id)
+                    .join(', ')}`}
+                  onClear={() => setQueryState((previo) => ({ ...previo, substats: [] }))}
+                />
+              ) : null}
+              {queryState.minLevel !== null ? (
+                <ActiveChip
+                  label={`Level ≥ +${queryState.minLevel}`}
+                  onClear={() => setQueryState((previo) => ({ ...previo, minLevel: null }))}
+                />
+              ) : null}
+              {queryState.minRollValue !== null ? (
+                <ActiveChip
+                  label={`RV ≥ ${queryState.minRollValue}%`}
+                  onClear={() => setQueryState((previo) => ({ ...previo, minRollValue: null }))}
+                />
+              ) : null}
+              {ownership !== 'all' ? (
+                <ActiveChip label={`State: ${ownership}`} onClear={() => setOwnership('all')} />
+              ) : null}
+              <button
+                type="button"
+                onClick={() => {
+                  setSlotFilter('');
+                  setSetFilter('');
+                  setQuery('');
+                  setQueryState(EMPTY_QUERY);
+                  setOwnership('all');
+                }}
+                className="rounded-full border border-dashed border-line-strong px-2 py-0.5 font-mono text-[9px] uppercase tracking-[0.05em] text-muted-foreground hover:text-foreground"
+                aria-label="Clear all filters"
+              >
+                Clear all
+              </button>
+            </div>
+          ) : null}
+
           {/*
             Acciones masivas. Van aqui y no en un menu porque su ambito —lo
             filtrado— tiene que estar a la vista: borrar "lo filtrado" cuando el
