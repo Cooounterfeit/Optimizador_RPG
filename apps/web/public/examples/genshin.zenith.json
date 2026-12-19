@@ -297,9 +297,10 @@
           },
           {
             "pieces": 4,
-            "label": "4-Piece",
-            "effects": {
-              "pyro_dmg_": 22.5
+            "label": "4-Piece (Pyro +7.5% per Skill stack max 3; Vaporize/Melt +15%; Overloaded/Burning/Burgeon +40%)",
+            "effects": {},
+            "context": {
+              "crimsonWitchBuff": 1
             }
           }
         ]
@@ -380,10 +381,10 @@
           },
           {
             "pieces": 4,
-            "label": "4-Piece",
-            "effects": {
-              "atk_": 18,
-              "physical_dmg_": 25
+            "label": "4-Piece (ATK +9% per stack max 2; at 2 stacks Physical DMG +100% of 2pc)",
+            "effects": {},
+            "context": {
+              "paleFlameBuff": 1
             }
           }
         ]
@@ -423,9 +424,10 @@
           },
           {
             "pieces": 4,
-            "label": "4-Piece",
-            "effects": {
-              "allDmg_": 25
+            "label": "4-Piece (Burst DMG +25% of Energy Recharge, max 75%)",
+            "effects": {},
+            "context": {
+              "emblemBuff": 1
             }
           }
         ]
@@ -1033,7 +1035,7 @@
       {
         "id": "totalAtk",
         "name": "Total ATK",
-        "formula": "(base_atk + weaponAtk) * (1 + (atk_ + if(cond_tenacityBuff, 20, 0) + if(base_atk_ == 1, 0, base_atk_))/100) + atk"
+        "formula": "(base_atk + weaponAtk) * (1 + (atk_ + if(cond_tenacityBuff, 20, 0) + if(cond_paleFlameBuff, 9 * ctx_paleFlame_stacks, 0) + if(base_atk_ == 1, 0, base_atk_))/100) + atk"
       },
       {
         "id": "totalHp",
@@ -1078,7 +1080,7 @@
       {
         "id": "dmgBonus",
         "name": "DMG bonus (elemental and general only)",
-        "formula": "allDmg_ + (physical_dmg_ + base_physical_dmg_) * base_sel_physical + (pyro_dmg_ + base_pyro_dmg_) * base_sel_pyro + (hydro_dmg_ + base_hydro_dmg_) * base_sel_hydro + (electro_dmg_ + base_electro_dmg_) * base_sel_electro + (cryo_dmg_ + base_cryo_dmg_) * base_sel_cryo + (anemo_dmg_ + base_anemo_dmg_) * base_sel_anemo + (geo_dmg_ + base_geo_dmg_) * base_sel_geo + (dendro_dmg_ + base_dendro_dmg_) * base_sel_dendro"
+        "formula": "allDmg_ + (physical_dmg_ + base_physical_dmg_ + if(cond_paleFlameBuff, if(ctx_paleFlame_stacks >= 2, 25, 0), 0)) * base_sel_physical + (pyro_dmg_ + base_pyro_dmg_ + if(cond_crimsonWitchBuff, 7.5 * ctx_crimsonWitch_stacks, 0)) * base_sel_pyro + (hydro_dmg_ + base_hydro_dmg_) * base_sel_hydro + (electro_dmg_ + base_electro_dmg_) * base_sel_electro + (cryo_dmg_ + base_cryo_dmg_) * base_sel_cryo + (anemo_dmg_ + base_anemo_dmg_) * base_sel_anemo + (geo_dmg_ + base_geo_dmg_) * base_sel_geo + (dendro_dmg_ + base_dendro_dmg_) * base_sel_dendro"
       },
       {
         "id": "reactionMult",
@@ -1088,7 +1090,7 @@
       {
         "id": "physicalBonus",
         "name": "Physical DMG bonus",
-        "formula": "physical_dmg_ * base_sel_physical",
+        "formula": "(physical_dmg_ + if(cond_paleFlameBuff, if(ctx_paleFlame_stacks >= 2, 25, 0), 0)) * base_sel_physical",
         "unit": "%"
       },
       {
@@ -1099,7 +1101,7 @@
       {
         "id": "reactionBonus",
         "name": "Reaction bonus",
-        "formula": "reactionFactor * (1 + (2.78 * emTotal) / (emTotal + 1400))"
+        "formula": "reactionFactor * (1 + (2.78 * emTotal) / (emTotal + 1400) + if(cond_crimsonWitchBuff, 15, 0))"
       },
       {
         "id": "catalyzeBonus",
@@ -1119,32 +1121,32 @@
       {
         "id": "dmgBonusNormal",
         "name": "DMG bonus (normal attack)",
-        "formula": "allDmg_ + (physical_dmg_ + base_physical_dmg_) * base_sel_physical + (pyro_dmg_ + base_pyro_dmg_) * base_sel_pyro + (hydro_dmg_ + base_hydro_dmg_) * base_sel_hydro + (electro_dmg_ + base_electro_dmg_) * base_sel_electro + (cryo_dmg_ + base_cryo_dmg_) * base_sel_cryo + (anemo_dmg_ + base_anemo_dmg_) * base_sel_anemo + (geo_dmg_ + base_geo_dmg_) * base_sel_geo + (dendro_dmg_ + base_dendro_dmg_) * base_sel_dendro + dmg_normal_ + if(cond_depthBuff, 30, 0) + if(cond_bolideBuff, 40, 0) + if(cond_martialBuff, 25, 0)"
+        "formula": "allDmg_ + (physical_dmg_ + base_physical_dmg_ + if(cond_paleFlameBuff, if(ctx_paleFlame_stacks >= 2, 25, 0), 0)) * base_sel_physical + (pyro_dmg_ + base_pyro_dmg_ + if(cond_crimsonWitchBuff, 7.5 * ctx_crimsonWitch_stacks, 0)) * base_sel_pyro + (hydro_dmg_ + base_hydro_dmg_) * base_sel_hydro + (electro_dmg_ + base_electro_dmg_) * base_sel_electro + (cryo_dmg_ + base_cryo_dmg_) * base_sel_cryo + (anemo_dmg_ + base_anemo_dmg_) * base_sel_anemo + (geo_dmg_ + base_geo_dmg_) * base_sel_geo + (dendro_dmg_ + base_dendro_dmg_) * base_sel_dendro + dmg_normal_ + if(cond_depthBuff, 30, 0) + if(cond_bolideBuff, 40, 0) + if(cond_martialBuff, 25, 0)"
       },
       {
         "id": "dmgBonusCharged",
         "name": "DMG bonus (charged attack)",
-        "formula": "allDmg_ + (physical_dmg_ + base_physical_dmg_) * base_sel_physical + (pyro_dmg_ + base_pyro_dmg_) * base_sel_pyro + (hydro_dmg_ + base_hydro_dmg_) * base_sel_hydro + (electro_dmg_ + base_electro_dmg_) * base_sel_electro + (cryo_dmg_ + base_cryo_dmg_) * base_sel_cryo + (anemo_dmg_ + base_anemo_dmg_) * base_sel_anemo + (geo_dmg_ + base_geo_dmg_) * base_sel_geo + (dendro_dmg_ + base_dendro_dmg_) * base_sel_dendro + dmg_charged_ + if(cond_depthBuff, 30, 0) + if(cond_bolideBuff, 40, 0) + if(cond_martialBuff, 25, 0)"
+        "formula": "allDmg_ + (physical_dmg_ + base_physical_dmg_ + if(cond_paleFlameBuff, if(ctx_paleFlame_stacks >= 2, 25, 0), 0)) * base_sel_physical + (pyro_dmg_ + base_pyro_dmg_ + if(cond_crimsonWitchBuff, 7.5 * ctx_crimsonWitch_stacks, 0)) * base_sel_pyro + (hydro_dmg_ + base_hydro_dmg_) * base_sel_hydro + (electro_dmg_ + base_electro_dmg_) * base_sel_electro + (cryo_dmg_ + base_cryo_dmg_) * base_sel_cryo + (anemo_dmg_ + base_anemo_dmg_) * base_sel_anemo + (geo_dmg_ + base_geo_dmg_) * base_sel_geo + (dendro_dmg_ + base_dendro_dmg_) * base_sel_dendro + dmg_charged_ + if(cond_depthBuff, 30, 0) + if(cond_bolideBuff, 40, 0) + if(cond_martialBuff, 25, 0)"
       },
       {
         "id": "dmgBonusPlunge",
         "name": "DMG bonus (plunge attack)",
-        "formula": "allDmg_ + (physical_dmg_ + base_physical_dmg_) * base_sel_physical + (pyro_dmg_ + base_pyro_dmg_) * base_sel_pyro + (hydro_dmg_ + base_hydro_dmg_) * base_sel_hydro + (electro_dmg_ + base_electro_dmg_) * base_sel_electro + (cryo_dmg_ + base_cryo_dmg_) * base_sel_cryo + (anemo_dmg_ + base_anemo_dmg_) * base_sel_anemo + (geo_dmg_ + base_geo_dmg_) * base_sel_geo + (dendro_dmg_ + base_dendro_dmg_) * base_sel_dendro + dmg_plunge_"
+        "formula": "allDmg_ + (physical_dmg_ + base_physical_dmg_ + if(cond_paleFlameBuff, if(ctx_paleFlame_stacks >= 2, 25, 0), 0)) * base_sel_physical + (pyro_dmg_ + base_pyro_dmg_ + if(cond_crimsonWitchBuff, 7.5 * ctx_crimsonWitch_stacks, 0)) * base_sel_pyro + (hydro_dmg_ + base_hydro_dmg_) * base_sel_hydro + (electro_dmg_ + base_electro_dmg_) * base_sel_electro + (cryo_dmg_ + base_cryo_dmg_) * base_sel_cryo + (anemo_dmg_ + base_anemo_dmg_) * base_sel_anemo + (geo_dmg_ + base_geo_dmg_) * base_sel_geo + (dendro_dmg_ + base_dendro_dmg_) * base_sel_dendro + dmg_plunge_"
       },
       {
         "id": "dmgBonusSkill",
         "name": "DMG bonus (elemental skill)",
-        "formula": "allDmg_ + (physical_dmg_ + base_physical_dmg_) * base_sel_physical + (pyro_dmg_ + base_pyro_dmg_) * base_sel_pyro + (hydro_dmg_ + base_hydro_dmg_) * base_sel_hydro + (electro_dmg_ + base_electro_dmg_) * base_sel_electro + (cryo_dmg_ + base_cryo_dmg_) * base_sel_cryo + (anemo_dmg_ + base_anemo_dmg_) * base_sel_anemo + (geo_dmg_ + base_geo_dmg_) * base_sel_geo + (dendro_dmg_ + base_dendro_dmg_) * base_sel_dendro + dmg_skill_"
+        "formula": "allDmg_ + (physical_dmg_ + base_physical_dmg_ + if(cond_paleFlameBuff, if(ctx_paleFlame_stacks >= 2, 25, 0), 0)) * base_sel_physical + (pyro_dmg_ + base_pyro_dmg_ + if(cond_crimsonWitchBuff, 7.5 * ctx_crimsonWitch_stacks, 0)) * base_sel_pyro + (hydro_dmg_ + base_hydro_dmg_) * base_sel_hydro + (electro_dmg_ + base_electro_dmg_) * base_sel_electro + (cryo_dmg_ + base_cryo_dmg_) * base_sel_cryo + (anemo_dmg_ + base_anemo_dmg_) * base_sel_anemo + (geo_dmg_ + base_geo_dmg_) * base_sel_geo + (dendro_dmg_ + base_dendro_dmg_) * base_sel_dendro + dmg_skill_"
       },
       {
         "id": "dmgBonusBurst",
         "name": "DMG bonus (elemental burst)",
-        "formula": "allDmg_ + (physical_dmg_ + base_physical_dmg_) * base_sel_physical + (pyro_dmg_ + base_pyro_dmg_) * base_sel_pyro + (hydro_dmg_ + base_hydro_dmg_) * base_sel_hydro + (electro_dmg_ + base_electro_dmg_) * base_sel_electro + (cryo_dmg_ + base_cryo_dmg_) * base_sel_cryo + (anemo_dmg_ + base_anemo_dmg_) * base_sel_anemo + (geo_dmg_ + base_geo_dmg_) * base_sel_geo + (dendro_dmg_ + base_dendro_dmg_) * base_sel_dendro + dmg_burst_"
+        "formula": "allDmg_ + (physical_dmg_ + base_physical_dmg_ + if(cond_paleFlameBuff, if(ctx_paleFlame_stacks >= 2, 25, 0), 0)) * base_sel_physical + (pyro_dmg_ + base_pyro_dmg_ + if(cond_crimsonWitchBuff, 7.5 * ctx_crimsonWitch_stacks, 0)) * base_sel_pyro + (hydro_dmg_ + base_hydro_dmg_) * base_sel_hydro + (electro_dmg_ + base_electro_dmg_) * base_sel_electro + (cryo_dmg_ + base_cryo_dmg_) * base_sel_cryo + (anemo_dmg_ + base_anemo_dmg_) * base_sel_anemo + (geo_dmg_ + base_geo_dmg_) * base_sel_geo + (dendro_dmg_ + base_dendro_dmg_) * base_sel_dendro + dmg_burst_ + if(cond_emblemBuff, min(75, erEff * 0.25), 0)"
       },
       {
         "id": "transReactionDamage",
         "name": "Transformative reaction damage",
-        "formula": "ctx_level_multiplier * ctx_reaction_base * (1 + 2.78 * emTotal / (emTotal + 1400)) * (1 + dmgBonus / 100) * enemyResMult"
+        "formula": "ctx_level_multiplier * ctx_reaction_base * (1 + 2.78 * emTotal / (emTotal + 1400)) * (1 + (dmgBonus + if(cond_crimsonWitchBuff, 40, 0)) / 100) * enemyResMult"
       }
     ],
     "objectives": [
@@ -1254,7 +1256,7 @@
         "name": "Overloaded (per proc)",
         "description": "Damage of one Overloaded proc. Scales with character level and EM, not ATK. Does not model internal cooldowns or how many procs a rotation lands.",
         "kind": "nonlinear",
-        "formula": "ctx_level_multiplier * 2 * (1 + 2.78 * emTotal / (emTotal + 1400)) * (1 + dmgBonus / 100) * enemyResMult"
+        "formula": "ctx_level_multiplier * 2 * (1 + 2.78 * emTotal / (emTotal + 1400)) * (1 + (dmgBonus + if(cond_crimsonWitchBuff, 40, 0)) / 100) * enemyResMult"
       },
       {
         "id": "reaction_superconduct",
@@ -1289,7 +1291,7 @@
         "name": "Burning (per proc)",
         "description": "Damage of one Burning proc. Scales with character level and EM, not ATK. Does not model internal cooldowns or how many procs a rotation lands.",
         "kind": "nonlinear",
-        "formula": "ctx_level_multiplier * 0.25 * (1 + 2.78 * emTotal / (emTotal + 1400)) * (1 + dmgBonus / 100) * enemyResMult"
+        "formula": "ctx_level_multiplier * 0.25 * (1 + 2.78 * emTotal / (emTotal + 1400)) * (1 + (dmgBonus + if(cond_crimsonWitchBuff, 40, 0)) / 100) * enemyResMult"
       },
       {
         "id": "reaction_bloom",
@@ -1303,7 +1305,7 @@
         "name": "Burgeon (per proc)",
         "description": "Damage of one Burgeon proc. Scales with character level and EM, not ATK. Does not model internal cooldowns or how many procs a rotation lands.",
         "kind": "nonlinear",
-        "formula": "ctx_level_multiplier * 3 * (1 + 2.78 * emTotal / (emTotal + 1400)) * (1 + dmgBonus / 100) * enemyResMult"
+        "formula": "ctx_level_multiplier * 3 * (1 + 2.78 * emTotal / (emTotal + 1400)) * (1 + (dmgBonus + if(cond_crimsonWitchBuff, 40, 0)) / 100) * enemyResMult"
       },
       {
         "id": "reaction_hyperbloom",
@@ -7636,6 +7638,18 @@
           "default": 10,
           "min": 0,
           "max": 15
+        },
+        "crimsonWitch_stacks": {
+          "label": "Crimson Witch 4pc: stacks (0-3, +7.5% Pyro each)",
+          "default": 0,
+          "min": 0,
+          "max": 3
+        },
+        "paleFlame_stacks": {
+          "label": "Pale Flame 4pc: stacks (0-2; ATK +9% each, Phys +25% at 2)",
+          "default": 0,
+          "min": 0,
+          "max": 2
         }
       },
       "conditionals": {
@@ -7683,6 +7697,20 @@
         },
         "alhaithamC6": {
           "label": "Alhaitham C6: mirrors at maximum",
+          "default": 0
+        },
+        "crimsonWitchBuff": {
+          "label": "Crimson Witch of Flames 4pc (Elemental Skill stacks)",
+          "default": 0,
+          "stacks": "crimsonWitch_stacks"
+        },
+        "paleFlameBuff": {
+          "label": "Pale Flame 4pc (Elemental Skill hit)",
+          "default": 0,
+          "stacks": "paleFlame_stacks"
+        },
+        "emblemBuff": {
+          "label": "Emblem of Severed Fate 4pc (Burst DMG +25% of ER)",
           "default": 0
         }
       }
