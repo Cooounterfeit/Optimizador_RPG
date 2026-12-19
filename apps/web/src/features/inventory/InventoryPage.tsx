@@ -25,6 +25,7 @@ import { useOptimizerWorkspace } from '../optimizer/workspace/OptimizerWorkspace
 import { CatalogPanel } from './CatalogPanel';
 import { DuplicatesButton } from './DuplicatesButton';
 import { InventoryCard } from './InventoryCard';
+import { StatMultiSelect } from './StatMultiSelect';
 import {
   readInventoryView,
   writeInventoryView,
@@ -115,6 +116,8 @@ export function InventoryPage() {
     setView(next);
     void writeInventoryView(template?.gameId, next);
   };
+  /** Buscador dentro del desplegable de sets (son muchos). */
+  const [setSearch, setSetSearch] = useState('');
 
   const items = inventory.items ?? [];
   const modifierDefinitions = useMemo(
@@ -403,21 +406,63 @@ export function InventoryPage() {
             <label className="sr-only" htmlFor="inventory-set-filter">
               {inventoryCopy.filters.set}
             </label>
-            <select
-              id="inventory-set-filter"
-              className={controlClass}
-              value={setFilter}
-              onChange={(event) => setSetFilter(event.target.value)}
-            >
-              <option value="">{inventoryCopy.filters.allSets}</option>
-              {[...template.sets]
-                .sort((a, b) => a.name.localeCompare(b.name))
-                .map((set) => (
-                  <option key={set.id} value={set.id}>
-                    {set.name}
-                  </option>
-                ))}
-            </select>
+            <details className="relative">
+              <summary
+                aria-label={inventoryCopy.filters.set}
+                className={cn(controlClass, 'flex cursor-pointer list-none items-center gap-2')}
+              >
+                <span className="truncate">
+                  {setFilter === ''
+                    ? inventoryCopy.filters.allSets
+                    : (template.sets.find((s) => s.id === setFilter)?.name ?? setFilter)}
+                </span>
+                <span className="ml-auto font-mono text-[9px] text-muted-foreground">▾</span>
+              </summary>
+              <div className="absolute left-0 top-[calc(100%+4px)] z-30 w-[250px] rounded-[4px] border border-line-strong bg-raised p-1.5 shadow-2xl">
+                <input
+                  type="search"
+                  aria-label="Set search"
+                  placeholder="Search set…"
+                  value={setSearch}
+                  onChange={(event) => setSetSearch(event.target.value)}
+                  className="mb-1 h-7 w-full rounded-[2px] border border-line bg-background px-2 text-[11.5px] outline-none focus:border-line-strong"
+                />
+                <div id="inventory-set-filter" className="flex max-h-[200px] flex-col overflow-y-auto">
+                  <button
+                    type="button"
+                    aria-pressed={setFilter === ''}
+                    onClick={() => setSetFilter('')}
+                    className={cn(
+                      'rounded-[2px] px-1.5 py-1 text-left text-[11.5px] hover:bg-surface',
+                      setFilter === '' ? 'font-semibold text-foreground' : 'text-muted-foreground',
+                    )}
+                  >
+                    {inventoryCopy.filters.allSets}
+                  </button>
+                  {[...template.sets]
+                    .sort((a, b) => a.name.localeCompare(b.name))
+                    .filter((set) =>
+                      set.name.toLocaleLowerCase().includes(setSearch.trim().toLocaleLowerCase()),
+                    )
+                    .map((set) => (
+                      <button
+                        key={set.id}
+                        type="button"
+                        aria-pressed={setFilter === set.id}
+                        onClick={() => setSetFilter(set.id)}
+                        className={cn(
+                          'rounded-[2px] px-1.5 py-1 text-left text-[11.5px] hover:bg-surface',
+                          setFilter === set.id
+                            ? 'bg-surface font-semibold text-foreground'
+                            : 'text-muted-foreground',
+                        )}
+                      >
+                        {set.name}
+                      </button>
+                    ))}
+                </div>
+              </div>
+            </details>
 
             <label className="sr-only" htmlFor="inventory-search">
               {inventoryCopy.filters.search}
@@ -468,24 +513,24 @@ export function InventoryPage() {
             <label className="sr-only" htmlFor="inventory-mainstat-filter">
               {inventoryCopy.filters.mainStat}
             </label>
-            <select
-              id="inventory-mainstat-filter"
-              className={controlClass}
-              value={queryState.mainStats[0] ?? ''}
-              onChange={(event) =>
-                setQueryState((previo) => ({
-                  ...previo,
-                  mainStats: event.target.value ? [event.target.value] : [],
-                }))
-              }
-            >
-              <option value="">{inventoryCopy.filters.allMainStats}</option>
-              {facets.mainStats.map((id) => (
-                <option key={id} value={id}>
-                  {template.stats.find((s) => s.id === id)?.name ?? id}
-                </option>
-              ))}
-            </select>
+            <StatMultiSelect
+              label={inventoryCopy.filters.mainStat}
+              allLabel={inventoryCopy.filters.allMainStats}
+              options={facets.mainStats.map((id) => ({
+                id,
+                name: template.stats.find((s) => s.id === id)?.name ?? id,
+              }))}
+              value={queryState.mainStats}
+              onChange={(mainStats) => setQueryState((previo) => ({ ...previo, mainStats }))}
+            />
+
+            <StatMultiSelect
+              label="Substats"
+              allLabel="Any substat"
+              options={template.stats.map((s) => ({ id: s.id, name: s.name }))}
+              value={queryState.substats ?? []}
+              onChange={(substats) => setQueryState((previo) => ({ ...previo, substats }))}
+            />
 
             <label className="sr-only" htmlFor="inventory-minlevel-filter">
               {inventoryCopy.filters.minLevel}
