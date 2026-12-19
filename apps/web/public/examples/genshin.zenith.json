@@ -7404,18 +7404,72 @@
     "ui": {
       "layout": {
         "default": "cards",
-        "allowed": ["cards", "compact", "grid"]
+        "allowed": [
+          "cards",
+          "compact",
+          "grid"
+        ]
       },
       "views": [
-        { "id": "no-crit", "group": "crit", "label": "Non-CRIT", "context": { "crit_mode": 0 } },
-        { "id": "avg", "group": "crit", "label": "Avg", "context": { "crit_mode": 0.5 } },
-        { "id": "crit", "group": "crit", "label": "CRIT", "context": { "crit_mode": 1 } },
-        { "id": "no-reaction", "group": "reaction", "label": "No reaction", "context": { "reaction_type": 0 } },
-        { "id": "amplify-1.5", "group": "reaction", "label": "Amplify x1.5", "context": { "reaction_type": 1 } },
-        { "id": "amplify-2.0", "group": "reaction", "label": "Amplify x2.0", "context": { "reaction_type": 2 } }
+        {
+          "id": "no-crit",
+          "group": "crit",
+          "label": "Non-CRIT",
+          "context": {
+            "crit_mode": 0
+          }
+        },
+        {
+          "id": "avg",
+          "group": "crit",
+          "label": "Avg",
+          "context": {
+            "crit_mode": 0.5
+          }
+        },
+        {
+          "id": "crit",
+          "group": "crit",
+          "label": "CRIT",
+          "context": {
+            "crit_mode": 1
+          }
+        },
+        {
+          "id": "no-reaction",
+          "group": "reaction",
+          "label": "No reaction",
+          "context": {
+            "reaction_type": 0
+          }
+        },
+        {
+          "id": "amplify-1.5",
+          "group": "reaction",
+          "label": "Amplify x1.5",
+          "context": {
+            "reaction_type": 1
+          }
+        },
+        {
+          "id": "amplify-2.0",
+          "group": "reaction",
+          "label": "Amplify x2.0",
+          "context": {
+            "reaction_type": 2
+          }
+        }
       ],
       "reports": [
-        { "id": "damage", "label": "Damage per hit", "objectives": ["dps", "dpsReaction", "hitPhysical"] },
+        {
+          "id": "damage",
+          "label": "Damage per hit",
+          "objectives": [
+            "dps",
+            "dpsReaction",
+            "hitPhysical"
+          ]
+        },
         {
           "id": "reactions",
           "label": "Transformative",
@@ -7435,7 +7489,12 @@
         }
       ],
       "plots": [
-        { "id": "score-vs-er", "label": "Score vs Energy Recharge", "x": "erEff", "y": "score" }
+        {
+          "id": "score-vs-er",
+          "label": "Score vs Energy Recharge",
+          "x": "erEff",
+          "y": "score"
+        }
       ]
     },
     "context": {
@@ -8316,6 +8375,127 @@
         },
         "PrayersToSpringtime": {
           "circlet": "UI_RelicIcon_15013_3.png"
+        },
+        "ADayCarvedFromRisingWinds": {
+          "goblet": "UI_RelicIcon_15044_1.png",
+          "plume": "UI_RelicIcon_15044_2.png",
+          "circlet": "UI_RelicIcon_15044_3.png",
+          "flower": "UI_RelicIcon_15044_4.png",
+          "sands": "UI_RelicIcon_15044_5.png"
+        },
+        "AubadeOfMorningstarAndMoon": {
+          "goblet": "UI_RelicIcon_15043_1.png",
+          "plume": "UI_RelicIcon_15043_2.png",
+          "circlet": "UI_RelicIcon_15043_3.png",
+          "flower": "UI_RelicIcon_15043_4.png",
+          "sands": "UI_RelicIcon_15043_5.png"
+        },
+        "CelestialGift": {
+          "goblet": "UI_RelicIcon_15045_1.png",
+          "plume": "UI_RelicIcon_15045_2.png",
+          "circlet": "UI_RelicIcon_15045_3.png",
+          "flower": "UI_RelicIcon_15045_4.png",
+          "sands": "UI_RelicIcon_15045_5.png"
+        },
+        "DisenchantmentInDeepShadow": {
+          "goblet": "UI_RelicIcon_15046_1.png",
+          "plume": "UI_RelicIcon_15046_2.png",
+          "circlet": "UI_RelicIcon_15046_3.png",
+          "flower": "UI_RelicIcon_15046_4.png",
+          "sands": "UI_RelicIcon_15046_5.png"
+        },
+        "HeartOfTheFurnace": {
+          "goblet": "UI_RelicIcon_15048_1.png",
+          "plume": "UI_RelicIcon_15048_2.png",
+          "circlet": "UI_RelicIcon_15048_3.png",
+          "flower": "UI_RelicIcon_15048_4.png",
+          "sands": "UI_RelicIcon_15048_5.png"
+        },
+        "ScarletProof": {
+          "goblet": "UI_RelicIcon_15047_1.png",
+          "plume": "UI_RelicIcon_15047_2.png",
+          "circlet": "UI_RelicIcon_15047_3.png",
+          "flower": "UI_RelicIcon_15047_4.png",
+          "sands": "UI_RelicIcon_15047_5.png"
+        },
+        "ResolutionOfSojourner": {
+          "goblet": "UI_RelicIcon_10001_1.png",
+          "plume": "UI_RelicIcon_10001_2.png",
+          "circlet": "UI_RelicIcon_10001_3.png",
+          "flower": "UI_RelicIcon_10001_4.png",
+          "sands": "UI_RelicIcon_10001_5.png"
+        },
+        "BraveHeart": {
+          "goblet": "UI_RelicIcon_10002_1.png",
+          "plume": "UI_RelicIcon_10002_2.png",
+          "circlet": "UI_RelicIcon_10002_3.png",
+          "flower": "UI_RelicIcon_10002_4.png",
+          "sands": "UI_RelicIcon_10002_5.png"
+        },
+        "DefendersWill": {
+          "goblet": "UI_RelicIcon_10003_1.png",
+          "plume": "UI_RelicIcon_10003_2.png",
+          "circlet": "UI_RelicIcon_10003_3.png",
+          "flower": "UI_RelicIcon_10003_4.png",
+          "sands": "UI_RelicIcon_10003_5.png"
+        },
+        "MartialArtist": {
+          "goblet": "UI_RelicIcon_10006_1.png",
+          "plume": "UI_RelicIcon_10006_2.png",
+          "circlet": "UI_RelicIcon_10006_3.png",
+          "flower": "UI_RelicIcon_10006_4.png",
+          "sands": "UI_RelicIcon_10006_5.png"
+        },
+        "Gambler": {
+          "goblet": "UI_RelicIcon_10008_1.png",
+          "plume": "UI_RelicIcon_10008_2.png",
+          "circlet": "UI_RelicIcon_10008_3.png",
+          "flower": "UI_RelicIcon_10008_4.png",
+          "sands": "UI_RelicIcon_10008_5.png"
+        },
+        "Adventurer": {
+          "goblet": "UI_RelicIcon_10010_1.png",
+          "plume": "UI_RelicIcon_10010_2.png",
+          "circlet": "UI_RelicIcon_10010_3.png",
+          "flower": "UI_RelicIcon_10010_4.png",
+          "sands": "UI_RelicIcon_10010_5.png"
+        },
+        "LuckyDog": {
+          "goblet": "UI_RelicIcon_10011_1.png",
+          "plume": "UI_RelicIcon_10011_2.png",
+          "circlet": "UI_RelicIcon_10011_3.png",
+          "flower": "UI_RelicIcon_10011_4.png",
+          "sands": "UI_RelicIcon_10011_5.png"
+        },
+        "TravelingDoctor": {
+          "goblet": "UI_RelicIcon_10013_1.png",
+          "plume": "UI_RelicIcon_10013_2.png",
+          "circlet": "UI_RelicIcon_10013_3.png",
+          "flower": "UI_RelicIcon_10013_4.png",
+          "sands": "UI_RelicIcon_10013_5.png"
+        },
+        "Thundersoother": {
+          "goblet": "UI_RelicIcon_14002_1.png",
+          "plume": "UI_RelicIcon_14002_2.png",
+          "circlet": "UI_RelicIcon_14002_3.png",
+          "flower": "UI_RelicIcon_14002_4.png",
+          "sands": "UI_RelicIcon_14002_5.png"
+        },
+        "ThunderingFury": {
+          "goblet": "UI_RelicIcon_15005_1.png",
+          "plume": "UI_RelicIcon_15005_2.png",
+          "circlet": "UI_RelicIcon_15005_3.png",
+          "flower": "UI_RelicIcon_15005_4.png",
+          "sands": "UI_RelicIcon_15005_5.png"
+        },
+        "PrayersForIllumination": {
+          "circlet": "UI_RelicIcon_15009_3.png"
+        },
+        "PrayersForDestiny": {
+          "circlet": "UI_RelicIcon_15010_3.png"
+        },
+        "PrayersForWisdom": {
+          "circlet": "UI_RelicIcon_15011_3.png"
         }
       },
       "rarity": {

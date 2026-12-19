@@ -75,7 +75,7 @@ export function InventoryCard({
   return (
     <article
       className={cn(
-        'flex min-h-[132px] min-w-0 overflow-hidden rounded-[6px] border bg-surface',
+        'flex min-h-[132px] min-w-0 overflow-hidden rounded-[6px] border bg-surface [contain-intrinsic-size:auto_132px] [content-visibility:auto]',
         selected ? 'border-foreground shadow-[0_0_0_1px_var(--color-foreground,currentColor)]' : 'border-line',
       )}
       aria-label={item.name}

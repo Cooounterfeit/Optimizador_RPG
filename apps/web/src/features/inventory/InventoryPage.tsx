@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { startTransition, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 
 import { downloadJson, exportGame } from '@zenith/data-access';
@@ -137,9 +137,14 @@ export function InventoryPage() {
     };
   }, [template?.gameId]);
   const changeView = (next: InventoryView) => {
-    setView(next);
+    startTransition(() => setView(next));
     void writeInventoryView(template?.gameId, next);
   };
+  /**
+   * Render progresivo: con 2600 piezas, pintar todas de golpe congela la
+   * pestana al cambiar de vista. Se pintan lotes y "Show more" trae el resto.
+   */
+  const [visibleLimit, setVisibleLimit] = useState(150);
   /** Buscador dentro del desplegable de sets (son muchos). */
   const [setSearch, setSetSearch] = useState('');
   /** Estado de propiedad: todos, equipada, libre o bloqueada. */
@@ -189,6 +194,11 @@ export function InventoryPage() {
     if (ownership === 'free') return base.filter((item) => !ownerNames.has(item.id));
     return base.filter((item) => Boolean(item.lock));
   }, [items, query, slotFilter, setFilter, template, queryState, ownership, ownerNames]);
+
+  const visibleItems = useMemo(() => filtered.slice(0, visibleLimit), [filtered, visibleLimit]);
+  useEffect(() => {
+    setVisibleLimit(150);
+  }, [query, slotFilter, setFilter, queryState, ownership, view]);
 
   const characters = useMemo(() => {
     if (!template) return [];
@@ -859,7 +869,7 @@ export function InventoryPage() {
                 </div>
 
                 <ul aria-label={inventoryCopy.tabs.items}>
-                  {filtered.map((item) => (
+                  {visibleItems.map((item) => (
                     <li
                       key={item.id}
                       className="grid grid-cols-[44px_minmax(0,1fr)_auto] items-center gap-3 border-b border-line px-3 py-2.5 last:border-b-0 md:grid-cols-[44px_minmax(0,1.3fr)_100px_minmax(0,150px)_70px_56px_minmax(0,1fr)_104px]"
@@ -993,7 +1003,7 @@ export function InventoryPage() {
                     : 'grid-cols-1 min-[900px]:grid-cols-2 min-[1400px]:grid-cols-3',
                 )}
               >
-                {filtered.map((item) => (
+                {visibleItems.map((item) => (
                   <li key={item.id} className="contents">
                     <InventoryCard
                       template={template}
@@ -1012,6 +1022,17 @@ export function InventoryPage() {
                 ))}
               </ul>
             )}
+            {filtered.length > visibleItems.length ? (
+              <div className="mt-3 flex justify-center">
+                <button
+                  type="button"
+                  onClick={() => setVisibleLimit((n) => n + 200)}
+                  className="h-9 rounded-[2px] border border-line px-4 text-[12px] font-semibold transition-colors hover:border-line-strong"
+                >
+                  Show more · {filtered.length - visibleItems.length} left
+                </button>
+              </div>
+            ) : null}
           </div>
           </div>
         </section>
