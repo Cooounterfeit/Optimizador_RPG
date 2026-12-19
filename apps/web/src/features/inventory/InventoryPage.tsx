@@ -999,8 +999,8 @@ export function InventoryPage() {
                 className={cn(
                   'm-0 grid list-none gap-2 p-0',
                   view === 'compact'
-                    ? 'grid-cols-1 min-[900px]:grid-cols-2 min-[1400px]:grid-cols-4'
-                    : 'grid-cols-1 min-[900px]:grid-cols-2 min-[1400px]:grid-cols-3',
+                    ? 'grid-cols-1 min-[760px]:grid-cols-2 min-[1080px]:grid-cols-4'
+                    : 'grid-cols-1 min-[760px]:grid-cols-2 min-[1080px]:grid-cols-3',
                 )}
               >
                 {visibleItems.map((item) => (
