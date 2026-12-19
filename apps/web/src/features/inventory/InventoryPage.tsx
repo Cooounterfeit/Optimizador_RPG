@@ -384,8 +384,10 @@ export function InventoryPage() {
       ) : null}
 
       {tab === 'items' ? (
-        <section className="mt-4" role="tabpanel" aria-label={inventoryCopy.tabs.items}>
-          <div className="flex flex-wrap items-center gap-2">
+        <section className="mt-4 grid gap-3 min-[1000px]:grid-cols-[252px_minmax(0,1fr)]" role="tabpanel" aria-label={inventoryCopy.tabs.items}>
+          <aside className="flex min-w-0 flex-col gap-2 rounded-[4px] border border-line bg-surface p-3" aria-label="Filters">
+          <p className="label-caps m-0">Filters</p>
+          <div className="flex flex-col items-stretch gap-2">
             <label className="sr-only" htmlFor="inventory-slot-filter">
               {inventoryCopy.filters.slot}
             </label>
@@ -487,7 +489,7 @@ export function InventoryPage() {
             lo mejor. Las opciones salen de lo que HAY en el inventario, para que
             no se pueda marcar un filtro que deja la lista vacia.
           */}
-          <div className="mt-2 flex flex-wrap items-center gap-2">
+          <div className="flex flex-col items-stretch gap-2">
             <label className="sr-only" htmlFor="inventory-rarity-filter">
               {inventoryCopy.filters.rarity}
             </label>
@@ -593,7 +595,9 @@ export function InventoryPage() {
               ))}
             </select>
           </div>
+          </aside>
 
+          <div className="min-w-0">
           {/*
             Acciones masivas. Van aqui y no en un menu porque su ambito —lo
             filtrado— tiene que estar a la vista: borrar "lo filtrado" cuando el
@@ -846,6 +850,7 @@ export function InventoryPage() {
                 ))}
               </ul>
             )}
+          </div>
           </div>
         </section>
       ) : null}
