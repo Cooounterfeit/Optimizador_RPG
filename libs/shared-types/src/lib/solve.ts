@@ -18,6 +18,8 @@ export const ConstraintSchema = z.object({
   statId: z.string(),
   min: z.number().optional(),
   max: z.number().optional(),
+  /** Anclada: se conserva al cambiar de objetivo o de preset. */
+  pinned: z.boolean().optional(),
 });
 
 export type Constraint = z.infer<typeof ConstraintSchema>;
@@ -91,7 +93,11 @@ export const SolveRequestSchema = z.object({
    * separa principal de subtats) no cumple nunca: pedir un principal y recibir
    * una pieza que no declara ninguno seria justo el error que esto evita.
    */
-  mainStatPin: z.record(z.string(), z.string()).optional(),
+  /**
+   * Principales permitidos por ranura. Un string es una sola principal; un
+   * array permite VARIAS en esa ranura (corona de CRIT Rate o CRIT DMG).
+   */
+  mainStatPin: z.record(z.string(), z.union([z.string(), z.array(z.string())])).optional(),
   /**
    * Umbral ya alcanzado, para podar desde el primer nodo sin repetir trabajo.
    *

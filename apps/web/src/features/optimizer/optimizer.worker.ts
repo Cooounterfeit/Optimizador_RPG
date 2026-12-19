@@ -151,6 +151,8 @@ scope.onmessage = (event: MessageEvent<WorkerIn>) => {
           ...(message.request.talentValues ? { talentValues: message.request.talentValues } : {}),
           ...(message.request.context ? { context: message.request.context } : {}),
           ...(message.request.effects ? { effects: message.request.effects } : {}),
+          // Solo el objetivo de la corrida: "Mi build" no necesita los ~100 objetivos de la plantilla.
+          objectiveIds: [message.request.objectiveId],
         },
       );
       if (typeof evaluation === 'string') {

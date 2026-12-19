@@ -473,3 +473,89 @@ dentro de 5 carpetas por tipo**, no 254 carpetas. Corregido.
 Consecuencia práctica: **mirar la app desde `dist` muestra la plantilla vieja**. Para ver la actual hay
 que usar el dev server o regenerar el build. `tools/verify-dataset-browser.mjs` ya se corrigió para
 apuntar a `public/`, porque apuntaba a `dist`.
+
+---
+
+## 12. Actualización 2026-12-14: estado real
+
+**Qué es esta sección:** revisión del resto del documento con lo hecho y medido **después** del
+2026-12-04. Lo que sigue vigente no se repite; lo corregido se dice de forma explícita.
+
+### 12.1 Números cerrados contra GO
+
+| Objetivo | ZO | GO | Diferencia |
+|---|---|---|---|
+| Total HP (inventario `desiquipado.json`, TTDS fija) | **60.092,1** | **60.099** | −6,9 (−0,012 %) |
+| Max ATK (misma arma fija) | **2.081,46** | **2.081,5** | −0,04 |
+| Max CRIT Rate (sin buffs de set) | **107,30** | **107,3** | 0 |
+
+Las dos primeras diferencias son redondeo de tabla del catálogo (el `hp_` del arma se guarda 35,19 →
+35,2).
+
+**Aviso metodológico, medido:** una corrida con `GOOD_solicitado.json` daba **58.843,57** y no era una
+discrepancia del motor: es **otro inventario**. Comparar dos optimizadores exige el mismo GOOD; con
+inventarios distintos, el resultado mide el fichero, no el algoritmo.
+
+### 12.2 Correcciones de criterio: ZO ya mide como GO
+
+- **Max CRIT Rate no se recorta en 100.** Nuevo derivado `critRateTotal`; el daño sigue leyendo
+  `critRateEff`, que conserva el tope (`dd12448`). Antes el objetivo se aplanaba en 100 y rellenaba
+  ranuras al azar (una copa de Anemo DMG en un personaje Hydro).
+- **Los bonos de set condicionales están apagados por defecto.** Marechaussee arranca en 0 cargas
+  (`0acd2fb`) y el 4pc de Blizzard Strayer pasó de `critRate_ +20` fijo a condición con contador
+  (`824b0d0`). Con Blizzard plano, ZO daba **109,0** por 20 de CRIT regalados; con la condición, **107,3**.
+- **Casilla y contador juntos.** Sección *Set effects* al principio del panel, con el contador de cargas
+  al lado y sin duplicarse como número suelto (`3047b60`). El enlace casilla↔contador es dato
+  (`ConditionalSchema.stacks`), no código.
+
+### 12.3 Bugs de producto cerrados
+
+| Síntoma | Causa real | Commit |
+|---|---|---|
+| Fijar el arma que lleva otro personaje daba "No feasible build" | el selector ofrecía el inventario completo; la búsqueda usaba el pool filtrado → 0 candidatas en la ranura | `c44cce7` |
+| Nada decía de quién era una pieza | no existía un mapa de dueños compartido entre vistas | `7f7e602` |
+| Quitarle equipo a otro personaje era silencioso | íd. | `7f7e602`, `4634990`, `173b7aa` |
+| Equipar y volver a la vista de personajes mostraba la build vieja hasta recargar | `useAllEquipment` leía una vez y ninguna escritura invalidaba | `a66ca7f` |
+
+### 12.4 Filas nuevas para la matriz de §5
+
+| # | Dimensión | ZO | GO | Veredicto |
+|---|---|---|---|---|
+| 27 | Aviso de pieza en uso | etiqueta `equipped by X` + confirmación antes de quitarla | no lo dice | **ZO mejor** |
+| 28 | Coherencia entre vistas tras equipar | revisión de equipamiento; las vistas se releen solas | no aplica (una página por personaje) | **ZO mejor** |
+| 29 | Efectos de set condicionales | casilla + contador, apagados por defecto | buffs en su panel de buffs | `igual` |
+| 30 | Vista de daño por tipo de golpe | ausente | pestañas `Non-CRIT / Avg / CRIT` × reacciones | **GO mejor** |
+| 31 | Desglose por golpe y reacciones | ausente en UI (el dato existe para 3 personajes) | tablas completas + buffs recibidos | **GO mejor** |
+| 32 | Gráfica de builds | ausente | "Graph Optimization Target" | **GO mejor** |
+| 33 | Progreso en vivo | contadores al terminar | barra + builds/s + tiempo estimado | **GO mejor** |
+
+### 12.5 Dónde mejorar, reordenado por impacto
+
+1. **Vista de daño y desglose por golpe.** Impacto alto y riesgo bajo: el motor ya calcula `crit_mode`,
+   reacciones y objetivos por golpe (`hit_*`); falta enseñarlos.
+2. **Roll value / eficiencia por pieza.** Sigue siendo el hueco funcional más caro (§5 #9).
+3. **Cobertura de personajes con daño modelado**: 3 de 138. Es la brecha que decide si ZO responde
+   "cuánto pega" o solo "cuánta stat tiene".
+4. **Estado de preparación**: objetivo, inventario y equipo antes de lanzar la búsqueda.
+5. **Barra de progreso con ritmo** (`onProgress` del solver ya entrega `evaluated` y `elapsedMs`).
+6. **Gráfica de builds** sobre el podio ampliado.
+7. **Filtros 7/5 → 14/5, i18n, tema claro, compartir una build.**
+
+### 12.6 Precisiones sobre el resto del documento
+
+- **§2.3 queda superado en su conclusión.** Decía que "no existe una medición ZO↔GO reproducible sobre
+  el GOOD actual". Con `desiquipado.json` sí existe, en tres objetivos (§12.1).
+- **§2.3 y §12.1 no se contradicen: miden cosas distintas.** 55.367,56 es la **build equipada** de
+  Vodyanitsa (contra 55.358 de GO); 60.092,1 es el **óptimo de búsqueda** con la TTDS fijada. Las dos
+  cifras siguen siendo válidas.
+- **§5 #7 ("comparar builds: igual") sigue vigente.** El aviso de propiedad (#27) es una dimensión
+  distinta, no una revancha de esa fila.
+- **§3.7 ("lo que ZO no tiene") sigue siendo correcto.** Gráficas, roll value, compartir build, i18n y
+  tema claro continúan ausentes; §12.5 solo los reordena por impacto.
+
+### 12.7 Pendiente operativo
+
+Los tres cambios de §12.2 viven en `apps/web/public/examples/genshin.zenith.json`. La app **cachea el
+dataset en IndexedDB** y solo lo refresca si cambia la `version`/`sha256` del puntero (`useDataset`).
+Consecuencia: en local hay que invalidar la caché, y **el despliegue no verá los cambios hasta publicar
+el dataset** (CDN) y subir su versión. Es el mismo patrón que la nota sobre `dist` de §11.

@@ -17,6 +17,11 @@ export function RunningPanel({ progress, totalCombinations, onStop }: RunningPan
   const total = totalCombinations ?? 0;
   const share =
     total > 0 ? Math.min(100, Math.max(2, (evaluated / total) * 100)) : undefined;
+  /** Ritmo y tiempo restante: el solver ya informa evaluadas y transcurrido. */
+  const elapsedSec = (progress?.elapsedMs ?? 0) / 1000;
+  const rate = elapsedSec > 0 ? evaluated / elapsedSec : 0;
+  const remaining =
+    total > 0 && rate > 0 ? Math.max(0, (total - evaluated) / rate) : undefined;
 
   return (
     <section className="rounded-[4px] border border-line bg-surface p-5">
@@ -35,9 +40,17 @@ export function RunningPanel({ progress, totalCombinations, onStop }: RunningPan
             <b className="font-normal text-foreground">{formatCount(progress?.pruned ?? 0)}</b>{' '}
             {gameCopy.cockpit.prunedShare}
           </span>
-          <b className="font-normal text-foreground">
-            {formatSeconds(progress?.elapsedMs ?? 0)}
-          </b>
+          <span className="flex flex-wrap items-center gap-2">
+            <span>
+              <b className="font-normal text-foreground">{formatCount(rate)}</b>/s
+            </span>
+            <b className="font-normal text-foreground">
+              {formatSeconds(progress?.elapsedMs ?? 0)}
+            </b>
+            {remaining === undefined ? null : (
+              <span>· ~{formatSeconds(remaining * 1000)} left</span>
+            )}
+          </span>
         </div>
 
         {share === undefined ? null : (

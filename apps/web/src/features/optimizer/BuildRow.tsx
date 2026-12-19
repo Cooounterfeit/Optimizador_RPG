@@ -1,3 +1,4 @@
+import { rollValuePct } from '@zenith/datasets';
 import type { BuildResult, Constraint, GameTemplate, Item } from '@zenith/shared-types';
 
 import { cn } from '../../lib/cn';
@@ -6,8 +7,25 @@ import { gameCopy } from '../game/copy';
 import { ItemGlyph } from '../inventory/ItemGlyph';
 import { ItemHoverCard } from '../inventory/ItemHoverCard';
 import { conditionResults } from './conditions';
-import { scoreBreakdown } from './score-breakdown';
 import { formatDelta, formatNumber, formatStat } from './stat-format';
+
+/** Fondo de la mitad-icono segun rareza (numero generico; sin rareza, neutro). */
+function rarityBackground(rarity: number | undefined): string {
+  switch (rarity) {
+    case 5:
+      return 'bg-[linear-gradient(135deg,oklch(0.60_0.11_78),oklch(0.40_0.07_60))]';
+    case 4:
+      return 'bg-[linear-gradient(135deg,oklch(0.54_0.11_300),oklch(0.37_0.07_290))]';
+    case 3:
+      return 'bg-[linear-gradient(135deg,oklch(0.52_0.09_245),oklch(0.35_0.06_245))]';
+    case 2:
+      return 'bg-[linear-gradient(135deg,oklch(0.50_0.07_160),oklch(0.34_0.05_160))]';
+    case 1:
+      return 'bg-[linear-gradient(135deg,oklch(0.45_0.02_250),oklch(0.32_0.02_250))]';
+    default:
+      return 'bg-raised';
+  }
+}
 
 interface BuildRowProps {
   template: GameTemplate;
@@ -32,6 +50,12 @@ interface BuildRowProps {
   profileName?: string;
   evaluated?: number;
   elapsedMs?: number;
+  /** Vista Compact: fila mas baja y letra mas pequena. */
+  dense?: boolean;
+  /** Vista Grid: la fila se pinta como tarjeta dentro de una rejilla. */
+  card?: boolean;
+  /** Objetivos de la plantilla evaluados para ESTA build (panel de dano). */
+  objectiveValues?: Record<string, number>;
 }
 
 const MAX_SETS = 2;
@@ -72,7 +96,6 @@ export function valorVisibleDe(
  */
 export function BuildRow({
   template,
-  objectiveFormula,
   build,
   rank,
   equipped,
@@ -85,9 +108,11 @@ export function BuildRow({
   onEquip,
   onSave,
   profileName,
-  evaluated,
-  elapsedMs,
+  dense = false,
+  card = false,
+  objectiveValues,
 }: BuildRowProps) {
+  const reports = template.ui?.reports ?? [];
   const slots = template.slots.map((slot, index) => ({
     slot,
     item: items.get(build.itemIds[index] ?? ''),
@@ -115,11 +140,13 @@ export function BuildRow({
   const sets = build.activeSets.slice(0, MAX_SETS);
   const moreSets = Math.max(0, build.activeSets.length - MAX_SETS);
   const panelId = `build-${rank ?? 'equipped'}-panel`;
-  /** Los sumandos que la formula del objetivo usa, con su valor en esta build. */
-  const desglose = objectiveFormula ? scoreBreakdown(template, objectiveFormula, build) : [];
 
   return (
-    <li className="border-b border-line last:border-b-0">
+    <li
+      className={cn(
+        card ? 'overflow-hidden rounded-[4px] border border-line bg-surface' : 'border-b border-line last:border-b-0',
+      )}
+    >
       <button
         type="button"
         onClick={onToggle}
@@ -128,7 +155,9 @@ export function BuildRow({
         aria-label={rank === null ? gameCopy.cockpit.equippedRow : `#${rank}`}
         className={cn(
           'grid w-full grid-cols-[12px_22px_1fr_auto] items-center gap-x-2.5 gap-y-1.5 px-4 py-2.5 text-left transition-colors hover:bg-raised',
-          'min-[861px]:h-[46px] min-[861px]:grid-cols-[12px_24px_96px_72px_minmax(0,1fr)_auto_84px] min-[861px]:py-0',
+          dense
+            ? 'min-[861px]:h-[38px] min-[861px]:grid-cols-[12px_20px_84px_62px_minmax(0,1fr)_auto_72px] min-[861px]:py-0'
+            : 'min-[861px]:h-[46px] min-[861px]:grid-cols-[12px_24px_96px_72px_minmax(0,1fr)_auto_84px] min-[861px]:py-0',
           open && 'bg-raised shadow-[inset_2px_0_0_var(--color-foreground)]',
           equipped && open && 'shadow-[inset_2px_0_0_var(--color-line-strong)]',
         )}
@@ -149,7 +178,7 @@ export function BuildRow({
           {rank === null ? '—' : String(rank).padStart(2, '0')}
         </span>
 
-        <span className="font-mono text-[14.5px] font-semibold tabular-nums">
+        <span className={cn('font-mono font-semibold tabular-nums', dense ? 'text-[13px]' : 'text-[14.5px]')}>
           {formatNumber(build.score)}
         </span>
 
@@ -232,53 +261,141 @@ export function BuildRow({
         aria-label={`${rank === null ? gameCopy.cockpit.equippedRow : `#${rank}`} build details`}
         hidden={!open}
       >
-        <div className="grid grid-cols-1 gap-2.5 p-2.5 pt-0 min-[861px]:grid-cols-2 min-[1081px]:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)_280px]">
-          <div className="min-w-0 rounded-[4px] border border-line bg-background p-3">
+        {/*
+          La fila plegable ya ensena rank, score, delta, sets y estado. Repetir
+          todo eso aqui seria duplicarlo dos lineas mas abajo. Lo que la ficha
+          necesita arriba son las ACCIONES: Equip y Save, sin tener que bajar
+          hasta el final del desglose.
+        */}
+        {!equipped && onEquip ? (
+          <div className="flex flex-wrap items-center justify-end gap-1.5 border-b border-line px-4 py-2">
+            {rank === 1 && provenOptimal ? (
+              <span className="mr-auto font-mono text-[9px] uppercase tracking-[0.08em] text-[oklch(0.76_0.13_155)]">
+                {gameCopy.cockpit.optimal}
+              </span>
+            ) : null}
+            <button
+              type="button"
+              onClick={() => onEquip(build)}
+              className="inline-flex h-8 items-center justify-center rounded-[2px] border border-transparent bg-primary px-3 text-[12.5px] font-bold text-primary-foreground transition-colors hover:bg-[oklch(0.99_0_0)] active:scale-[0.98]"
+            >
+              {gameCopy.cockpit.equip}
+            </button>
+            {onSave ? (
+              <button
+                type="button"
+                onClick={() => onSave(build)}
+                className="inline-flex h-8 items-center justify-center rounded-[2px] border border-line px-3 text-[12.5px] font-semibold text-foreground transition-colors hover:border-line-strong"
+              >
+                {gameCopy.cockpit.saved.saveAs}
+              </button>
+            ) : null}
+          </div>
+        ) : null}
+
+        {equipped ? (
+          <p className="m-0 px-4 pb-2 text-[11.5px] text-muted-foreground">
+            {profileName ? gameCopy.cockpit.alreadyOn(profileName) : gameCopy.cockpit.equippedRow}
+          </p>
+        ) : null}
+
+        <div className="grid grid-cols-1 gap-2.5 p-2.5 pt-0 min-[861px]:grid-cols-2">
+          <div className="min-w-0 rounded-[4px] border border-line bg-background p-3 min-[861px]:col-span-2">
             <div className="mb-2 flex items-baseline justify-between gap-2.5">
               <span className="label-caps">{gameCopy.cockpit.pieces}</span>
               <span className="label-caps">{build.itemIds.filter(Boolean).length}</span>
             </div>
 
-            <div className="flex flex-col">
-              {slots.map(({ slot, item }) => (
-                <ItemHoverCard
-                  key={slot.id}
-                  as="div"
-                  className="grid grid-cols-[22px_minmax(0,1fr)_auto] items-center gap-2.5 py-[7px]"
-                  template={template}
-                  item={item}
-                >
-                  <ItemGlyph
-                    name={item?.name ?? slot.name}
-                    rarity={item?.rarity}
-                    sources={item ? itemIconUrls(template.assets, item) : []}
-                    className="h-[22px] w-[22px] text-[7px]"
-                  />
-                  <div className="min-w-0">
-                    <p className="m-0 truncate text-[12px] font-semibold leading-tight">
-                      {item?.name ?? gameCopy.cockpit.emptySlot}
-                    </p>
-                    <p className="m-0 truncate font-mono text-[9px] text-muted-foreground">
-                      {slot.name}
-                      {item?.level === undefined ? '' : ` · Lv. ${item.level}`}
-                    </p>
-                  </div>
-                  <span className="shrink-0 text-end font-mono text-[10px] leading-snug text-muted-foreground">
-                    {item
-                      ? Object.entries(item.stats)
-                          .slice(0, 2)
-                          .map(([statId, value]) => {
-                            const stat = template.stats.find((entry) => entry.id === statId);
-                            return (
-                              <b key={statId} className="block font-normal text-foreground">
-                                {formatStat(value, stat)} {stat?.name ?? statId}
-                              </b>
-                            );
-                          })
-                      : null}
-                  </span>
-                </ItemHoverCard>
-              ))}
+            {/*
+              Rejilla auto-fit: las piezas se reparten TODO el ancho disponible en
+              vez de dejar huecos. Cada tarjeta es generica: usa ranura, nombre,
+              rareza, nivel, stats e iconos de la plantilla; si un juego no trae
+              nivel o rareza, esos adornos simplemente no se pintan.
+            */}
+            <div className="grid grid-cols-[repeat(auto-fit,minmax(185px,1fr))] gap-2">
+              {slots.map(({ slot, item }) => {
+                const entries = item
+                  ? Object.entries(item.stats).sort(([a], [b]) => {
+                      if (a === item.mainStatKey) return -1;
+                      if (b === item.mainStatKey) return 1;
+                      return 0;
+                    })
+                  : [];
+                const rv = item ? rollValuePct(item) : null;
+                return (
+                  <ItemHoverCard
+                    key={slot.id}
+                    as="div"
+                    className="min-w-0 overflow-hidden rounded-[6px] border border-line bg-surface"
+                    template={template}
+                    item={item}
+                  >
+                    <div className="flex min-h-[128px]">
+                      <div
+                        className={cn(
+                          'relative flex w-[46%] min-w-[96px] shrink-0 items-center justify-center p-1.5',
+                          rarityBackground(item?.rarity),
+                        )}
+                      >
+                        <ItemGlyph
+                          name={item?.name ?? slot.name}
+                          rarity={item?.rarity}
+                          sources={item ? itemIconUrls(template.assets, item) : []}
+                          className="h-full w-full rounded-none border-0 bg-transparent text-[10px]"
+                        />
+                        {item?.level === undefined ? null : (
+                          <span className="absolute left-1 top-1 rounded-[3px] bg-[oklch(0.15_0_0/0.78)] px-1.5 py-0.5 font-mono text-[9.5px] font-bold leading-none text-white">
+                            +{item.level}
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="flex min-w-0 flex-1 flex-col p-2">
+                        <p
+                          className="m-0 truncate text-[11px] font-semibold leading-tight"
+                          title={item?.name}
+                        >
+                          {item?.name ?? gameCopy.cockpit.emptySlot}
+                        </p>
+                        <p className="m-0 truncate font-mono text-[8px] uppercase tracking-[0.06em] text-muted-foreground">
+                          {slot.name}
+                        </p>
+
+                        {item ? (
+                          <ul className="m-0 mt-1.5 list-none space-y-0.5 p-0">
+                            {entries.map(([statId, value], index) => {
+                              const stat = template.stats.find((entry) => entry.id === statId);
+                              return (
+                                <li
+                                  key={statId}
+                                  className={cn(
+                                    'flex items-baseline justify-between gap-1.5 font-mono',
+                                    index === 0
+                                      ? 'text-[11px] font-semibold text-foreground'
+                                      : 'text-[9.5px] text-muted-foreground',
+                                  )}
+                                >
+                                  <span className="min-w-0 truncate">{stat?.name ?? statId}</span>
+                                  <span className="shrink-0 tabular-nums">{formatStat(value, stat)}</span>
+                                </li>
+                              );
+                            })}
+                          </ul>
+                        ) : null}
+
+                        {rv === null ? null : (
+                          <p className="m-0 mt-auto flex items-baseline justify-between border-t border-line pt-1 font-mono text-[9px]">
+                            <span className="text-muted-foreground">RV</span>
+                            <span className="font-semibold tabular-nums text-[oklch(0.75_0.13_250)]">
+                              {rv}%
+                            </span>
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                  </ItemHoverCard>
+                );
+              })}
             </div>
           </div>
 
@@ -369,84 +486,43 @@ export function BuildRow({
             ) : null}
           </div>
 
-          <div className="flex min-w-0 flex-col rounded-[4px] border border-line bg-background p-3">
-            <div className="flex items-center justify-between gap-2">
-              <span className="label-caps">{gameCopy.cockpit.score}</span>
-              <span className="font-mono text-[11px] tabular-nums text-foreground">
-                {formatNumber(build.score)}
-              </span>
-            </div>
-
-            {/*
-              Desglose: los sumandos que la formula del objetivo usa, con su
-              valor en ESTA build. No se reparte el puntaje entre ellos porque
-              una formula multiplicativa no se descompone en sumandos, y dar
-              porcentajes de aporte seria inventar.
-            */}
-            {desglose.length >= 2 ? (
-              <dl className="mt-2 grid grid-cols-[1fr_auto] gap-x-3 gap-y-1">
-                {desglose.map((fila) => (
-                  <div key={fila.id} className="contents">
-                    <dt
-                      className={cn(
-                        'm-0 truncate text-[11px]',
-                        fila.fromStats ? 'text-muted-foreground' : 'text-foreground',
-                      )}
-                      title={fila.fromStats ? undefined : 'Derived value'}
-                    >
-                      {fila.label}
-                    </dt>
-                    <dd className="m-0 text-end font-mono text-[11px] tabular-nums">
-                      {formatNumber(fila.value)}
-                    </dd>
+          {reports.length > 0 && objectiveValues ? (
+            <div className="min-w-0 rounded-[4px] border border-line bg-background p-3">
+              <div className="mb-2 flex items-baseline justify-between gap-2.5">
+                <span className="label-caps">{gameCopy.cockpit.damage}</span>
+              </div>
+              <div className="flex flex-col gap-3">
+                {reports.map((report) => (
+                  <div key={report.id}>
+                    <p className="m-0 mb-1 font-mono text-[9px] uppercase tracking-[0.1em] text-muted-foreground">
+                      {report.label}
+                    </p>
+                    <div className="flex flex-col gap-1">
+                      {report.objectives.map((id) => {
+                        const value = objectiveValues[id];
+                        if (value === undefined) return null;
+                        const obj = template.objectives.find((entry) => entry.id === id);
+                        return (
+                          <div
+                            key={id}
+                            className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-2 text-[11.5px]"
+                          >
+                            <span className="truncate text-muted-foreground">
+                              {obj?.name ?? id}
+                            </span>
+                            <span className="font-mono text-[11.5px] tabular-nums">
+                              {formatNumber(value)}
+                            </span>
+                          </div>
+                        );
+                      })}
+                    </div>
                   </div>
                 ))}
-              </dl>
-            ) : (
-              <p className="mt-2 text-[11px] leading-snug text-muted-foreground">
-                {gameCopy.cockpit.scoreWipNote}
-              </p>
-            )}
-
-            {equipped ? (
-              <p className="mt-2 text-[12px] text-muted-foreground">
-                {profileName
-                  ? gameCopy.cockpit.alreadyOn(profileName)
-                  : gameCopy.cockpit.equippedRow}
-              </p>
-            ) : onEquip ? (
-              <div className="mt-2 flex flex-wrap gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => onEquip(build)}
-                  className="inline-flex h-8 items-center justify-center rounded-[2px] border border-transparent bg-primary px-3 text-[12.5px] font-bold text-primary-foreground transition-colors hover:bg-[oklch(0.99_0_0)] active:scale-[0.98]"
-                >
-                  {gameCopy.cockpit.equip}
-                </button>
-                {/*
-                  Guardar y equipar son dos botones porque son dos decisiones.
-                  Uno cambia el personaje; el otro solo apunta la build para
-                  volver a mirarla.
-                */}
-                {onSave ? (
-                  <button
-                    type="button"
-                    onClick={() => onSave(build)}
-                    className="inline-flex h-8 items-center justify-center rounded-[2px] border border-line px-3 text-[12.5px] font-semibold text-foreground transition-colors hover:border-line-strong"
-                  >
-                    {gameCopy.cockpit.saved.saveAs}
-                  </button>
-                ) : null}
               </div>
-            ) : null}
+            </div>
+          ) : null}
 
-            {evaluated === undefined ? null : (
-              <p className="mt-auto pt-3 font-mono text-[9px] text-muted-foreground">
-                {formatNumber(evaluated)} {gameCopy.cockpit.evaluatedNow} ·{' '}
-                {((elapsedMs ?? 0) / 1000).toFixed(1)} s
-              </p>
-            )}
-          </div>
         </div>
       </div>
     </li>

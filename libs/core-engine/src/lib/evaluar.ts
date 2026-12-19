@@ -38,6 +38,12 @@ export function evaluar(
     talentValues?: Record<string, number[]>;
     context?: Record<string, number>;
     effects?: EffectSelection[];
+    /**
+     * Objetivos a puntuar. Sin esto se puntuan TODOS y `evaluar` corre un solve
+     * por cada uno: en Genshin son ~100 y bloquear el hilo varios segundos. La
+     * pagina del optimizador solo necesita el objetivo de la corrida.
+     */
+    objectiveIds?: string[];
   } = {},
 ): Evaluacion | string {
   const byId = new Map(items.map((i) => [i.id, i]))
@@ -53,7 +59,11 @@ export function evaluar(
   try {
     const objetivos: Record<string, number> = {}
     let primera: ReturnType<typeof solve>['builds'][number] | undefined
-    for (const o of t.objectives) {
+    const pedidos = extra.objectiveIds
+      ? t.objectives.filter((o) => extra.objectiveIds!.includes(o.id))
+      : []
+    const lista = pedidos.length > 0 ? pedidos : t.objectives
+    for (const o of lista) {
       const r = solve(
         {
           template: tpl,
@@ -88,7 +98,7 @@ export function evaluar(
     const vars = explainBuild(
       tpl,
       profileId,
-      t.objectives[0].id,
+      lista[0].id,
       primera.finalStats,
       skills,
       extra.context,

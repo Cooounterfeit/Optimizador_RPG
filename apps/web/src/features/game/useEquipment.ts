@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 
 import type { Equipment, Item } from '@zenith/shared-types';
 
+import { equipmentRevision, notifyEquipmentChanged, subscribeEquipment } from './equipment-events';
 import { getEquipmentRepository } from './repositories';
 
 interface EquipmentState {
@@ -42,6 +43,8 @@ export function useEquipment(
   const cleanedFor = useRef<{ gameId: string; profileId: string; items: Item[] } | null>(null);
   /** Escrituras del jugador: una lectura que empezo antes no puede pisarlas. */
   const writes = useRef(0);
+  /** Si otro sitio guardo equipamiento, esta instancia tambien se relee. */
+  const revision = useSyncExternalStore(subscribeEquipment, equipmentRevision);
 
   useEffect(() => {
     if (!gameId || !profileId) {
@@ -52,7 +55,16 @@ export function useEquipment(
 
     let alive = true;
     const mine = writes.current;
-    setState({ gameId, profileId, slots: {}, ready: false });
+    /**
+     * Al releer por un guardado ajeno se conserva lo que ya se veia: vaciar la
+     * hoja un instante haria parpadear los numeros. Solo se limpia al cambiar
+     * de personaje, donde lo anterior ya no es de este perfil.
+     */
+    setState((previo) =>
+      previo && previo.gameId === gameId && previo.profileId === profileId
+        ? previo
+        : { gameId, profileId, slots: {}, ready: false },
+    );
 
     getEquipmentRepository()
       .get(gameId, profileId)
@@ -68,7 +80,7 @@ export function useEquipment(
     return () => {
       alive = false;
     };
-  }, [gameId, profileId]);
+  }, [gameId, profileId, revision]);
 
   const save = useCallback(
     async (slots: Equipment) => {
@@ -76,6 +88,8 @@ export function useEquipment(
       writes.current += 1;
       setState({ gameId, profileId, slots: { ...slots }, ready: true });
       await getEquipmentRepository().save(gameId, profileId, slots);
+      /** Todas las vistas que leen equipamiento se enteran sin recargar. */
+      notifyEquipmentChanged();
     },
     [gameId, profileId],
   );
@@ -110,6 +124,7 @@ export function useEquipment(
     cleanedFor.current = { gameId, profileId, items };
     setState({ gameId, profileId, slots: cleaned, ready: true });
     void getEquipmentRepository().save(gameId, profileId, cleaned);
+    notifyEquipmentChanged();
   }, [gameId, profileId, items, ready, equipment]);
 
   return { equipment, save, ready };

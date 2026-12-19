@@ -76,6 +76,7 @@ export const inventoryCopy = {
     rarity: 'Rarity filter',
     mainStat: 'Main stat filter',
     minLevel: 'Min level',
+    minRv: 'Min RV %',
     sort: 'Sort by',
     allRarities: 'All rarities',
     allMainStats: 'All main stats',

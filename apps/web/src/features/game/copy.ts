@@ -146,6 +146,8 @@ export const gameCopy = {
     addConstraint: 'Add constraint',
     addCondition: 'Add condition',
     removeConstraint: 'Remove constraint',
+    pinConstraint: 'Pin constraint',
+    unpinConstraint: 'Unpin constraint',
     run: 'Run search',
     runHint: 'Runs locally in a Web Worker.',
     resultsCount: 'Results',
@@ -226,6 +228,11 @@ export const gameCopy = {
       chosen: '{n} selected',
       hintAll: 'Tick one to build around that weapon, or several to find which of them wins.',
       hintSome: 'The search only tries the weapons ticked here. Untick all to use every one again.',
+      /** Un arma que lleva otro personaje: se avisa antes de quitarsela. */
+      inUseTitle: 'Weapon in use',
+      takenBy: (name: string) => `is equipped by ${name}. Taking it changes their build.`,
+      takeIt: 'Take it anyway',
+      cancel: 'Cancel',
       search: 'Search weapons',
       clear: 'Use all',
       rarity: '{n}-star',
@@ -262,6 +269,7 @@ export const gameCopy = {
       clearExcluded: 'Include again',
       pinMain: 'Pin a main stat',
       anyMain: 'Any',
+      minLevel: 'Min artifact level',
     },
     /**
      * Builds guardadas. "Saved" y no "Builds" porque es lo que las distingue de
@@ -293,6 +301,13 @@ export const gameCopy = {
     stoppedNoBuild: 'You stopped the search before it found a build. Try again or add more items.',
     cancelled: 'Search cancelled before it produced a result. Run it again when you are ready.',
     bestBuilds: 'Best builds',
+    damage: 'Damage',
+    layouts: {
+      cards: 'Cards',
+      compact: 'Compact',
+      grid: 'Grid',
+      label: 'Layout',
+    },
     currentBuild: 'My build',
     currentBuildTitle: 'Current build',
     currentBuildScore: 'Score',
@@ -350,6 +365,7 @@ export const gameCopy = {
     opponent: 'Against',
     custom: 'Custom',
     title: 'Context',
+    setEffects: 'Set effects',
     presets: (count: number) => `${count} preset${count === 1 ? '' : 's'}`,
   },
   /**
