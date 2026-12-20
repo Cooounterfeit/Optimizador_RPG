@@ -18,12 +18,16 @@ Ultimo bloque cerrado: **sets Crimson Witch / Pale Flame / Emblem y paridad de i
 
 - **Stats defensivas y cura**: `incHeal_`, `shield_`, `res_pyro..res_physical` (+ `heal_` ya existia) en `stats` y `constrainableStats`; derivados `healTotal = heal_` y `resTotal = suma de res_*`; nuevos objetivos `maxHeal` y `maxRes`. 36 stats · 18 constrainables · 25 derivados · 26 objetivos; `validateTemplate` 0 errores.
 
+- **4pc modelados en lote** (fuente de textos: `Zenith_Optimizer_Datasets/genshin/artifacts.json`, ambr): Vermillion Hereafter (stacks 0-4), Husk of Opulent Dreams (0-4), Nymph's Dream (0-3), Golden Troupe (+25 % Skill + 25 % off-field), Thundersoother (+35 %), Lavawalker (+35 %), Shimenawa (Normal/Charged/Plunge +50 %), Desert Pavilion (+40 %), Nighttime Whispers (Geo 20/50 %), Obsidian Codex (CRIT +40 %), Fragment of Harmonic Whimsy (0-3), Unfinished Reverie (0-5), Bloodstained Chivalry (+50 % Charged), Long Night's Oath (Plunge 0-5), Thundering Fury (4 reacciones +40 %), Flower of Paradise Lost (Bloom/Hyperbloom/Burgeon 40+25 % × stack), Scroll of the Hero of Cinder City (12/40 % elemental), Gladiator's Finale (+35 % Normal), Wanderer's Troupe (+35 % Charged), A Day Carved From Rising Winds (ATK 25 % / CRIT 20 %), Celestial Gift (20/40 % elemental), Brave Heart (+30 %). `grantedDmgPct` suma Scroll y Celestial. 2pc de RES: Lavawalker/Thundersoother (+40 %), Tiny Miracle (+20 % a los 7), Retracing Bolide (`shield_` 35).
+- **Bloqueados / no modelados (con motivo)**:
+  - Mecánica nueva: Ocean-Hued Clam y Song of Days Past (curación acumulada → daño), Vourukasha's Glow (¿+80 % multiplicativo o aditivo? verificar antes), Finale of the Deep Galleries (condición de 0 energía y exclusión Normal/Burst), Echoes of an Offering (probabilidad), Resolution of Sojourner (CRIT solo en Charged), Viridescent Venerer y Deepwood Memories (RES shred de enemigo ligado a elemento), Gilded Dreams (contadores por composición de aliados), Defender's Will / Tiny Miracle 4pc (RES según elemento recibido), Maiden Beloved (solo `incHeal_` condicional, sin objetivo que lo consuma).
+  - Reacciones Lunar/Stellar no modeladas: Night of the Sky's Unveiling, Silken Moon's Serenade, Aubade of Morningstar and Moon, Disenchantment in Deep Shadow, Heart of the Furnace, Scarlet Proof.
+  - Utilidad fuera de daño (no afecta objetivo): Scroll 2pc (regenera energía), The Exile, Scholar, Gambler, Adventurer, Lucky Dog, Traveling Doctor, y los sets Prayers (solo corona, sin bono 4pc).
+
 **Sigue pendiente (abierto de los planes `optimizador-completar-paridad` y `paridad-por-dominio-paralelo`)**:
 
 - Publicar la plantilla actualizada en Storage/Supabase y subir su version (local solo funciona tras limpiar cache de IndexedDB). **No subir version hasta que el usuario lo pida.**
 - 252 constelaciones candidatas sin revisar; Neuvillette C2 bloqueado por contrato (`abilities` en efectos `stat`).
-- Scroll of the Hero of Cinder City 4pc (12 %/28 % según Nightsoul y elementos de la reacción) y Gilded Dreams 4pc (bonos propios por composición de equipo: contadores de aliados) quedan bloqueados hasta decidir su modelado.
-- Shimenawa / Desert Pavilion: necesitan condicionar stats planas de dano (cambio de modelo); los 3 sets Prayers tienen icono parcial (solo corona).
 - Rendimiento: `evaluar()` hace un `solve` por objetivo; falta layout unico multi-objetivo.
 
 ## 2026-12-09 · Sesiones en paralelo: mapa y avance de objetivos/constelaciones
