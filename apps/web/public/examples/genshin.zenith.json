@@ -143,6 +143,56 @@
         "id": "dmg_burst_",
         "name": "Elemental Burst DMG Bonus",
         "unit": "percent"
+      },
+      {
+        "id": "incHeal_",
+        "name": "Incoming Healing Bonus",
+        "unit": "percent"
+      },
+      {
+        "id": "shield_",
+        "name": "Shield Strength",
+        "unit": "percent"
+      },
+      {
+        "id": "res_pyro",
+        "name": "Pyro RES",
+        "unit": "percent"
+      },
+      {
+        "id": "res_hydro",
+        "name": "Hydro RES",
+        "unit": "percent"
+      },
+      {
+        "id": "res_electro",
+        "name": "Electro RES",
+        "unit": "percent"
+      },
+      {
+        "id": "res_cryo",
+        "name": "Cryo RES",
+        "unit": "percent"
+      },
+      {
+        "id": "res_anemo",
+        "name": "Anemo RES",
+        "unit": "percent"
+      },
+      {
+        "id": "res_geo",
+        "name": "Geo RES",
+        "unit": "percent"
+      },
+      {
+        "id": "res_dendro",
+        "name": "Dendro RES",
+        "unit": "percent"
+      },
+      {
+        "id": "res_physical",
+        "name": "Physical RES",
+        "unit": "percent"
       }
     ],
     "slots": [
@@ -1171,6 +1221,18 @@
         "id": "transReactionDamage",
         "name": "Transformative reaction damage",
         "formula": "ctx_level_multiplier * ctx_reaction_base * (1 + 2.78 * emTotal / (emTotal + 1400)) * (1 + (dmgBonus + if(cond_crimsonWitchBuff, 40, 0)) / 100) * enemyResMult"
+      },
+      {
+        "id": "healTotal",
+        "name": "Healing Bonus",
+        "formula": "heal_",
+        "unit": "%"
+      },
+      {
+        "id": "resTotal",
+        "name": "Total RES (all elements + physical)",
+        "formula": "res_pyro + res_hydro + res_electro + res_cryo + res_anemo + res_geo + res_dendro + res_physical",
+        "unit": "%"
       }
     ],
     "objectives": [
@@ -1371,6 +1433,26 @@
         "unit": "%",
         "description": "Elemental DMG% handed to allies by support sets (Archaic Petra 4pc today).",
         "formula": "if(cond_archaicBuff, 35, 0)"
+      },
+      {
+        "id": "maxHeal",
+        "name": "Max Healing Bonus",
+        "kind": "linear",
+        "monotonic": true,
+        "decimals": 1,
+        "unit": "%",
+        "description": "Outgoing Healing Bonus (artifact circlet main stat and healing sources).",
+        "formula": "healTotal"
+      },
+      {
+        "id": "maxRes",
+        "name": "Max Total RES",
+        "kind": "linear",
+        "monotonic": true,
+        "decimals": 1,
+        "unit": "%",
+        "description": "Sum of elemental and physical RES from passives, sets and effects.",
+        "formula": "resTotal"
       }
     ],
     "baseProfiles": [
@@ -2037,7 +2119,18 @@
       "eleMas",
       "hp_",
       "def_",
-      "atk_"
+      "atk_",
+      "incHeal_",
+      "shield_",
+      "res_pyro",
+      "res_hydro",
+      "res_electro",
+      "res_cryo",
+      "res_anemo",
+      "res_geo",
+      "res_dendro",
+      "res_physical",
+      "heal_"
     ],
     "selfTests": [
       {
