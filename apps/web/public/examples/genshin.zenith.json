@@ -817,6 +817,14 @@
             "effects": {
               "heal_": 15
             }
+          },
+          {
+            "pieces": 4,
+            "label": "4-Piece (Waves: +8% of recorded healing per hit, max 15000)",
+            "effects": {},
+            "context": {
+              "songBuff": 1
+            }
           }
         ]
       },
@@ -1543,6 +1551,36 @@
         "id": "clamDamage",
         "name": "Sea-Dyed Foam explosion (Ocean-Hued Clam 4pc)",
         "formula": "if(cond_clamBuff, min(30000, ctx_clamHealing) * 0.9 * (1 + dmgBonus / 100) * enemyResMult, 0)",
+        "unit": "flat"
+      },
+      {
+        "id": "flatBonus_normal",
+        "name": "Flat DMG bonus (normal)",
+        "formula": "if(cond_songBuff, min(15000, ctx_songHealing) * 0.08, 0)",
+        "unit": "flat"
+      },
+      {
+        "id": "flatBonus_charged",
+        "name": "Flat DMG bonus (charged)",
+        "formula": "if(cond_songBuff, min(15000, ctx_songHealing) * 0.08, 0)",
+        "unit": "flat"
+      },
+      {
+        "id": "flatBonus_plunge",
+        "name": "Flat DMG bonus (plunge)",
+        "formula": "if(cond_songBuff, min(15000, ctx_songHealing) * 0.08, 0)",
+        "unit": "flat"
+      },
+      {
+        "id": "flatBonus_skill",
+        "name": "Flat DMG bonus (skill)",
+        "formula": "if(cond_songBuff, min(15000, ctx_songHealing) * 0.08, 0)",
+        "unit": "flat"
+      },
+      {
+        "id": "flatBonus_burst",
+        "name": "Flat DMG bonus (burst)",
+        "formula": "if(cond_songBuff, min(15000, ctx_songHealing) * 0.08, 0)",
         "unit": "flat"
       }
     ],
@@ -8208,6 +8246,12 @@
           "default": 0,
           "min": 0,
           "max": 30000
+        },
+        "songHealing": {
+          "label": "Song of Days Past 4pc: healing recorded by Yearning (HP, max 15000)",
+          "default": 0,
+          "min": 0,
+          "max": 15000
         }
       },
       "conditionals": {
@@ -8418,6 +8462,10 @@
         },
         "deepwoodBuff": {
           "label": "Deepwood Memories 4pc (Dendro RES -30% after Skill/Burst hit)",
+          "default": 0
+        },
+        "songBuff": {
+          "label": "Song of Days Past 4pc (Waves of Days Past active)",
           "default": 0
         }
       }

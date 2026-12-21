@@ -371,7 +371,16 @@ export function withHitObjectives(
    * donde viven las pasivas y constelaciones. Se filtran por `requires`: una A4 solo
    * cuenta si el perfil tiene la ascension que la desbloquea.
    */
-  const planos = planosDePerfil(template, profileId);
+  const planosDePersonaje = planosDePerfil(template, profileId);
+  /**
+   * Dano plano declarado por la PLANTILLA por habilidad: un derivado con el nombre
+   * convencional `flatBonus_<ability>` (p. ej. Song of Days Past 4pc) se suma al
+   * parentesis del golpe de esa habilidad, igual que los planos de `declaradas`.
+   */
+  const planosDePlantilla = (template.derived ?? [])
+    .filter((d) => d.id.startsWith('flatBonus_'))
+    .map((d) => ({ formula: d.id, abilities: [d.id.slice('flatBonus_'.length)] }));
+  const planos = [...planosDePersonaje, ...planosDePlantilla];
   const bonos = bonosDePerfil(template, profileId);
   /** Las habilidades con bono propio las declara la plantilla; sin ella, las de siempre. */
   const conBono = template.talentVars?.abilitiesWithBonus;

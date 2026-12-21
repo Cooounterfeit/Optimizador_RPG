@@ -4,14 +4,13 @@ Decision explicita sobre cada set del dataset que **no** tiene bono de 4 piezas 
 La lee `apps/web/src/features/optimizer/sets-cobertura.spec.ts`: todo set debe tener 4pc declarado
 (plantilla) o figurar aqui con su motivo.
 
-Actualizado 2026-12-19: **50 de 63 sets con 4pc en la plantilla (79 %)**; quedan **13** sin
+Actualizado 2026-12-19: **51 de 63 sets con 4pc en la plantilla (81 %)**; quedan **12** sin
 poder modelar con el contrato actual, todos con su motivo. Textos de bono desde `artifacts.json` (ambr).
 
 | Set | Motivo |
 |---|---|
 | Resolution of Sojourner | +30 % CRIT Rate solo en Charged Attacks; el modelo tiene un unico multiplicador critico por build |
 | Echoes of an Offering | 36 % de probabilidad por golpe (Valley Rite); depende de RNG, no de stats |
-| Song of Days Past | Convierte hasta 15.000 de curacion en +8 % de dano en 5 golpes; requiere modelar dano plano acumulado por golpe |
 | Night of the Sky's Unveiling | Reacciones Lunar (Gleaming Moon) no modeladas en el motor |
 | Silken Moon's Serenade | Reacciones Lunar (Gleaming Moon) no modeladas en el motor |
 | Aubade of Morningstar and Moon | Reacciones Lunar; depende de Moonsign y de estar off-field |
