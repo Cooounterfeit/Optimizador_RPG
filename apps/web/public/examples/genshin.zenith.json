@@ -591,6 +591,14 @@
             "effects": {
               "heal_": 15
             }
+          },
+          {
+            "pieces": 4,
+            "label": "4-Piece (Sea-Dyed Foam: 90% of recorded healing, max 30000)",
+            "effects": {},
+            "context": {
+              "clamBuff": 1
+            }
           }
         ]
       },
@@ -1046,6 +1054,14 @@
               "res_geo": 20,
               "res_dendro": 20
             }
+          },
+          {
+            "pieces": 4,
+            "label": "4-Piece (incoming elemental DMG: +30% matching RES)",
+            "effects": {},
+            "context": {
+              "tinyMiracleBuff": 1
+            }
           }
         ],
         "notes": "Sin bono al dano: los dos tiers son resistencia elemental."
@@ -1206,6 +1222,14 @@
             "label": "2-Piece",
             "effects": {
               "def_": 30
+            }
+          },
+          {
+            "pieces": 4,
+            "label": "4-Piece (+30% RES to each element present in party)",
+            "effects": {},
+            "context": {
+              "defenderBuff": 1
             }
           }
         ]
@@ -1468,7 +1492,7 @@
       {
         "id": "resTotal",
         "name": "Total RES (all elements + physical)",
-        "formula": "res_pyro + res_hydro + res_electro + res_cryo + res_anemo + res_geo + res_dendro + res_physical",
+        "formula": "res_pyro + res_hydro + res_electro + res_cryo + res_anemo + res_geo + res_dendro + res_physical + if(cond_tinyMiracleBuff, 30, 0) + if(cond_defenderBuff, 30 * ctx_defender_stacks, 0)",
         "unit": "%"
       },
       {
@@ -1476,6 +1500,12 @@
         "name": "Incoming Healing Bonus",
         "formula": "incHeal_ + if(cond_maidenBuff, 20, 0)",
         "unit": "%"
+      },
+      {
+        "id": "clamDamage",
+        "name": "Sea-Dyed Foam explosion (Ocean-Hued Clam 4pc)",
+        "formula": "if(cond_clamBuff, min(30000, ctx_clamHealing) * 0.9 * (1 + dmgBonus / 100) * enemyResMult, 0)",
+        "unit": "flat"
       }
     ],
     "objectives": [
@@ -1696,6 +1726,13 @@
         "unit": "%",
         "description": "Sum of elemental and physical RES from passives, sets and effects.",
         "formula": "resTotal"
+      },
+      {
+        "id": "clamDamage",
+        "name": "Sea-Dyed Foam (Clam 4pc)",
+        "description": "Explosion of the Sea-Dyed Foam: 90% of accumulated healing (max 30000 HP), affected by DMG bonus and enemy RES, not by EM, level or reaction bonus.",
+        "kind": "nonlinear",
+        "formula": "clamDamage"
       }
     ],
     "baseProfiles": [
@@ -7866,7 +7903,8 @@
             "reaction_burgeon",
             "reaction_hyperbloom",
             "reaction_aggravate",
-            "reaction_spread"
+            "reaction_spread",
+            "clamDamage"
           ]
         }
       ],
@@ -8120,6 +8158,18 @@
           "default": 0,
           "min": 0,
           "max": 3
+        },
+        "defender_stacks": {
+          "label": "Defender's Will 4pc: distinct party elements (0-4, +30% RES each)",
+          "default": 0,
+          "min": 0,
+          "max": 4
+        },
+        "clamHealing": {
+          "label": "Ocean-Hued Clam 4pc: healing accumulated in Sea-Dyed Foam (HP, max 30000)",
+          "default": 0,
+          "min": 0,
+          "max": 30000
         }
       },
       "conditionals": {
@@ -8313,6 +8363,19 @@
         },
         "vvBuff": {
           "label": "Viridescent Venerer 4pc (Swirl DMG +60%; set char_res_shred=40 for the shred)",
+          "default": 0
+        },
+        "tinyMiracleBuff": {
+          "label": "Tiny Miracle 4pc (hit by elemental DMG; +30% RES of that element)",
+          "default": 0
+        },
+        "defenderBuff": {
+          "label": "Defender's Will 4pc (distinct elements in party)",
+          "default": 0,
+          "stacks": "defender_stacks"
+        },
+        "clamBuff": {
+          "label": "Ocean-Hued Clam 4pc (Sea-Dyed Foam available)",
           "default": 0
         }
       }
