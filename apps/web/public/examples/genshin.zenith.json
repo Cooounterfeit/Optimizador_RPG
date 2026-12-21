@@ -646,6 +646,14 @@
             "effects": {
               "dendro_dmg_": 15
             }
+          },
+          {
+            "pieces": 4,
+            "label": "4-Piece (Dendro RES -30% for Dendro hits)",
+            "effects": {},
+            "context": {
+              "deepwoodBuff": 1
+            }
           }
         ]
       },
@@ -993,6 +1001,11 @@
             "effects": {
               "enerRech_": 20
             }
+          },
+          {
+            "pieces": 4,
+            "label": "4-Piece (utility: Energy on particles for Bow/Catalyst allies; no damage/stat effect)",
+            "effects": {}
           }
         ]
       },
@@ -1076,6 +1089,11 @@
             "effects": {
               "enerRech_": 20
             }
+          },
+          {
+            "pieces": 4,
+            "label": "4-Piece (utility: regenerates Energy after Burst; no damage/stat effect)",
+            "effects": {}
           }
         ]
       },
@@ -1266,6 +1284,11 @@
             "effects": {
               "dmg_skill_": 20
             }
+          },
+          {
+            "pieces": 4,
+            "label": "4-Piece (utility: resets Skill CD on kill; no damage/stat effect)",
+            "effects": {}
           }
         ]
       },
@@ -1279,6 +1302,11 @@
             "effects": {
               "hp": 1000
             }
+          },
+          {
+            "pieces": 4,
+            "label": "4-Piece (utility: heals 30% on chest; no damage/stat effect)",
+            "effects": {}
           }
         ]
       },
@@ -1292,6 +1320,11 @@
             "effects": {
               "def": 100
             }
+          },
+          {
+            "pieces": 4,
+            "label": "4-Piece (utility: heals 300 on Mora pickup; no damage/stat effect)",
+            "effects": {}
           }
         ]
       },
@@ -1305,6 +1338,11 @@
             "effects": {
               "heal_": 20
             }
+          },
+          {
+            "pieces": 4,
+            "label": "4-Piece (utility: heals 20% on Burst; no damage/stat effect)",
+            "effects": {}
           }
         ]
       },
@@ -1451,7 +1489,7 @@
       {
         "id": "enemyResMult",
         "name": "Enemy RES multiplier",
-        "formula": "if((ctx_enemy_res - ctx_char_res_shred) < 0, 1 - (ctx_enemy_res - ctx_char_res_shred) / 200, if((ctx_enemy_res - ctx_char_res_shred) < 75, 1 - (ctx_enemy_res - ctx_char_res_shred) / 100, 1 / (1 + 4 * (ctx_enemy_res - ctx_char_res_shred) / 100)))"
+        "formula": "if((ctx_enemy_res - (ctx_char_res_shred + if(cond_deepwoodBuff, 30 * base_sel_dendro, 0))) < 0, 1 - (ctx_enemy_res - (ctx_char_res_shred + if(cond_deepwoodBuff, 30 * base_sel_dendro, 0))) / 200, if((ctx_enemy_res - (ctx_char_res_shred + if(cond_deepwoodBuff, 30 * base_sel_dendro, 0))) < 75, 1 - (ctx_enemy_res - (ctx_char_res_shred + if(cond_deepwoodBuff, 30 * base_sel_dendro, 0))) / 100, 1 / (1 + 4 * (ctx_enemy_res - (ctx_char_res_shred + if(cond_deepwoodBuff, 30 * base_sel_dendro, 0))) / 100)))"
       },
       {
         "id": "dmgBonusNormal",
@@ -8376,6 +8414,10 @@
         },
         "clamBuff": {
           "label": "Ocean-Hued Clam 4pc (Sea-Dyed Foam available)",
+          "default": 0
+        },
+        "deepwoodBuff": {
+          "label": "Deepwood Memories 4pc (Dendro RES -30% after Skill/Burst hit)",
           "default": 0
         }
       }
