@@ -633,6 +633,14 @@
             "effects": {
               "atk_": 18
             }
+          },
+          {
+            "pieces": 4,
+            "label": "4-Piece (Valley Rite: Normal Attack DMG +70% ATK)",
+            "effects": {},
+            "context": {
+              "echoesBuff": 1
+            }
           }
         ]
       },
@@ -1215,6 +1223,14 @@
             "effects": {
               "atk_": 18
             }
+          },
+          {
+            "pieces": 4,
+            "label": "4-Piece (Charged Attack CRIT Rate +30%)",
+            "effects": {},
+            "context": {
+              "sojournerBuff": 1
+            }
           }
         ]
       },
@@ -1556,7 +1572,7 @@
       {
         "id": "flatBonus_normal",
         "name": "Flat DMG bonus (normal)",
-        "formula": "if(cond_songBuff, min(15000, ctx_songHealing) * 0.08, 0)",
+        "formula": "if(cond_songBuff, min(15000, ctx_songHealing) * 0.08, 0) + if(cond_echoesBuff, 0.7 * totalAtk, 0)",
         "unit": "flat"
       },
       {
@@ -1582,6 +1598,11 @@
         "name": "Flat DMG bonus (burst)",
         "formula": "if(cond_songBuff, min(15000, ctx_songHealing) * 0.08, 0)",
         "unit": "flat"
+      },
+      {
+        "id": "critMult_charged",
+        "name": "Crit multiplier (Charged Attack)",
+        "formula": "if(ctx_crit_mode >= 0.5, 1 + critDmgEff / 100, 1 + (min(critRateEff + if(cond_sojournerBuff, 30, 0), 100) / 100) * (critDmgEff / 100))"
       }
     ],
     "objectives": [
@@ -8467,6 +8488,14 @@
         "songBuff": {
           "label": "Song of Days Past 4pc (Waves of Days Past active)",
           "default": 0
+        },
+        "sojournerBuff": {
+          "label": "Resolution of Sojourner 4pc (Charged Attack CRIT Rate +30%)",
+          "default": 0
+        },
+        "echoesBuff": {
+          "label": "Echoes of an Offering 4pc (Valley Rite triggered on Normal Attack)",
+          "default": 0
         }
       }
     },
@@ -10083,6 +10112,21 @@
         "Charged Attack",
         "Riptide Slash",
         "Equitable Judgment"
+      ],
+      "hitAbilities": [
+        {
+          "ability": "charged",
+          "patterns": [
+            "Charged Attack",
+            "Aimed Shot"
+          ]
+        },
+        {
+          "ability": "plunge",
+          "patterns": [
+            "Plunging Attack"
+          ]
+        }
       ]
     },
     "allyBuffs": [

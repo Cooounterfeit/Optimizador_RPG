@@ -77,6 +77,12 @@ export interface TalentVarsRule {
   /** Habilidades con stat de bono de dano propio (`dmg_<habilidad>_`). */
   abilitiesWithBonus?: string[];
   /**
+   * Clasificacion fina de golpes dentro de una habilidad por patron de su nombre
+   * ("Charged Attack" -> `charged`). Solo afecta a los parametros que son golpe;
+   * el id de la variable sigue saliendo de la habilidad original.
+   */
+  hitAbilities?: { ability: string; patterns: string[] }[];
+  /**
    * Clave del elemento de los golpes NO elementales (`physical` en las plantillas
    * publicadas). Sin declararla se usa la de siempre.
    */
@@ -245,12 +251,18 @@ export function talentVarsOf(
        */
       const terminos = terminosDeTemplate(parametro.template);
       const terms = terminos.length > 1 ? terminos : undefined;
+      const esGolpe = isHitDamage(parametro, regla.hitPatterns);
+      const habilidadGolpe = esGolpe
+        ? ((regla.hitAbilities ?? []).find((h) =>
+            h.patterns.some((p) => parametro.id.toLowerCase().includes(p.toLowerCase())),
+          )?.ability ?? habilidad)
+        : habilidad;
 
       out.push({
         id: `${regla.prefix}_${slug}_${claveLimpia}`,
         path: `${habilidad}.${parametro.id}`,
         label: `${titulo} · ${parametro.id}`,
-        ability: habilidad,
+        ability: habilidadGolpe,
         hit: parametro.id,
         /**
          * El stat ya viene resuelto arriba: mirando la habilidad entera cuando el
@@ -258,10 +270,10 @@ export function talentVarsOf(
          */
         scaling,
         ...(terms ? { terms } : {}),
-        isHit: isHitDamage(parametro, regla.hitPatterns),
+        isHit: esGolpe,
         ...(parametro.unit ? { unit: parametro.unit } : {}),
         element: hitElement(
-          habilidad,
+          habilidadGolpe,
           opciones.base,
           infusion,
           opciones.alwaysElemental,

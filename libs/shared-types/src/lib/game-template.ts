@@ -305,6 +305,19 @@ export const TalentVarsSchema = z.object({
    */
   abilitiesWithBonus: z.array(z.string().min(1)).optional(),
   /**
+   * Clasificacion fina de golpes dentro de una habilidad, por patron del nombre del
+   * golpe (p. ej. los cargados y descendentes cuelgan de `normal` en el dataset).
+   * Cambia la `ability` del golpe para bonos `dmg_<ability>_` y criticos por golpe.
+   */
+  hitAbilities: z
+    .array(
+      z.object({
+        ability: z.string().min(1),
+        patterns: z.array(z.string().min(1)).min(1),
+      }),
+    )
+    .optional(),
+  /**
    * Clave del elemento de los golpes que NO son elementales.
    *
    * Un juego con elementos distingue el golpe elemental del que no lo es, y el

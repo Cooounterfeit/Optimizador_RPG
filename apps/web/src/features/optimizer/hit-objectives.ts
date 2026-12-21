@@ -83,6 +83,8 @@ const formulaDeGolpe = (
   conBono?: readonly string[],
   /** Stats que la plantilla declara: el bono no nombra las que no existen. */
   stats?: ReadonlySet<string>,
+  /** Derivado de critico propio de esta habilidad (`critMult_<ability>`), si existe. */
+  critVar: string = 'critMult',
 ): string => {
   /**
    * LA BASE PUEDE TENER VARIOS SUMANDOS.
@@ -108,7 +110,7 @@ const formulaDeGolpe = (
   const bonoDeDano = bonos.length
     ? `(${dmgBonusFormula(v.element, v.ability, conBono, stats)}) + ${bonos.join(' + ')}`
     : dmgBonusFormula(v.element, v.ability, conBono, stats)
-  return `${conPlanos} * critMult * (1 + (${bonoDeDano})/100) * enemyDefMult * enemyResMult`
+  return `${conPlanos} * ${critVar} * (1 + (${bonoDeDano})/100) * enemyDefMult * enemyResMult`;
 };
 
 /**
@@ -284,6 +286,8 @@ export function hitObjectivesOf(
    * el comportamiento de siempre.
    */
   stats?: ReadonlySet<string>,
+  /** Derivados `critMult_<ability>` declarados por la plantilla para criticos por golpe. */
+  critByAbility?: Readonly<Record<string, string>>,
 ): ObjectiveDef[] {
   if (!variables?.length || !profileId) return [];
 
@@ -336,6 +340,7 @@ export function hitObjectivesOf(
         bonosAplicables.map((b) => b.formula),
         abilitiesWithBonus,
         stats,
+        critByAbility?.[v.ability] ?? 'critMult',
       ),
       scope: { profiles: [profileId] },
     };
@@ -389,7 +394,19 @@ export function withHitObjectives(
    * ninguna que no exista: `allDmg_` en un juego sin ese stat es una formula rota.
    */
   const stats = new Set((template.stats ?? []).map((s) => s.id));
-  const generados = hitObjectivesOf(variables, profileId, planos, bonos, conBono, stats);
+  const critPorHabilidad: Record<string, string> = {};
+  for (const d of template.derived ?? []) {
+    if (d.id.startsWith('critMult_')) critPorHabilidad[d.id.slice('critMult_'.length)] = d.id;
+  }
+  const generados = hitObjectivesOf(
+    variables,
+    profileId,
+    planos,
+    bonos,
+    conBono,
+    stats,
+    critPorHabilidad,
+  );
   if (generados.length === 0) return template;
 
   /** Si ya estan puestos (mismo personaje), no se duplican al re-renderizar. */
