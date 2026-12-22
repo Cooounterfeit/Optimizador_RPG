@@ -4,17 +4,12 @@ Decision explicita sobre cada set del dataset que **no** tiene bono de 4 piezas 
 La lee `apps/web/src/features/optimizer/sets-cobertura.spec.ts`: todo set debe tener 4pc declarado
 (plantilla) o figurar aqui con su motivo.
 
-Actualizado 2026-12-19: **53 de 63 sets con 4pc en la plantilla (84 %)**; quedan **10** sin
-poder modelar con el contrato actual, todos con su motivo. Textos de bono desde `artifacts.json` (ambr).
+Actualizado 2026-12-19: **59 de 63 sets con 4pc en la plantilla (94 %)**; quedan **4** (Prayers, pieza
+única sin 4pc en el dataset). Textos de bono desde `artifacts.json` (ambr); formulas Lunar/Stellar
+desde `Zenith_Optimizer_Datasets/genshin/reactions.json` (Fandom rev. 2225085, CC BY-SA, contrastado con KQM).
 
 | Set | Motivo |
 |---|---|
-| Night of the Sky's Unveiling | Reacciones Lunar (Gleaming Moon) no modeladas en el motor |
-| Silken Moon's Serenade | Reacciones Lunar (Gleaming Moon) no modeladas en el motor |
-| Aubade of Morningstar and Moon | Reacciones Lunar; depende de Moonsign y de estar off-field |
-| Disenchantment in Deep Shadow | Reacciones Stellar-Conduct no modeladas |
-| Scarlet Proof | Reacciones Stellar Swirl no modeladas |
-| Heart of the Furnace | Reacciones Stellar Glimmer no modeladas |
 | Prayers for Illumination | Pieza unica (corona): el dataset no define bono de 4pc |
 | Prayers for Destiny | Pieza unica (corona): el dataset no define bono de 4pc |
 | Prayers for Wisdom | Pieza unica (corona): el dataset no define bono de 4pc |
@@ -22,6 +17,7 @@ poder modelar con el contrato actual, todos con su motivo. Textos de bono desde 
 
 ## Notas
 
+- **Lunar/Stellar (6 sets)**: modelados con `lsEmBonus = 6*EM/(EM+2000)`, `lunarReactionBonusTotal`, `stellarReactionBonusTotal`, contextos `lunar/stellar_base_bonus` y `*_reaction_bonus`, y objetivos `reaction_lunar_charged`, `reaction_lunar_crystallize`, `reaction_stellar_swirl`. Aproximaciones declaradas: objetivo de un solo portador (los pesos 0.6/0.3/0.05/0.05 y el crit del mayor contribuyente no se agregan de equipo); el daño **directo** de LB/LC/Stellar-Conduct no tiene objetivo genérico (usa coeficiente de habilidad, va por hit-objectives en el futuro).
 - **Resolution of Sojourner**: modelado con `hitAbilities` en `talentVars` (Charged/Aimed -> `charged`), `sojournerBuff` y derivado `critMult_charged`; `hit-objectives.ts` elige `critMult_<ability>` si la plantilla lo declara.
 - **Echoes of an Offering**: `echoesBuff` (proc de Valley Rite) suma `0.7 * totalAtk` en `flatBonus_normal`.
 - **Deepwood Memories**: modelado con `deepwoodBuff`; el shred de 30 % se aplica en `enemyResMult` solo con `base_sel_dendro` (hits Dendro).

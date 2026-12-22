@@ -991,6 +991,14 @@
             "effects": {
               "eleMas": 80
             }
+          },
+          {
+            "pieces": 4,
+            "label": "4-Piece (CRIT Rate +15/30% by Moonsign; party Lunar Reaction DMG +10%)",
+            "effects": {},
+            "context": {
+              "nightSkyBuff": 1
+            }
           }
         ]
       },
@@ -1003,6 +1011,14 @@
             "label": "2-Piece",
             "effects": {
               "enerRech_": 20
+            }
+          },
+          {
+            "pieces": 4,
+            "label": "4-Piece (party EM +60/120 by Moonsign; Lunar Reaction DMG +10%)",
+            "effects": {},
+            "context": {
+              "silkenMoonBuff": 1
             }
           }
         ]
@@ -1150,6 +1166,14 @@
             "effects": {
               "eleMas": 80
             }
+          },
+          {
+            "pieces": 4,
+            "label": "4-Piece (off-field Lunar Reaction DMG +20%; +40% more at Ascendant)",
+            "effects": {},
+            "context": {
+              "aubadeBuff": 1
+            }
           }
         ]
       },
@@ -1184,6 +1208,14 @@
             "effects": {
               "atk_": 18
             }
+          },
+          {
+            "pieces": 4,
+            "label": "4-Piece (Superconduct +80%, Stellar-Conduct +40%, +16% CRIT Rate vs affected)",
+            "effects": {},
+            "context": {
+              "disenchantmentSet": 1
+            }
           }
         ]
       },
@@ -1197,6 +1229,14 @@
             "effects": {
               "atk_": 18
             }
+          },
+          {
+            "pieces": 4,
+            "label": "4-Piece (ATK +12% after Stellar Glimmer; party Stellar DMG +50%)",
+            "effects": {},
+            "context": {
+              "furnaceBuff": 1
+            }
           }
         ]
       },
@@ -1209,6 +1249,14 @@
             "label": "2-Piece",
             "effects": {
               "atk_": 18
+            }
+          },
+          {
+            "pieces": 4,
+            "label": "4-Piece (+16% CRIT Rate and +40% Stellar Swirl DMG after Stellar Swirl)",
+            "effects": {},
+            "context": {
+              "scarletProofBuff": 1
             }
           }
         ]
@@ -1432,7 +1480,7 @@
       {
         "id": "totalAtk",
         "name": "Total ATK",
-        "formula": "(base_atk + weaponAtk) * (1 + (atk_ + if(cond_tenacityBuff, 20, 0) + if(cond_noblesseBuff, 20, 0) + if(cond_paleFlameBuff, 9 * ctx_paleFlame_stacks, 0) + if(cond_vermillionBuff, 8 + 10 * ctx_vermillion_stacks, 0) + if(cond_nymphBuff, if(ctx_nymph_stacks <= 0, 0, if(ctx_nymph_stacks == 1, 7, if(ctx_nymph_stacks == 2, 16, 25))), 0) + if(cond_pastoralBuff, 25, 0) + if(cond_gildedBuff, 14 * ctx_gildedSame, 0) + if(base_atk_ == 1, 0, base_atk_))/100) + atk"
+        "formula": "(base_atk + weaponAtk) * (1 + (atk_ + if(cond_tenacityBuff, 20, 0) + if(cond_noblesseBuff, 20, 0) + if(cond_paleFlameBuff, 9 * ctx_paleFlame_stacks, 0) + if(cond_vermillionBuff, 8 + 10 * ctx_vermillion_stacks, 0) + if(cond_nymphBuff, if(ctx_nymph_stacks <= 0, 0, if(ctx_nymph_stacks == 1, 7, if(ctx_nymph_stacks == 2, 16, 25))), 0) + if(cond_pastoralBuff, 25, 0) + if(cond_gildedBuff, 14 * ctx_gildedSame, 0) + if(cond_furnaceBuff, 12, 0) + if(base_atk_ == 1, 0, base_atk_))/100) + atk"
       },
       {
         "id": "totalHp",
@@ -1447,7 +1495,7 @@
       {
         "id": "emTotal",
         "name": "Total Elemental Mastery",
-        "formula": "base_eleMas + eleMas + if(cond_instructorBuff, 120, 0) + if(cond_gildedBuff, 50 * ctx_gildedDiff, 0)"
+        "formula": "base_eleMas + eleMas + if(cond_instructorBuff, 120, 0) + if(cond_gildedBuff, 50 * ctx_gildedDiff, 0) + if(cond_silkenMoonBuff, if(ctx_silkenMoon_stacks >= 2, 120, 60), 0)"
       },
       {
         "id": "erEff",
@@ -1457,12 +1505,12 @@
       {
         "id": "critRateEff",
         "name": "Effective CRIT Rate",
-        "formula": "min(base_critRate_ + critRate_ + if(cond_berserkerBuff, 24, 0) + if(cond_marechausseeBuff, 12 * ctx_marechaussee_stacks, 0) + if(cond_blizzardBuff, 20 * ctx_blizzard_stacks, 0) + if(cond_obsidianBuff, 40, 0) + if(cond_pastoralBuff, if(ctx_pastoral_stacks >= 2, 20, 0), 0), 100)"
+        "formula": "min(base_critRate_ + critRate_ + if(cond_berserkerBuff, 24, 0) + if(cond_marechausseeBuff, 12 * ctx_marechaussee_stacks, 0) + if(cond_blizzardBuff, 20 * ctx_blizzard_stacks, 0) + if(cond_obsidianBuff, 40, 0) + if(cond_pastoralBuff, if(ctx_pastoral_stacks >= 2, 20, 0), 0) + if(cond_nightSkyBuff, if(ctx_nightSky_stacks >= 2, 30, 15), 0) + if(cond_disenchantmentBuff, 16, 0) + if(cond_scarletProofBuff, 16, 0), 100)"
       },
       {
         "id": "critRateTotal",
         "name": "CRIT Rate",
-        "formula": "base_critRate_ + critRate_ + if(cond_berserkerBuff, 24, 0) + if(cond_marechausseeBuff, 12 * ctx_marechaussee_stacks, 0) + if(cond_blizzardBuff, 20 * ctx_blizzard_stacks, 0) + if(cond_obsidianBuff, 40, 0) + if(cond_pastoralBuff, if(ctx_pastoral_stacks >= 2, 20, 0), 0)"
+        "formula": "base_critRate_ + critRate_ + if(cond_berserkerBuff, 24, 0) + if(cond_marechausseeBuff, 12 * ctx_marechaussee_stacks, 0) + if(cond_blizzardBuff, 20 * ctx_blizzard_stacks, 0) + if(cond_obsidianBuff, 40, 0) + if(cond_pastoralBuff, if(ctx_pastoral_stacks >= 2, 20, 0), 0) + if(cond_nightSkyBuff, if(ctx_nightSky_stacks >= 2, 30, 15), 0) + if(cond_disenchantmentBuff, 16, 0) + if(cond_scarletProofBuff, 16, 0)"
       },
       {
         "id": "critDmgEff",
@@ -1603,6 +1651,24 @@
         "id": "critMult_charged",
         "name": "Crit multiplier (Charged Attack)",
         "formula": "if(ctx_crit_mode >= 0.5, 1 + critDmgEff / 100, 1 + (min(critRateEff + if(cond_sojournerBuff, 30, 0), 100) / 100) * (critDmgEff / 100))"
+      },
+      {
+        "id": "lsEmBonus",
+        "name": "Lunar/Stellar EM Bonus",
+        "formula": "6 * emTotal / (emTotal + 2000)",
+        "unit": "fraction"
+      },
+      {
+        "id": "lunarReactionBonusTotal",
+        "name": "Lunar Reaction Bonus total",
+        "formula": "ctx_lunar_reaction_bonus + if(cond_nightSkyBuff, 10, 0) + if(cond_silkenMoonBuff, 10, 0) + if(cond_aubadeBuff, if(ctx_aubade_stacks >= 2, 60, 20), 0)",
+        "unit": "%"
+      },
+      {
+        "id": "stellarReactionBonusTotal",
+        "name": "Stellar Reaction Bonus total",
+        "formula": "ctx_stellar_reaction_bonus + if(cond_disenchantmentSet, 40, 0) + if(cond_furnaceBuff, 50, 0)",
+        "unit": "%"
       }
     ],
     "objectives": [
@@ -1719,7 +1785,7 @@
         "name": "Superconduct (per proc)",
         "description": "Damage of one Superconduct proc. Scales with character level and EM, not ATK. Does not model internal cooldowns or how many procs a rotation lands.",
         "kind": "nonlinear",
-        "formula": "ctx_level_multiplier * 0.5 * (1 + 2.78 * emTotal / (emTotal + 1400)) * (1 + (dmgBonus + if(cond_thunderingFuryBuff, 40, 0)) / 100) * enemyResMult"
+        "formula": "ctx_level_multiplier * 0.5 * (1 + 2.78 * emTotal / (emTotal + 1400)) * (1 + (dmgBonus + if(cond_thunderingFuryBuff, 40, 0) + if(cond_disenchantmentSet, 80, 0)) / 100) * enemyResMult"
       },
       {
         "id": "reaction_electrocharged",
@@ -1830,6 +1896,27 @@
         "description": "Explosion of the Sea-Dyed Foam: 90% of accumulated healing (max 30000 HP), affected by DMG bonus and enemy RES, not by EM, level or reaction bonus.",
         "kind": "nonlinear",
         "formula": "clamDamage"
+      },
+      {
+        "id": "reaction_lunar_charged",
+        "name": "Lunar-Charged (indirect, per proc)",
+        "description": "Indirect Lunar-Charged: coef 3 x Level Multiplier x (1 + Base DMG Bonus) x (1 + EM 6*EM/(EM+2000) + Reaction Bonus) x RES x CRIT. No DEF, no regular DMG%.",
+        "kind": "nonlinear",
+        "formula": "3 * ctx_level_multiplier * (1 + ctx_lunar_base_bonus / 100) * (1 + lsEmBonus + (lunarReactionBonusTotal + if(cond_thunderingFuryBuff, 20, 0)) / 100) * enemyResMult * critMult"
+      },
+      {
+        "id": "reaction_lunar_crystallize",
+        "name": "Lunar-Crystallize (indirect, per proc)",
+        "description": "Indirect Lunar-Crystallize: coef 1.6 x Level Multiplier x (1 + Base DMG Bonus) x (1 + EM + Reaction Bonus) x RES x CRIT.",
+        "kind": "nonlinear",
+        "formula": "1.6 * ctx_level_multiplier * (1 + ctx_lunar_base_bonus / 100) * (1 + lsEmBonus + lunarReactionBonusTotal / 100) * enemyResMult * critMult"
+      },
+      {
+        "id": "reaction_stellar_swirl",
+        "name": "Stellar Swirl (indirect, per proc)",
+        "description": "Indirect Stellar Swirl: coefficient by tier (0.75/2/3) x Level Multiplier x bonuses x RES x CRIT.",
+        "kind": "nonlinear",
+        "formula": "if(ctx_stellar_swirl_tier >= 2, 3, if(ctx_stellar_swirl_tier == 1, 2, 0.75)) * ctx_level_multiplier * (1 + ctx_stellar_base_bonus / 100) * (1 + lsEmBonus + (stellarReactionBonusTotal + if(cond_scarletProofBuff, 40, 0)) / 100) * enemyResMult * critMult"
       }
     ],
     "baseProfiles": [
@@ -8001,7 +8088,10 @@
             "reaction_hyperbloom",
             "reaction_aggravate",
             "reaction_spread",
-            "clamDamage"
+            "clamDamage",
+            "reaction_lunar_charged",
+            "reaction_lunar_crystallize",
+            "reaction_stellar_swirl"
           ]
         }
       ],
@@ -8273,6 +8363,54 @@
           "default": 0,
           "min": 0,
           "max": 15000
+        },
+        "lunar_reaction_bonus": {
+          "label": "Lunar Reaction Bonus % (kits/equipment)",
+          "default": 0,
+          "min": 0,
+          "max": 500
+        },
+        "lunar_base_bonus": {
+          "label": "Lunar Reaction Base DMG Bonus % (Moonsign Benediction)",
+          "default": 0,
+          "min": 0,
+          "max": 100
+        },
+        "stellar_reaction_bonus": {
+          "label": "Stellar Reaction Bonus % (kits/equipment)",
+          "default": 0,
+          "min": 0,
+          "max": 500
+        },
+        "stellar_base_bonus": {
+          "label": "Stellar Reaction Base DMG Bonus % (Stellar Jubilee)",
+          "default": 0,
+          "min": 0,
+          "max": 100
+        },
+        "stellar_swirl_tier": {
+          "label": "Stellar Swirl tier: 0 = initial (0.75x), 1 = Lv1 (2x), 2 = Lv2 (3x)",
+          "default": 0,
+          "min": 0,
+          "max": 2
+        },
+        "nightSky_stacks": {
+          "label": "Night of the Sky’s Unveiling: Moonsign level (1 = Nascent, 2 = Ascendant)",
+          "default": 0,
+          "min": 0,
+          "max": 2
+        },
+        "silkenMoon_stacks": {
+          "label": "Silken Moon’s Serenade: Moonsign level (1 = Nascent, 2 = Ascendant)",
+          "default": 0,
+          "min": 0,
+          "max": 2
+        },
+        "aubade_stacks": {
+          "label": "Aubade of Morningstar and Moon: 1 = off-field (+20%), 2 = + Ascendant (+40%)",
+          "default": 0,
+          "min": 0,
+          "max": 2
         }
       },
       "conditionals": {
@@ -8495,6 +8633,37 @@
         },
         "echoesBuff": {
           "label": "Echoes of an Offering 4pc (Valley Rite triggered on Normal Attack)",
+          "default": 0
+        },
+        "nightSkyBuff": {
+          "label": "Night of the Sky’s Unveiling 4pc (Moonsign stacks)",
+          "default": 0,
+          "stacks": "nightSky_stacks"
+        },
+        "silkenMoonBuff": {
+          "label": "Silken Moon’s Serenade 4pc (Moonsign stacks)",
+          "default": 0,
+          "stacks": "silkenMoon_stacks"
+        },
+        "aubadeBuff": {
+          "label": "Aubade of Morningstar and Moon 4pc (off-field / Ascendant stacks)",
+          "default": 0,
+          "stacks": "aubade_stacks"
+        },
+        "disenchantmentSet": {
+          "label": "Disenchantment in Deep Shadow 4pc (set equipped)",
+          "default": 0
+        },
+        "disenchantmentBuff": {
+          "label": "Disenchantment 4pc: enemy affected by Superconduct/Stellar-Conduct (+16% CRIT Rate)",
+          "default": 0
+        },
+        "scarletProofBuff": {
+          "label": "Scarlet Proof 4pc (after triggering Stellar Swirl)",
+          "default": 0
+        },
+        "furnaceBuff": {
+          "label": "Heart of the Furnace 4pc (after Stellar Glimmer)",
           "default": 0
         }
       }
