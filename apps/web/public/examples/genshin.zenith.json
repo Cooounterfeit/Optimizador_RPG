@@ -1841,7 +1841,7 @@
         "name": "Aggravate (per proc)",
         "description": "Damage of one Aggravate proc. Catalytic: the EM term uses 5*EM/(EM+1200), not the transformative 2.78*EM/(EM+1400). Does not model internal cooldowns or how many procs a rotation lands.",
         "kind": "nonlinear",
-        "formula": "ctx_level_multiplier * 1.15 * (1 + catalyzeBonus) * (1 + dmgBonus / 100) * enemyResMult"
+        "formula": "ctx_level_multiplier * 1.15 * (1 + catalyzeBonus + if(cond_thunderingFuryBuff, 0.2, 0)) * (1 + dmgBonus / 100) * enemyResMult"
       },
       {
         "id": "reaction_spread",
@@ -1917,6 +1917,16 @@
         "description": "Indirect Stellar Swirl: coefficient by tier (0.75/2/3) x Level Multiplier x bonuses x RES x CRIT.",
         "kind": "nonlinear",
         "formula": "if(ctx_stellar_swirl_tier >= 2, 3, if(ctx_stellar_swirl_tier == 1, 2, 0.75)) * ctx_level_multiplier * (1 + ctx_stellar_base_bonus / 100) * (1 + lsEmBonus + (stellarReactionBonusTotal + if(cond_scarletProofBuff, 40, 0)) / 100) * enemyResMult * critMult"
+      },
+      {
+        "id": "maxIncHeal",
+        "name": "Max Incoming Healing Bonus",
+        "kind": "linear",
+        "monotonic": true,
+        "decimals": 1,
+        "unit": "%",
+        "description": "Incoming Healing Bonus (incHeal_ and Maiden Beloved 4pc).",
+        "formula": "incHealTotal"
       }
     ],
     "baseProfiles": [
