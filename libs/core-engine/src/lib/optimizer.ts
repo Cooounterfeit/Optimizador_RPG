@@ -1083,8 +1083,17 @@ function partitionBySets(req: SolveRequest): SetPartition[] {
    * conjunto de 4 piezas tambien cobra el bono de 2. Sin acumular, una build con
    * 4 piezas se quedaria sin el interruptor del escalon de 2.
    */
+  /**
+   * Solo importan los sets que tienen alguna pieza en el pool: un set ausente
+   * solo podria estar en estado 0 y multiplicar particiones identicas. Con ~40
+   * sets condicionales esto era la diferencia entre ~40 particiones y una.
+   */
+  const setsUsados = new Set(
+    req.items.map((item) => item.setId).filter((id): id is string => Boolean(id)),
+  )
   const ejes: { id: string; pieces: number[]; ctx: Record<string, number>[] }[] = []
   for (const set of sets) {
+    if (!setsUsados.has(set.id)) continue
     const conCtx = set.tiers
       .filter((tier) => Object.keys(tier.context ?? {}).length > 0)
       .sort((a, b) => a.pieces - b.pieces)

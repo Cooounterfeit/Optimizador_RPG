@@ -174,8 +174,10 @@ describe('coste de la particion', () => {
       template: t,
       items: [
         { id: 'i0', slot: 'a', setId: null, name: 'I0', level: 1, stats: { atk: 1 } },
-        { id: 'i1', slot: 'b', setId: null, name: 'I1', level: 1, stats: { atk: 1 } },
-        { id: 'i2', slot: 'c', setId: null, name: 'I2', level: 1, stats: { atk: 1 } },
+        { id: 'i1', slot: 'b', setId: 'p1', name: 'I1', level: 1, stats: { atk: 1 } },
+        { id: 'i2', slot: 'c', setId: 'p1', name: 'I2', level: 1, stats: { atk: 1 } },
+        { id: 'i3', slot: 'a', setId: 'p2', name: 'I3', level: 1, stats: { atk: 1 } },
+        { id: 'i4', slot: 'b', setId: 'p2', name: 'I4', level: 1, stats: { atk: 1 } },
       ],
       profileId: 'hero',
       objectiveId: 'o',
