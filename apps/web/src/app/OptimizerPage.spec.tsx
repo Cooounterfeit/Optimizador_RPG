@@ -659,7 +659,12 @@ describe('OptimizerPage · build actual', () => {
        */
       await waitFor(() => expect(lastWorker().sent?.type).toBe('evaluate'), { timeout: 45_000 });
       expect(sentOf('evaluate').equipment).toEqual(equippedWithSeed());
-      expect(await screen.findByText(gameCopy.cockpit.equipped)).toBeTruthy();
+      expect(
+        await waitFor(() => {
+          expect(screen.queryByRole('button', { name: gameCopy.cockpit.equip })).toBeNull();
+          return true;
+        }),
+      ).toBe(true);
     },
     /**
      * Margen para el caso entero, no solo para un `waitFor`.

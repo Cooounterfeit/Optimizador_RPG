@@ -43,10 +43,21 @@ export function useEquipment(
   const cleanedFor = useRef<{ gameId: string; profileId: string; items: Item[] } | null>(null);
   /** Escrituras del jugador: una lectura que empezo antes no puede pisarlas. */
   const writes = useRef(0);
+  /**
+   * Revision que provoco este mismo guardado. Al notificarla, el efecto de
+   * abajo se ejecutaria y releeria del repositorio; si la escritura todavia no
+   * se refleja (repo mock o almacenamiento lento), esa lectura pisaria el
+   * estado optimista con el equipo anterior. Se consume una vez y no se relee.
+   */
+  const selfRevision = useRef(0);
   /** Si otro sitio guardo equipamiento, esta instancia tambien se relee. */
   const revision = useSyncExternalStore(subscribeEquipment, equipmentRevision);
 
   useEffect(() => {
+    if (selfRevision.current !== 0 && selfRevision.current === revision) {
+      selfRevision.current = 0;
+      return;
+    }
     if (!gameId || !profileId) {
       setState(null);
       cleanedFor.current = null;
@@ -90,6 +101,7 @@ export function useEquipment(
       await getEquipmentRepository().save(gameId, profileId, slots);
       /** Todas las vistas que leen equipamiento se enteran sin recargar. */
       notifyEquipmentChanged();
+      selfRevision.current = equipmentRevision();
     },
     [gameId, profileId],
   );

@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { dirname, resolve } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
@@ -32,8 +32,15 @@ import { rutaDatosDelJuego } from '../optimizer/referencia';
 
 const workspaceRoot = enRepo();
 
-const readJson = (relative: string): unknown =>
-  JSON.parse(readFileSync(resolve(workspaceRoot, relative), 'utf8'));
+const readJson = (relative: string): unknown => {
+  const path = resolve(workspaceRoot, relative);
+  const text = readFileSync(path, 'utf8').trim();
+  /** En checkouts Windows sin modo desarrollador un symlink queda como texto con la ruta destino. */
+  if (!text.startsWith('{') && !text.startsWith('[')) {
+    return JSON.parse(readFileSync(resolve(dirname(path), text), 'utf8'));
+  }
+  return JSON.parse(text);
+};
 
 /**
  * La copia autocontenida que mantiene el motor como referencia: la publicada
