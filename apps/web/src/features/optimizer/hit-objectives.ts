@@ -83,6 +83,8 @@ const formulaDeGolpe = (
   conBono?: readonly string[],
   /** Stats que la plantilla declara: el bono no nombra las que no existen. */
   stats?: ReadonlySet<string>,
+  /** Derivado de critico propio de esta habilidad (`critMult_<ability>`), si existe. */
+  critVar: string = 'critMult',
 ): string => {
   /**
    * LA BASE PUEDE TENER VARIOS SUMANDOS.
@@ -108,7 +110,47 @@ const formulaDeGolpe = (
   const bonoDeDano = bonos.length
     ? `(${dmgBonusFormula(v.element, v.ability, conBono, stats)}) + ${bonos.join(' + ')}`
     : dmgBonusFormula(v.element, v.ability, conBono, stats)
-  return `${conPlanos} * critMult * (1 + (${bonoDeDano})/100) * enemyDefMult * enemyResMult`
+  return `${conPlanos} * ${critVar} * (1 + (${bonoDeDano})/100) * enemyDefMult * enemyResMult`;
+};
+
+/**
+ * Formula del dano DIRECTO Lunar/Stellar Glimmer:
+ *   (coef * %Ability * Stat * (1 + Reaction Base DMG Bonus)
+ *    * (1 + EM Bonus + Reaction Bonus)) * RES * CRIT
+ * No multiplica por DEF ni por DMG% regular. El coeficiente y los bonus
+ * dependen del tipo de reaccion; los nombres de las variables son los que
+ * declara la plantilla de Genshin.
+ */
+const formulaDeGolpeDirecto = (v: TalentVar, kind: string, critVar: string): string => {
+  const base = v.terms?.length
+    ? `(${v.terms.map((t) => `${statDeEscalado(t.stat)} * ctx_${idDeParam(v, t.param)}`).join(' + ')})`
+    : `${statDeEscalado(v.scaling)} * ctx_${v.id}`;
+  const spec: Record<string, { coef: string; base: string; bonus: string }> = {
+    lunar_charged: {
+      coef: '3',
+      base: 'ctx_lunar_base_bonus',
+      bonus: '(lunarReactionBonusTotal + if(cond_thunderingFuryBuff, 20, 0))',
+    },
+    lunar_bloom: {
+      coef: '1',
+      base: 'ctx_lunar_base_bonus',
+      bonus: '(lunarReactionBonusTotal + if(cond_paradiseBuff, 10 + 2.5 * ctx_paradise_stacks, 0))',
+    },
+    lunar_crystallize: { coef: '1.6', base: 'ctx_lunar_base_bonus', bonus: 'lunarReactionBonusTotal' },
+    stellar_swirl: {
+      coef: '1',
+      base: 'ctx_stellar_base_bonus',
+      bonus: '(stellarReactionBonusTotal + if(cond_scarletProofBuff, 40, 0))',
+    },
+    stellar_conduct: {
+      coef: 'if(ctx_stellar_conduct_hits <= 0, 1, min(2, 1.4 + 0.05 * min(12, ctx_stellar_conduct_hits)))',
+      base: 'ctx_stellar_base_bonus',
+      bonus: '(stellarReactionBonusTotal + if(cond_disenchantmentSet, 40, 0) + if(cond_thunderingFuryBuff, 20, 0))',
+    },
+  };
+  const cfg = spec[kind];
+  if (!cfg) return formulaDeGolpe(v, [], [], undefined, undefined, critVar);
+  return `((${cfg.coef} * (${base}) * (1 + ${cfg.base} / 100) * (1 + lsEmBonus + ${cfg.bonus} / 100)) * enemyResMult * ${critVar})`;
 };
 
 /**
@@ -284,6 +326,10 @@ export function hitObjectivesOf(
    * el comportamiento de siempre.
    */
   stats?: ReadonlySet<string>,
+  /** Derivados `critMult_<ability>` declarados por la plantilla para criticos por golpe. */
+  critByAbility?: Readonly<Record<string, string>>,
+  /** Reglas de golpes directos especiales (Lunar/Stellar) declaradas por la plantilla. */
+  hitKinds?: readonly { kind: string; patterns: readonly string[] }[],
 ): ObjectiveDef[] {
   if (!variables?.length || !profileId) return [];
 
@@ -318,6 +364,17 @@ export function hitObjectivesOf(
     /** Un efecto sin `abilities` aplica a todos los golpes. */
     const aplicables = planos.filter((p) => !p.abilities?.length || aplicaA(p.abilities, v));
     const bonosAplicables = bonos.filter((b) => !b.abilities?.length || aplicaA(b.abilities, v));
+    const critVar = critByAbility?.[v.ability] ?? 'critMult';
+    /**
+     * El texto del golpe decide si es dano directo Lunar/Stellar. Se excluyen
+     * parametros que no son golpes aunque contengan "DMG" (Increase/Bonus/Duration).
+     */
+    const kind =
+      /increase|bonus|duration/i.test(v.hit)
+        ? undefined
+        : hitKinds?.find((rule) =>
+            rule.patterns.some((pattern) => v.hit.toLowerCase().includes(pattern.toLowerCase())),
+          )?.kind;
     return {
       id: idDeObjetivoDeGolpe(v),
       name: nombreDeGolpe(v),
@@ -330,13 +387,16 @@ export function hitObjectivesOf(
        */
       monotonic: true,
       decimals: 0,
-      formula: formulaDeGolpe(
-        v,
-        aplicables.map((p) => p.formula),
-        bonosAplicables.map((b) => b.formula),
-        abilitiesWithBonus,
-        stats,
-      ),
+      formula: kind
+        ? formulaDeGolpeDirecto(v, kind, critVar)
+        : formulaDeGolpe(
+            v,
+            aplicables.map((p) => p.formula),
+            bonosAplicables.map((b) => b.formula),
+            abilitiesWithBonus,
+            stats,
+            critVar,
+          ),
       scope: { profiles: [profileId] },
     };
   });
@@ -371,7 +431,16 @@ export function withHitObjectives(
    * donde viven las pasivas y constelaciones. Se filtran por `requires`: una A4 solo
    * cuenta si el perfil tiene la ascension que la desbloquea.
    */
-  const planos = planosDePerfil(template, profileId);
+  const planosDePersonaje = planosDePerfil(template, profileId);
+  /**
+   * Dano plano declarado por la PLANTILLA por habilidad: un derivado con el nombre
+   * convencional `flatBonus_<ability>` (p. ej. Song of Days Past 4pc) se suma al
+   * parentesis del golpe de esa habilidad, igual que los planos de `declaradas`.
+   */
+  const planosDePlantilla = (template.derived ?? [])
+    .filter((d) => d.id.startsWith('flatBonus_'))
+    .map((d) => ({ formula: d.id, abilities: [d.id.slice('flatBonus_'.length)] }));
+  const planos = [...planosDePersonaje, ...planosDePlantilla];
   const bonos = bonosDePerfil(template, profileId);
   /** Las habilidades con bono propio las declara la plantilla; sin ella, las de siempre. */
   const conBono = template.talentVars?.abilitiesWithBonus;
@@ -380,7 +449,20 @@ export function withHitObjectives(
    * ninguna que no exista: `allDmg_` en un juego sin ese stat es una formula rota.
    */
   const stats = new Set((template.stats ?? []).map((s) => s.id));
-  const generados = hitObjectivesOf(variables, profileId, planos, bonos, conBono, stats);
+  const critPorHabilidad: Record<string, string> = {};
+  for (const d of template.derived ?? []) {
+    if (d.id.startsWith('critMult_')) critPorHabilidad[d.id.slice('critMult_'.length)] = d.id;
+  }
+  const generados = hitObjectivesOf(
+    variables,
+    profileId,
+    planos,
+    bonos,
+    conBono,
+    stats,
+    critPorHabilidad,
+    template.talentVars?.hitKinds,
+  );
   if (generados.length === 0) return template;
 
   /** Si ya estan puestos (mismo personaje), no se duplican al re-renderizar. */

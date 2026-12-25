@@ -3,8 +3,37 @@
 Foto del trabajo en curso. Se actualiza al cerrar cada bloque, no al final de cada sesion.
 Si algo de aqui contradice al codigo, manda el codigo: este archivo es una ayuda, no una fuente.
 
-Ultima actualizacion: 2026-12-09 (sesiones en paralelo por dominio).
-Ultimo bloque cerrado: **objetivos de stat y constelaciones**. Ver abajo.
+Ultima actualizacion: 2026-12-19 (rama `fix/arma-fijada`, PR #59).
+Ultimo bloque cerrado: **sets Crimson Witch / Pale Flame / Emblem y paridad de inventario/optimizador** (ver abajo).
+
+## 2026-12-19 · Sets con condicionales reales (Crimson Witch, Pale Flame, Emblem)
+
+**Hecho en la plantilla (`apps/web/public/examples/genshin.zenith.json`)** — valida con `validateTemplate` (0 errores):
+
+- **Crimson Witch 4pc**: condicional `crimsonWitchBuff` con `crimsonWitch_stacks` (0-3): +7.5 % Pyro por stack (max 22.5), +15 % Vaporize/Melt (`reactionBonus`) y +40 % Overloaded/Burning/Burgeon. El 4pc ya no da +22.5 % fijo.
+- **Pale Flame 4pc**: condicional `paleFlameBuff` con `paleFlame_stacks` (0-2): +9 % ATK por stack (hasta +18 %) y +25 % Physical extra con 2 stacks (total 50 % con el 2pc). El 4pc ya no da +18 ATK / +25 % Physical fijos.
+- **Emblem 4pc**: condicional `emblemBuff`; `dmgBonusBurst` suma `min(75, erEff * 0.25)`. El 4pc ya no da +25 % `allDmg_` fijo.
+- `ded2aa5`: sets Crimson Witch / Pale Flame / Emblem con condicionales y stacks reales (valida `validateTemplate`).
+- **Sets de soporte**: Noblesse 4pc (`noblesseBuff`, +20 % ATK al equipo en `totalAtk` y `grantedAtkPct`), Instructor 4pc (`instructorBuff`, +120 EM en `emTotal` y nuevo objetivo `grantedEm`), Archaic Petra 4pc (`archaicBuff`, +35 % DMG elemental en las 6 fórmulas `dmgBonus*` y nuevo objetivo `grantedDmgPct`). 24 objetivos en total; `validateTemplate` 0 errores.
+
+- **Stats defensivas y cura**: `incHeal_`, `shield_`, `res_pyro..res_physical` (+ `heal_` ya existia) en `stats` y `constrainableStats`; derivados `healTotal = heal_` y `resTotal = suma de res_*`; nuevos objetivos `maxHeal` y `maxRes`. 36 stats · 18 constrainables · 25 derivados · 26 objetivos; `validateTemplate` 0 errores.
+
+- **4pc modelados en lote** (fuente de textos: `Zenith_Optimizer_Datasets/genshin/artifacts.json`, ambr): Vermillion Hereafter (stacks 0-4), Husk of Opulent Dreams (0-4), Nymph's Dream (0-3), Golden Troupe (+25 % Skill + 25 % off-field), Thundersoother (+35 %), Lavawalker (+35 %), Shimenawa (Normal/Charged/Plunge +50 %), Desert Pavilion (+40 %), Nighttime Whispers (Geo 20/50 %), Obsidian Codex (CRIT +40 %), Fragment of Harmonic Whimsy (0-3), Unfinished Reverie (0-5), Bloodstained Chivalry (+50 % Charged), Long Night's Oath (Plunge 0-5), Thundering Fury (4 reacciones +40 %), Flower of Paradise Lost (Bloom/Hyperbloom/Burgeon 40+25 % × stack), Scroll of the Hero of Cinder City (12/40 % elemental), Gladiator's Finale (+35 % Normal), Wanderer's Troupe (+35 % Charged), A Day Carved From Rising Winds (ATK 25 % / CRIT 20 %), Celestial Gift (20/40 % elemental), Brave Heart (+30 %). `grantedDmgPct` suma Scroll y Celestial. 2pc de RES: Lavawalker/Thundersoother (+40 %), Tiny Miracle (+20 % a los 7), Retracing Bolide (`shield_` 35).
+- **Segundo lote 4pc**: Vourukasha's Glow (`vourukashaBuff` + stacks 0-5, Skill/Burst 10 + 8 %/stack), Gilded Dreams (`gildedBuff` + contadores `gildedSame`/`gildedDiff` 0-3: ATK +14 %/same, EM +50/diff), Maiden Beloved (`maidenBuff`, derivado `incHealTotal = incHeal_ + 20`), Finale of the Deep Galleries (`finaleBuff`, estados 1 Normal / 2 Burst / 3 ambos +60 %), Viridescent Venerer (`vvBuff`: Swirl +60 % en `reaction_swirl`; el RES shred se modela con el contexto `char_res_shred`). 44 condicionales.
+- **Cierre de artefactos**: Tiny Miracle 4pc (`tinyMiracleBuff`: +30 RES en `resTotal`), Defender's Will 4pc (`defenderBuff` + `defender_stacks` 0-4: +30 RES/elemento distinto), Ocean-Hued Clam 4pc (`clamBuff`, `clamHealing` 0-30000, derivado y objetivo `clamDamage` = 90 % de la curación, añadido a `ui.reports`). Deepwood Memories 4pc (`deepwoodBuff`: shred Dendro 30 % en `enemyResMult` solo con `base_sel_dendro`). Sets de utilidad (Gambler, The Exile, Scholar, Adventurer, Lucky Dog, Traveling Doctor) con 4pc declarado y etiqueta "sin efecto en daño/stats". **Cobertura 50/63 sets con 4pc (79 %)**; `sets-cobertura.spec` exige ≤ 33 % sin modelar y está en verde; `docs/sets-no-modelados.md` con los 13 restantes. 48 condicionales · 27 objetivos.
+- **Song of Days Past 4pc**: `songBuff` + `songHealing` (0-15000); derivados `flatBonus_normal/charged/plunge/skill/burst` = `if(cond_songBuff, min(15000, ctx_songHealing) * 0.08, 0)`; `hit-objectives.ts` suma los `flatBonus_<ability>` de la plantilla al paréntesis del golpe (convención genérica, sin tocar core-engine). **Cobertura 51/63 (81 %)**, 12 restantes.
+- **Echoes of an Offering y Resolution of Sojourner**: `talentVars.hitAbilities` (patrones Charged Attack/Aimed Shot -> `charged`, Plunging Attack -> `plunge`) en `shared-types` + `talent-vars.ts`; `echoesBuff` suma `0.7 * totalAtk` en `flatBonus_normal`; `sojournerBuff` + derivado `critMult_charged` (+30 CRIT Rate solo Charged) elegido por golpe en `hit-objectives.ts`. **Cobertura 53/63 (84 %)**, 10 restantes.
+- **Reacciones Lunar/Stellar y sus 6 sets**: datos en `Zenith_Optimizer_Datasets/genshin/reactions.json` (Fandom rev. 2225085, CC BY-SA; contrastado con KQM). Plantilla: `lsEmBonus = 6*EM/(EM+2000)`, `lunarReactionBonusTotal`, `stellarReactionBonusTotal`, contextos `lunar/stellar_base_bonus`, `*_reaction_bonus`, `stellar_swirl_tier`; objetivos `reaction_lunar_charged`, `reaction_lunar_crystallize`, `reaction_stellar_swirl`; 6 sets con 4pc y condicionales (`nightSkyBuff`, `silkenMoonBuff`, `aubadeBuff`, `disenchantmentSet/Buff`, `scarletProofBuff`, `furnaceBuff`). **Cobertura 59/63 (94 %)**; quedan 4 Prayers sin 4pc en el dataset. Aproximación: reacción indirecta de un solo portador (sin reparto de equipo ni daño directo genérico).
+- **Rendimiento de particiones**: `partitionBySets` (core-engine) solo enumera sets con piezas en `req.items`; con ~40 sets condicionales esto baja de ~40 particiones a las realmente alcanzables. Spec de contrato ajustada con fixture de sets presentes. Core-engine 499 tests verdes; paridad 29/29 (con 2 errores de infra de Vitest `onTaskUpdate`, sin asserts fallidos); sets-condicionales + hit-objectives 40/40.
+- **Daño directo Lunar/Stellar**: `talentVars.hitKinds` (patrones de nombre de golpe) + `formulaDeGolpeDirecto` en `hit-objectives.ts` (coeficiente por reacción, Reaction Base Bonus, EM+Reaction Bonus, RES y CRIT; sin DEF ni DMG% regular). `context.values.stellar_conduct_hits` (0-12). Bonos de TF/Paradise/Disenchantment/Scarlet aplicados en directos. `stellarReactionBonusTotal` ya no incluye Disenchantment (solo Stellar-Conduct). `validateTemplate` 0 errores; hit-objectives 32 verdes.
+- **Bloqueados / no modelados (4, ver docs/sets-no-modelados.md)**:
+  - Prayers ×4 (pieza única, sin 4pc en el dataset).
+
+**Sigue pendiente (abierto de los planes `optimizador-completar-paridad` y `paridad-por-dominio-paralelo`)**:
+
+- Publicar la plantilla actualizada en Storage/Supabase y subir su version (local solo funciona tras limpiar cache de IndexedDB). **No subir version hasta que el usuario lo pida.**
+- 252 constelaciones candidatas sin revisar; Neuvillette C2 bloqueado por contrato (`abilities` en efectos `stat`).
+- Rendimiento: `evaluar()` hace un `solve` por objetivo; falta layout unico multi-objetivo.
 
 ## 2026-12-09 · Sesiones en paralelo: mapa y avance de objetivos/constelaciones
 

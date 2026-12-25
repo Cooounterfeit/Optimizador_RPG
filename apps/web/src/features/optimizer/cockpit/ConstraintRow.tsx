@@ -112,7 +112,7 @@ export function ConstraintRow({
     <div
       data-no-toggle
       data-constraint-row
-      className="grid h-7 w-auto shrink-0 grid-cols-[auto_32px_40px_auto_14px] items-center gap-1.5 rounded-[2px] border border-line bg-background px-2"
+      className="grid h-7 w-auto shrink-0 grid-cols-[auto_32px_40px_auto_14px_14px] items-center gap-1.5 rounded-[2px] border border-line bg-background px-2"
     >
       <span className="relative flex min-w-0 items-center">
         <select
@@ -173,6 +173,25 @@ export function ConstraintRow({
       />
 
       <span className="font-mono text-[10.5px] text-muted-foreground">{unit}</span>
+
+      {/* Anclada: sobrevive al aplicar un preset. */}
+      <button
+        type="button"
+        aria-label={
+          constraint.pinned ? gameCopy.cockpit.unpinConstraint : gameCopy.cockpit.pinConstraint
+        }
+        aria-pressed={Boolean(constraint.pinned)}
+        disabled={disabled}
+        onClick={() => onChange({ pinned: !constraint.pinned })}
+        className={cn(
+          'grid place-items-center text-[11px] leading-none transition-colors',
+          constraint.pinned
+            ? 'text-[oklch(0.85_0.16_85)]'
+            : 'text-muted-foreground hover:text-foreground',
+        )}
+      >
+        <span aria-hidden="true">⚓</span>
+      </button>
 
       <button
         type="button"

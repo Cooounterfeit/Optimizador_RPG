@@ -12,6 +12,8 @@ import { useDataset } from '../datasets/useDataset';
 import { inventoryRules } from '@zenith/inventory';
 import { CharacterPickerDialog } from '../game/CharacterPicker';
 import { itemFitsProfile } from '../game/equipped-from-good';
+import { ownerNamesOf } from '../game/item-owners';
+import { useAllEquipment } from '../game/useAllEquipment';
 import { useEquipment } from '../game/useEquipment';
 import { useProfileBase } from '../game/useProfileBase';
 import { LevelHistoryPanel } from '../optimizer/LevelHistoryPanel';
@@ -48,6 +50,19 @@ export function CharacterSheetPage() {
   const [pickerOpen, setPickerOpen] = useState(false);
   const [tab, setTab] = useState<SheetSection>('equipment');
   const [saveError, setSaveError] = useState<string | null>(null);
+
+  /**
+   * Quien lleva cada pieza de TODO el equipamiento, con nombre.
+   *
+   * Se lee aqui y no en el selector de ranura: el mapa es uno para la pagina y
+   * se reutiliza cada vez que se abre un dialogo. Dentro del dialogo se volvia
+   * a consultar en cada apertura y los avisos de "equipada por" llegaban tarde.
+   */
+  const allEquipment = useAllEquipment(template?.gameId, template);
+  const ownerNames = useMemo(
+    () => ownerNamesOf(allEquipment.builds, template),
+    [allEquipment.builds, template],
+  );
 
   const { evaluation, evaluationError, evaluating, evaluate } = useOptimizer();
 
@@ -280,6 +295,7 @@ export function CharacterSheetPage() {
                 slot={openSlotDef}
                 items={picked}
                 equipment={equipment}
+                owners={ownerNames}
                 onPick={(itemId) => pick(openSlotDef.id, itemId)}
                 onClose={() => setOpenSlot(null)}
               />

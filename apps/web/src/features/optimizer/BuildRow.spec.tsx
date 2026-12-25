@@ -85,7 +85,7 @@ describe('BuildRow', () => {
     renderRow({ open: true });
 
     expect(screen.getByText('Ashen Pike')).toBeTruthy();
-    expect(screen.getByText('ATK')).toBeTruthy();
+    expect(screen.getAllByText('ATK').length).toBeGreaterThan(0);
     expect(screen.getAllByText('100').length).toBeGreaterThan(0);
     expect(screen.getByText('✓')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Equip' })).toBeTruthy();

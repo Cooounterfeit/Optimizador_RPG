@@ -74,6 +74,10 @@ export const sheetCopy = {
     clear: 'Leave empty',
     close: 'Close',
     equippedElsewhere: 'Equipped in another slot',
+    /** Pieza que lleva otro personaje: se avisa antes de quitarsela. */
+    takenBy: (name: string) => `is equipped by ${name}. Taking it changes their build.`,
+    takeIt: 'Take it anyway',
+    cancel: 'Cancel',
   },
 } as const
 

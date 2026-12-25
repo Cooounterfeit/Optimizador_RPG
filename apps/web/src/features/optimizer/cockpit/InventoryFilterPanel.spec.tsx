@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import type { GameTemplate, Item } from '@zenith/shared-types';
@@ -86,36 +86,44 @@ describe('mainStatsOf', () => {
 });
 
 describe('InventoryFilterPanel · principal fijado', () => {
-  it('ofrece un selector por ranura con principales distintos', () => {
+  it('ofrece chips por ranura con principales distintos', () => {
     montar();
-    expect(screen.getByLabelText('Crown main stat')).toBeTruthy();
-    // La copa solo tiene UN principal: un desplegable de una opcion no aporta.
-    expect(screen.queryByLabelText('Cup main stat')).toBeNull();
+    expect(screen.getByRole('group', { name: 'Crown main stat' })).toBeTruthy();
+    // La copa solo tiene UN principal: un grupo de una opcion no aporta.
+    expect(screen.queryByRole('group', { name: 'Cup main stat' })).toBeNull();
   });
 
-  it('fijar un principal avisa con la ranura y el stat', () => {
+  it('fijar una principal avisa con la ranura y el stat', () => {
     const { onMainStatPin } = montar();
-    fireEvent.change(screen.getByLabelText('Crown main stat'), {
-      target: { value: 'critRate' },
-    });
+    const crown = within(screen.getByRole('group', { name: 'Crown main stat' }));
+    fireEvent.click(crown.getByRole('button', { name: 'Crit Rate' }));
     expect(onMainStatPin).toHaveBeenCalledWith({ crown: 'critRate' });
   });
 
-  it('volver a "Any" BORRA la clave, no la deja vacia', () => {
+  it('desmarcar la unica principal BORRA la clave, no la deja vacia', () => {
     const { onMainStatPin } = montar({ mainStatPin: { crown: 'critRate', cup: 'critDMG' } });
-    fireEvent.change(screen.getByLabelText('Crown main stat'), { target: { value: '' } });
+    const crown = within(screen.getByRole('group', { name: 'Crown main stat' }));
+    fireEvent.click(crown.getByRole('button', { name: 'Crit Rate' }));
 
-    // `cup` se conserva; `crown` desaparece. Dejar `crown: ''` haria que el motor
-    // buscara un principal llamado cadena vacia y no encontrara nada.
     expect(onMainStatPin).toHaveBeenCalledWith({ cup: 'critDMG' });
+  });
+
+  it('marcar una segunda principal guarda la lista', () => {
+    const { onMainStatPin } = montar({ mainStatPin: { crown: 'critRate' } });
+    const crown = within(screen.getByRole('group', { name: 'Crown main stat' }));
+    fireEvent.click(crown.getByRole('button', { name: 'ATK' }));
+    expect(onMainStatPin).toHaveBeenCalledWith({ crown: ['critRate', 'atk'] });
   });
 
   it('con la busqueda en marcha no se puede cambiar', () => {
     montar({ disabled: true });
-    expect((screen.getByLabelText('Crown main stat') as HTMLSelectElement).disabled).toBe(true);
+    const crown = within(screen.getByRole('group', { name: 'Crown main stat' }));
+    expect(
+      (crown.getByRole('button', { name: 'Crit Rate' }) as HTMLButtonElement).disabled,
+    ).toBe(true);
   });
 
-  it('el desplegable de filtros de inventario sigue estando', () => {
+  it('el bloque de filtros de inventario sigue estando', () => {
     montar();
     expect(screen.getByText(gameCopy.cockpit.pool.title)).toBeTruthy();
     expect(screen.getByText(gameCopy.cockpit.pool.pinMain)).toBeTruthy();

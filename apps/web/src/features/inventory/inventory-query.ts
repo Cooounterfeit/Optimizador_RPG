@@ -30,8 +30,16 @@ export interface InventoryQuery {
   rarities: readonly number[];
   minLevel: number | null;
   maxLevel: number | null;
+  /** Roll value minimo (0-100). `null` = no filtrar. */
+  minRollValue: number | null;
   /** Stats principales permitidos. Vacio = todos. */
   mainStats: readonly string[];
+  /**
+   * Subestadisticas que debe tener la pieza (todas las marcadas). Vacio = no
+   * filtrar. Se ignora la principal: una pieza con HP% de principal no cuenta
+   * como "tiene HP% de sub".
+   */
+  substats?: readonly string[];
   sort: SortKey;
   ascending: boolean;
 }
@@ -43,6 +51,7 @@ export const EMPTY_QUERY: InventoryQuery = {
   rarities: [],
   minLevel: null,
   maxLevel: null,
+  minRollValue: null,
   mainStats: [],
   sort: 'name',
   ascending: true,
@@ -77,9 +86,25 @@ export function matchesQuery(
   if (query.minLevel !== null && nivelDe(item) < query.minLevel) return false;
   if (query.maxLevel !== null && nivelDe(item) > query.maxLevel) return false;
 
+  /**
+   * RV minimo. Una pieza sin datos de tirada no pasa el filtro: no se puede
+   * demostrar que llegue, y mostrarla haria dudar de por que esta ahi.
+   */
+  if (query.minRollValue !== null) {
+    const rv = rollValuePct(item);
+    if (rv === null || rv < query.minRollValue) return false;
+  }
+
   if (query.mainStats.length) {
     const principal = item.mainStatKey;
     if (!principal || !query.mainStats.includes(principal)) return false;
+  }
+
+  const subs = query.substats ?? [];
+  if (subs.length) {
+    for (const statId of subs) {
+      if (statId === item.mainStatKey || !(statId in item.stats)) return false;
+    }
   }
 
   const needle = query.text.trim().toLocaleLowerCase();

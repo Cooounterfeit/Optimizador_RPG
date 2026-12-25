@@ -64,9 +64,38 @@ export const SlotDefSchema = z.object({
    * sin una pieza para caber en el limite de carga es una build legitima.
    */
   optional: z.boolean().optional(),
+  /**
+   * Slot de inventario que admite esta ranura cuando su id no coincide con el de
+   * las piezas: las ranuras generadas de un `slotGroup` (`accessory_1`...) se
+   * declaran con `accepts: 'accessory'` para que las piezas de accesorio caigan
+   * en cualquiera de ellas.
+   */
+  accepts: z.string().optional(),
 });
 
 export type SlotDef = z.infer<typeof SlotDefSchema>;
+
+/**
+ * Un grupo de ranuras repetibles cuyo numero sale del contexto: los accesorios
+ * de Terraria, que son 5 en Classic, 6 en Expert y 7 en Master.
+ *
+ * La plantilla declara cuantas puede haber como maximo y QUE valor de contexto
+ * manda; la UI y el motor expanden el grupo a ranuras reales (`accessory_1`,
+ * `accessory_2`...) antes de buscar, asi no se ofrecen combinaciones que esa
+ * dificultad no permite.
+ */
+export const SlotGroupSchema = z.object({
+  id: z.string().min(1),
+  label: z.string().min(1),
+  /** Slot de inventario de las piezas que van en estas ranuras (p. ej. accessory). */
+  slot: z.string().min(1),
+  /** Id del valor de contexto que dice cuantas ranuras hay (se redondea). */
+  countFrom: z.string().min(1),
+  max: z.number().int().min(1),
+  optional: z.boolean().optional(),
+});
+
+export type SlotGroupDef = z.infer<typeof SlotGroupSchema>;
 
 /**
  * Un escalon de bono de conjunto: N piezas otorgan estos efectos.
@@ -275,6 +304,31 @@ export const TalentVarsSchema = z.object({
    * que de verdad tienen bono.
    */
   abilitiesWithBonus: z.array(z.string().min(1)).optional(),
+  /**
+   * Clasificacion fina de golpes dentro de una habilidad, por patron del nombre del
+   * golpe (p. ej. los cargados y descendentes cuelgan de `normal` en el dataset).
+   * Cambia la `ability` del golpe para bonos `dmg_<ability>_` y criticos por golpe.
+   */
+  hitAbilities: z
+    .array(
+      z.object({
+        ability: z.string().min(1),
+        patterns: z.array(z.string().min(1)).min(1),
+      }),
+    )
+    .optional(),
+  /**
+   * Golpes de dano directo especial (Lunar/Stellar). El patron se compara con el
+   * nombre del golpe; la app emitira la formula directa en vez de la normal.
+   */
+  hitKinds: z
+    .array(
+      z.object({
+        kind: z.string().min(1),
+        patterns: z.array(z.string().min(1)).min(1),
+      }),
+    )
+    .optional(),
   /**
    * Clave del elemento de los golpes que NO son elementales.
    *
@@ -758,14 +812,69 @@ export const DamageCalculatorSchema = z
 
 export type DamageCalculator = z.infer<typeof DamageCalculatorSchema>;
 
+/** Vistas de layout que la interfaz sabe dibujar. La plantilla decide cuales ofrece. */
+export const UiLayoutSchema = z.object({
+  /** La que se usa si el jugador no ha elegido otra. */
+  default: z.enum(['cards', 'compact', 'grid']).optional(),
+  /** Si viene, la interfaz solo ofrece estas. */
+  allowed: z.array(z.enum(['cards', 'compact', 'grid'])).optional(),
+});
+
+/**
+ * Una vista de ataque o de reaccion: lo que en Genshin son las pestanas
+ * "Non-CRIT / Avg / CRIT x No reactions / Vaporize".
+ *
+ * No lleva formulas: solo QUE valores de contexto fija al elegirla. Asi la UI
+ * no sabe de criticos ni de reacciones; lee esto y ajusta el contexto.
+ */
+export const UiViewSchema = z.object({
+  id: z.string().min(1),
+  label: z.string().min(1),
+  /** Grupo visual al que pertenece (p. ej. "crit", "reaction"). */
+  group: z.string().min(1).optional(),
+  context: z.record(z.string(), z.number()).optional(),
+});
+
+/** Un bloque de desglose: una lista de objetivos derivados que se ensena junta. */
+export const UiReportSchema = z.object({
+  id: z.string().min(1),
+  label: z.string().min(1),
+  objectives: z.array(z.string()).default([]),
+});
+
+/** Un par de ejes para la grafica del podio. */
+export const UiPlotSchema = z.object({
+  id: z.string().min(1),
+  label: z.string().min(1),
+  x: z.string().min(1),
+  y: z.string().min(1),
+});
+
+/**
+ * Presentacion declarada por la plantilla. Todo opcional: una plantilla sin
+ * `ui` se dibuja con los valores por defecto de la interfaz.
+ */
+export const UiSchema = z.object({
+  layout: UiLayoutSchema.optional(),
+  views: z.array(UiViewSchema).optional(),
+  reports: z.array(UiReportSchema).optional(),
+  plots: z.array(UiPlotSchema).optional(),
+});
+
+export type UiDef = z.infer<typeof UiSchema>;
+
 /** Plantilla completa de un juego. Es el unico input especifico del juego. */
 export const GameTemplateSchema = z.object({
+  /** Presentacion: vistas, desglose, grafica y layout. Opcional. */
+  ui: UiSchema.optional(),
   schemaVersion: z.literal('0.1'),
   gameId: z.string(),
   name: z.string(),
   description: z.string(),
   stats: z.array(StatDefSchema),
   slots: z.array(SlotDefSchema),
+  /** Ranuras repetibles que dependen del contexto (accesorios por dificultad). */
+  slotGroups: z.array(SlotGroupSchema).optional(),
   sets: z.array(SetDefSchema),
   derived: z.array(DerivedDefSchema),
   objectives: z.array(ObjectiveDefSchema),

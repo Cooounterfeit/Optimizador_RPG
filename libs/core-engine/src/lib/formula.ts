@@ -116,8 +116,25 @@ function tokenize(src: string): Token[] {
   return out
 }
 
+/**
+ * Cache de arboles por texto de formula. Los arboles no se mutan: solo los lee
+ * `compileNode`/`compileNodeInterval`. Se ahorra re-tokenizar y re-parsear las
+ * mismas formulas cada vez que se construye un layout (cada solve, cada objetivo
+ * de `evaluar`, cada reevaluacion de vista).
+ */
+const parseCache = new Map<string, FormulaNode>()
+
 /** Analiza una expresion y devuelve su arbol. Lanza FormulaError si no es valida. */
 export function parseFormula(expr: string): FormulaNode {
+  const cached = parseCache.get(expr)
+  if (cached) return cached
+  const tree = parseFormulaUncached(expr)
+  if (parseCache.size >= 4000) parseCache.clear()
+  parseCache.set(expr, tree)
+  return tree
+}
+
+function parseFormulaUncached(expr: string): FormulaNode {
   const tokens = tokenize(expr)
   let pos = 0
 

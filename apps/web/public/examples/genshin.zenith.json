@@ -55,7 +55,7 @@
         "id": "critRate_",
         "name": "CRIT Rate",
         "unit": "percent",
-        "displayAs": "critRateEff"
+        "displayAs": "critRateTotal"
       },
       {
         "id": "critDMG_",
@@ -143,6 +143,56 @@
         "id": "dmg_burst_",
         "name": "Elemental Burst DMG Bonus",
         "unit": "percent"
+      },
+      {
+        "id": "incHeal_",
+        "name": "Incoming Healing Bonus",
+        "unit": "percent"
+      },
+      {
+        "id": "shield_",
+        "name": "Shield Strength",
+        "unit": "percent"
+      },
+      {
+        "id": "res_pyro",
+        "name": "Pyro RES",
+        "unit": "percent"
+      },
+      {
+        "id": "res_hydro",
+        "name": "Hydro RES",
+        "unit": "percent"
+      },
+      {
+        "id": "res_electro",
+        "name": "Electro RES",
+        "unit": "percent"
+      },
+      {
+        "id": "res_cryo",
+        "name": "Cryo RES",
+        "unit": "percent"
+      },
+      {
+        "id": "res_anemo",
+        "name": "Anemo RES",
+        "unit": "percent"
+      },
+      {
+        "id": "res_geo",
+        "name": "Geo RES",
+        "unit": "percent"
+      },
+      {
+        "id": "res_dendro",
+        "name": "Dendro RES",
+        "unit": "percent"
+      },
+      {
+        "id": "res_physical",
+        "name": "Physical RES",
+        "unit": "percent"
       }
     ],
     "slots": [
@@ -182,6 +232,14 @@
             "effects": {
               "atk_": 18
             }
+          },
+          {
+            "pieces": 4,
+            "label": "4-Piece (+35% Normal Attack DMG with Sword/Claymore/Polearm)",
+            "effects": {},
+            "context": {
+              "gladiatorBuff": 1
+            }
           }
         ]
       },
@@ -194,6 +252,14 @@
             "label": "2-Piece",
             "effects": {
               "eleMas": 80
+            }
+          },
+          {
+            "pieces": 4,
+            "label": "4-Piece (+35% Charged Attack DMG with Bow/Catalyst)",
+            "effects": {},
+            "context": {
+              "wandererBuff": 1
             }
           }
         ]
@@ -208,6 +274,14 @@
             "effects": {
               "dmg_burst_": 20
             }
+          },
+          {
+            "pieces": 4,
+            "label": "4-Piece (party ATK +20% after Elemental Burst)",
+            "effects": {},
+            "context": {
+              "noblesseBuff": 1
+            }
           }
         ]
       },
@@ -220,6 +294,14 @@
             "label": "2-Piece",
             "effects": {
               "physical_dmg_": 25
+            }
+          },
+          {
+            "pieces": 4,
+            "label": "4-Piece (Charged Attack DMG +50%)",
+            "effects": {},
+            "context": {
+              "bloodstainedBuff": 1
             }
           }
         ]
@@ -234,6 +316,14 @@
             "effects": {
               "heal_": 15
             }
+          },
+          {
+            "pieces": 4,
+            "label": "4-Piece (party incoming healing +20%)",
+            "effects": {},
+            "context": {
+              "maidenBuff": 1
+            }
           }
         ]
       },
@@ -246,6 +336,14 @@
             "label": "2-Piece",
             "effects": {
               "anemo_dmg_": 15
+            }
+          },
+          {
+            "pieces": 4,
+            "label": "4-Piece (Swirl DMG +60%; RES shred via char_res_shred=40)",
+            "effects": {},
+            "context": {
+              "vvBuff": 1
             }
           }
         ]
@@ -260,6 +358,14 @@
             "effects": {
               "geo_dmg_": 15
             }
+          },
+          {
+            "pieces": 4,
+            "label": "4-Piece (party +35% DMG of the picked element)",
+            "effects": {},
+            "context": {
+              "archaicBuff": 1
+            }
           }
         ]
       },
@@ -267,6 +373,13 @@
         "id": "RetracingBolide",
         "name": "Retracing Bolide",
         "tiers": [
+          {
+            "pieces": 2,
+            "label": "2-Piece",
+            "effects": {
+              "shield_": 35
+            }
+          },
           {
             "pieces": 4,
             "label": "4-Piece (conditional: bolideBuff)",
@@ -281,7 +394,23 @@
       {
         "id": "Lavawalker",
         "name": "Lavawalker",
-        "tiers": [],
+        "tiers": [
+          {
+            "pieces": 2,
+            "label": "2-Piece",
+            "effects": {
+              "res_pyro": 40
+            }
+          },
+          {
+            "pieces": 4,
+            "label": "4-Piece (+35% DMG vs Pyro-affected)",
+            "effects": {},
+            "context": {
+              "lavawalkerBuff": 1
+            }
+          }
+        ],
         "notes": "Sin bono incondicional al dano: su 2pc es RES y su 4pc depende de que el enemigo este afectado por Pyro."
       },
       {
@@ -297,9 +426,10 @@
           },
           {
             "pieces": 4,
-            "label": "4-Piece",
-            "effects": {
-              "pyro_dmg_": 22.5
+            "label": "4-Piece (Pyro +7.5% per Skill stack max 3; Vaporize/Melt +15%; Overloaded/Burning/Burgeon +40%)",
+            "effects": {},
+            "context": {
+              "crimsonWitchBuff": 1
             }
           }
         ]
@@ -317,9 +447,10 @@
           },
           {
             "pieces": 4,
-            "label": "4-Piece",
-            "effects": {
-              "critRate_": 20
+            "label": "4-Piece (20% CRIT vs Cryo, 20% more vs Frozen)",
+            "effects": {},
+            "context": {
+              "blizzardBuff": 1
             }
           }
         ]
@@ -379,10 +510,10 @@
           },
           {
             "pieces": 4,
-            "label": "4-Piece",
-            "effects": {
-              "atk_": 18,
-              "physical_dmg_": 25
+            "label": "4-Piece (ATK +9% per stack max 2; at 2 stacks Physical DMG +100% of 2pc)",
+            "effects": {},
+            "context": {
+              "paleFlameBuff": 1
             }
           }
         ]
@@ -400,11 +531,10 @@
           },
           {
             "pieces": 4,
-            "label": "4-Piece",
-            "effects": {
-              "dmg_normal_": 50,
-              "dmg_charged_": 50,
-              "dmg_plunge_": 50
+            "label": "4-Piece (Normal/Charged/Plunge DMG +50%)",
+            "effects": {},
+            "context": {
+              "shimenawaBuff": 1
             }
           }
         ]
@@ -422,9 +552,10 @@
           },
           {
             "pieces": 4,
-            "label": "4-Piece",
-            "effects": {
-              "allDmg_": 25
+            "label": "4-Piece (Burst DMG +25% of Energy Recharge, max 75%)",
+            "effects": {},
+            "context": {
+              "emblemBuff": 1
             }
           }
         ]
@@ -439,6 +570,14 @@
             "effects": {
               "def_": 30
             }
+          },
+          {
+            "pieces": 4,
+            "label": "4-Piece (Curiosity: +6% DEF and +6% Geo DMG per stack max 4)",
+            "effects": {},
+            "context": {
+              "huskBuff": 1
+            }
           }
         ]
       },
@@ -451,6 +590,14 @@
             "label": "2-Piece",
             "effects": {
               "heal_": 15
+            }
+          },
+          {
+            "pieces": 4,
+            "label": "4-Piece (Sea-Dyed Foam: 90% of recorded healing, max 30000)",
+            "effects": {},
+            "context": {
+              "clamBuff": 1
             }
           }
         ]
@@ -465,6 +612,14 @@
             "effects": {
               "atk_": 18
             }
+          },
+          {
+            "pieces": 4,
+            "label": "4-Piece (ATK +8%, +10% per HP-loss stack max 4)",
+            "effects": {},
+            "context": {
+              "vermillionBuff": 1
+            }
           }
         ]
       },
@@ -477,6 +632,14 @@
             "label": "2-Piece",
             "effects": {
               "atk_": 18
+            }
+          },
+          {
+            "pieces": 4,
+            "label": "4-Piece (Valley Rite: Normal Attack DMG +70% ATK)",
+            "effects": {},
+            "context": {
+              "echoesBuff": 1
             }
           }
         ]
@@ -491,6 +654,14 @@
             "effects": {
               "dendro_dmg_": 15
             }
+          },
+          {
+            "pieces": 4,
+            "label": "4-Piece (Dendro RES -30% for Dendro hits)",
+            "effects": {},
+            "context": {
+              "deepwoodBuff": 1
+            }
           }
         ]
       },
@@ -504,6 +675,14 @@
             "effects": {
               "eleMas": 80
             }
+          },
+          {
+            "pieces": 4,
+            "label": "4-Piece (ATK +14% per same-element ally; EM +50 per different ally, max 3)",
+            "effects": {},
+            "context": {
+              "gildedBuff": 1
+            }
           }
         ]
       },
@@ -516,6 +695,14 @@
             "label": "2-Piece",
             "effects": {
               "eleMas": 80
+            }
+          },
+          {
+            "pieces": 4,
+            "label": "4-Piece (Bloom/Hyperbloom/Burgeon +40% +25% per stack max 4)",
+            "effects": {},
+            "context": {
+              "paradiseBuff": 1
             }
           }
         ]
@@ -533,11 +720,10 @@
           },
           {
             "pieces": 4,
-            "label": "4-Piece",
-            "effects": {
-              "dmg_normal_": 40,
-              "dmg_charged_": 40,
-              "dmg_plunge_": 40
+            "label": "4-Piece (Normal/Charged/Plunge DMG +40%)",
+            "effects": {},
+            "context": {
+              "desertPavilionBuff": 1
             }
           }
         ]
@@ -552,6 +738,14 @@
             "effects": {
               "hydro_dmg_": 15
             }
+          },
+          {
+            "pieces": 4,
+            "label": "4-Piece (stacks: ATK 7/16/25%, Hydro 4/9/15%)",
+            "effects": {},
+            "context": {
+              "nymphBuff": 1
+            }
           }
         ]
       },
@@ -564,6 +758,14 @@
             "label": "2-Piece",
             "effects": {
               "hp_": 20
+            }
+          },
+          {
+            "pieces": 4,
+            "label": "4-Piece (Skill/Burst +10%, +8% per stack max 5)",
+            "effects": {},
+            "context": {
+              "vourukashaBuff": 1
             }
           }
         ]
@@ -600,6 +802,16 @@
             "effects": {
               "allDmg_": 20
             }
+          },
+          {
+            "pieces": 4,
+            "label": "4-Piece (Skill DMG +25%; off-field +25% extra)",
+            "effects": {
+              "dmg_skill_": 25
+            },
+            "context": {
+              "goldenTroupeBuff": 1
+            }
           }
         ]
       },
@@ -612,6 +824,14 @@
             "label": "2-Piece",
             "effects": {
               "heal_": 15
+            }
+          },
+          {
+            "pieces": 4,
+            "label": "4-Piece (Waves: +8% of recorded healing per hit, max 15000)",
+            "effects": {},
+            "context": {
+              "songBuff": 1
             }
           }
         ]
@@ -626,6 +846,14 @@
             "effects": {
               "atk_": 18
             }
+          },
+          {
+            "pieces": 4,
+            "label": "4-Piece (Geo DMG +20%, +50% with crystallize shield)",
+            "effects": {},
+            "context": {
+              "nighttimeBuff": 1
+            }
           }
         ]
       },
@@ -638,6 +866,14 @@
             "label": "2-Piece",
             "effects": {
               "atk_": 18
+            }
+          },
+          {
+            "pieces": 4,
+            "label": "4-Piece (+18% DMG per stack max 3)",
+            "effects": {},
+            "context": {
+              "fragmentBuff": 1
             }
           }
         ]
@@ -652,6 +888,14 @@
             "effects": {
               "atk_": 18
             }
+          },
+          {
+            "pieces": 4,
+            "label": "4-Piece (+10% DMG per stack up to +50%)",
+            "effects": {},
+            "context": {
+              "reverieBuff": 1
+            }
           }
         ]
       },
@@ -665,6 +909,14 @@
             "effects": {
               "allDmg_": 15
             }
+          },
+          {
+            "pieces": 4,
+            "label": "4-Piece (CRIT Rate +40%)",
+            "effects": {},
+            "context": {
+              "obsidianBuff": 1
+            }
           }
         ]
       },
@@ -676,6 +928,14 @@
             "pieces": 2,
             "label": "2-Piece",
             "effects": {}
+          },
+          {
+            "pieces": 4,
+            "label": "4-Piece (party +12% elemental DMG; +28% in Nightsoul)",
+            "effects": {},
+            "context": {
+              "scrollBuff": 1
+            }
           }
         ]
       },
@@ -688,6 +948,14 @@
             "label": "2-Piece",
             "effects": {
               "dmg_plunge_": 25
+            }
+          },
+          {
+            "pieces": 4,
+            "label": "4-Piece (Plunge DMG +15% per stack max 5)",
+            "effects": {},
+            "context": {
+              "longNightBuff": 1
             }
           }
         ]
@@ -702,6 +970,14 @@
             "effects": {
               "cryo_dmg_": 15
             }
+          },
+          {
+            "pieces": 4,
+            "label": "4-Piece (0 Energy: Normal +60%, Burst +60%)",
+            "effects": {},
+            "context": {
+              "finaleBuff": 1
+            }
           }
         ]
       },
@@ -714,6 +990,14 @@
             "label": "2-Piece",
             "effects": {
               "eleMas": 80
+            }
+          },
+          {
+            "pieces": 4,
+            "label": "4-Piece (CRIT Rate +15/30% by Moonsign; party Lunar Reaction DMG +10%)",
+            "effects": {},
+            "context": {
+              "nightSkyBuff": 1
             }
           }
         ]
@@ -728,6 +1012,14 @@
             "effects": {
               "enerRech_": 20
             }
+          },
+          {
+            "pieces": 4,
+            "label": "4-Piece (party EM +60/120 by Moonsign; Lunar Reaction DMG +10%)",
+            "effects": {},
+            "context": {
+              "silkenMoonBuff": 1
+            }
           }
         ]
       },
@@ -741,6 +1033,11 @@
             "effects": {
               "enerRech_": 20
             }
+          },
+          {
+            "pieces": 4,
+            "label": "4-Piece (utility: Energy on particles for Bow/Catalyst allies; no damage/stat effect)",
+            "effects": {}
           }
         ]
       },
@@ -753,6 +1050,14 @@
             "label": "2-Piece",
             "effects": {
               "eleMas": 80
+            }
+          },
+          {
+            "pieces": 4,
+            "label": "4-Piece (party EM +120 after elemental reaction)",
+            "effects": {},
+            "context": {
+              "instructorBuff": 1
             }
           }
         ]
@@ -781,7 +1086,29 @@
       {
         "id": "TinyMiracle",
         "name": "Tiny Miracle",
-        "tiers": [],
+        "tiers": [
+          {
+            "pieces": 2,
+            "label": "2-Piece",
+            "effects": {
+              "res_pyro": 20,
+              "res_hydro": 20,
+              "res_electro": 20,
+              "res_cryo": 20,
+              "res_anemo": 20,
+              "res_geo": 20,
+              "res_dendro": 20
+            }
+          },
+          {
+            "pieces": 4,
+            "label": "4-Piece (incoming elemental DMG: +30% matching RES)",
+            "effects": {},
+            "context": {
+              "tinyMiracleBuff": 1
+            }
+          }
+        ],
         "notes": "Sin bono al dano: los dos tiers son resistencia elemental."
       },
       {
@@ -794,6 +1121,11 @@
             "effects": {
               "enerRech_": 20
             }
+          },
+          {
+            "pieces": 4,
+            "label": "4-Piece (utility: regenerates Energy after Burst; no damage/stat effect)",
+            "effects": {}
           }
         ]
       },
@@ -813,6 +1145,14 @@
             "effects": {
               "atk_": 18
             }
+          },
+          {
+            "pieces": 4,
+            "label": "4-Piece (ATK +25%; CRIT Rate +20% with Witch Homework)",
+            "effects": {},
+            "context": {
+              "pastoralBuff": 1
+            }
           }
         ]
       },
@@ -825,6 +1165,14 @@
             "label": "2-Piece",
             "effects": {
               "eleMas": 80
+            }
+          },
+          {
+            "pieces": 4,
+            "label": "4-Piece (off-field Lunar Reaction DMG +20%; +40% more at Ascendant)",
+            "effects": {},
+            "context": {
+              "aubadeBuff": 1
             }
           }
         ]
@@ -839,6 +1187,14 @@
             "effects": {
               "enerRech_": 20
             }
+          },
+          {
+            "pieces": 4,
+            "label": "4-Piece (party +20% elemental DMG; 40% with Secret Rite)",
+            "effects": {},
+            "context": {
+              "celestialBuff": 1
+            }
           }
         ]
       },
@@ -851,6 +1207,14 @@
             "label": "2-Piece",
             "effects": {
               "atk_": 18
+            }
+          },
+          {
+            "pieces": 4,
+            "label": "4-Piece (Superconduct +80%, Stellar-Conduct +40%, +16% CRIT Rate vs affected)",
+            "effects": {},
+            "context": {
+              "disenchantmentSet": 1
             }
           }
         ]
@@ -865,6 +1229,14 @@
             "effects": {
               "atk_": 18
             }
+          },
+          {
+            "pieces": 4,
+            "label": "4-Piece (ATK +12% after Stellar Glimmer; party Stellar DMG +50%)",
+            "effects": {},
+            "context": {
+              "furnaceBuff": 1
+            }
           }
         ]
       },
@@ -877,6 +1249,14 @@
             "label": "2-Piece",
             "effects": {
               "atk_": 18
+            }
+          },
+          {
+            "pieces": 4,
+            "label": "4-Piece (+16% CRIT Rate and +40% Stellar Swirl DMG after Stellar Swirl)",
+            "effects": {},
+            "context": {
+              "scarletProofBuff": 1
             }
           }
         ]
@@ -891,6 +1271,14 @@
             "effects": {
               "atk_": 18
             }
+          },
+          {
+            "pieces": 4,
+            "label": "4-Piece (Charged Attack CRIT Rate +30%)",
+            "effects": {},
+            "context": {
+              "sojournerBuff": 1
+            }
           }
         ]
       },
@@ -904,6 +1292,14 @@
             "effects": {
               "atk_": 18
             }
+          },
+          {
+            "pieces": 4,
+            "label": "4-Piece (+30% DMG vs opponents above 50% HP)",
+            "effects": {},
+            "context": {
+              "braveHeartBuff": 1
+            }
           }
         ]
       },
@@ -916,6 +1312,14 @@
             "label": "2-Piece",
             "effects": {
               "def_": 30
+            }
+          },
+          {
+            "pieces": 4,
+            "label": "4-Piece (+30% RES to each element present in party)",
+            "effects": {},
+            "context": {
+              "defenderBuff": 1
             }
           }
         ]
@@ -952,6 +1356,11 @@
             "effects": {
               "dmg_skill_": 20
             }
+          },
+          {
+            "pieces": 4,
+            "label": "4-Piece (utility: resets Skill CD on kill; no damage/stat effect)",
+            "effects": {}
           }
         ]
       },
@@ -965,6 +1374,11 @@
             "effects": {
               "hp": 1000
             }
+          },
+          {
+            "pieces": 4,
+            "label": "4-Piece (utility: heals 30% on chest; no damage/stat effect)",
+            "effects": {}
           }
         ]
       },
@@ -978,6 +1392,11 @@
             "effects": {
               "def": 100
             }
+          },
+          {
+            "pieces": 4,
+            "label": "4-Piece (utility: heals 300 on Mora pickup; no damage/stat effect)",
+            "effects": {}
           }
         ]
       },
@@ -991,13 +1410,34 @@
             "effects": {
               "heal_": 20
             }
+          },
+          {
+            "pieces": 4,
+            "label": "4-Piece (utility: heals 20% on Burst; no damage/stat effect)",
+            "effects": {}
           }
         ]
       },
       {
         "id": "Thundersoother",
         "name": "Thundersoother",
-        "tiers": []
+        "tiers": [
+          {
+            "pieces": 2,
+            "label": "2-Piece",
+            "effects": {
+              "res_electro": 40
+            }
+          },
+          {
+            "pieces": 4,
+            "label": "4-Piece (+35% DMG vs Electro-affected)",
+            "effects": {},
+            "context": {
+              "thundersootherBuff": 1
+            }
+          }
+        ]
       },
       {
         "id": "ThunderingFury",
@@ -1008,6 +1448,14 @@
             "label": "2-Piece",
             "effects": {
               "electro_dmg_": 15
+            }
+          },
+          {
+            "pieces": 4,
+            "label": "4-Piece (Overloaded/EC/Superconduct/Hyperbloom +40%)",
+            "effects": {},
+            "context": {
+              "thunderingFuryBuff": 1
             }
           }
         ]
@@ -1032,7 +1480,7 @@
       {
         "id": "totalAtk",
         "name": "Total ATK",
-        "formula": "(base_atk + weaponAtk) * (1 + (atk_ + if(cond_tenacityBuff, 20, 0) + if(base_atk_ == 1, 0, base_atk_))/100) + atk"
+        "formula": "(base_atk + weaponAtk) * (1 + (atk_ + if(cond_tenacityBuff, 20, 0) + if(cond_noblesseBuff, 20, 0) + if(cond_paleFlameBuff, 9 * ctx_paleFlame_stacks, 0) + if(cond_vermillionBuff, 8 + 10 * ctx_vermillion_stacks, 0) + if(cond_nymphBuff, if(ctx_nymph_stacks <= 0, 0, if(ctx_nymph_stacks == 1, 7, if(ctx_nymph_stacks == 2, 16, 25))), 0) + if(cond_pastoralBuff, 25, 0) + if(cond_gildedBuff, 14 * ctx_gildedSame, 0) + if(cond_furnaceBuff, 12, 0) + if(base_atk_ == 1, 0, base_atk_))/100) + atk"
       },
       {
         "id": "totalHp",
@@ -1042,12 +1490,12 @@
       {
         "id": "totalDef",
         "name": "Total DEF",
-        "formula": "base_def * (1 + (def_ + if(base_def_ == 1, 0, base_def_))/100) + def"
+        "formula": "base_def * (1 + (def_ + if(cond_huskBuff, 6 * ctx_husk_stacks, 0) + if(base_def_ == 1, 0, base_def_))/100) + def"
       },
       {
         "id": "emTotal",
         "name": "Total Elemental Mastery",
-        "formula": "base_eleMas + eleMas"
+        "formula": "base_eleMas + eleMas + if(cond_instructorBuff, 120, 0) + if(cond_gildedBuff, 50 * ctx_gildedDiff, 0) + if(cond_silkenMoonBuff, if(ctx_silkenMoon_stacks >= 2, 120, 60), 0)"
       },
       {
         "id": "erEff",
@@ -1057,7 +1505,12 @@
       {
         "id": "critRateEff",
         "name": "Effective CRIT Rate",
-        "formula": "min(base_critRate_ + critRate_ + if(cond_berserkerBuff, 24, 0) + if(cond_marechausseeBuff, 12 * ctx_marechaussee_stacks, 0), 100)"
+        "formula": "min(base_critRate_ + critRate_ + if(cond_berserkerBuff, 24, 0) + if(cond_marechausseeBuff, 12 * ctx_marechaussee_stacks, 0) + if(cond_blizzardBuff, 20 * ctx_blizzard_stacks, 0) + if(cond_obsidianBuff, 40, 0) + if(cond_pastoralBuff, if(ctx_pastoral_stacks >= 2, 20, 0), 0) + if(cond_nightSkyBuff, if(ctx_nightSky_stacks >= 2, 30, 15), 0) + if(cond_disenchantmentBuff, 16, 0) + if(cond_scarletProofBuff, 16, 0), 100)"
+      },
+      {
+        "id": "critRateTotal",
+        "name": "CRIT Rate",
+        "formula": "base_critRate_ + critRate_ + if(cond_berserkerBuff, 24, 0) + if(cond_marechausseeBuff, 12 * ctx_marechaussee_stacks, 0) + if(cond_blizzardBuff, 20 * ctx_blizzard_stacks, 0) + if(cond_obsidianBuff, 40, 0) + if(cond_pastoralBuff, if(ctx_pastoral_stacks >= 2, 20, 0), 0) + if(cond_nightSkyBuff, if(ctx_nightSky_stacks >= 2, 30, 15), 0) + if(cond_disenchantmentBuff, 16, 0) + if(cond_scarletProofBuff, 16, 0)"
       },
       {
         "id": "critDmgEff",
@@ -1072,7 +1525,7 @@
       {
         "id": "dmgBonus",
         "name": "DMG bonus (elemental and general only)",
-        "formula": "allDmg_ + (physical_dmg_ + base_physical_dmg_) * base_sel_physical + (pyro_dmg_ + base_pyro_dmg_) * base_sel_pyro + (hydro_dmg_ + base_hydro_dmg_) * base_sel_hydro + (electro_dmg_ + base_electro_dmg_) * base_sel_electro + (cryo_dmg_ + base_cryo_dmg_) * base_sel_cryo + (anemo_dmg_ + base_anemo_dmg_) * base_sel_anemo + (geo_dmg_ + base_geo_dmg_) * base_sel_geo + (dendro_dmg_ + base_dendro_dmg_) * base_sel_dendro"
+        "formula": "allDmg_ + (physical_dmg_ + base_physical_dmg_ + if(cond_paleFlameBuff, if(ctx_paleFlame_stacks >= 2, 25, 0), 0)) * base_sel_physical + (pyro_dmg_ + base_pyro_dmg_ + if(cond_crimsonWitchBuff, 7.5 * ctx_crimsonWitch_stacks, 0)) * base_sel_pyro + (hydro_dmg_ + base_hydro_dmg_ + if(cond_nymphBuff, if(ctx_nymph_stacks <= 0, 0, if(ctx_nymph_stacks == 1, 4, if(ctx_nymph_stacks == 2, 9, 15))), 0)) * base_sel_hydro + (electro_dmg_ + base_electro_dmg_) * base_sel_electro + (cryo_dmg_ + base_cryo_dmg_) * base_sel_cryo + (anemo_dmg_ + base_anemo_dmg_) * base_sel_anemo + (geo_dmg_ + base_geo_dmg_ + if(cond_huskBuff, 6 * ctx_husk_stacks, 0) + if(cond_nighttimeBuff, if(ctx_nighttime_stacks >= 2, 50, 20), 0)) * base_sel_geo + (dendro_dmg_ + base_dendro_dmg_) * base_sel_dendro + if(cond_archaicBuff, 35 * (base_sel_pyro + base_sel_hydro + base_sel_electro + base_sel_cryo + base_sel_anemo + base_sel_geo + base_sel_dendro), 0) + if(cond_thundersootherBuff, 35, 0) + if(cond_lavawalkerBuff, 35, 0) + if(cond_fragmentBuff, 18 * ctx_fragment_stacks, 0) + if(cond_reverieBuff, 10 * ctx_reverie_stacks, 0) + if(cond_scrollBuff, if(ctx_scroll_stacks >= 2, 40, 12) * (base_sel_pyro + base_sel_hydro + base_sel_electro + base_sel_cryo + base_sel_anemo + base_sel_geo + base_sel_dendro), 0) + if(cond_celestialBuff, if(ctx_celestial_stacks >= 2, 40, 20) * (base_sel_pyro + base_sel_hydro + base_sel_electro + base_sel_cryo + base_sel_anemo + base_sel_geo + base_sel_dendro), 0) + if(cond_braveHeartBuff, 30, 0)"
       },
       {
         "id": "reactionMult",
@@ -1082,7 +1535,7 @@
       {
         "id": "physicalBonus",
         "name": "Physical DMG bonus",
-        "formula": "physical_dmg_ * base_sel_physical",
+        "formula": "(physical_dmg_ + if(cond_paleFlameBuff, if(ctx_paleFlame_stacks >= 2, 25, 0), 0)) * base_sel_physical",
         "unit": "%"
       },
       {
@@ -1093,7 +1546,7 @@
       {
         "id": "reactionBonus",
         "name": "Reaction bonus",
-        "formula": "reactionFactor * (1 + (2.78 * emTotal) / (emTotal + 1400))"
+        "formula": "reactionFactor * (1 + (2.78 * emTotal) / (emTotal + 1400) + if(cond_crimsonWitchBuff, 15, 0))"
       },
       {
         "id": "catalyzeBonus",
@@ -1108,37 +1561,114 @@
       {
         "id": "enemyResMult",
         "name": "Enemy RES multiplier",
-        "formula": "if((ctx_enemy_res - ctx_char_res_shred) < 0, 1 - (ctx_enemy_res - ctx_char_res_shred) / 200, if((ctx_enemy_res - ctx_char_res_shred) < 75, 1 - (ctx_enemy_res - ctx_char_res_shred) / 100, 1 / (1 + 4 * (ctx_enemy_res - ctx_char_res_shred) / 100)))"
+        "formula": "if((ctx_enemy_res - (ctx_char_res_shred + if(cond_deepwoodBuff, 30 * base_sel_dendro, 0))) < 0, 1 - (ctx_enemy_res - (ctx_char_res_shred + if(cond_deepwoodBuff, 30 * base_sel_dendro, 0))) / 200, if((ctx_enemy_res - (ctx_char_res_shred + if(cond_deepwoodBuff, 30 * base_sel_dendro, 0))) < 75, 1 - (ctx_enemy_res - (ctx_char_res_shred + if(cond_deepwoodBuff, 30 * base_sel_dendro, 0))) / 100, 1 / (1 + 4 * (ctx_enemy_res - (ctx_char_res_shred + if(cond_deepwoodBuff, 30 * base_sel_dendro, 0))) / 100)))"
       },
       {
         "id": "dmgBonusNormal",
         "name": "DMG bonus (normal attack)",
-        "formula": "allDmg_ + (physical_dmg_ + base_physical_dmg_) * base_sel_physical + (pyro_dmg_ + base_pyro_dmg_) * base_sel_pyro + (hydro_dmg_ + base_hydro_dmg_) * base_sel_hydro + (electro_dmg_ + base_electro_dmg_) * base_sel_electro + (cryo_dmg_ + base_cryo_dmg_) * base_sel_cryo + (anemo_dmg_ + base_anemo_dmg_) * base_sel_anemo + (geo_dmg_ + base_geo_dmg_) * base_sel_geo + (dendro_dmg_ + base_dendro_dmg_) * base_sel_dendro + dmg_normal_ + if(cond_depthBuff, 30, 0) + if(cond_bolideBuff, 40, 0) + if(cond_martialBuff, 25, 0)"
+        "formula": "allDmg_ + (physical_dmg_ + base_physical_dmg_ + if(cond_paleFlameBuff, if(ctx_paleFlame_stacks >= 2, 25, 0), 0)) * base_sel_physical + (pyro_dmg_ + base_pyro_dmg_ + if(cond_crimsonWitchBuff, 7.5 * ctx_crimsonWitch_stacks, 0)) * base_sel_pyro + (hydro_dmg_ + base_hydro_dmg_ + if(cond_nymphBuff, if(ctx_nymph_stacks <= 0, 0, if(ctx_nymph_stacks == 1, 4, if(ctx_nymph_stacks == 2, 9, 15))), 0)) * base_sel_hydro + (electro_dmg_ + base_electro_dmg_) * base_sel_electro + (cryo_dmg_ + base_cryo_dmg_) * base_sel_cryo + (anemo_dmg_ + base_anemo_dmg_) * base_sel_anemo + (geo_dmg_ + base_geo_dmg_ + if(cond_huskBuff, 6 * ctx_husk_stacks, 0) + if(cond_nighttimeBuff, if(ctx_nighttime_stacks >= 2, 50, 20), 0)) * base_sel_geo + (dendro_dmg_ + base_dendro_dmg_) * base_sel_dendro + dmg_normal_ + if(cond_depthBuff, 30, 0) + if(cond_bolideBuff, 40, 0) + if(cond_martialBuff, 25, 0) + if(cond_archaicBuff, 35 * (base_sel_pyro + base_sel_hydro + base_sel_electro + base_sel_cryo + base_sel_anemo + base_sel_geo + base_sel_dendro), 0) + if(cond_shimenawaBuff, 50, 0) + if(cond_desertPavilionBuff, 40, 0) + if(cond_gladiatorBuff, 35, 0) + if(cond_thundersootherBuff, 35, 0) + if(cond_lavawalkerBuff, 35, 0) + if(cond_fragmentBuff, 18 * ctx_fragment_stacks, 0) + if(cond_reverieBuff, 10 * ctx_reverie_stacks, 0) + if(cond_scrollBuff, if(ctx_scroll_stacks >= 2, 40, 12) * (base_sel_pyro + base_sel_hydro + base_sel_electro + base_sel_cryo + base_sel_anemo + base_sel_geo + base_sel_dendro), 0) + if(cond_celestialBuff, if(ctx_celestial_stacks >= 2, 40, 20) * (base_sel_pyro + base_sel_hydro + base_sel_electro + base_sel_cryo + base_sel_anemo + base_sel_geo + base_sel_dendro), 0) + if(cond_braveHeartBuff, 30, 0) + if(cond_finaleBuff, if(ctx_finale_stacks == 1 || ctx_finale_stacks == 3, 60, 0), 0)"
       },
       {
         "id": "dmgBonusCharged",
         "name": "DMG bonus (charged attack)",
-        "formula": "allDmg_ + (physical_dmg_ + base_physical_dmg_) * base_sel_physical + (pyro_dmg_ + base_pyro_dmg_) * base_sel_pyro + (hydro_dmg_ + base_hydro_dmg_) * base_sel_hydro + (electro_dmg_ + base_electro_dmg_) * base_sel_electro + (cryo_dmg_ + base_cryo_dmg_) * base_sel_cryo + (anemo_dmg_ + base_anemo_dmg_) * base_sel_anemo + (geo_dmg_ + base_geo_dmg_) * base_sel_geo + (dendro_dmg_ + base_dendro_dmg_) * base_sel_dendro + dmg_charged_ + if(cond_depthBuff, 30, 0) + if(cond_bolideBuff, 40, 0) + if(cond_martialBuff, 25, 0)"
+        "formula": "allDmg_ + (physical_dmg_ + base_physical_dmg_ + if(cond_paleFlameBuff, if(ctx_paleFlame_stacks >= 2, 25, 0), 0)) * base_sel_physical + (pyro_dmg_ + base_pyro_dmg_ + if(cond_crimsonWitchBuff, 7.5 * ctx_crimsonWitch_stacks, 0)) * base_sel_pyro + (hydro_dmg_ + base_hydro_dmg_ + if(cond_nymphBuff, if(ctx_nymph_stacks <= 0, 0, if(ctx_nymph_stacks == 1, 4, if(ctx_nymph_stacks == 2, 9, 15))), 0)) * base_sel_hydro + (electro_dmg_ + base_electro_dmg_) * base_sel_electro + (cryo_dmg_ + base_cryo_dmg_) * base_sel_cryo + (anemo_dmg_ + base_anemo_dmg_) * base_sel_anemo + (geo_dmg_ + base_geo_dmg_ + if(cond_huskBuff, 6 * ctx_husk_stacks, 0) + if(cond_nighttimeBuff, if(ctx_nighttime_stacks >= 2, 50, 20), 0)) * base_sel_geo + (dendro_dmg_ + base_dendro_dmg_) * base_sel_dendro + dmg_charged_ + if(cond_depthBuff, 30, 0) + if(cond_bolideBuff, 40, 0) + if(cond_martialBuff, 25, 0) + if(cond_archaicBuff, 35 * (base_sel_pyro + base_sel_hydro + base_sel_electro + base_sel_cryo + base_sel_anemo + base_sel_geo + base_sel_dendro), 0) + if(cond_shimenawaBuff, 50, 0) + if(cond_desertPavilionBuff, 40, 0) + if(cond_wandererBuff, 35, 0) + if(cond_bloodstainedBuff, 50, 0) + if(cond_thundersootherBuff, 35, 0) + if(cond_lavawalkerBuff, 35, 0) + if(cond_fragmentBuff, 18 * ctx_fragment_stacks, 0) + if(cond_reverieBuff, 10 * ctx_reverie_stacks, 0) + if(cond_scrollBuff, if(ctx_scroll_stacks >= 2, 40, 12) * (base_sel_pyro + base_sel_hydro + base_sel_electro + base_sel_cryo + base_sel_anemo + base_sel_geo + base_sel_dendro), 0) + if(cond_celestialBuff, if(ctx_celestial_stacks >= 2, 40, 20) * (base_sel_pyro + base_sel_hydro + base_sel_electro + base_sel_cryo + base_sel_anemo + base_sel_geo + base_sel_dendro), 0) + if(cond_braveHeartBuff, 30, 0)"
       },
       {
         "id": "dmgBonusPlunge",
         "name": "DMG bonus (plunge attack)",
-        "formula": "allDmg_ + (physical_dmg_ + base_physical_dmg_) * base_sel_physical + (pyro_dmg_ + base_pyro_dmg_) * base_sel_pyro + (hydro_dmg_ + base_hydro_dmg_) * base_sel_hydro + (electro_dmg_ + base_electro_dmg_) * base_sel_electro + (cryo_dmg_ + base_cryo_dmg_) * base_sel_cryo + (anemo_dmg_ + base_anemo_dmg_) * base_sel_anemo + (geo_dmg_ + base_geo_dmg_) * base_sel_geo + (dendro_dmg_ + base_dendro_dmg_) * base_sel_dendro + dmg_plunge_"
+        "formula": "allDmg_ + (physical_dmg_ + base_physical_dmg_ + if(cond_paleFlameBuff, if(ctx_paleFlame_stacks >= 2, 25, 0), 0)) * base_sel_physical + (pyro_dmg_ + base_pyro_dmg_ + if(cond_crimsonWitchBuff, 7.5 * ctx_crimsonWitch_stacks, 0)) * base_sel_pyro + (hydro_dmg_ + base_hydro_dmg_ + if(cond_nymphBuff, if(ctx_nymph_stacks <= 0, 0, if(ctx_nymph_stacks == 1, 4, if(ctx_nymph_stacks == 2, 9, 15))), 0)) * base_sel_hydro + (electro_dmg_ + base_electro_dmg_) * base_sel_electro + (cryo_dmg_ + base_cryo_dmg_) * base_sel_cryo + (anemo_dmg_ + base_anemo_dmg_) * base_sel_anemo + (geo_dmg_ + base_geo_dmg_ + if(cond_huskBuff, 6 * ctx_husk_stacks, 0) + if(cond_nighttimeBuff, if(ctx_nighttime_stacks >= 2, 50, 20), 0)) * base_sel_geo + (dendro_dmg_ + base_dendro_dmg_) * base_sel_dendro + dmg_plunge_ + if(cond_archaicBuff, 35 * (base_sel_pyro + base_sel_hydro + base_sel_electro + base_sel_cryo + base_sel_anemo + base_sel_geo + base_sel_dendro), 0) + if(cond_shimenawaBuff, 50, 0) + if(cond_desertPavilionBuff, 40, 0) + if(cond_longNightBuff, 15 * ctx_longNight_stacks, 0) + if(cond_thundersootherBuff, 35, 0) + if(cond_lavawalkerBuff, 35, 0) + if(cond_fragmentBuff, 18 * ctx_fragment_stacks, 0) + if(cond_reverieBuff, 10 * ctx_reverie_stacks, 0) + if(cond_scrollBuff, if(ctx_scroll_stacks >= 2, 40, 12) * (base_sel_pyro + base_sel_hydro + base_sel_electro + base_sel_cryo + base_sel_anemo + base_sel_geo + base_sel_dendro), 0) + if(cond_celestialBuff, if(ctx_celestial_stacks >= 2, 40, 20) * (base_sel_pyro + base_sel_hydro + base_sel_electro + base_sel_cryo + base_sel_anemo + base_sel_geo + base_sel_dendro), 0) + if(cond_braveHeartBuff, 30, 0)"
       },
       {
         "id": "dmgBonusSkill",
         "name": "DMG bonus (elemental skill)",
-        "formula": "allDmg_ + (physical_dmg_ + base_physical_dmg_) * base_sel_physical + (pyro_dmg_ + base_pyro_dmg_) * base_sel_pyro + (hydro_dmg_ + base_hydro_dmg_) * base_sel_hydro + (electro_dmg_ + base_electro_dmg_) * base_sel_electro + (cryo_dmg_ + base_cryo_dmg_) * base_sel_cryo + (anemo_dmg_ + base_anemo_dmg_) * base_sel_anemo + (geo_dmg_ + base_geo_dmg_) * base_sel_geo + (dendro_dmg_ + base_dendro_dmg_) * base_sel_dendro + dmg_skill_"
+        "formula": "allDmg_ + (physical_dmg_ + base_physical_dmg_ + if(cond_paleFlameBuff, if(ctx_paleFlame_stacks >= 2, 25, 0), 0)) * base_sel_physical + (pyro_dmg_ + base_pyro_dmg_ + if(cond_crimsonWitchBuff, 7.5 * ctx_crimsonWitch_stacks, 0)) * base_sel_pyro + (hydro_dmg_ + base_hydro_dmg_ + if(cond_nymphBuff, if(ctx_nymph_stacks <= 0, 0, if(ctx_nymph_stacks == 1, 4, if(ctx_nymph_stacks == 2, 9, 15))), 0)) * base_sel_hydro + (electro_dmg_ + base_electro_dmg_) * base_sel_electro + (cryo_dmg_ + base_cryo_dmg_) * base_sel_cryo + (anemo_dmg_ + base_anemo_dmg_) * base_sel_anemo + (geo_dmg_ + base_geo_dmg_ + if(cond_huskBuff, 6 * ctx_husk_stacks, 0) + if(cond_nighttimeBuff, if(ctx_nighttime_stacks >= 2, 50, 20), 0)) * base_sel_geo + (dendro_dmg_ + base_dendro_dmg_) * base_sel_dendro + dmg_skill_ + if(cond_archaicBuff, 35 * (base_sel_pyro + base_sel_hydro + base_sel_electro + base_sel_cryo + base_sel_anemo + base_sel_geo + base_sel_dendro), 0) + if(cond_goldenTroupeBuff, 25, 0) + if(cond_thundersootherBuff, 35, 0) + if(cond_lavawalkerBuff, 35, 0) + if(cond_fragmentBuff, 18 * ctx_fragment_stacks, 0) + if(cond_reverieBuff, 10 * ctx_reverie_stacks, 0) + if(cond_scrollBuff, if(ctx_scroll_stacks >= 2, 40, 12) * (base_sel_pyro + base_sel_hydro + base_sel_electro + base_sel_cryo + base_sel_anemo + base_sel_geo + base_sel_dendro), 0) + if(cond_celestialBuff, if(ctx_celestial_stacks >= 2, 40, 20) * (base_sel_pyro + base_sel_hydro + base_sel_electro + base_sel_cryo + base_sel_anemo + base_sel_geo + base_sel_dendro), 0) + if(cond_braveHeartBuff, 30, 0) + if(cond_vourukashaBuff, 10 + 8 * ctx_vourukasha_stacks, 0)"
       },
       {
         "id": "dmgBonusBurst",
         "name": "DMG bonus (elemental burst)",
-        "formula": "allDmg_ + (physical_dmg_ + base_physical_dmg_) * base_sel_physical + (pyro_dmg_ + base_pyro_dmg_) * base_sel_pyro + (hydro_dmg_ + base_hydro_dmg_) * base_sel_hydro + (electro_dmg_ + base_electro_dmg_) * base_sel_electro + (cryo_dmg_ + base_cryo_dmg_) * base_sel_cryo + (anemo_dmg_ + base_anemo_dmg_) * base_sel_anemo + (geo_dmg_ + base_geo_dmg_) * base_sel_geo + (dendro_dmg_ + base_dendro_dmg_) * base_sel_dendro + dmg_burst_"
+        "formula": "allDmg_ + (physical_dmg_ + base_physical_dmg_ + if(cond_paleFlameBuff, if(ctx_paleFlame_stacks >= 2, 25, 0), 0)) * base_sel_physical + (pyro_dmg_ + base_pyro_dmg_ + if(cond_crimsonWitchBuff, 7.5 * ctx_crimsonWitch_stacks, 0)) * base_sel_pyro + (hydro_dmg_ + base_hydro_dmg_ + if(cond_nymphBuff, if(ctx_nymph_stacks <= 0, 0, if(ctx_nymph_stacks == 1, 4, if(ctx_nymph_stacks == 2, 9, 15))), 0)) * base_sel_hydro + (electro_dmg_ + base_electro_dmg_) * base_sel_electro + (cryo_dmg_ + base_cryo_dmg_) * base_sel_cryo + (anemo_dmg_ + base_anemo_dmg_) * base_sel_anemo + (geo_dmg_ + base_geo_dmg_ + if(cond_huskBuff, 6 * ctx_husk_stacks, 0) + if(cond_nighttimeBuff, if(ctx_nighttime_stacks >= 2, 50, 20), 0)) * base_sel_geo + (dendro_dmg_ + base_dendro_dmg_) * base_sel_dendro + dmg_burst_ + if(cond_emblemBuff, min(75, erEff * 0.25), 0) + if(cond_archaicBuff, 35 * (base_sel_pyro + base_sel_hydro + base_sel_electro + base_sel_cryo + base_sel_anemo + base_sel_geo + base_sel_dendro), 0) + if(cond_thundersootherBuff, 35, 0) + if(cond_lavawalkerBuff, 35, 0) + if(cond_fragmentBuff, 18 * ctx_fragment_stacks, 0) + if(cond_reverieBuff, 10 * ctx_reverie_stacks, 0) + if(cond_scrollBuff, if(ctx_scroll_stacks >= 2, 40, 12) * (base_sel_pyro + base_sel_hydro + base_sel_electro + base_sel_cryo + base_sel_anemo + base_sel_geo + base_sel_dendro), 0) + if(cond_celestialBuff, if(ctx_celestial_stacks >= 2, 40, 20) * (base_sel_pyro + base_sel_hydro + base_sel_electro + base_sel_cryo + base_sel_anemo + base_sel_geo + base_sel_dendro), 0) + if(cond_braveHeartBuff, 30, 0) + if(cond_vourukashaBuff, 10 + 8 * ctx_vourukasha_stacks, 0) + if(cond_finaleBuff, if(ctx_finale_stacks == 2 || ctx_finale_stacks == 3, 60, 0), 0)"
       },
       {
         "id": "transReactionDamage",
         "name": "Transformative reaction damage",
-        "formula": "ctx_level_multiplier * ctx_reaction_base * (1 + 2.78 * emTotal / (emTotal + 1400)) * (1 + dmgBonus / 100) * enemyResMult"
+        "formula": "ctx_level_multiplier * ctx_reaction_base * (1 + 2.78 * emTotal / (emTotal + 1400)) * (1 + (dmgBonus + if(cond_crimsonWitchBuff, 40, 0)) / 100) * enemyResMult"
+      },
+      {
+        "id": "healTotal",
+        "name": "Healing Bonus",
+        "formula": "heal_",
+        "unit": "%"
+      },
+      {
+        "id": "resTotal",
+        "name": "Total RES (all elements + physical)",
+        "formula": "res_pyro + res_hydro + res_electro + res_cryo + res_anemo + res_geo + res_dendro + res_physical + if(cond_tinyMiracleBuff, 30, 0) + if(cond_defenderBuff, 30 * ctx_defender_stacks, 0)",
+        "unit": "%"
+      },
+      {
+        "id": "incHealTotal",
+        "name": "Incoming Healing Bonus",
+        "formula": "incHeal_ + if(cond_maidenBuff, 20, 0)",
+        "unit": "%"
+      },
+      {
+        "id": "clamDamage",
+        "name": "Sea-Dyed Foam explosion (Ocean-Hued Clam 4pc)",
+        "formula": "if(cond_clamBuff, min(30000, ctx_clamHealing) * 0.9 * (1 + dmgBonus / 100) * enemyResMult, 0)",
+        "unit": "flat"
+      },
+      {
+        "id": "flatBonus_normal",
+        "name": "Flat DMG bonus (normal)",
+        "formula": "if(cond_songBuff, min(15000, ctx_songHealing) * 0.08, 0) + if(cond_echoesBuff, 0.7 * totalAtk, 0)",
+        "unit": "flat"
+      },
+      {
+        "id": "flatBonus_charged",
+        "name": "Flat DMG bonus (charged)",
+        "formula": "if(cond_songBuff, min(15000, ctx_songHealing) * 0.08, 0)",
+        "unit": "flat"
+      },
+      {
+        "id": "flatBonus_plunge",
+        "name": "Flat DMG bonus (plunge)",
+        "formula": "if(cond_songBuff, min(15000, ctx_songHealing) * 0.08, 0)",
+        "unit": "flat"
+      },
+      {
+        "id": "flatBonus_skill",
+        "name": "Flat DMG bonus (skill)",
+        "formula": "if(cond_songBuff, min(15000, ctx_songHealing) * 0.08, 0)",
+        "unit": "flat"
+      },
+      {
+        "id": "flatBonus_burst",
+        "name": "Flat DMG bonus (burst)",
+        "formula": "if(cond_songBuff, min(15000, ctx_songHealing) * 0.08, 0)",
+        "unit": "flat"
+      },
+      {
+        "id": "critMult_charged",
+        "name": "Crit multiplier (Charged Attack)",
+        "formula": "if(ctx_crit_mode >= 0.5, 1 + critDmgEff / 100, 1 + (min(critRateEff + if(cond_sojournerBuff, 30, 0), 100) / 100) * (critDmgEff / 100))"
+      },
+      {
+        "id": "lsEmBonus",
+        "name": "Lunar/Stellar EM Bonus",
+        "formula": "6 * emTotal / (emTotal + 2000)",
+        "unit": "fraction"
+      },
+      {
+        "id": "lunarReactionBonusTotal",
+        "name": "Lunar Reaction Bonus total",
+        "formula": "ctx_lunar_reaction_bonus + if(cond_nightSkyBuff, 10, 0) + if(cond_silkenMoonBuff, 10, 0) + if(cond_aubadeBuff, if(ctx_aubade_stacks >= 2, 60, 20), 0)",
+        "unit": "%"
+      },
+      {
+        "id": "stellarReactionBonusTotal",
+        "name": "Stellar Reaction Bonus total",
+        "formula": "ctx_stellar_reaction_bonus + if(cond_furnaceBuff, 50, 0)",
+        "unit": "%"
       }
     ],
     "objectives": [
@@ -1195,8 +1725,8 @@
         "monotonic": true,
         "decimals": 1,
         "unit": "%",
-        "description": "Linear in effective CRIT Rate, capped at 100. Reads the same derived the damage formulas use, so the cap and any conditional rate are identical in both places.",
-        "formula": "critRateEff"
+        "description": "Linear in TOTAL CRIT Rate, without the 100 cap: the player decides whether overshooting is worth it. The damage formulas keep using the capped `critRateEff`, so overshooting still does nothing for damage.",
+        "formula": "critRateTotal"
       },
       {
         "id": "maxCd",
@@ -1216,7 +1746,7 @@
         "decimals": 1,
         "unit": "%",
         "description": "What this build hands to its allies, not what it deals itself. It sums the team grants declared as conditionals: today only the Tenacity 4pc. Every new team grant added to the conditionals must be added here in the same change, or a support set stays invisible to the optimizer.",
-        "formula": "if(cond_tenacityBuff, 20, 0)"
+        "formula": "if(cond_tenacityBuff, 20, 0) + if(cond_noblesseBuff, 20, 0)"
       },
       {
         "id": "dps",
@@ -1248,21 +1778,21 @@
         "name": "Overloaded (per proc)",
         "description": "Damage of one Overloaded proc. Scales with character level and EM, not ATK. Does not model internal cooldowns or how many procs a rotation lands.",
         "kind": "nonlinear",
-        "formula": "ctx_level_multiplier * 2 * (1 + 2.78 * emTotal / (emTotal + 1400)) * (1 + dmgBonus / 100) * enemyResMult"
+        "formula": "ctx_level_multiplier * 2 * (1 + 2.78 * emTotal / (emTotal + 1400)) * (1 + (dmgBonus + if(cond_crimsonWitchBuff, 40, 0)) / 100) * enemyResMult"
       },
       {
         "id": "reaction_superconduct",
         "name": "Superconduct (per proc)",
         "description": "Damage of one Superconduct proc. Scales with character level and EM, not ATK. Does not model internal cooldowns or how many procs a rotation lands.",
         "kind": "nonlinear",
-        "formula": "ctx_level_multiplier * 0.5 * (1 + 2.78 * emTotal / (emTotal + 1400)) * (1 + dmgBonus / 100) * enemyResMult"
+        "formula": "ctx_level_multiplier * 0.5 * (1 + 2.78 * emTotal / (emTotal + 1400)) * (1 + (dmgBonus + if(cond_thunderingFuryBuff, 40, 0) + if(cond_disenchantmentSet, 80, 0)) / 100) * enemyResMult"
       },
       {
         "id": "reaction_electrocharged",
         "name": "Electro-Charged (per proc)",
         "description": "Damage of one Electro-Charged proc. Scales with character level and EM, not ATK. Does not model internal cooldowns or how many procs a rotation lands.",
         "kind": "nonlinear",
-        "formula": "ctx_level_multiplier * 1.2 * (1 + 2.78 * emTotal / (emTotal + 1400)) * (1 + dmgBonus / 100) * enemyResMult"
+        "formula": "ctx_level_multiplier * 1.2 * (1 + 2.78 * emTotal / (emTotal + 1400)) * (1 + (dmgBonus + if(cond_thunderingFuryBuff, 40, 0)) / 100) * enemyResMult"
       },
       {
         "id": "reaction_shattered",
@@ -1276,42 +1806,42 @@
         "name": "Swirl (per proc)",
         "description": "Damage of one Swirl proc. Scales with character level and EM, not ATK. Does not model internal cooldowns or how many procs a rotation lands.",
         "kind": "nonlinear",
-        "formula": "ctx_level_multiplier * 0.6 * (1 + 2.78 * emTotal / (emTotal + 1400)) * (1 + dmgBonus / 100) * enemyResMult"
+        "formula": "ctx_level_multiplier * 0.6 * (1 + 2.78 * emTotal / (emTotal + 1400)) * (1 + (dmgBonus + if(cond_vvBuff, 60, 0)) / 100) * enemyResMult"
       },
       {
         "id": "reaction_burning",
         "name": "Burning (per proc)",
         "description": "Damage of one Burning proc. Scales with character level and EM, not ATK. Does not model internal cooldowns or how many procs a rotation lands.",
         "kind": "nonlinear",
-        "formula": "ctx_level_multiplier * 0.25 * (1 + 2.78 * emTotal / (emTotal + 1400)) * (1 + dmgBonus / 100) * enemyResMult"
+        "formula": "ctx_level_multiplier * 0.25 * (1 + 2.78 * emTotal / (emTotal + 1400)) * (1 + (dmgBonus + if(cond_crimsonWitchBuff, 40, 0)) / 100) * enemyResMult"
       },
       {
         "id": "reaction_bloom",
         "name": "Bloom (per proc)",
         "description": "Damage of one Bloom proc. Scales with character level and EM, not ATK. Does not model internal cooldowns or how many procs a rotation lands.",
         "kind": "nonlinear",
-        "formula": "ctx_level_multiplier * 2 * (1 + 2.78 * emTotal / (emTotal + 1400)) * (1 + dmgBonus / 100) * enemyResMult"
+        "formula": "ctx_level_multiplier * 2 * (1 + 2.78 * emTotal / (emTotal + 1400)) * (1 + (dmgBonus + if(cond_paradiseBuff, 40 + 25 * ctx_paradise_stacks, 0)) / 100) * enemyResMult"
       },
       {
         "id": "reaction_burgeon",
         "name": "Burgeon (per proc)",
         "description": "Damage of one Burgeon proc. Scales with character level and EM, not ATK. Does not model internal cooldowns or how many procs a rotation lands.",
         "kind": "nonlinear",
-        "formula": "ctx_level_multiplier * 3 * (1 + 2.78 * emTotal / (emTotal + 1400)) * (1 + dmgBonus / 100) * enemyResMult"
+        "formula": "ctx_level_multiplier * 3 * (1 + 2.78 * emTotal / (emTotal + 1400)) * (1 + (dmgBonus + if(cond_crimsonWitchBuff, 40, 0)) / 100) * enemyResMult"
       },
       {
         "id": "reaction_hyperbloom",
         "name": "Hyperbloom (per proc)",
         "description": "Damage of one Hyperbloom proc. Scales with character level and EM, not ATK. Does not model internal cooldowns or how many procs a rotation lands.",
         "kind": "nonlinear",
-        "formula": "ctx_level_multiplier * 3 * (1 + 2.78 * emTotal / (emTotal + 1400)) * (1 + dmgBonus / 100) * enemyResMult"
+        "formula": "ctx_level_multiplier * 3 * (1 + 2.78 * emTotal / (emTotal + 1400)) * (1 + (dmgBonus + if(cond_thunderingFuryBuff, 40, 0) + if(cond_paradiseBuff, 40 + 25 * ctx_paradise_stacks, 0)) / 100) * enemyResMult"
       },
       {
         "id": "reaction_aggravate",
         "name": "Aggravate (per proc)",
         "description": "Damage of one Aggravate proc. Catalytic: the EM term uses 5*EM/(EM+1200), not the transformative 2.78*EM/(EM+1400). Does not model internal cooldowns or how many procs a rotation lands.",
         "kind": "nonlinear",
-        "formula": "ctx_level_multiplier * 1.15 * (1 + catalyzeBonus) * (1 + dmgBonus / 100) * enemyResMult"
+        "formula": "ctx_level_multiplier * 1.15 * (1 + catalyzeBonus + if(cond_thunderingFuryBuff, 0.2, 0)) * (1 + dmgBonus / 100) * enemyResMult"
       },
       {
         "id": "reaction_spread",
@@ -1319,6 +1849,84 @@
         "description": "Damage of one Spread proc. Catalytic: the EM term uses 5*EM/(EM+1200), not the transformative 2.78*EM/(EM+1400). Does not model internal cooldowns or how many procs a rotation lands.",
         "kind": "nonlinear",
         "formula": "ctx_level_multiplier * 1.25 * (1 + catalyzeBonus) * (1 + dmgBonus / 100) * enemyResMult"
+      },
+      {
+        "id": "grantedEm",
+        "name": "EM granted to the team",
+        "kind": "linear",
+        "monotonic": true,
+        "decimals": 0,
+        "unit": "flat",
+        "description": "Elemental Mastery handed to allies by support sets (Instructor 4pc today).",
+        "formula": "if(cond_instructorBuff, 120, 0)"
+      },
+      {
+        "id": "grantedDmgPct",
+        "name": "DMG bonus granted to the team",
+        "kind": "linear",
+        "monotonic": true,
+        "decimals": 1,
+        "unit": "%",
+        "description": "Elemental DMG% handed to allies by support sets (Archaic Petra 4pc today).",
+        "formula": "if(cond_archaicBuff, 35, 0) + if(cond_scrollBuff, if(ctx_scroll_stacks >= 2, 40, 12), 0) + if(cond_celestialBuff, if(ctx_celestial_stacks >= 2, 40, 20), 0)"
+      },
+      {
+        "id": "maxHeal",
+        "name": "Max Healing Bonus",
+        "kind": "linear",
+        "monotonic": true,
+        "decimals": 1,
+        "unit": "%",
+        "description": "Outgoing Healing Bonus (artifact circlet main stat and healing sources).",
+        "formula": "healTotal"
+      },
+      {
+        "id": "maxRes",
+        "name": "Max Total RES",
+        "kind": "linear",
+        "monotonic": true,
+        "decimals": 1,
+        "unit": "%",
+        "description": "Sum of elemental and physical RES from passives, sets and effects.",
+        "formula": "resTotal"
+      },
+      {
+        "id": "clamDamage",
+        "name": "Sea-Dyed Foam (Clam 4pc)",
+        "description": "Explosion of the Sea-Dyed Foam: 90% of accumulated healing (max 30000 HP), affected by DMG bonus and enemy RES, not by EM, level or reaction bonus.",
+        "kind": "nonlinear",
+        "formula": "clamDamage"
+      },
+      {
+        "id": "reaction_lunar_charged",
+        "name": "Lunar-Charged (indirect, per proc)",
+        "description": "Indirect Lunar-Charged: coef 3 x Level Multiplier x (1 + Base DMG Bonus) x (1 + EM 6*EM/(EM+2000) + Reaction Bonus) x RES x CRIT. No DEF, no regular DMG%.",
+        "kind": "nonlinear",
+        "formula": "3 * ctx_level_multiplier * (1 + ctx_lunar_base_bonus / 100) * (1 + lsEmBonus + (lunarReactionBonusTotal + if(cond_thunderingFuryBuff, 20, 0)) / 100) * enemyResMult * critMult"
+      },
+      {
+        "id": "reaction_lunar_crystallize",
+        "name": "Lunar-Crystallize (indirect, per proc)",
+        "description": "Indirect Lunar-Crystallize: coef 1.6 x Level Multiplier x (1 + Base DMG Bonus) x (1 + EM + Reaction Bonus) x RES x CRIT.",
+        "kind": "nonlinear",
+        "formula": "1.6 * ctx_level_multiplier * (1 + ctx_lunar_base_bonus / 100) * (1 + lsEmBonus + lunarReactionBonusTotal / 100) * enemyResMult * critMult"
+      },
+      {
+        "id": "reaction_stellar_swirl",
+        "name": "Stellar Swirl (indirect, per proc)",
+        "description": "Indirect Stellar Swirl: coefficient by tier (0.75/2/3) x Level Multiplier x bonuses x RES x CRIT.",
+        "kind": "nonlinear",
+        "formula": "if(ctx_stellar_swirl_tier >= 2, 3, if(ctx_stellar_swirl_tier == 1, 2, 0.75)) * ctx_level_multiplier * (1 + ctx_stellar_base_bonus / 100) * (1 + lsEmBonus + (stellarReactionBonusTotal + if(cond_scarletProofBuff, 40, 0)) / 100) * enemyResMult * critMult"
+      },
+      {
+        "id": "maxIncHeal",
+        "name": "Max Incoming Healing Bonus",
+        "kind": "linear",
+        "monotonic": true,
+        "decimals": 1,
+        "unit": "%",
+        "description": "Incoming Healing Bonus (incHeal_ and Maiden Beloved 4pc).",
+        "formula": "incHealTotal"
       }
     ],
     "baseProfiles": [
@@ -1985,7 +2593,18 @@
       "eleMas",
       "hp_",
       "def_",
-      "atk_"
+      "atk_",
+      "incHeal_",
+      "shield_",
+      "res_pyro",
+      "res_hydro",
+      "res_electro",
+      "res_cryo",
+      "res_anemo",
+      "res_geo",
+      "res_dendro",
+      "res_physical",
+      "heal_"
     ],
     "selfTests": [
       {
@@ -7395,6 +8014,106 @@
         }
       }
     },
+    "ui": {
+      "layout": {
+        "default": "cards",
+        "allowed": [
+          "cards",
+          "compact",
+          "grid"
+        ]
+      },
+      "views": [
+        {
+          "id": "no-crit",
+          "group": "crit",
+          "label": "Non-CRIT",
+          "context": {
+            "crit_mode": 0
+          }
+        },
+        {
+          "id": "avg",
+          "group": "crit",
+          "label": "Avg",
+          "context": {
+            "crit_mode": 0.5
+          }
+        },
+        {
+          "id": "crit",
+          "group": "crit",
+          "label": "CRIT",
+          "context": {
+            "crit_mode": 1
+          }
+        },
+        {
+          "id": "no-reaction",
+          "group": "reaction",
+          "label": "No reaction",
+          "context": {
+            "reaction_type": 0
+          }
+        },
+        {
+          "id": "amplify-1.5",
+          "group": "reaction",
+          "label": "Amplify x1.5",
+          "context": {
+            "reaction_type": 1
+          }
+        },
+        {
+          "id": "amplify-2.0",
+          "group": "reaction",
+          "label": "Amplify x2.0",
+          "context": {
+            "reaction_type": 2
+          }
+        }
+      ],
+      "reports": [
+        {
+          "id": "damage",
+          "label": "Damage per hit",
+          "objectives": [
+            "dps",
+            "dpsReaction",
+            "hitPhysical"
+          ]
+        },
+        {
+          "id": "reactions",
+          "label": "Transformative",
+          "objectives": [
+            "reaction_overloaded",
+            "reaction_superconduct",
+            "reaction_electrocharged",
+            "reaction_shattered",
+            "reaction_swirl",
+            "reaction_burning",
+            "reaction_bloom",
+            "reaction_burgeon",
+            "reaction_hyperbloom",
+            "reaction_aggravate",
+            "reaction_spread",
+            "clamDamage",
+            "reaction_lunar_charged",
+            "reaction_lunar_crystallize",
+            "reaction_stellar_swirl"
+          ]
+        }
+      ],
+      "plots": [
+        {
+          "id": "score-vs-er",
+          "label": "Score vs Energy Recharge",
+          "x": "erEff",
+          "y": "score"
+        }
+      ]
+    },
     "context": {
       "values": {
         "weapon_stacks": {
@@ -7430,10 +8149,16 @@
           "max": 100
         },
         "marechaussee_stacks": {
-          "label": "Marechaussee Hunter 4pc: stacks (1, 2 or 3)",
-          "default": 3,
+          "label": "Marechaussee Hunter 4pc: stacks (0 = off, 1-3 as active)",
+          "default": 0,
           "min": 0,
           "max": 3
+        },
+        "blizzard_stacks": {
+          "label": "Blizzard Strayer 4pc: stacks (0 = off, 1 = vs Cryo, 2 = vs Frozen)",
+          "default": 0,
+          "min": 0,
+          "max": 2
         },
         "enemy_level": {
           "label": "Enemy level",
@@ -7528,6 +8253,180 @@
           "default": 10,
           "min": 0,
           "max": 15
+        },
+        "crimsonWitch_stacks": {
+          "label": "Crimson Witch 4pc: stacks (0-3, +7.5% Pyro each)",
+          "default": 0,
+          "min": 0,
+          "max": 3
+        },
+        "paleFlame_stacks": {
+          "label": "Pale Flame 4pc: stacks (0-2; ATK +9% each, Phys +25% at 2)",
+          "default": 0,
+          "min": 0,
+          "max": 2
+        },
+        "vermillion_stacks": {
+          "label": "Vermillion Hereafter 4pc: HP-loss stacks (0-4, +10% ATK each)",
+          "default": 0,
+          "min": 0,
+          "max": 4
+        },
+        "husk_stacks": {
+          "label": "Husk of Opulent Dreams 4pc: Curiosity stacks (0-4)",
+          "default": 0,
+          "min": 0,
+          "max": 4
+        },
+        "nymph_stacks": {
+          "label": "Nymph's Dream 4pc: distinct trigger types (0-3)",
+          "default": 0,
+          "min": 0,
+          "max": 3
+        },
+        "nighttime_stacks": {
+          "label": "Nighttime Whispers 4pc: 1 = after Skill (+20%), 2 = shield (+50%)",
+          "default": 0,
+          "min": 0,
+          "max": 2
+        },
+        "fragment_stacks": {
+          "label": "Fragment of Harmonic Whimsy 4pc: stacks (0-3)",
+          "default": 0,
+          "min": 0,
+          "max": 3
+        },
+        "reverie_stacks": {
+          "label": "Unfinished Reverie 4pc: stacks (0-5, -10%..+50% DMG)",
+          "default": 0,
+          "min": 0,
+          "max": 5
+        },
+        "longNight_stacks": {
+          "label": "Long Night's Oath 4pc: stacks (0-5, +15% Plunge each)",
+          "default": 0,
+          "min": 0,
+          "max": 5
+        },
+        "paradise_stacks": {
+          "label": "Flower of Paradise Lost 4pc: stacks (0-4)",
+          "default": 0,
+          "min": 0,
+          "max": 4
+        },
+        "scroll_stacks": {
+          "label": "Scroll 4pc: 1 = 12%, 2 = 12+28% (Nightsoul)",
+          "default": 0,
+          "min": 0,
+          "max": 2
+        },
+        "pastoral_stacks": {
+          "label": "Pastoral Winds 4pc: 1 = ATK +25%, 2 = also CRIT +20%",
+          "default": 0,
+          "min": 0,
+          "max": 2
+        },
+        "celestial_stacks": {
+          "label": "Celestial Gift 4pc: 1 = 20%, 2 = Mortal Hymn 40%",
+          "default": 0,
+          "min": 0,
+          "max": 2
+        },
+        "vourukasha_stacks": {
+          "label": "Vourukasha's Glow 4pc: DMG-taken stacks (0-5)",
+          "default": 0,
+          "min": 0,
+          "max": 5
+        },
+        "gildedSame": {
+          "label": "Gilded Dreams 4pc: allies of the SAME element (0-3, +14% ATK each)",
+          "default": 0,
+          "min": 0,
+          "max": 3
+        },
+        "gildedDiff": {
+          "label": "Gilded Dreams 4pc: allies of a DIFFERENT element (0-3, +50 EM each)",
+          "default": 0,
+          "min": 0,
+          "max": 3
+        },
+        "finale_stacks": {
+          "label": "Finale of the Deep Galleries 4pc: 1=Normal +60%, 2=Burst +60%, 3=both",
+          "default": 0,
+          "min": 0,
+          "max": 3
+        },
+        "defender_stacks": {
+          "label": "Defender's Will 4pc: distinct party elements (0-4, +30% RES each)",
+          "default": 0,
+          "min": 0,
+          "max": 4
+        },
+        "clamHealing": {
+          "label": "Ocean-Hued Clam 4pc: healing accumulated in Sea-Dyed Foam (HP, max 30000)",
+          "default": 0,
+          "min": 0,
+          "max": 30000
+        },
+        "songHealing": {
+          "label": "Song of Days Past 4pc: healing recorded by Yearning (HP, max 15000)",
+          "default": 0,
+          "min": 0,
+          "max": 15000
+        },
+        "lunar_reaction_bonus": {
+          "label": "Lunar Reaction Bonus % (kits/equipment)",
+          "default": 0,
+          "min": 0,
+          "max": 500
+        },
+        "lunar_base_bonus": {
+          "label": "Lunar Reaction Base DMG Bonus % (Moonsign Benediction)",
+          "default": 0,
+          "min": 0,
+          "max": 100
+        },
+        "stellar_reaction_bonus": {
+          "label": "Stellar Reaction Bonus % (kits/equipment)",
+          "default": 0,
+          "min": 0,
+          "max": 500
+        },
+        "stellar_base_bonus": {
+          "label": "Stellar Reaction Base DMG Bonus % (Stellar Jubilee)",
+          "default": 0,
+          "min": 0,
+          "max": 100
+        },
+        "stellar_swirl_tier": {
+          "label": "Stellar Swirl tier: 0 = initial (0.75x), 1 = Lv1 (2x), 2 = Lv2 (3x)",
+          "default": 0,
+          "min": 0,
+          "max": 2
+        },
+        "nightSky_stacks": {
+          "label": "Night of the Sky’s Unveiling: Moonsign level (1 = Nascent, 2 = Ascendant)",
+          "default": 0,
+          "min": 0,
+          "max": 2
+        },
+        "silkenMoon_stacks": {
+          "label": "Silken Moon’s Serenade: Moonsign level (1 = Nascent, 2 = Ascendant)",
+          "default": 0,
+          "min": 0,
+          "max": 2
+        },
+        "aubade_stacks": {
+          "label": "Aubade of Morningstar and Moon: 1 = off-field (+20%), 2 = + Ascendant (+40%)",
+          "default": 0,
+          "min": 0,
+          "max": 2
+        },
+        "stellar_conduct_hits": {
+          "label": "Stellar-Conduct: recorded Cryo/Electro hits (0-12; direct coefficient 1.4 + 0.05/hit)",
+          "default": 0,
+          "min": 0,
+          "max": 12
         }
       },
       "conditionals": {
@@ -7557,7 +8456,13 @@
         },
         "marechausseeBuff": {
           "label": "Marechaussee Hunter 4pc (HP changed)",
-          "default": 0
+          "default": 0,
+          "stacks": "marechaussee_stacks"
+        },
+        "blizzardBuff": {
+          "label": "Blizzard Strayer 4pc (enemy affected by Cryo)",
+          "default": 0,
+          "stacks": "blizzard_stacks"
         },
         "eulaC1": {
           "label": "Eula C1: Grimheart stacks consumed",
@@ -7569,6 +8474,212 @@
         },
         "alhaithamC6": {
           "label": "Alhaitham C6: mirrors at maximum",
+          "default": 0
+        },
+        "crimsonWitchBuff": {
+          "label": "Crimson Witch of Flames 4pc (Elemental Skill stacks)",
+          "default": 0,
+          "stacks": "crimsonWitch_stacks"
+        },
+        "paleFlameBuff": {
+          "label": "Pale Flame 4pc (Elemental Skill hit)",
+          "default": 0,
+          "stacks": "paleFlame_stacks"
+        },
+        "emblemBuff": {
+          "label": "Emblem of Severed Fate 4pc (Burst DMG +25% of ER)",
+          "default": 0
+        },
+        "noblesseBuff": {
+          "label": "Noblesse Oblige 4pc (after Elemental Burst)",
+          "default": 0
+        },
+        "archaicBuff": {
+          "label": "Archaic Petra 4pc (picked crystallize shard of your element)",
+          "default": 0
+        },
+        "instructorBuff": {
+          "label": "Instructor 4pc (after elemental reaction)",
+          "default": 0
+        },
+        "vermillionBuff": {
+          "label": "Vermillion Hereafter 4pc (after Burst; stacks = HP losses)",
+          "default": 0,
+          "stacks": "vermillion_stacks"
+        },
+        "huskBuff": {
+          "label": "Husk of Opulent Dreams 4pc (Curiosity stacks)",
+          "default": 0,
+          "stacks": "husk_stacks"
+        },
+        "nymphBuff": {
+          "label": "Nymph's Dream 4pc (distinct trigger types)",
+          "default": 0,
+          "stacks": "nymph_stacks"
+        },
+        "goldenTroupeBuff": {
+          "label": "Golden Troupe 4pc (off-field extra +25% Skill DMG)",
+          "default": 0
+        },
+        "thundersootherBuff": {
+          "label": "Thundersoother 4pc (enemy affected by Electro)",
+          "default": 0
+        },
+        "lavawalkerBuff": {
+          "label": "Lavawalker 4pc (enemy affected by Pyro)",
+          "default": 0
+        },
+        "shimenawaBuff": {
+          "label": "Shimenawa's Reminiscence 4pc (after Skill, 15+ Energy)",
+          "default": 0
+        },
+        "desertPavilionBuff": {
+          "label": "Desert Pavilion Chronicle 4pc (after Charged hit)",
+          "default": 0
+        },
+        "nighttimeBuff": {
+          "label": "Nighttime Whispers 4pc (stacks: 1 = after Skill, 2 = crystallize shield)",
+          "default": 0,
+          "stacks": "nighttime_stacks"
+        },
+        "obsidianBuff": {
+          "label": "Obsidian Codex 4pc (Nightsoul point consumed)",
+          "default": 0
+        },
+        "fragmentBuff": {
+          "label": "Fragment of Harmonic Whimsy 4pc (Bond of Life changes)",
+          "default": 0,
+          "stacks": "fragment_stacks"
+        },
+        "reverieBuff": {
+          "label": "Unfinished Reverie 4pc (Burning proximity stacks)",
+          "default": 0,
+          "stacks": "reverie_stacks"
+        },
+        "bloodstainedBuff": {
+          "label": "Bloodstained Chivalry 4pc (after defeating an opponent)",
+          "default": 0
+        },
+        "longNightBuff": {
+          "label": "Long Night's Oath 4pc (Radiance Everlasting stacks)",
+          "default": 0,
+          "stacks": "longNight_stacks"
+        },
+        "thunderingFuryBuff": {
+          "label": "Thundering Fury 4pc (reaction DMG bonus)",
+          "default": 0
+        },
+        "paradiseBuff": {
+          "label": "Flower of Paradise Lost 4pc (after Bloom/Hyperbloom/Burgeon stacks)",
+          "default": 0,
+          "stacks": "paradise_stacks"
+        },
+        "scrollBuff": {
+          "label": "Scroll of the Hero of Cinder City 4pc (stacks: 1 = 12%, 2 = +28% Nightsoul)",
+          "default": 0,
+          "stacks": "scroll_stacks"
+        },
+        "gladiatorBuff": {
+          "label": "Gladiator's Finale 4pc (Sword/Claymore/Polearm only)",
+          "default": 0
+        },
+        "wandererBuff": {
+          "label": "Wanderer's Troupe 4pc (Bow/Catalyst only)",
+          "default": 0
+        },
+        "pastoralBuff": {
+          "label": "A Day Carved From Rising Winds 4pc (stacks: 2 = Witch Homework CRIT)",
+          "default": 0,
+          "stacks": "pastoral_stacks"
+        },
+        "celestialBuff": {
+          "label": "Celestial Gift 4pc (stacks: 2 = Mortal Hymn 40%)",
+          "default": 0,
+          "stacks": "celestial_stacks"
+        },
+        "braveHeartBuff": {
+          "label": "Brave Heart 4pc (opponent above 50% HP)",
+          "default": 0
+        },
+        "vourukashaBuff": {
+          "label": "Vourukasha's Glow 4pc (Skill/Burst +10%, +8% per stack max 5)",
+          "default": 0,
+          "stacks": "vourukasha_stacks"
+        },
+        "gildedBuff": {
+          "label": "Gilded Dreams 4pc (party members same/different element)",
+          "default": 0
+        },
+        "maidenBuff": {
+          "label": "Maiden Beloved 4pc (after Skill/Burst, incoming healing +20%)",
+          "default": 0
+        },
+        "finaleBuff": {
+          "label": "Finale of the Deep Galleries 4pc (0 Energy; stacks: 1=Normal, 2=Burst, 3=both)",
+          "default": 0
+        },
+        "vvBuff": {
+          "label": "Viridescent Venerer 4pc (Swirl DMG +60%; set char_res_shred=40 for the shred)",
+          "default": 0
+        },
+        "tinyMiracleBuff": {
+          "label": "Tiny Miracle 4pc (hit by elemental DMG; +30% RES of that element)",
+          "default": 0
+        },
+        "defenderBuff": {
+          "label": "Defender's Will 4pc (distinct elements in party)",
+          "default": 0,
+          "stacks": "defender_stacks"
+        },
+        "clamBuff": {
+          "label": "Ocean-Hued Clam 4pc (Sea-Dyed Foam available)",
+          "default": 0
+        },
+        "deepwoodBuff": {
+          "label": "Deepwood Memories 4pc (Dendro RES -30% after Skill/Burst hit)",
+          "default": 0
+        },
+        "songBuff": {
+          "label": "Song of Days Past 4pc (Waves of Days Past active)",
+          "default": 0
+        },
+        "sojournerBuff": {
+          "label": "Resolution of Sojourner 4pc (Charged Attack CRIT Rate +30%)",
+          "default": 0
+        },
+        "echoesBuff": {
+          "label": "Echoes of an Offering 4pc (Valley Rite triggered on Normal Attack)",
+          "default": 0
+        },
+        "nightSkyBuff": {
+          "label": "Night of the Sky’s Unveiling 4pc (Moonsign stacks)",
+          "default": 0,
+          "stacks": "nightSky_stacks"
+        },
+        "silkenMoonBuff": {
+          "label": "Silken Moon’s Serenade 4pc (Moonsign stacks)",
+          "default": 0,
+          "stacks": "silkenMoon_stacks"
+        },
+        "aubadeBuff": {
+          "label": "Aubade of Morningstar and Moon 4pc (off-field / Ascendant stacks)",
+          "default": 0,
+          "stacks": "aubade_stacks"
+        },
+        "disenchantmentSet": {
+          "label": "Disenchantment in Deep Shadow 4pc (set equipped)",
+          "default": 0
+        },
+        "disenchantmentBuff": {
+          "label": "Disenchantment 4pc: enemy affected by Superconduct/Stellar-Conduct (+16% CRIT Rate)",
+          "default": 0
+        },
+        "scarletProofBuff": {
+          "label": "Scarlet Proof 4pc (after triggering Stellar Swirl)",
+          "default": 0
+        },
+        "furnaceBuff": {
+          "label": "Heart of the Furnace 4pc (after Stellar Glimmer)",
           "default": 0
         }
       }
@@ -7807,7 +8918,6 @@
         "Tartaglia": "UI_AvatarIcon_Tartaglia.png",
         "Thoma": "UI_AvatarIcon_Tohma.png",
         "Tighnari": "UI_AvatarIcon_Tighnari.png",
-        "Traveler": "UI_AvatarIcon_PlayerGirl.png",
         "Varesa": "UI_AvatarIcon_Varesa.png",
         "Varka": "UI_AvatarIcon_Varka.png",
         "Venti": "UI_AvatarIcon_Venti.png",
@@ -7831,131 +8941,265 @@
         "Mitya": "UI_AvatarIcon_Mitya.png",
         "Valeriy": "UI_AvatarIcon_Valeriy.png",
         "Vodyanitsa": "UI_AvatarIcon_Vodyanitsa.png",
-        "Vesna": "UI_AvatarIcon_Vesna.png"
+        "Vesna": "UI_AvatarIcon_Vesna.png",
+        "Manekin": "UI_AvatarIcon_MannequinBoy.png",
+        "Manekina": "UI_AvatarIcon_MannequinGirl.png",
+        "Traveler": "UI_AvatarIcon_PlayerGirl.png"
       },
       "weapons": {
-        "Akuoumaru": "UI_EquipIcon_Claymore_Maria.png",
-        "AmosBow": "UI_EquipIcon_Bow_Amos.png",
-        "ApprenticesNotes": "UI_EquipIcon_Catalyst_Apprentice.png",
-        "AquilaFavonia": "UI_EquipIcon_Sword_Falcon.png",
-        "AshGravenDrinkingHorn": "UI_EquipIcon_Catalyst_ConchSprayer.png",
-        "BalladOfTheBoundlessBlue": "UI_EquipIcon_Catalyst_DandelionPoem.png",
-        "BalladOfTheFjords": "UI_EquipIcon_Pole_Shanty.png",
-        "BeginnersProtector": "UI_EquipIcon_Pole_Gewalt.png",
-        "BlackTassel": "UI_EquipIcon_Pole_Noire.png",
-        "BlackcliffLongsword": "UI_EquipIcon_Sword_Blackrock.png",
-        "BlackcliffPole": "UI_EquipIcon_Pole_Blackrock.png",
-        "BlackmarrowLantern": "UI_EquipIcon_Catalyst_Ilmarinen.png",
-        "BloodtaintedGreatsword": "UI_EquipIcon_Claymore_Siegfry.png",
-        "CalamityOfEshu": "UI_EquipIcon_Sword_SacrificialNgombe.png",
-        "CinnabarSpindle": "UI_EquipIcon_Sword_Opus.png",
-        "Cloudforged": "UI_EquipIcon_Bow_Ultimatum.png",
-        "CoolSteel": "UI_EquipIcon_Sword_Steel.png",
-        "DarkIronSword": "UI_EquipIcon_Sword_Darker.png",
-        "Deathmatch": "UI_EquipIcon_Pole_Gladiator.png",
-        "DebateClub": "UI_EquipIcon_Claymore_Reasoning.png",
-        "DialoguesOfTheDesertSages": "UI_EquipIcon_Pole_Caduceus.png",
-        "DodocoTales": "UI_EquipIcon_Catalyst_Ludiharpastum.png",
-        "DragonsBane": "UI_EquipIcon_Pole_Stardust.png",
-        "DragonspineSpear": "UI_EquipIcon_Pole_Everfrost.png",
-        "DullBlade": "UI_EquipIcon_Sword_Blunt.png",
-        "EarthShaker": "UI_EquipIcon_Claymore_Isikhulu.png",
-        "EmeraldOrb": "UI_EquipIcon_Catalyst_Jade.png",
-        "EndOfTheLine": "UI_EquipIcon_Bow_Fin.png",
-        "EtherlightSpindlelute": "UI_EquipIcon_Catalyst_SeeliesLute.png",
-        "ExaiphanesBlade": "UI_EquipIcon_Sword_WeaponQuestSnezhnaya.png",
-        "EyeOfPerception": "UI_EquipIcon_Catalyst_Truelens.png",
-        "FadingTwilight": "UI_EquipIcon_Bow_Fallensun.png",
-        "FavoniusCodex": "UI_EquipIcon_Catalyst_Zephyrus.png",
-        "FavoniusGreatsword": "UI_EquipIcon_Claymore_Zephyrus.png",
-        "FavoniusLance": "UI_EquipIcon_Pole_Zephyrus.png",
-        "FavoniusSword": "UI_EquipIcon_Sword_Zephyrus.png",
-        "FavoniusWarbow": "UI_EquipIcon_Bow_Zephyrus.png",
-        "FerrousShadow": "UI_EquipIcon_Claymore_Glaive.png",
-        "FesteringDesire": "UI_EquipIcon_Sword_Magnum.png",
-        "FilletBlade": "UI_EquipIcon_Sword_Sashimi.png",
-        "FlameForgedInsight": "UI_EquipIcon_Claymore_Polilith.png",
-        "FootprintOfTheRainbow": "UI_EquipIcon_Pole_Isikhulu.png",
-        "Halberd": "UI_EquipIcon_Pole_Halberd.png",
-        "HarbingerOfDawn": "UI_EquipIcon_Sword_Dawn.png",
-        "HuntersBow": "UI_EquipIcon_Bow_Hunters.png",
-        "IbisPiercer": "UI_EquipIcon_Bow_Ibis.png",
-        "IronSting": "UI_EquipIcon_Sword_Exotic.png",
-        "KagotsurubeIsshin": "UI_EquipIcon_Sword_Youtou.png",
-        "KatsuragikiriNagamasa": "UI_EquipIcon_Claymore_Bakufu.png",
-        "KeyOfKhajNisut": "UI_EquipIcon_Sword_Deshret.png",
-        "KitainCrossSpear": "UI_EquipIcon_Pole_Bakufu.png",
-        "LionsRoar": "UI_EquipIcon_Sword_Rockkiller.png",
-        "LumidouceElegy": "UI_EquipIcon_Pole_Muguet.png",
-        "LuxuriousSeaLord": "UI_EquipIcon_Claymore_MillenniaTuna.png",
-        "MagicGuide": "UI_EquipIcon_Catalyst_Intro.png",
-        "MailedFlower": "UI_EquipIcon_Claymore_Fleurfair.png",
-        "MappaMare": "UI_EquipIcon_Catalyst_Exotic.png",
-        "Messenger": "UI_EquipIcon_Bow_Msg.png",
-        "MissiveWindspear": "UI_EquipIcon_Pole_Windvane.png",
-        "MistsplitterReforged": "UI_EquipIcon_Sword_Narukami.png",
-        "MitternachtsWaltz": "UI_EquipIcon_Bow_Nachtblind.png",
-        "MouunsMoon": "UI_EquipIcon_Bow_Maria.png",
-        "OathswornEye": "UI_EquipIcon_Catalyst_Jyanome.png",
-        "OtherworldlyStory": "UI_EquipIcon_Catalyst_Lightnov.png",
-        "PortablePowerSaw": "UI_EquipIcon_Claymore_Mechanic.png",
-        "Predator": "UI_EquipIcon_Bow_Predator.png",
-        "PrimordialJadeWingedSpear": "UI_EquipIcon_Pole_Morax.png",
-        "PrototypeAmber": "UI_EquipIcon_Catalyst_Proto.png",
-        "PrototypeArchaic": "UI_EquipIcon_Claymore_Proto.png",
-        "PrototypeCrescent": "UI_EquipIcon_Bow_Proto.png",
-        "PrototypeRancour": "UI_EquipIcon_Sword_Proto.png",
+        "Dull Blade": "UI_EquipIcon_Sword_Blunt.png",
+        "Silver Sword": "UI_EquipIcon_Sword_Silver.png",
+        "Cool Steel": "UI_EquipIcon_Sword_Steel.png",
+        "Harbinger of Dawn": "UI_EquipIcon_Sword_Dawn.png",
+        "Traveler's Handy Sword": "UI_EquipIcon_Sword_Traveler.png",
+        "Dark Iron Sword": "UI_EquipIcon_Sword_Darker.png",
+        "Fillet Blade": "UI_EquipIcon_Sword_Sashimi.png",
+        "Skyrider Sword": "UI_EquipIcon_Sword_Mitsurugi.png",
+        "Favonius Sword": "UI_EquipIcon_Sword_Zephyrus.png",
+        "The Flute": "UI_EquipIcon_Sword_Troupe.png",
+        "Sacrificial Sword": "UI_EquipIcon_Sword_Fossil.png",
+        "Royal Longsword": "UI_EquipIcon_Sword_Theocrat.png",
+        "Lion's Roar": "UI_EquipIcon_Sword_Rockkiller.png",
+        "Prototype Rancour": "UI_EquipIcon_Sword_Proto.png",
+        "Iron Sting": "UI_EquipIcon_Sword_Exotic.png",
+        "Blackcliff Longsword": "UI_EquipIcon_Sword_Blackrock.png",
+        "The Black Sword": "UI_EquipIcon_Sword_Bloodstained.png",
+        "The Alley Flash": "UI_EquipIcon_Sword_Outlaw.png",
+        "Sword of Descension": "UI_EquipIcon_Sword_Psalmus.png",
+        "Festering Desire": "UI_EquipIcon_Sword_Magnum.png",
+        "Amenoma Kageuchi": "UI_EquipIcon_Sword_Bakufu.png",
+        "Cinnabar Spindle": "UI_EquipIcon_Sword_Opus.png",
+        "Kagotsurube Isshin": "UI_EquipIcon_Sword_Youtou.png",
+        "Sapwood Blade": "UI_EquipIcon_Sword_Arakalari.png",
+        "Xiphos' Moonlight": "UI_EquipIcon_Sword_Pleroma.png",
+        "Toukabou Shigure": "UI_EquipIcon_Sword_Kasabouzu.png",
+        "Wolf-Fang": "UI_EquipIcon_Sword_Boreas.png",
+        "Finale of the Deep": "UI_EquipIcon_Sword_Vorpal.png",
+        "Fleuve Cendre Ferryman": "UI_EquipIcon_Sword_Machination.png",
+        "The Dockhand's Assistant": "UI_EquipIcon_Sword_Mechanic.png",
+        "Sword of Narzissenkreuz": "UI_EquipIcon_Sword_Purewill.png",
+        "Sturdy Bone": "UI_EquipIcon_Sword_Umpakati.png",
+        "Flute of Ezpitzal": "UI_EquipIcon_Sword_Isikhulu.png",
+        "Calamity of Eshu": "UI_EquipIcon_Sword_SacrificialNgombe.png",
+        "Serenity's Call": "UI_EquipIcon_Sword_Ilmarinen.png",
+        "Moonweaver's Dawn": "UI_EquipIcon_Sword_Miekka.png",
+        "Heretic's Molten Blade": "UI_EquipIcon_Sword_SerpentTooth.png",
+        "Emberwell": "UI_EquipIcon_Sword_GlintstoneSword.png",
+        "New Bough": "UI_EquipIcon_Sword_SpikedStake.png",
+        "Silver Light": "UI_EquipIcon_Sword_Fajian.png",
+        "Aquila Favonia": "UI_EquipIcon_Sword_Falcon.png",
+        "Skyward Blade": "UI_EquipIcon_Sword_Dvalin.png",
+        "Freedom-Sworn": "UI_EquipIcon_Sword_Widsith.png",
+        "Summit Shaper": "UI_EquipIcon_Sword_Kunwu.png",
+        "Primordial Jade Cutter": "UI_EquipIcon_Sword_Morax.png",
+        "Mistsplitter Reforged": "UI_EquipIcon_Sword_Narukami.png",
+        "Haran Geppaku Futsu": "UI_EquipIcon_Sword_Amenoma.png",
+        "Key of Khaj-Nisut": "UI_EquipIcon_Sword_Deshret.png",
+        "Light of Foliar Incision": "UI_EquipIcon_Sword_Ayus.png",
+        "Splendor of Tranquil Waters": "UI_EquipIcon_Sword_Regalis.png",
+        "Uraku Misugiri": "UI_EquipIcon_Sword_Needle.png",
+        "Absolution": "UI_EquipIcon_Sword_Estoc.png",
+        "Peak Patrol Song": "UI_EquipIcon_Sword_XochitlsTube.png",
+        "Azurelight": "UI_EquipIcon_Sword_OuterSword.png",
+        "Athame Artis": "UI_EquipIcon_Sword_Motsognir.png",
+        "Lightbearing Moonshard": "UI_EquipIcon_Sword_SilverwareSaw.png",
+        "Whitelake Frostfeather": "UI_EquipIcon_Sword_Swanlake.png",
+        "Exaiphanes Blade": "UI_EquipIcon_Sword_WeaponQuestSnezhnaya.png",
+        "Beyond the Chrysalis": "UI_EquipIcon_Sword_Samosvist.png",
+        "Waster Greatsword": "UI_EquipIcon_Claymore_Aniki.png",
+        "Old Merc's Pal": "UI_EquipIcon_Claymore_Oyaji.png",
+        "Ferrous Shadow": "UI_EquipIcon_Claymore_Glaive.png",
+        "Bloodtainted Greatsword": "UI_EquipIcon_Claymore_Siegfry.png",
+        "White Iron Greatsword": "UI_EquipIcon_Claymore_Tin.png",
+        "Debate Club": "UI_EquipIcon_Claymore_Reasoning.png",
+        "Skyrider Greatsword": "UI_EquipIcon_Claymore_Mitsurugi.png",
+        "Favonius Greatsword": "UI_EquipIcon_Claymore_Zephyrus.png",
+        "The Bell": "UI_EquipIcon_Claymore_Troupe.png",
+        "Sacrificial Greatsword": "UI_EquipIcon_Claymore_Fossil.png",
+        "Royal Greatsword": "UI_EquipIcon_Claymore_Theocrat.png",
         "Rainslasher": "UI_EquipIcon_Claymore_Perdue.png",
-        "RavenBow": "UI_EquipIcon_Bow_Crowfeather.png",
-        "RecurveBow": "UI_EquipIcon_Bow_Curve.png",
-        "RingOfYaxche": "UI_EquipIcon_Catalyst_Isikhulu.png",
-        "Rust": "UI_EquipIcon_Bow_Recluse.png",
-        "SacrificialBow": "UI_EquipIcon_Bow_Fossil.png",
-        "SacrificialFragments": "UI_EquipIcon_Catalyst_Fossil.png",
-        "SacrificialGreatsword": "UI_EquipIcon_Claymore_Fossil.png",
-        "SacrificialJade": "UI_EquipIcon_Catalyst_Yue.png",
-        "SacrificialSword": "UI_EquipIcon_Sword_Fossil.png",
-        "ScionOfTheBlazingSun": "UI_EquipIcon_Bow_Gurabad.png",
-        "SequenceOfSolitude": "UI_EquipIcon_Bow_Stinger.png",
-        "SerpentSpine": "UI_EquipIcon_Claymore_Kione.png",
-        "SharpshootersOath": "UI_EquipIcon_Bow_Arjuna.png",
-        "SilverLight": "UI_EquipIcon_Sword_Fajian.png",
-        "SkyriderGreatsword": "UI_EquipIcon_Claymore_Mitsurugi.png",
-        "SkyriderSword": "UI_EquipIcon_Sword_Mitsurugi.png",
-        "SkywardAtlas": "UI_EquipIcon_Catalyst_Dvalin.png",
-        "SkywardBlade": "UI_EquipIcon_Sword_Dvalin.png",
-        "SkywardHarp": "UI_EquipIcon_Bow_Dvalin.png",
-        "SkywardSpine": "UI_EquipIcon_Pole_Dvalin.png",
-        "Slingshot": "UI_EquipIcon_Bow_Sling.png",
-        "SolarPearl": "UI_EquipIcon_Catalyst_Resurrection.png",
-        "SwordOfDescension": "UI_EquipIcon_Sword_Psalmus.png",
-        "TalkingStick": "UI_EquipIcon_Claymore_BeastTamer.png",
-        "TamayurateiNoOhanashi": "UI_EquipIcon_Pole_Aoandon.png",
-        "TheBell": "UI_EquipIcon_Claymore_Troupe.png",
-        "TheBlackSword": "UI_EquipIcon_Sword_Bloodstained.png",
-        "TheCatch": "UI_EquipIcon_Pole_Mori.png",
-        "TheDockhandsAssistant": "UI_EquipIcon_Sword_Mechanic.png",
-        "TheFirstGreatMagic": "UI_EquipIcon_Bow_Pledge.png",
-        "TheFlute": "UI_EquipIcon_Sword_Troupe.png",
-        "TheStringless": "UI_EquipIcon_Bow_Troupe.png",
-        "TheViridescentHunt": "UI_EquipIcon_Bow_Viridescent.png",
-        "TheWidsith": "UI_EquipIcon_Catalyst_Troupe.png",
-        "ThrillingTalesOfDragonSlayers": "UI_EquipIcon_Catalyst_Pulpfic.png",
-        "TomeOfTheEternalFlow": "UI_EquipIcon_Catalyst_Iudex.png",
-        "ToukabouShigure": "UI_EquipIcon_Sword_Kasabouzu.png",
-        "TravelersHandySword": "UI_EquipIcon_Sword_Traveler.png",
-        "TwinNephrite": "UI_EquipIcon_Catalyst_Phoney.png",
-        "UltimateOverlordsMegaMagicSword": "UI_EquipIcon_Claymore_Champion.png",
-        "Verdict": "UI_EquipIcon_Claymore_GoldenVerdict.png",
-        "WasterGreatsword": "UI_EquipIcon_Claymore_Aniki.png",
-        "WavebreakersFin": "UI_EquipIcon_Pole_Maria.png",
-        "WhiteIronGreatsword": "UI_EquipIcon_Claymore_Tin.png",
-        "WhiteTassel": "UI_EquipIcon_Pole_Ruby.png",
+        "Prototype Archaic": "UI_EquipIcon_Claymore_Proto.png",
         "Whiteblind": "UI_EquipIcon_Claymore_Exotic.png",
-        "WindblumeOde": "UI_EquipIcon_Bow_Fleurfair.png",
-        "WineAndSong": "UI_EquipIcon_Catalyst_Outlaw.png",
-        "WolfFang": "UI_EquipIcon_Sword_Boreas.png",
-        "WolfsGravestone": "UI_EquipIcon_Claymore_Wolfmound.png"
+        "Blackcliff Slasher": "UI_EquipIcon_Claymore_Blackrock.png",
+        "Serpent Spine": "UI_EquipIcon_Claymore_Kione.png",
+        "Lithic Blade": "UI_EquipIcon_Claymore_Lapis.png",
+        "Snow-Tombed Starsilver": "UI_EquipIcon_Claymore_Dragonfell.png",
+        "Luxurious Sea-Lord": "UI_EquipIcon_Claymore_MillenniaTuna.png",
+        "Katsuragikiri Nagamasa": "UI_EquipIcon_Claymore_Bakufu.png",
+        "Makhaira Aquamarine": "UI_EquipIcon_Claymore_Pleroma.png",
+        "Akuoumaru": "UI_EquipIcon_Claymore_Maria.png",
+        "Forest Regalia": "UI_EquipIcon_Claymore_Arakalari.png",
+        "Mailed Flower": "UI_EquipIcon_Claymore_Fleurfair.png",
+        "Talking Stick": "UI_EquipIcon_Claymore_BeastTamer.png",
+        "Tidal Shadow": "UI_EquipIcon_Claymore_Vorpal.png",
+        "\"Ultimate Overlord's Mega Magic Sword\"": "UI_EquipIcon_Claymore_Champion.png",
+        "Portable Power Saw": "UI_EquipIcon_Claymore_Mechanic.png",
+        "Fruitful Hook": "UI_EquipIcon_Claymore_Umpakati.png",
+        "Earth Shaker": "UI_EquipIcon_Claymore_Isikhulu.png",
+        "Flame-Forged Insight": "UI_EquipIcon_Claymore_Polilith.png",
+        "Master Key": "UI_EquipIcon_Claymore_Ilmarinen.png",
+        "Forged by the Golden Melody": "UI_EquipIcon_Claymore_EscapeWheel.png",
+        "Blade of Atonement": "UI_EquipIcon_Claymore_GlintstoneClaymore.png",
+        "Skyward Pride": "UI_EquipIcon_Claymore_Dvalin.png",
+        "Wolf's Gravestone": "UI_EquipIcon_Claymore_Wolfmound.png",
+        "Song of Broken Pines": "UI_EquipIcon_Claymore_Widsith.png",
+        "The Unforged": "UI_EquipIcon_Claymore_Kunwu.png",
+        "Redhorn Stonethresher": "UI_EquipIcon_Claymore_Itadorimaru.png",
+        "Beacon of the Reed Sea": "UI_EquipIcon_Claymore_Deshret.png",
+        "Verdict": "UI_EquipIcon_Claymore_GoldenVerdict.png",
+        "Fang of the Mountain King": "UI_EquipIcon_Claymore_EmeraldSword.png",
+        "A Thousand Blazing Suns": "UI_EquipIcon_Claymore_RadianceSword.png",
+        "Gest of the Mighty Wolf": "UI_EquipIcon_Claymore_EnsisAquilonis.png",
+        "A Teaspoon of Transcendence": "UI_EquipIcon_Claymore_CrystallineSword.png",
+        "Beginner's Protector": "UI_EquipIcon_Pole_Gewalt.png",
+        "Iron Point": "UI_EquipIcon_Pole_Rod.png",
+        "White Tassel": "UI_EquipIcon_Pole_Ruby.png",
+        "Halberd": "UI_EquipIcon_Pole_Halberd.png",
+        "Black Tassel": "UI_EquipIcon_Pole_Noire.png",
+        "Dragon's Bane": "UI_EquipIcon_Pole_Stardust.png",
+        "Prototype Starglitter": "UI_EquipIcon_Pole_Proto.png",
+        "Crescent Pike": "UI_EquipIcon_Pole_Exotic.png",
+        "Blackcliff Pole": "UI_EquipIcon_Pole_Blackrock.png",
+        "Deathmatch": "UI_EquipIcon_Pole_Gladiator.png",
+        "Lithic Spear": "UI_EquipIcon_Pole_Lapis.png",
+        "Favonius Lance": "UI_EquipIcon_Pole_Zephyrus.png",
+        "Royal Spear": "UI_EquipIcon_Pole_Theocrat.png",
+        "Dragonspine Spear": "UI_EquipIcon_Pole_Everfrost.png",
+        "Kitain Cross Spear": "UI_EquipIcon_Pole_Bakufu.png",
+        "\"The Catch\"": "UI_EquipIcon_Pole_Mori.png",
+        "Wavebreaker's Fin": "UI_EquipIcon_Pole_Maria.png",
+        "Moonpiercer": "UI_EquipIcon_Pole_Arakalari.png",
+        "Missive Windspear": "UI_EquipIcon_Pole_Windvane.png",
+        "Ballad of the Fjords": "UI_EquipIcon_Pole_Shanty.png",
+        "Rightful Reward": "UI_EquipIcon_Pole_Vorpal.png",
+        "Dialogues of the Desert Sages": "UI_EquipIcon_Pole_Caduceus.png",
+        "Prospector's Drill": "UI_EquipIcon_Pole_Mechanic.png",
+        "Mountain-Bracing Bolt": "UI_EquipIcon_Pole_Umpakati.png",
+        "Footprint of the Rainbow": "UI_EquipIcon_Pole_Isikhulu.png",
+        "Tamayuratei no Ohanashi": "UI_EquipIcon_Pole_Aoandon.png",
+        "Prospector's Shovel": "UI_EquipIcon_Pole_Ilmarinen.png",
+        "Sacrificer's Staff": "UI_EquipIcon_Pole_Krivule.png",
+        "Frostbreath": "UI_EquipIcon_Pole_FaesCrystalle.png",
+        "Song of the Vigil": "UI_EquipIcon_Pole_GlintstonePolearm.png",
+        "Staff of Homa": "UI_EquipIcon_Pole_Homa.png",
+        "Skyward Spine": "UI_EquipIcon_Pole_Dvalin.png",
+        "Vortex Vanquisher": "UI_EquipIcon_Pole_Kunwu.png",
+        "Primordial Jade Winged-Spear": "UI_EquipIcon_Pole_Morax.png",
+        "Calamity Queller": "UI_EquipIcon_Pole_Santika.png",
+        "Engulfing Lightning": "UI_EquipIcon_Pole_Narukami.png",
+        "Staff of the Scarlet Sands": "UI_EquipIcon_Pole_Deshret.png",
+        "Crimson Moon's Semblance": "UI_EquipIcon_Pole_BloodMoon.png",
+        "Lumidouce Elegy": "UI_EquipIcon_Pole_Muguet.png",
+        "Symphonist of Scents": "UI_EquipIcon_Pole_Trident.png",
+        "Fractured Halo": "UI_EquipIcon_Pole_Perdix.png",
+        "Bloodsoaked Ruins": "UI_EquipIcon_Pole_TummaLyhty.png",
+        "Disaster and Remorse": "UI_EquipIcon_Pole_Carbine.png",
+        "Apprentice's Notes": "UI_EquipIcon_Catalyst_Apprentice.png",
+        "Pocket Grimoire": "UI_EquipIcon_Catalyst_Pocket.png",
+        "Magic Guide": "UI_EquipIcon_Catalyst_Intro.png",
+        "Thrilling Tales of Dragon Slayers": "UI_EquipIcon_Catalyst_Pulpfic.png",
+        "Otherworldly Story": "UI_EquipIcon_Catalyst_Lightnov.png",
+        "Emerald Orb": "UI_EquipIcon_Catalyst_Jade.png",
+        "Twin Nephrite": "UI_EquipIcon_Catalyst_Phoney.png",
+        "Favonius Codex": "UI_EquipIcon_Catalyst_Zephyrus.png",
+        "The Widsith": "UI_EquipIcon_Catalyst_Troupe.png",
+        "Sacrificial Fragments": "UI_EquipIcon_Catalyst_Fossil.png",
+        "Royal Grimoire": "UI_EquipIcon_Catalyst_Theocrat.png",
+        "Solar Pearl": "UI_EquipIcon_Catalyst_Resurrection.png",
+        "Prototype Amber": "UI_EquipIcon_Catalyst_Proto.png",
+        "Mappa Mare": "UI_EquipIcon_Catalyst_Exotic.png",
+        "Blackcliff Agate": "UI_EquipIcon_Catalyst_Blackrock.png",
+        "Eye of Perception": "UI_EquipIcon_Catalyst_Truelens.png",
+        "Wine and Song": "UI_EquipIcon_Catalyst_Outlaw.png",
+        "Frostbearer": "UI_EquipIcon_Catalyst_Everfrost.png",
+        "Dodoco Tales": "UI_EquipIcon_Catalyst_Ludiharpastum.png",
+        "Hakushin Ring": "UI_EquipIcon_Catalyst_Bakufu.png",
+        "Oathsworn Eye": "UI_EquipIcon_Catalyst_Jyanome.png",
+        "Wandering Evenstar": "UI_EquipIcon_Catalyst_Pleroma.png",
+        "Fruit of Fulfillment": "UI_EquipIcon_Catalyst_Arakalari.png",
+        "Sacrificial Jade": "UI_EquipIcon_Catalyst_Yue.png",
+        "Flowing Purity": "UI_EquipIcon_Catalyst_Vorpal.png",
+        "Ballad of the Boundless Blue": "UI_EquipIcon_Catalyst_DandelionPoem.png",
+        "Ash-Graven Drinking Horn": "UI_EquipIcon_Catalyst_ConchSprayer.png",
+        "Waveriding Whirl": "UI_EquipIcon_Catalyst_Umpakati.png",
+        "Ring of Yaxche": "UI_EquipIcon_Catalyst_Isikhulu.png",
+        "Etherlight Spindlelute": "UI_EquipIcon_Catalyst_SeeliesLute.png",
+        "Blackmarrow Lantern": "UI_EquipIcon_Catalyst_Ilmarinen.png",
+        "Dawning Frost": "UI_EquipIcon_Catalyst_Ziedas.png",
+        "Clash of Kings": "UI_EquipIcon_Catalyst_SandMemoria.png",
+        "Echoes of the Heart": "UI_EquipIcon_Catalyst_GlintstoneCatalyst.png",
+        "Winter's Heavy Heart": "UI_EquipIcon_Catalyst_FrostScepter.png",
+        "Skyward Atlas": "UI_EquipIcon_Catalyst_Dvalin.png",
+        "Lost Prayer to the Sacred Winds": "UI_EquipIcon_Catalyst_Fourwinds.png",
+        "Memory of Dust": "UI_EquipIcon_Catalyst_Kunwu.png",
+        "Jadefall's Splendor": "UI_EquipIcon_Catalyst_Morax.png",
+        "Everlasting Moonglow": "UI_EquipIcon_Catalyst_Kaleido.png",
+        "Kagura's Verity": "UI_EquipIcon_Catalyst_Narukami.png",
+        "A Thousand Floating Dreams": "UI_EquipIcon_Catalyst_Ayus.png",
+        "Tulaytullah's Remembrance": "UI_EquipIcon_Catalyst_Alaya.png",
+        "Cashflow Supervision": "UI_EquipIcon_Catalyst_Wheatley.png",
+        "Tome of the Eternal Flow": "UI_EquipIcon_Catalyst_Iudex.png",
+        "Crane's Echoing Call": "UI_EquipIcon_Catalyst_MountainGale.png",
+        "Surf's Up": "UI_EquipIcon_Catalyst_MechaPufferfish.png",
+        "Starcaller's Watch": "UI_EquipIcon_Catalyst_Figurines.png",
+        "Sunny Morning Sleep-In": "UI_EquipIcon_Catalyst_SakuraFan.png",
+        "Vivid Notions": "UI_EquipIcon_Catalyst_VaresaTransformer.png",
+        "Nightweaver's Looking Glass": "UI_EquipIcon_Catalyst_MenulisRing.png",
+        "Reliquary of Truth": "UI_EquipIcon_Catalyst_Sistrum.png",
+        "Nocturne's Curtain Call": "UI_EquipIcon_Catalyst_Brisingamen.png",
+        "Angelos' Heptades": "UI_EquipIcon_Catalyst_FairyGarden.png",
+        "Hymn of the Maelstrom": "UI_EquipIcon_Catalyst_Bludnye.png",
+        "Starsealed Edict": "UI_EquipIcon_Catalyst_Chernaya.png",
+        "Hunter's Bow": "UI_EquipIcon_Bow_Hunters.png",
+        "Seasoned Hunter's Bow": "UI_EquipIcon_Bow_Old.png",
+        "Raven Bow": "UI_EquipIcon_Bow_Crowfeather.png",
+        "Sharpshooter's Oath": "UI_EquipIcon_Bow_Arjuna.png",
+        "Recurve Bow": "UI_EquipIcon_Bow_Curve.png",
+        "Slingshot": "UI_EquipIcon_Bow_Sling.png",
+        "Messenger": "UI_EquipIcon_Bow_Msg.png",
+        "Favonius Warbow": "UI_EquipIcon_Bow_Zephyrus.png",
+        "The Stringless": "UI_EquipIcon_Bow_Troupe.png",
+        "Sacrificial Bow": "UI_EquipIcon_Bow_Fossil.png",
+        "Royal Bow": "UI_EquipIcon_Bow_Theocrat.png",
+        "Rust": "UI_EquipIcon_Bow_Recluse.png",
+        "Prototype Crescent": "UI_EquipIcon_Bow_Proto.png",
+        "Compound Bow": "UI_EquipIcon_Bow_Exotic.png",
+        "Blackcliff Warbow": "UI_EquipIcon_Bow_Blackrock.png",
+        "The Viridescent Hunt": "UI_EquipIcon_Bow_Viridescent.png",
+        "Alley Hunter": "UI_EquipIcon_Bow_Outlaw.png",
+        "Fading Twilight": "UI_EquipIcon_Bow_Fallensun.png",
+        "Mitternachts Waltz": "UI_EquipIcon_Bow_Nachtblind.png",
+        "Windblume Ode": "UI_EquipIcon_Bow_Fleurfair.png",
+        "Hamayumi": "UI_EquipIcon_Bow_Bakufu.png",
+        "Predator": "UI_EquipIcon_Bow_Predator.png",
+        "Mouun's Moon": "UI_EquipIcon_Bow_Maria.png",
+        "King's Squire": "UI_EquipIcon_Bow_Arakalari.png",
+        "End of the Line": "UI_EquipIcon_Bow_Fin.png",
+        "Ibis Piercer": "UI_EquipIcon_Bow_Ibis.png",
+        "Scion of the Blazing Sun": "UI_EquipIcon_Bow_Gurabad.png",
+        "Song of Stillness": "UI_EquipIcon_Bow_Vorpal.png",
+        "Cloudforged": "UI_EquipIcon_Bow_Ultimatum.png",
+        "Range Gauge": "UI_EquipIcon_Bow_Mechanic.png",
+        "Flower-Wreathed Feathers": "UI_EquipIcon_Bow_Umpakati.png",
+        "Chain Breaker": "UI_EquipIcon_Bow_Isikhulu.png",
+        "Sequence of Solitude": "UI_EquipIcon_Bow_Stinger.png",
+        "Snare Hook": "UI_EquipIcon_Bow_Ilmarinen.png",
+        "Rainbow Serpent's Rain Bow": "UI_EquipIcon_Bow_ElegguaBow.png",
+        "Jade Vista": "UI_EquipIcon_Bow_ShatteredMirror.png",
+        "Covenant of Frost and Snow": "UI_EquipIcon_Bow_GlintstoneBow.png",
+        "Breezeborne Refrain": "UI_EquipIcon_Bow_Windtalker.png",
+        "Skyward Harp": "UI_EquipIcon_Bow_Dvalin.png",
+        "Amos' Bow": "UI_EquipIcon_Bow_Amos.png",
+        "Elegy for the End": "UI_EquipIcon_Bow_Widsith.png",
+        "Polar Star": "UI_EquipIcon_Bow_Worldbane.png",
+        "Aqua Simulacra": "UI_EquipIcon_Bow_Kirin.png",
+        "Thundering Pulse": "UI_EquipIcon_Bow_Narukami.png",
+        "Hunter's Path": "UI_EquipIcon_Bow_Ayus.png",
+        "The First Great Magic": "UI_EquipIcon_Bow_Pledge.png",
+        "Silvershower Heartstrings": "UI_EquipIcon_Bow_Arcdange.png",
+        "Astral Vulture's Crimson Plumage": "UI_EquipIcon_Bow_Qoyllorsnova.png",
+        "The Daybreak Chronicles": "UI_EquipIcon_Bow_Arianna.png",
+        "Golden Frostbound Oath": "UI_EquipIcon_Bow_Alkonost.png"
       },
       "artifacts": {
         "GladiatorsFinale": {
@@ -8261,6 +9505,127 @@
         },
         "PrayersToSpringtime": {
           "circlet": "UI_RelicIcon_15013_3.png"
+        },
+        "ADayCarvedFromRisingWinds": {
+          "goblet": "UI_RelicIcon_15044_1.png",
+          "plume": "UI_RelicIcon_15044_2.png",
+          "circlet": "UI_RelicIcon_15044_3.png",
+          "flower": "UI_RelicIcon_15044_4.png",
+          "sands": "UI_RelicIcon_15044_5.png"
+        },
+        "AubadeOfMorningstarAndMoon": {
+          "goblet": "UI_RelicIcon_15043_1.png",
+          "plume": "UI_RelicIcon_15043_2.png",
+          "circlet": "UI_RelicIcon_15043_3.png",
+          "flower": "UI_RelicIcon_15043_4.png",
+          "sands": "UI_RelicIcon_15043_5.png"
+        },
+        "CelestialGift": {
+          "goblet": "UI_RelicIcon_15045_1.png",
+          "plume": "UI_RelicIcon_15045_2.png",
+          "circlet": "UI_RelicIcon_15045_3.png",
+          "flower": "UI_RelicIcon_15045_4.png",
+          "sands": "UI_RelicIcon_15045_5.png"
+        },
+        "DisenchantmentInDeepShadow": {
+          "goblet": "UI_RelicIcon_15046_1.png",
+          "plume": "UI_RelicIcon_15046_2.png",
+          "circlet": "UI_RelicIcon_15046_3.png",
+          "flower": "UI_RelicIcon_15046_4.png",
+          "sands": "UI_RelicIcon_15046_5.png"
+        },
+        "HeartOfTheFurnace": {
+          "goblet": "UI_RelicIcon_15048_1.png",
+          "plume": "UI_RelicIcon_15048_2.png",
+          "circlet": "UI_RelicIcon_15048_3.png",
+          "flower": "UI_RelicIcon_15048_4.png",
+          "sands": "UI_RelicIcon_15048_5.png"
+        },
+        "ScarletProof": {
+          "goblet": "UI_RelicIcon_15047_1.png",
+          "plume": "UI_RelicIcon_15047_2.png",
+          "circlet": "UI_RelicIcon_15047_3.png",
+          "flower": "UI_RelicIcon_15047_4.png",
+          "sands": "UI_RelicIcon_15047_5.png"
+        },
+        "ResolutionOfSojourner": {
+          "goblet": "UI_RelicIcon_10001_1.png",
+          "plume": "UI_RelicIcon_10001_2.png",
+          "circlet": "UI_RelicIcon_10001_3.png",
+          "flower": "UI_RelicIcon_10001_4.png",
+          "sands": "UI_RelicIcon_10001_5.png"
+        },
+        "BraveHeart": {
+          "goblet": "UI_RelicIcon_10002_1.png",
+          "plume": "UI_RelicIcon_10002_2.png",
+          "circlet": "UI_RelicIcon_10002_3.png",
+          "flower": "UI_RelicIcon_10002_4.png",
+          "sands": "UI_RelicIcon_10002_5.png"
+        },
+        "DefendersWill": {
+          "goblet": "UI_RelicIcon_10003_1.png",
+          "plume": "UI_RelicIcon_10003_2.png",
+          "circlet": "UI_RelicIcon_10003_3.png",
+          "flower": "UI_RelicIcon_10003_4.png",
+          "sands": "UI_RelicIcon_10003_5.png"
+        },
+        "MartialArtist": {
+          "goblet": "UI_RelicIcon_10006_1.png",
+          "plume": "UI_RelicIcon_10006_2.png",
+          "circlet": "UI_RelicIcon_10006_3.png",
+          "flower": "UI_RelicIcon_10006_4.png",
+          "sands": "UI_RelicIcon_10006_5.png"
+        },
+        "Gambler": {
+          "goblet": "UI_RelicIcon_10008_1.png",
+          "plume": "UI_RelicIcon_10008_2.png",
+          "circlet": "UI_RelicIcon_10008_3.png",
+          "flower": "UI_RelicIcon_10008_4.png",
+          "sands": "UI_RelicIcon_10008_5.png"
+        },
+        "Adventurer": {
+          "goblet": "UI_RelicIcon_10010_1.png",
+          "plume": "UI_RelicIcon_10010_2.png",
+          "circlet": "UI_RelicIcon_10010_3.png",
+          "flower": "UI_RelicIcon_10010_4.png",
+          "sands": "UI_RelicIcon_10010_5.png"
+        },
+        "LuckyDog": {
+          "goblet": "UI_RelicIcon_10011_1.png",
+          "plume": "UI_RelicIcon_10011_2.png",
+          "circlet": "UI_RelicIcon_10011_3.png",
+          "flower": "UI_RelicIcon_10011_4.png",
+          "sands": "UI_RelicIcon_10011_5.png"
+        },
+        "TravelingDoctor": {
+          "goblet": "UI_RelicIcon_10013_1.png",
+          "plume": "UI_RelicIcon_10013_2.png",
+          "circlet": "UI_RelicIcon_10013_3.png",
+          "flower": "UI_RelicIcon_10013_4.png",
+          "sands": "UI_RelicIcon_10013_5.png"
+        },
+        "Thundersoother": {
+          "goblet": "UI_RelicIcon_14002_1.png",
+          "plume": "UI_RelicIcon_14002_2.png",
+          "circlet": "UI_RelicIcon_14002_3.png",
+          "flower": "UI_RelicIcon_14002_4.png",
+          "sands": "UI_RelicIcon_14002_5.png"
+        },
+        "ThunderingFury": {
+          "goblet": "UI_RelicIcon_15005_1.png",
+          "plume": "UI_RelicIcon_15005_2.png",
+          "circlet": "UI_RelicIcon_15005_3.png",
+          "flower": "UI_RelicIcon_15005_4.png",
+          "sands": "UI_RelicIcon_15005_5.png"
+        },
+        "PrayersForIllumination": {
+          "circlet": "UI_RelicIcon_15009_3.png"
+        },
+        "PrayersForDestiny": {
+          "circlet": "UI_RelicIcon_15010_3.png"
+        },
+        "PrayersForWisdom": {
+          "circlet": "UI_RelicIcon_15011_3.png"
         }
       },
       "rarity": {
@@ -8363,7 +9728,6 @@
           "Tartaglia": 5,
           "Thoma": 4,
           "Tighnari": 5,
-          "Traveler": 5,
           "Varesa": 5,
           "Varka": 5,
           "Venti": 5,
@@ -8387,7 +9751,10 @@
           "Mitya": 5,
           "Valeriy": 4,
           "Vodyanitsa": 5,
-          "Vesna": 5
+          "Vesna": 5,
+          "Manekin": 5,
+          "Manekina": 5,
+          "Traveler": 5
         }
       }
     },
@@ -8930,6 +10297,54 @@
         "Charged Attack",
         "Riptide Slash",
         "Equitable Judgment"
+      ],
+      "hitAbilities": [
+        {
+          "ability": "charged",
+          "patterns": [
+            "Charged Attack",
+            "Aimed Shot"
+          ]
+        },
+        {
+          "ability": "plunge",
+          "patterns": [
+            "Plunging Attack"
+          ]
+        }
+      ],
+      "hitKinds": [
+        {
+          "kind": "lunar_charged",
+          "patterns": [
+            "Lunar-Charged DMG"
+          ]
+        },
+        {
+          "kind": "lunar_bloom",
+          "patterns": [
+            "Lunar-Bloom DMG"
+          ]
+        },
+        {
+          "kind": "lunar_crystallize",
+          "patterns": [
+            "Lunar-Crystallize DMG",
+            "Lunar Phase Shift"
+          ]
+        },
+        {
+          "kind": "stellar_swirl",
+          "patterns": [
+            "Stellar Swirl DMG"
+          ]
+        },
+        {
+          "kind": "stellar_conduct",
+          "patterns": [
+            "Stellar-Conduct DMG"
+          ]
+        }
       ]
     },
     "allyBuffs": [

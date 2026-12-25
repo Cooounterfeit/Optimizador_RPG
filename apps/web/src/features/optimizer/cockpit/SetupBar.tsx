@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import type { BaseProfile, Constraint, GameTemplate } from '@zenith/shared-types';
 import { baseOf } from '@zenith/shared-types';
 import type { TalentVar } from '@zenith/datasets';
@@ -95,6 +96,21 @@ export function SetupBar({
   talentVars,
 }: SetupBarProps) {
   /**
+   * La barra es sticky arriba; su altura cambia con el ancho. Se publica en una
+   * variable CSS para que la fila de chips de los resultados pueda pegarse justo
+   * debajo sin taparse ni dejar hueco.
+   */
+  const barRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    const el = barRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(() => {
+      document.documentElement.style.setProperty('--setup-bar-height', `${el.offsetHeight}px`);
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+  /**
    * Solo los objetivos de este personaje, mas los globales.
    *
    * Si el elegido dejo de estar disponible al cambiar de personaje, se cae al
@@ -109,7 +125,7 @@ export function SetupBar({
   const over = overBudget(skills);
 
   return (
-    <div className="sticky top-16 z-30 -mx-4 bg-background px-4 pt-1">
+    <div ref={barRef} className="sticky top-16 z-30 -mx-4 bg-background px-4 pt-1">
       {/* Atajo de raton: el teclado pliega la hoja con el boton de la barra (aria-expanded). */}
       <div
         role="presentation"

@@ -21,6 +21,8 @@ describe('ConstraintEditor', () => {
     render(<Harness />);
 
     fireEvent.click(screen.getByRole('button', { name: 'Add constraint' }));
+    // El dialogo lista las stats restringibles; elegir una crea la fila.
+    fireEvent.click(screen.getByRole('button', { name: 'ATK' }));
 
     const max = screen.getByRole('radio', { name: 'Maximum' }) as HTMLInputElement;
     fireEvent.click(max);
@@ -32,6 +34,20 @@ describe('ConstraintEditor', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Remove constraint' }));
     expect(screen.queryByRole('radiogroup', { name: 'Rule' })).toBeNull();
+  });
+
+  it('marca una condicion como anclada', () => {
+    const onChange = vi.fn();
+    render(
+      <ConstraintEditor
+        template={template}
+        constraints={[{ statId: 'atk', min: 40 }]}
+        onChange={onChange}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Pin constraint' }));
+    expect(onChange).toHaveBeenCalledWith([{ statId: 'atk', min: 40, pinned: true }]);
   });
 
   it('mueve el valor al cambiar de dirección', () => {

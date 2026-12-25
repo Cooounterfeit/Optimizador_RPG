@@ -39,6 +39,7 @@ export function ItemGlyph({ name, rarity, sources, className }: ItemGlyphProps) 
           src={current}
           alt=""
           loading="lazy"
+          decoding="async"
           className="h-full w-full object-contain p-1"
           onError={() => setIndex((value) => value + 1)}
         />
