@@ -82,6 +82,8 @@ export interface TalentVarsRule {
    * el id de la variable sigue saliendo de la habilidad original.
    */
   hitAbilities?: { ability: string; patterns: string[] }[];
+  /** Golpes de dano directo especial (Lunar/Stellar) por patron del nombre. */
+  hitKinds?: { kind: string; patterns: string[] }[];
   /**
    * Clave del elemento de los golpes NO elementales (`physical` en las plantillas
    * publicadas). Sin declararla se usa la de siempre.

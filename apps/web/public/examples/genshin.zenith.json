@@ -1667,7 +1667,7 @@
       {
         "id": "stellarReactionBonusTotal",
         "name": "Stellar Reaction Bonus total",
-        "formula": "ctx_stellar_reaction_bonus + if(cond_disenchantmentSet, 40, 0) + if(cond_furnaceBuff, 50, 0)",
+        "formula": "ctx_stellar_reaction_bonus + if(cond_furnaceBuff, 50, 0)",
         "unit": "%"
       }
     ],
@@ -8421,6 +8421,12 @@
           "default": 0,
           "min": 0,
           "max": 2
+        },
+        "stellar_conduct_hits": {
+          "label": "Stellar-Conduct: recorded Cryo/Electro hits (0-12; direct coefficient 1.4 + 0.05/hit)",
+          "default": 0,
+          "min": 0,
+          "max": 12
         }
       },
       "conditionals": {
@@ -10304,6 +10310,39 @@
           "ability": "plunge",
           "patterns": [
             "Plunging Attack"
+          ]
+        }
+      ],
+      "hitKinds": [
+        {
+          "kind": "lunar_charged",
+          "patterns": [
+            "Lunar-Charged DMG"
+          ]
+        },
+        {
+          "kind": "lunar_bloom",
+          "patterns": [
+            "Lunar-Bloom DMG"
+          ]
+        },
+        {
+          "kind": "lunar_crystallize",
+          "patterns": [
+            "Lunar-Crystallize DMG",
+            "Lunar Phase Shift"
+          ]
+        },
+        {
+          "kind": "stellar_swirl",
+          "patterns": [
+            "Stellar Swirl DMG"
+          ]
+        },
+        {
+          "kind": "stellar_conduct",
+          "patterns": [
+            "Stellar-Conduct DMG"
           ]
         }
       ]

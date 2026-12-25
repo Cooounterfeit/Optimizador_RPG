@@ -318,6 +318,18 @@ export const TalentVarsSchema = z.object({
     )
     .optional(),
   /**
+   * Golpes de dano directo especial (Lunar/Stellar). El patron se compara con el
+   * nombre del golpe; la app emitira la formula directa en vez de la normal.
+   */
+  hitKinds: z
+    .array(
+      z.object({
+        kind: z.string().min(1),
+        patterns: z.array(z.string().min(1)).min(1),
+      }),
+    )
+    .optional(),
+  /**
    * Clave del elemento de los golpes que NO son elementales.
    *
    * Un juego con elementos distingue el golpe elemental del que no lo es, y el

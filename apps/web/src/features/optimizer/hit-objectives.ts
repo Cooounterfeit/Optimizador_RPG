@@ -114,6 +114,46 @@ const formulaDeGolpe = (
 };
 
 /**
+ * Formula del dano DIRECTO Lunar/Stellar Glimmer:
+ *   (coef * %Ability * Stat * (1 + Reaction Base DMG Bonus)
+ *    * (1 + EM Bonus + Reaction Bonus)) * RES * CRIT
+ * No multiplica por DEF ni por DMG% regular. El coeficiente y los bonus
+ * dependen del tipo de reaccion; los nombres de las variables son los que
+ * declara la plantilla de Genshin.
+ */
+const formulaDeGolpeDirecto = (v: TalentVar, kind: string, critVar: string): string => {
+  const base = v.terms?.length
+    ? `(${v.terms.map((t) => `${statDeEscalado(t.stat)} * ctx_${idDeParam(v, t.param)}`).join(' + ')})`
+    : `${statDeEscalado(v.scaling)} * ctx_${v.id}`;
+  const spec: Record<string, { coef: string; base: string; bonus: string }> = {
+    lunar_charged: {
+      coef: '3',
+      base: 'ctx_lunar_base_bonus',
+      bonus: '(lunarReactionBonusTotal + if(cond_thunderingFuryBuff, 20, 0))',
+    },
+    lunar_bloom: {
+      coef: '1',
+      base: 'ctx_lunar_base_bonus',
+      bonus: '(lunarReactionBonusTotal + if(cond_paradiseBuff, 10 + 2.5 * ctx_paradise_stacks, 0))',
+    },
+    lunar_crystallize: { coef: '1.6', base: 'ctx_lunar_base_bonus', bonus: 'lunarReactionBonusTotal' },
+    stellar_swirl: {
+      coef: '1',
+      base: 'ctx_stellar_base_bonus',
+      bonus: '(stellarReactionBonusTotal + if(cond_scarletProofBuff, 40, 0))',
+    },
+    stellar_conduct: {
+      coef: 'if(ctx_stellar_conduct_hits <= 0, 1, min(2, 1.4 + 0.05 * min(12, ctx_stellar_conduct_hits)))',
+      base: 'ctx_stellar_base_bonus',
+      bonus: '(stellarReactionBonusTotal + if(cond_disenchantmentSet, 40, 0) + if(cond_thunderingFuryBuff, 20, 0))',
+    },
+  };
+  const cfg = spec[kind];
+  if (!cfg) return formulaDeGolpe(v, [], [], undefined, undefined, critVar);
+  return `((${cfg.coef} * (${base}) * (1 + ${cfg.base} / 100) * (1 + lsEmBonus + ${cfg.bonus} / 100)) * enemyResMult * ${critVar})`;
+};
+
+/**
  * Etiqueta legible para el selector: el golpe, y de que habilidad sale.
  *
  * SIN EL SUFIJO `(1/2)` CUANDO EL GOLPE ES UNO SOLO
@@ -288,6 +328,8 @@ export function hitObjectivesOf(
   stats?: ReadonlySet<string>,
   /** Derivados `critMult_<ability>` declarados por la plantilla para criticos por golpe. */
   critByAbility?: Readonly<Record<string, string>>,
+  /** Reglas de golpes directos especiales (Lunar/Stellar) declaradas por la plantilla. */
+  hitKinds?: readonly { kind: string; patterns: readonly string[] }[],
 ): ObjectiveDef[] {
   if (!variables?.length || !profileId) return [];
 
@@ -322,6 +364,17 @@ export function hitObjectivesOf(
     /** Un efecto sin `abilities` aplica a todos los golpes. */
     const aplicables = planos.filter((p) => !p.abilities?.length || aplicaA(p.abilities, v));
     const bonosAplicables = bonos.filter((b) => !b.abilities?.length || aplicaA(b.abilities, v));
+    const critVar = critByAbility?.[v.ability] ?? 'critMult';
+    /**
+     * El texto del golpe decide si es dano directo Lunar/Stellar. Se excluyen
+     * parametros que no son golpes aunque contengan "DMG" (Increase/Bonus/Duration).
+     */
+    const kind =
+      /increase|bonus|duration/i.test(v.hit)
+        ? undefined
+        : hitKinds?.find((rule) =>
+            rule.patterns.some((pattern) => v.hit.toLowerCase().includes(pattern.toLowerCase())),
+          )?.kind;
     return {
       id: idDeObjetivoDeGolpe(v),
       name: nombreDeGolpe(v),
@@ -334,14 +387,16 @@ export function hitObjectivesOf(
        */
       monotonic: true,
       decimals: 0,
-      formula: formulaDeGolpe(
-        v,
-        aplicables.map((p) => p.formula),
-        bonosAplicables.map((b) => b.formula),
-        abilitiesWithBonus,
-        stats,
-        critByAbility?.[v.ability] ?? 'critMult',
-      ),
+      formula: kind
+        ? formulaDeGolpeDirecto(v, kind, critVar)
+        : formulaDeGolpe(
+            v,
+            aplicables.map((p) => p.formula),
+            bonosAplicables.map((b) => b.formula),
+            abilitiesWithBonus,
+            stats,
+            critVar,
+          ),
       scope: { profiles: [profileId] },
     };
   });
@@ -406,6 +461,7 @@ export function withHitObjectives(
     conBono,
     stats,
     critPorHabilidad,
+    template.talentVars?.hitKinds,
   );
   if (generados.length === 0) return template;
 
