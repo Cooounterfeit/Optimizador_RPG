@@ -6,13 +6,17 @@ import type {
   Equipment,
   GameTemplate,
   Item,
+  LayoutId,
   SolveResponse,
 } from '@zenith/shared-types';
 
 import { gameCopy } from '../game/copy';
 import { CompareBar } from './cockpit/CompareBar';
 import { BuildRow } from './BuildRow';
+import { LayoutSwitcher } from './cockpit/LayoutSwitcher';
+import { PlotPanel } from './cockpit/PlotPanel';
 import { SearchSummary } from './cockpit/SearchSummary';
+import { ViewTabs } from './cockpit/ViewTabs';
 import { formatCount } from './search-summary';
 
 interface OptimizerResultProps {
@@ -34,6 +38,15 @@ interface OptimizerResultProps {
   profileName?: string;
   /** Cuantas builds se pidieron: para el pie `shown of expected`. */
   expected?: number;
+  /** Contexto con el que se busca; las vistas declaradas en `ui.views` lo editan. */
+  context?: Record<string, number>;
+  onContext?: (next: Record<string, number>) => void;
+  /** Presentacion elegida; solo se ofrece lo que la plantilla permite. */
+  layout?: LayoutId;
+  allowedLayouts?: readonly LayoutId[];
+  onLayoutChange?: (next: LayoutId) => void;
+  /** Evalua todos los objetivos de la plantilla para una build (panel de dano). */
+  objectiveValues?: (build: BuildResult) => Record<string, number> | undefined;
   onRunWithoutConstraints?: () => void;
   onEditConstraints?: () => void;
 }
@@ -64,6 +77,12 @@ export function OptimizerResult({
   constraints,
   profileName,
   expected,
+  context,
+  onContext,
+  layout,
+  allowedLayouts,
+  onLayoutChange,
+  objectiveValues,
   onRunWithoutConstraints,
   onEditConstraints,
 }: OptimizerResultProps) {
@@ -71,9 +90,17 @@ export function OptimizerResult({
   const byId = new Map(items.map((item) => [item.id, item]));
   const best = result?.builds[0];
 
+  /**
+   * La ficha abierta se cierra solo cuando cambian las BUILDS (una busqueda
+   * nueva). Cambiar de vista (CRIT/Avg/reaccion) crea un `result` nuevo con las
+   * mismas builds reevaluadas: eso no debe colapsar la que estas mirando.
+   */
+  const buildsSignature = result
+    ? result.builds.map((build) => build.itemIds.join('|')).join(';')
+    : '';
   useEffect(() => {
     setOpenKey(null);
-  }, [result]);
+  }, [buildsSignature]);
 
   if (result && !best) {
     const message =
@@ -154,11 +181,21 @@ export function OptimizerResult({
     );
   };
 
-  const resultRows = result?.builds.map((build) => ({
-    build,
-    rank: 0 as number | null,
-    equipped: isEquipped(build),
-  })) ?? [];
+  /**
+   * El orden es el de la BUSQUEDA, no el del puntaje recien recalculado.
+   *
+   * Al cambiar de vista las builds se reevaluan con otro contexto y sus numeros
+   * cambian; reordenar por ese numero haria que la insignia OPTIMAL cayera en una
+   * build que la busqueda no eligio. La equipada, si no esta en la lista, va al
+   * final.
+   */
+  const resultRows = result
+    ? result.builds.map((build, index) => ({
+        build,
+        rank: (index + 1) as number | null,
+        equipped: isEquipped(build),
+      }))
+    : [];
   const alreadyListed = resultRows.some((row) => row.equipped);
 
   const rows: Row[] = [
@@ -166,14 +203,47 @@ export function OptimizerResult({
     ...(equipped && !alreadyListed
       ? [{ build: equipped, rank: null as number | null, equipped: true }]
       : []),
-  ]
-    .sort((a, b) => b.build.score - a.build.score)
-    .map((row, index) => ({ ...row, rank: row.rank === null ? null : index + 1 }));
+  ];
+
+  const keyOf = (row: Row) => (row.equipped ? 'equipped' : `rank-${row.rank}`);
+  const openRow = openKey ? rows.find((row) => keyOf(row) === openKey) : undefined;
+  /** Objetivos de la build abierta: alimentan el panel de dano de su ficha. */
+  const openObjectives =
+    objectiveValues && openRow ? objectiveValues(openRow.build) : undefined;
 
   if (rows.length === 0) return null;
 
+  /**
+   * Resumen de la busqueda en chips: condiciones (con su ancla) y valores de
+   * contexto que la plantilla conoce. Se leen mientras se miran las builds, sin
+   * volver a la hoja de setup.
+   */
+  const chips: { key: string; label: string }[] = [];
+  for (const [index, constraint] of (constraints ?? []).entries()) {
+    const stat = template.stats.find((entry) => entry.id === constraint.statId);
+    const isMax = constraint.max !== undefined;
+    const value = (isMax ? constraint.max : constraint.min) ?? 0;
+    chips.push({
+      key: `c-${constraint.statId}-${index}`,
+      label: `${constraint.pinned ? '⚓ ' : ''}${stat?.name ?? constraint.statId} ${isMax ? '≤' : '≥'} ${value}${
+        stat?.unit === 'percent' ? '%' : ''
+      }`,
+    });
+  }
+  for (const [id, value] of Object.entries(context ?? {})) {
+    const def = template.context?.values?.[id];
+    const cond = template.context?.conditionals?.[id];
+    if (!def && !cond) continue;
+    chips.push({ key: `x-${id}`, label: `${def?.label ?? cond?.label ?? id}: ${value}` });
+  }
+
+  const showViewBar =
+    Boolean(onContext) ||
+    Boolean(layout && allowedLayouts && onLayoutChange) ||
+    chips.length > 0;
+
   return (
-    <section className="overflow-hidden rounded-[4px] border border-line bg-surface">
+    <section className="overflow-clip rounded-[4px] border border-line bg-surface">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 border-b border-line bg-background px-4 py-2.5">
         <h2 className="m-0 text-[16px] font-semibold tracking-[-0.01em]">
           {result ? gameCopy.cockpit.bestBuilds : gameCopy.cockpit.currentBuild}
@@ -187,12 +257,53 @@ export function OptimizerResult({
         )}
       </div>
 
-      <ul className="m-0 list-none p-0">
+      {/*
+        Vistas, layout y chips pegados bajo la barra de setup: al hacer scroll
+        dentro de una ficha larga se puede seguir cambiando CRIT/Avg/reaccion
+        sin volver arriba.
+      */}
+      {showViewBar ? (
+        <div className="sticky top-[calc(4rem+var(--setup-bar-height,0px))] z-20 border-b border-line bg-background">
+          {onContext || (layout && allowedLayouts && onLayoutChange) ? (
+            <div className="flex flex-wrap items-center gap-1.5 px-4 py-1.5">
+              {onContext ? (
+                <ViewTabs template={template} value={context ?? {}} onChange={onContext} />
+              ) : null}
+              {layout && allowedLayouts && onLayoutChange ? (
+                <LayoutSwitcher layout={layout} allowed={allowedLayouts} onChange={onLayoutChange} />
+              ) : null}
+            </div>
+          ) : null}
+
+          {chips.length > 0 ? (
+            <div className="flex flex-wrap items-center gap-1.5 border-t border-line px-4 py-1.5">
+              {chips.map((chip) => (
+                <span
+                  key={chip.key}
+                  className="inline-flex items-center gap-1 rounded-full border border-line px-2 py-0.5 font-mono text-[9.5px] uppercase tracking-[0.06em] text-muted-foreground"
+                >
+                  {chip.label}
+                </span>
+              ))}
+            </div>
+          ) : null}
+        </div>
+      ) : null}
+
+      <ul
+        className={
+          layout === 'grid'
+            ? 'm-0 grid list-none gap-2 p-2 sm:grid-cols-2'
+            : 'm-0 list-none p-0'
+        }
+      >
         {rows.map((row) => {
           const key = row.equipped ? 'equipped' : `rank-${row.rank}`;
           return (
             <BuildRow
               key={key}
+              dense={layout === 'compact'}
+              card={layout === 'grid'}
               template={template}
               objectiveFormula={objective.formula}
               build={row.build}
@@ -209,10 +320,15 @@ export function OptimizerResult({
               profileName={profileName}
               evaluated={result?.stats.evaluated}
               elapsedMs={result?.stats.elapsedMs}
+              objectiveValues={openObjectives}
             />
           );
         })}
       </ul>
+
+      {result && template.ui?.plots?.length ? (
+        <PlotPanel template={template} builds={result.builds} />
+      ) : null}
 
       {result ? (
         <CompareBar

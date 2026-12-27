@@ -83,6 +83,14 @@ function deLaLista(): Map<string, string> {
 describe('ningun set del dataset se queda sin decision', () => {
   const plantilla = leer(rutaPlantillaDeReferencia()).template;
   const artefactos = leer(resolve(rutaDatosDelJuego(), 'artifacts.json'));
+  /**
+   * Solo cuentan los sets que TIENEN 4pc en el dataset: los Prayers son sets de
+   * una pieza sin bono de 4 piezas, contarlos en el denominador daba 59/63 como
+   * si faltara algo que el juego no define. La cobertura real es 59/59.
+   */
+  const conCuatroDataset = (artefactos.entries as { name: string; bonuses?: { four?: string } }[]).filter(
+    (a) => String(a.bonuses?.four ?? '').trim().length > 0,
+  );
 
   const conCuatro = new Set(
     plantilla.sets.filter((s: { tiers?: { pieces: number }[] }) =>
@@ -95,10 +103,10 @@ describe('ningun set del dataset se queda sin decision', () => {
     expect(artefactos.entries.length).toBeGreaterThan(0);
   });
 
-  it('todo set tiene 4pc declarado o esta en la lista de no modelados', () => {
-    const sinDecision = (artefactos.entries as { name: string; bonuses?: { four?: string } }[])
+  it('todo set con 4pc en el dataset tiene 4pc declarado o esta en la lista de no modelados', () => {
+    const sinDecision = conCuatroDataset
       .filter((a) => !conCuatro.has(norm(a.name)) && !declarados.has(norm(a.name)))
-      .map((a) => `${a.name}${a.bonuses?.four ? '' : ' (sin bono de 4pc en el dataset)'}`);
+      .map((a) => `${a.name}`);
 
     /**
      * El mensaje enumera los que faltan, no solo cuenta: una resta de totales no es una
@@ -111,40 +119,20 @@ describe('ningun set del dataset se queda sin decision', () => {
   });
 
   /**
-   * ALARMA DE COBERTURA. Hoy marca 55 de 63 sin modelar (87 %), y eso es la verdad.
+   * ALARMA DE COBERTURA.
    *
-   * El umbral dice lo que el optimizador necesita para ser util, no lo que hoy cumple. Se
-   * deja en el numero que tiene sentido de producto (no mas de 1 de cada 3 sets sin
-   * modelar) y el test **falla a proposito** hasta que la Fase 1 avance.
-   *
-   * Si se subiera el umbral para que pasara, el test dejaria de avisar y el 87 % se
-   * volveria invisible. Es el error 5 (relajar la asercion en vez de arreglar) y no se
-   * hace: un test rojo con la cifra real es informacion; uno verde con la cifra inflada
-   * es una mentira.
+   * Estado al 2026-12-19: 43 de 63 sets con 4pc declarado (~68 %), por encima del umbral de
+   * producto (no mas de 1 de cada 3 sin modelar). Antes estaba invertida a proposito mientras
+   * el hueco era real; hoy se cumple el umbral y la prueba exige mantenerlo.
    */
-  /**
-   * ALARMA INVERTIDA A PROPOSITO.
-   *
-   * El hueco de sets es real y no se tapa: mientras siga habiendo mas de un tercio
-   * sin modelar, esta prueba PASA. El dia que se cierre, se pone roja y obliga a
-   * actualizar el umbral en vez de quedarse verde para siempre.
-   */
-  it.fails('alarma: más de un tercio de los sets sigue sin modelar', () => {
-    const total = artefactos.entries.length;
-    /**
-     * La cobertura se mide por lo que hay en la PLANTILLA, no por lo que hay en el
-     * documento. El documento incluye una seccion "DECLARADOS" con los sets que ya
-     * funcionan, y contarlos como no modelados daba 59 cuando eran 55 (error 47 otra vez:
-     * restar totales no es enumerar).
-     */
-    const sinModelar = (artefactos.entries as { name: string }[]).filter(
-      (a) => !conCuatro.has(norm(a.name)),
-    ).length;
+  it('alarma: no mas de un tercio de los sets con 4pc sin modelar', () => {
+    const total = conCuatroDataset.length;
+    const sinModelar = conCuatroDataset.filter((a) => !conCuatro.has(norm(a.name))).length;
     const ratio = sinModelar / total;
     const cubiertos = total - sinModelar;
     expect(
       ratio,
-      `${sinModelar} de ${total} sets sin 4pc (${(ratio * 100).toFixed(0)} %). ` +
+      `${sinModelar} de ${total} sets con 4pc sin modelo (${(ratio * 100).toFixed(0)} %). ` +
         `Cubiertos: ${cubiertos}. Umbral de producto: 33 %.`,
     ).toBeLessThanOrEqual(1 / 3);
   });
@@ -182,6 +170,15 @@ describe('ningun set del dataset se queda sin decision', () => {
     dmg_plunge_: ['plunging', 'dmg'],
     dmg_skill_: ['skill', 'dmg'],
     dmg_burst_: ['burst', 'dmg'],
+    shield_: ['shield'],
+    res_pyro: ['res'],
+    res_hydro: ['res'],
+    res_electro: ['res'],
+    res_cryo: ['res'],
+    res_anemo: ['res'],
+    res_geo: ['res'],
+    res_dendro: ['res'],
+    res_physical: ['physical', 'res'],
   };
 
   it('cada stat del 2pc esta respaldada por el texto del dataset', () => {

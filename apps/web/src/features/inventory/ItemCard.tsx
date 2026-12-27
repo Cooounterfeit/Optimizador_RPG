@@ -13,6 +13,11 @@ interface ItemCardProps {
   selected?: boolean;
   /** Sustituye al contenido del pie (un checkbox, un boton). */
   footer?: React.ReactNode;
+  /**
+   * Personaje que la lleva puesta. Se ensena para poder decidir con la
+   * informacion delante: quitarle una pieza a alguien no puede ser invisible.
+   */
+  ownerName?: string;
   onClick?: () => void;
   className?: string;
 }
@@ -41,6 +46,7 @@ export function ItemCard({
   item,
   selected = false,
   footer,
+  ownerName,
   onClick,
   className,
 }: ItemCardProps) {
@@ -78,6 +84,13 @@ export function ItemCard({
               .filter(Boolean)
               .join(' · ')}
           </p>
+          {ownerName ? (
+            <p className="m-0 mt-0.5 truncate">
+              <span className="rounded-[2px] border border-line px-1 py-0.5 font-mono text-[9px] uppercase tracking-[0.08em] text-muted-foreground">
+                Equipped by {ownerName}
+              </span>
+            </p>
+          ) : null}
           {appliedModifiers.length > 0 ? (
             <p className="m-0 mt-0.5 truncate font-mono text-[9px] text-muted-foreground">
               {appliedModifiers

@@ -42,7 +42,14 @@ export interface LineaSubstat {
 /** Lo minimo que hace falta de una pieza. */
 export interface PiezaConTiradas {
   rarity?: number;
+  /** Sub-estadisticas tal como las llama el formato GOOD. */
   substats?: readonly LineaSubstat[];
+  /**
+   * El mismo dato cuando la pieza viene del importador del optimizador, que
+   * guarda las lineas del GOOD en `sourceSubstats`. Sin esto, `rollValuePct`
+   * devolvia null para TODO item importado y el inventario ensenaba "—".
+   */
+  sourceSubstats?: readonly LineaSubstat[];
   unactivatedSubstats?: readonly LineaSubstat[];
   /**
    * Tiradas totales que la pieza tiene repartidas, tal como lo da el GOOD.
@@ -91,8 +98,13 @@ export function tiradasDeLinea(linea: LineaSubstat): number | null {
  * maxima", que es lo que hace falta para comparar piezas entre si.
  */
 export function tiradasMaximas(pieza: PiezaConTiradas): number {
-  const lineas = [...(pieza.substats ?? []), ...(pieza.unactivatedSubstats ?? [])];
+  const lineas = [...lineasDe(pieza), ...(pieza.unactivatedSubstats ?? [])];
   return lineas.length;
+}
+
+/** Las sub-estadisticas de la pieza, venga de GOOD o del importador. */
+function lineasDe(pieza: PiezaConTiradas): readonly LineaSubstat[] {
+  return pieza.substats ?? pieza.sourceSubstats ?? [];
 }
 
 export interface RollValue {
@@ -122,7 +134,7 @@ export function rollValue(pieza: PiezaConTiradas, cuentan?: ReadonlySet<string>)
   let sinDatos = 0;
   let lineasConDatos = 0;
 
-  for (const linea of pieza.substats ?? []) {
+  for (const linea of lineasDe(pieza)) {
     const t = tiradasDeLinea(linea);
     if (t === null) {
       sinDatos += 1;
@@ -148,7 +160,7 @@ export function rollValue(pieza: PiezaConTiradas, cuentan?: ReadonlySet<string>)
    * critico es un resultado posible, no un techo.
    */
   let total = 0;
-  for (const linea of pieza.substats ?? []) {
+  for (const linea of lineasDe(pieza)) {
     const t = tiradasDeLinea(linea);
     if (t !== null) total += t;
   }

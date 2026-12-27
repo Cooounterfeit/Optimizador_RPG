@@ -774,12 +774,25 @@ export function explainBuild(
   return out
 }
 
-/** Ranuras donde cabe una pieza: la principal mas las adicionales, sin repetir. */
-function allowedSlotsOf(it: Item, slotPos: Map<string, number>): number[] {
+/**
+ * Ranuras donde cabe una pieza: la principal mas las adicionales, sin repetir.
+ *
+ * `porAcepta` cubre las ranuras generadas por un `slotGroup` (`accessory_1`...):
+ * su id no es el del slot de inventario, asi que declaran `accepts` y aqui una
+ * pieza de `accessory` entra en cualquiera de ellas.
+ */
+function allowedSlotsOf(
+  it: Item,
+  slotPos: Map<string, number>,
+  porAcepta?: Map<string, number[]>,
+): number[] {
   const out: number[] = []
   for (const id of [it.slot, ...(it.slots ?? [])]) {
     const p = slotPos.get(id)
     if (p !== undefined && !out.includes(p)) out.push(p)
+    for (const q of porAcepta?.get(id) ?? []) {
+      if (!out.includes(q)) out.push(q)
+    }
   }
   return out
 }
@@ -1070,8 +1083,17 @@ function partitionBySets(req: SolveRequest): SetPartition[] {
    * conjunto de 4 piezas tambien cobra el bono de 2. Sin acumular, una build con
    * 4 piezas se quedaria sin el interruptor del escalon de 2.
    */
+  /**
+   * Solo importan los sets que tienen alguna pieza en el pool: un set ausente
+   * solo podria estar en estado 0 y multiplicar particiones identicas. Con ~40
+   * sets condicionales esto era la diferencia entre ~40 particiones y una.
+   */
+  const setsUsados = new Set(
+    req.items.map((item) => item.setId).filter((id): id is string => Boolean(id)),
+  )
   const ejes: { id: string; pieces: number[]; ctx: Record<string, number>[] }[] = []
   for (const set of sets) {
+    if (!setsUsados.has(set.id)) continue
     const conCtx = set.tiers
       .filter((tier) => Object.keys(tier.context ?? {}).length > 0)
       .sort((a, b) => a.pieces - b.pieces)
@@ -1222,13 +1244,28 @@ function solveCore(req: SolveRequest, hooks: SolveHooks = {}): SolveResponse {
    *    resultado pero explorando igual, que es el problema que esto resuelve.
    */
   const mainStatPin = req.mainStatPin
-  const pinDeRanura = (slotPosicion: number): string | undefined => {
+  /** Principales permitidos por ranura; un string vale como lista de uno. */
+  const pinDeRanura = (slotPosicion: number): string[] | undefined => {
     if (!mainStatPin) return undefined
-    return mainStatPin[slotIds[slotPosicion]]
+    const v = mainStatPin[slotIds[slotPosicion]]
+    if (v === undefined) return undefined
+    return Array.isArray(v) ? v : [v]
+  }
+  /**
+   * Posiciones que admiten piezas por su slot de inventario cuando el id de la
+   * ranura es otro: las generadas de un slotGroup (`accessory_1..N`).
+   */
+  const porAcepta = new Map<string, number[]>()
+  for (let i = 0; i < template.slots.length; i++) {
+    const acepta = template.slots[i].accepts
+    if (!acepta) continue
+    const lista = porAcepta.get(acepta)
+    if (lista) lista.push(i)
+    else porAcepta.set(acepta, [i])
   }
   const usable: { it: Item; allowed: number[] }[] = []
   for (const it of items) {
-    const allowed = allowedSlotsOf(it, slotPos)
+    const allowed = allowedSlotsOf(it, slotPos, porAcepta)
     if (allowed.length === 0) continue
     /**
      * El pin se mira contra las ranuras donde la pieza PUEDE ir. Una pieza
@@ -1236,7 +1273,7 @@ function solveCore(req: SolveRequest, hooks: SolveHooks = {}): SolveResponse {
      * queda si encaja en al menos una de las ranuras pedidas.
      */
     const pedidos = mainStatPin
-      ? allowed.map(pinDeRanura).filter((x): x is string => x !== undefined)
+      ? allowed.flatMap((p) => pinDeRanura(p) ?? [])
       : []
     if (mainStatPin && pedidos.length > 0) {
       // Sin `mainStatKey` no se puede demostrar que cumple: queda fuera.

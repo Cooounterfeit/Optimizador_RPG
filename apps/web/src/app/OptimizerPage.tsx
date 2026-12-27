@@ -1,13 +1,15 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { currentLevel, withSkillBudget, teamContext } from '@zenith/core-engine';
 import { talentsOf } from '@zenith/datasets';
+import { slotsWithGroups } from '@zenith/shared-types';
 import type {
   BuildResult,
   Constraint,
   EffectSelection,
   Equipment,
   Item,
+  LayoutId,
   SolveRequest,
 } from '@zenith/shared-types';
 
@@ -25,6 +27,7 @@ import {
   DEFAULT_INVENTORY_FILTER,
   itemsForSearch,
   ownersOf,
+  withPinned,
   type InventoryFilter,
 } from '../features/optimizer/inventory-filter';
 import { useProfileBase } from '../features/game/useProfileBase';
@@ -32,6 +35,13 @@ import { buildSolveRequest } from '../features/optimizer/request';
 import { equippedBuild, hasEquipped } from '../features/optimizer/equipped-build';
 import { skillPoints } from '../features/optimizer/skill-points';
 import { useOptimizer } from '../features/optimizer/useOptimizer';
+import { computeConstraintImpact, type ConstraintImpact } from '../features/optimizer/constraints-impact';
+import { evaluateObjectives, reevaluateBuilds, sameContext } from '../features/optimizer/reevaluate';
+import {
+  readPreferredLayout,
+  resolveLayout,
+  writePreferredLayout,
+} from '../features/optimizer/layout-preference';
 import { weaponRestriction, weaponSlotOf } from '../features/optimizer/weapon-choice';
 import { resolveObjective } from '../features/optimizer/objective-list';
 import { piecesFor } from '../features/optimizer/cockpit/TeamPicker';
@@ -72,6 +82,12 @@ export function OptimizerPage() {
   const [pickerOpen, setPickerOpen] = useState(false);
   const [objectiveId, setObjectiveId] = useState('');
   const [constraints, setConstraints] = useState<Constraint[]>([]);
+  /** Impacto por condicion ya medido; se descarta en cuanto cambian. */
+  const [constraintImpact, setConstraintImpact] = useState<ConstraintImpact[] | null>(null);
+  const handleConstraints = useCallback((next: Constraint[]) => {
+    setConstraints(next);
+    setConstraintImpact(null);
+  }, []);
   const [deadlineSeconds, setDeadlineSeconds] = useState('0');
   /**
    * Hilos de busqueda. `''` = todos los del equipo, que es el defecto: lo que
@@ -87,6 +103,44 @@ export function OptimizerPage() {
    * motor aplica los valores por defecto de lo que falte.
    */
   const [context, setContext] = useState<Record<string, number>>({});
+  /**
+   * Layout de presentacion elegido por el jugador para ESTE juego. Vive aparte
+   * de la plantilla: cambiarlo no cambia la busqueda ni lo que ven los demas.
+   */
+  const [preferredLayout, setPreferredLayout] = useState<LayoutId | undefined>(undefined);
+
+  useEffect(() => {
+    let alive = true;
+    void readPreferredLayout(template?.gameId).then((saved) => {
+      if (alive) setPreferredLayout(saved);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [template?.gameId]);
+
+  const layout = useMemo(
+    () => resolveLayout(template, preferredLayout),
+    [template, preferredLayout],
+  );
+
+  /**
+   * Plantilla con las ranuras de grupo expandidas segun el contexto actual.
+   * Es la que se ensena: las builds traen un itemId por ranura efectiva.
+   */
+  const displayTemplate = useMemo(
+    () => (template ? { ...template, slots: slotsWithGroups(template, context) } : undefined),
+    [template, context],
+  );
+
+  const changeLayout = useCallback(
+    (next: LayoutId) => {
+      setPreferredLayout(next);
+      void writePreferredLayout(template?.gameId, next);
+    },
+    [template?.gameId],
+  );
+
   /**
    * Efectos activos: pociones, buffs, auras. Vacio = ninguno.
    *
@@ -128,6 +182,51 @@ export function OptimizerPage() {
     cancel,
     reset,
   } = useOptimizer();
+
+  /**
+   * Las builds ensenadas bajo el contexto ACTUAL, no bajo el de la busqueda.
+   *
+   * Cambiar de vista (critico, reaccion) no obliga a buscar otra vez: se
+   * reevaluan las MISMAS builds con el contexto nuevo para ver cuanto harian
+   * sin critico o con critico promedio. El orden de la busqueda no cambia; solo
+   * los numeros.
+   */
+  const shownResult = useMemo(() => {
+    if (!result || !ranFor) return result;
+    if (sameContext(ranFor.context, context)) return result;
+    try {
+      return { ...result, builds: reevaluateBuilds(ranFor, context, result.builds) };
+    } catch {
+      return result;
+    }
+  }, [result, ranFor, context]);
+
+  /**
+   * Objetivos de la plantilla para una build abierta (panel de dano).
+   *
+   * Se cachea por build mientras el resultado y el contexto no cambien: sin
+   * esto, cada re-render con la ficha abierta repetia la evaluacion entera.
+   */
+  const objectiveCache = useRef(new Map<string, Record<string, number>>());
+  useEffect(() => {
+    objectiveCache.current.clear();
+  }, [ranFor, context]);
+  const objectiveValues = useCallback(
+    (build: BuildResult) => {
+      if (!ranFor) return undefined;
+      const key = build.itemIds.join('|');
+      const cached = objectiveCache.current.get(key);
+      if (cached) return cached;
+      try {
+        const values = evaluateObjectives(ranFor, context, build);
+        objectiveCache.current.set(key, values);
+        return values;
+      } catch {
+        return undefined;
+      }
+    },
+    [ranFor, context],
+  );
 
   const templateProfile =
     template?.baseProfiles.find((entry) => entry.id === profileId) ?? template?.baseProfiles[0];
@@ -326,7 +425,7 @@ export function OptimizerPage() {
    * quiere el jugador en cada ranura. El motor descarta las piezas que no
    * cumplen antes de buscar, asi que ademas explora menos.
    */
-  const [mainStatPin, setMainStatPin] = useState<Record<string, string>>({});
+  const [mainStatPin, setMainStatPin] = useState<Record<string, string | string[]>>({});
 
   /**
    * Quien lleva cada pieza. Se recalculan las builds de TODOS los perfiles que
@@ -344,10 +443,24 @@ export function OptimizerPage() {
     [allBuilds.builds, templateProfile?.id],
   );
 
-  /** Las piezas que la busqueda puede tocar. */
+  /**
+   * Las piezas que la busqueda puede tocar.
+   *
+   * El arma FIJADA se cuela aunque el filtro la descarte. Fijar un arma es una
+   * decision explicita del jugador —"construye alrededor de esta"— y el filtro
+   * por defecto esconde lo que llevan otros personajes. Sin esta excepcion, el
+   * selector ofrecia la TTDS de Barbara, la fijaba, y la busqueda se quedaba con
+   * cero armas: "No feasible build" cuando lo que pasaba es que el filtro habia
+   * quitado justo el arma pedida.
+   */
   const searchItems = useMemo(
-    () => itemsForSearch(inventory.items ?? NO_ITEMS, pool, owners),
-    [inventory.items, pool, owners],
+    () =>
+      withPinned(
+        inventory.items ?? NO_ITEMS,
+        itemsForSearch(inventory.items ?? NO_ITEMS, pool, owners),
+        chosenWeapons,
+      ),
+    [inventory.items, pool, owners, chosenWeapons],
   );
 
   /**
@@ -436,21 +549,6 @@ export function OptimizerPage() {
     [inventory.items],
   );
   /**
-   * El contexto tambien invalida el resultado: cambiarlo cambia los numeros, y
-   * dejar el podio viejo junto a un enemigo nuevo seria mostrar una build
-   * calculada contra otro enemigo. Se serializa con las claves ordenadas para
-   * que el orden de insercion no dispare reinicios falsos.
-   */
-  const contextKey = useMemo(
-    () =>
-      JSON.stringify(
-        Object.entries(context)
-          .filter(([, value]) => Number.isFinite(value))
-          .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)),
-      ),
-    [context],
-  );
-  /**
    * Los efectos invalidan igual, y el ORDEN importa: en un grupo exclusivo gana
    * el primero, asi que reordenarlos puede cambiar el resultado. Se conserva.
    */
@@ -458,9 +556,14 @@ export function OptimizerPage() {
     () => JSON.stringify(effects.map(({ id, level }) => [id, level])),
     [effects],
   );
+  /*
+   * El CONTEXTO no resetea el resultado: las pestanas de vista (CRIT / Avg /
+   * reaccion) escriben en el contexto y deben reevaluar las builds mostradas
+   * (`shownResult`), no borrar el podio. Cambiarlo ya no descarta la busqueda.
+   */
   useEffect(() => {
     reset();
-  }, [profileId, objectiveId, constraints, inventoryKey, topN, contextKey, effectsKey, reset]);
+  }, [profileId, objectiveId, constraints, inventoryKey, topN, effectsKey, reset]);
 
   /**
    * "Mi build" se evalua sola cuando cambia el equipo, el perfil, el objetivo, la
@@ -645,6 +748,28 @@ export function OptimizerPage() {
       <header className="flex flex-wrap items-baseline gap-x-3 gap-y-1 px-1 pb-2">
         <p className="label-caps m-0">{gameCopy.eyebrow}</p>
         <h1 className="m-0 text-[16px] font-extrabold tracking-[-0.02em]">{template.name}</h1>
+        {/*
+          Checklist de preparacion: lo que falta se dice ANTES de pulsar Run, no
+          se descubre cuando la busqueda no arranca.
+        */}
+        <div className="flex flex-wrap items-center gap-1.5">
+          {[
+            { ok: Boolean(objective), label: 'Target' },
+            { ok: items.length > 0, label: 'Artifacts' },
+            { ok: Boolean(templateProfile), label: 'Profile' },
+          ].map((check) => (
+            <span
+              key={check.label}
+              className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 font-mono text-[9px] uppercase tracking-[0.08em] ${
+                check.ok
+                  ? 'border-line text-muted-foreground'
+                  : 'border-[oklch(0.80_0.11_72)] text-[oklch(0.80_0.11_72)]'
+              }`}
+            >
+              {check.ok ? '✓' : '!'} {check.label}
+            </span>
+          ))}
+        </div>
         <span className="ml-auto font-mono text-[10px] uppercase tracking-[0.1em] text-muted-foreground">
           {template.slots.length} slots · {template.sets.length} sets
         </span>
@@ -657,7 +782,7 @@ export function OptimizerPage() {
         objectiveId={objective?.id ?? ''}
         onObjective={setObjectiveId}
         constraints={constraints}
-        onConstraints={setConstraints}
+        onConstraints={handleConstraints}
         skills={points}
         resultsCount={resultsCount}
         onResultsCount={setResultsCount}
@@ -697,7 +822,14 @@ export function OptimizerPage() {
         objectiveId={objective?.id ?? ''}
         onObjective={setObjectiveId}
         constraints={constraints}
-        onConstraints={setConstraints}
+        onConstraints={handleConstraints}
+        constraintImpact={constraintImpact}
+        onComputeConstraintImpact={() => {
+          const req = buildRequest();
+          const base = result?.builds[0]?.score;
+          if (!req || base === undefined) return;
+          setConstraintImpact(computeConstraintImpact(req, base));
+        }}
         weaponSlot={weaponSlot}
         chosenWeapons={chosenWeapons}
         onWeapons={setChosenWeapons}
@@ -806,9 +938,9 @@ export function OptimizerPage() {
           />
         ) : result && resultObjective ? (
           <OptimizerResult
-            template={template}
+            template={displayTemplate ?? template}
             objective={resultObjective}
-            result={result}
+            result={shownResult ?? undefined}
             items={items}
             equipment={equipment}
             onEquip={(build) => void equip(build)}
@@ -817,6 +949,12 @@ export function OptimizerPage() {
             constraints={ranFor?.constraints}
             profileName={profile?.name}
             expected={ranFor?.topN ?? topN}
+            context={context}
+            onContext={setContext}
+            layout={layout.layout}
+            allowedLayouts={layout.allowed}
+            onLayoutChange={changeLayout}
+            objectiveValues={objectiveValues}
             onRunWithoutConstraints={
               ranFor && (ranFor.constraints?.length ?? 0) > 0
                 ? () => start([])
@@ -826,13 +964,18 @@ export function OptimizerPage() {
           />
         ) : equipped && objective ? (
           <OptimizerResult
-            template={template}
+            template={displayTemplate ?? template}
             objective={objective}
             items={items}
             equipment={equipment}
             onEquip={(build) => void equip(build)}
             equipped={equipped}
             profileName={profile?.name}
+            context={context}
+            onContext={setContext}
+            layout={layout.layout}
+            allowedLayouts={layout.allowed}
+            onLayoutChange={changeLayout}
           />
         ) : (
           <section className="rounded-[4px] border border-line bg-surface p-5">

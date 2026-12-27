@@ -38,15 +38,16 @@ describe('objetivos de stat', () => {
   it.each([
     ['maxEm', 'emTotal'],
     ['maxEr', 'erEff'],
-    ['maxCr', 'critRateEff'],
+    ['maxCr', 'critRateTotal'],
     ['maxCd', 'critDmgEff'],
   ])('%s es lineal y lee %s', (id, derivado) => {
     const o = buscar(id) as { kind: string; formula: string; monotonic?: boolean };
     expect(o, `falta el objetivo ${id}`).toBeTruthy();
     expect(o.kind).toBe('linear');
     expect(o.formula).toBe(derivado);
-    // Lineal y no decreciente: la cota de la poda sigue siendo valida. `maxCr` lleva un
-    // `min(..., 100)`, que es no decreciente aunque se quede plano al tope.
+    // Lineal y no decreciente: la cota de la poda sigue siendo valida. `maxCr` lee el
+    // CRIT total SIN el tope de 100 —pasarse es decision del jugador—, asi que es una
+    // suma lineal de verdad; el daño sigue usando `critRateEff`, que si lleva el tope.
     expect(o.monotonic).toBe(true);
   });
 

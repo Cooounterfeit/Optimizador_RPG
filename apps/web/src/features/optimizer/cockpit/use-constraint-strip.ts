@@ -38,5 +38,11 @@ export function useConstraintStrip(
     onChange([...constraints, defaultConstraint(template)]);
   };
 
-  return { stripRef, add };
+  /** Anade la stat elegida en el dialogo, con valor 0 y el foco en el valor. */
+  const addStat = (statId: string) => {
+    wantsFocus.current = true;
+    onChange([...constraints, { statId, min: 0 }]);
+  };
+
+  return { stripRef, add, addStat };
 }

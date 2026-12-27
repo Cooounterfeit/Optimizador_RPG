@@ -38,7 +38,7 @@ describe('las formulas de bono de dano suman el bono del personaje', () => {
         expect(d.formula, `${d.id} omite el bono del personaje para ${e}`).toContain(`base_${e}_dmg_`);
         /** Y los suma con el del equipo, no uno u otro. */
         expect(d.formula, `${d.id} no suma equipo + personaje para ${e}`).toContain(
-          `(${e}_dmg_ + base_${e}_dmg_)`,
+          `(${e}_dmg_ + base_${e}_dmg_`,
         );
       }
     });

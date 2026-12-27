@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 
 import type { Ally, Equipment, GameTemplate } from '@zenith/shared-types';
 
+import { notifyEquipmentChanged } from './equipment-events';
 import { getEquipmentRepository } from './repositories';
 
 /**
@@ -94,6 +95,7 @@ export function useAllyEquipment(
         return siguiente;
       });
       await getEquipmentRepository().save(gameId, profileId, slots);
+      notifyEquipmentChanged();
     },
     [gameId],
   );

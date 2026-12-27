@@ -39,8 +39,20 @@ export function ContextPanel({ template, value, onChange, disabled }: ContextPan
   const conditionals = template.context?.conditionals ?? {};
   const presets = template.enemies?.presets ?? [];
 
-  const valueIds = useMemo(() => Object.keys(values), [values]);
   const conditionalIds = useMemo(() => Object.keys(conditionals), [conditionals]);
+  /**
+   * Un contador que pertenece a una casilla no se pinta tambien como numero
+   * suelto: su sitio es al lado de su casilla. Si sale en los dos lados, el
+   * jugador activa el set en un sitio y cambia las cargas en otro.
+   */
+  const valueIds = useMemo(() => {
+    const deCargas = new Set(
+      Object.values(conditionals)
+        .map((cond) => cond.stacks)
+        .filter((id): id is string => Boolean(id)),
+    );
+    return Object.keys(values).filter((id) => !deCargas.has(id));
+  }, [values, conditionals]);
 
   if (valueIds.length === 0 && conditionalIds.length === 0) return null;
 
@@ -99,6 +111,52 @@ export function ContextPanel({ template, value, onChange, disabled }: ContextPan
         </label>
       ) : null}
 
+      {/*
+        Los efectos de set van PRIMERO y con su nombre: son la decision que mas
+        cambia el resultado y estaban enterrados al final de una lista de
+        numeros. Apagados por defecto; el jugador los enciende cuando aplican.
+      */}
+      {conditionalIds.length > 0 ? (
+        <>
+          <p className="m-0 font-mono text-[9.5px] uppercase tracking-[0.12em] text-muted-foreground">
+            {gameCopy.context.setEffects}
+          </p>
+          {conditionalIds.map((id) => {
+            const cond = conditionals[id];
+            const stacksId = cond.stacks;
+            const stacksDef = stacksId ? values[stacksId] : undefined;
+            const activo = (value[id] ?? cond.default) >= 0.5;
+            return (
+              <div key={id} className="flex items-center justify-between gap-2">
+                <label className="flex min-w-0 items-center gap-2 text-[12px]">
+                  <input
+                    type="checkbox"
+                    disabled={disabled}
+                    checked={activo}
+                    onChange={(event) =>
+                      onChange({ ...value, [id]: event.target.checked ? 1 : 0 })
+                    }
+                  />
+                  <span className="truncate text-muted-foreground">{cond.label}</span>
+                </label>
+                {stacksId && stacksDef ? (
+                  <input
+                    type="number"
+                    aria-label={stacksDef.label}
+                    className="h-6 w-16 shrink-0 rounded-[2px] border border-line bg-background px-1.5 text-center font-mono text-[11px] text-foreground outline-none focus:border-line-strong disabled:opacity-40"
+                    min={stacksDef.min}
+                    max={stacksDef.max}
+                    disabled={disabled || !activo}
+                    value={value[stacksId] ?? stacksDef.default}
+                    onChange={(event) => pick(stacksId, Number(event.target.value))}
+                  />
+                ) : null}
+              </div>
+            );
+          })}
+        </>
+      ) : null}
+
       {valueIds.map((id) => {
         const def = values[id];
         return (
@@ -135,20 +193,6 @@ export function ContextPanel({ template, value, onChange, disabled }: ContextPan
         );
       })}
 
-      {conditionalIds.map((id) => {
-        const cond = conditionals[id];
-        return (
-          <label key={id} className="flex items-center gap-2 text-[12px]">
-            <input
-              type="checkbox"
-              disabled={disabled}
-              checked={(value[id] ?? cond.default) >= 0.5}
-              onChange={(event) => onChange({ ...value, [id]: event.target.checked ? 1 : 0 })}
-            />
-            <span className="truncate text-muted-foreground">{cond.label}</span>
-          </label>
-        );
-      })}
     </div>
   );
 }

@@ -1,4 +1,5 @@
 import { conBase, currentLevel, sanitizeSelection, withSkillBudget } from '@zenith/core-engine';
+import { slotsWithGroups } from '@zenith/shared-types';
 import type {
   Constraint,
   EffectSelection,
@@ -42,7 +43,7 @@ interface BuildSolveRequestInput {
    * motor usa para descartar piezas antes de buscar. No toca el inventario: solo
    * limita lo que esta busqueda considera.
    */
-  mainStatPin?: Record<string, string>;
+  mainStatPin?: Record<string, string | string[]>;
   /**
    * Buffs del equipo ya resueltos, con prefijo (`ctx_party_all_*`...).
    *
@@ -114,9 +115,15 @@ export function buildSolveRequest({
    * el calculado. Es la misma regla que ya usa el contexto de la particion.
    */
   const merged = { ...(partyContext ?? {}), ...(context ?? {}) };
+  /**
+   * Ranuras efectivas: las fijas mas las de los slotGroups, tantas como diga el
+   * contexto. Asi la busqueda nunca combina mas accesorios de los que la
+   * dificultad permite.
+   */
+  const conRanuras = { ...withBudget, slots: slotsWithGroups(withBudget, merged) };
 
   return {
-    template: withBudget,
+    template: conRanuras,
     items,
     profileId,
     objectiveId: objective.id,
