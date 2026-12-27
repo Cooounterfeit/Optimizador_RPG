@@ -83,6 +83,14 @@ function deLaLista(): Map<string, string> {
 describe('ningun set del dataset se queda sin decision', () => {
   const plantilla = leer(rutaPlantillaDeReferencia()).template;
   const artefactos = leer(resolve(rutaDatosDelJuego(), 'artifacts.json'));
+  /**
+   * Solo cuentan los sets que TIENEN 4pc en el dataset: los Prayers son sets de
+   * una pieza sin bono de 4 piezas, contarlos en el denominador daba 59/63 como
+   * si faltara algo que el juego no define. La cobertura real es 59/59.
+   */
+  const conCuatroDataset = (artefactos.entries as { name: string; bonuses?: { four?: string } }[]).filter(
+    (a) => String(a.bonuses?.four ?? '').trim().length > 0,
+  );
 
   const conCuatro = new Set(
     plantilla.sets.filter((s: { tiers?: { pieces: number }[] }) =>
@@ -95,10 +103,10 @@ describe('ningun set del dataset se queda sin decision', () => {
     expect(artefactos.entries.length).toBeGreaterThan(0);
   });
 
-  it('todo set tiene 4pc declarado o esta en la lista de no modelados', () => {
-    const sinDecision = (artefactos.entries as { name: string; bonuses?: { four?: string } }[])
+  it('todo set con 4pc en el dataset tiene 4pc declarado o esta en la lista de no modelados', () => {
+    const sinDecision = conCuatroDataset
       .filter((a) => !conCuatro.has(norm(a.name)) && !declarados.has(norm(a.name)))
-      .map((a) => `${a.name}${a.bonuses?.four ? '' : ' (sin bono de 4pc en el dataset)'}`);
+      .map((a) => `${a.name}`);
 
     /**
      * El mensaje enumera los que faltan, no solo cuenta: una resta de totales no es una
@@ -117,16 +125,14 @@ describe('ningun set del dataset se queda sin decision', () => {
    * producto (no mas de 1 de cada 3 sin modelar). Antes estaba invertida a proposito mientras
    * el hueco era real; hoy se cumple el umbral y la prueba exige mantenerlo.
    */
-  it('alarma: no mas de un tercio de los sets sin modelar', () => {
-    const total = artefactos.entries.length;
-    const sinModelar = (artefactos.entries as { name: string }[]).filter(
-      (a) => !conCuatro.has(norm(a.name)),
-    ).length;
+  it('alarma: no mas de un tercio de los sets con 4pc sin modelar', () => {
+    const total = conCuatroDataset.length;
+    const sinModelar = conCuatroDataset.filter((a) => !conCuatro.has(norm(a.name))).length;
     const ratio = sinModelar / total;
     const cubiertos = total - sinModelar;
     expect(
       ratio,
-      `${sinModelar} de ${total} sets sin 4pc (${(ratio * 100).toFixed(0)} %). ` +
+      `${sinModelar} de ${total} sets con 4pc sin modelo (${(ratio * 100).toFixed(0)} %). ` +
         `Cubiertos: ${cubiertos}. Umbral de producto: 33 %.`,
     ).toBeLessThanOrEqual(1 / 3);
   });

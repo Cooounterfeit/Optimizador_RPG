@@ -4,9 +4,10 @@ Decision explicita sobre cada set del dataset que **no** tiene bono de 4 piezas 
 La lee `apps/web/src/features/optimizer/sets-cobertura.spec.ts`: todo set debe tener 4pc declarado
 (plantilla) o figurar aqui con su motivo.
 
-Actualizado 2026-12-19: **59 de 63 sets con 4pc en la plantilla (94 %)**; quedan **4** (Prayers, pieza
-única sin 4pc en el dataset). Textos de bono desde `artifacts.json` (ambr); formulas Lunar/Stellar
-desde `Zenith_Optimizer_Datasets/genshin/reactions.json` (Fandom rev. 2225085, CC BY-SA, contrastado con KQM).
+Actualizado 2026-12-19: **59 de 59 sets con 4pc en el dataset modelados (100 %)**. Los 4 Prayers
+no tienen bono de 4 piezas en el juego/dataset (son de pieza unica; su 1pc si esta modelado con
+objetivos de reduccion de afliccion), asi que quedan fuera de la cobertura de 4pc.
+Formulas Lunar/Stellar desde `Zenith_Optimizer_Datasets/genshin/reactions.json` (Fandom rev. 2225085, CC BY-SA, contrastado con KQM).
 
 | Set | Motivo |
 |---|---|
