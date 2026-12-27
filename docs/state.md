@@ -25,8 +25,20 @@ Ultimo bloque cerrado: **artefactos al 100 % (59/59 con 4pc), Lunar/Stellar, uti
 - Echoes proc es casilla (`echoesBuff`), no probabilidad; Gladiator/Wanderer son casillas manuales de tipo de arma; reparto de equipo Lunar no modelado (arriba).
 - Algunos valores/interpretaciones: Vourukasha 50 % a 5 stacks; Gilded Dreams contadores manuales; Maiden solo `incHealTotal`; Ocean-Hued Clam aproximado.
 
+**Estado por dominio (talentos, constelaciones, personajes, armas)**
+- **Personajes**: plantilla con 131 `baseProfiles`; dataset `characters.json` con 138 entradas (todos los nombres del dataset estan cubiertos por los perfiles). Declaradas: solo 5 efectos de personaje en 3 perfiles (Zhongli `a4`, Alhaitham `a2/c6`, Eula `c1/c4`).
+- **Talentos**: `talents.json` 138 entradas; objetivos por golpe generados por `hit-objectives.ts` (no se escriben a mano); `talentVars.hitAbilities` (charged/plunge) y `talentVars.hitKinds` (directos Lunar/Stellar) ya en la plantilla; 41 objetivos fijos + golpes generados. Pendiente: revisar escalado/pasivas de personajes nuevos al actualizar.
+- **Constelaciones**: `constellations.json` 136 personajes / 816 entradas; 256 candidatas con porcentaje; **252 sin revisar** (triage inicial de 13 simples en `docs/constelaciones-diff.md`/sesion; p.ej. Flins C4 ATK +20 %, Tighnari C1 charged CRIT con `critMult_charged`). Solo 5 efectos declarados (arriba). GO solo como contraste si el usuario lo aprueba para constelaciones.
+- **Armas**: `catalog.json` 316 entradas / 253 armas (145 con pasiva); assets de armas 253/253 desde Enka. Pendiente de la sesion 5: condicionales/porCarga de pasivas (solo 1 tiene `cond`, 53 `porCarga`), revisar textos de refinamiento contra `weapons.json`, y cerrar cobertura de armas nuevas.
+
+**Actualizar a la nueva version del juego (pendiente, ambr vh 73F0)**
+- Ambr hoy devuelve **140** avatares, **282** armas y **65** sets vs dataset local (2026-12-05): 138 / 253 / 63.
+- Nuevos: personajes **Danica** y **Anastasya**; sets **Epochal Advent** y **Empyrean Sojourn**; 29 armas nuevas (incl. variantes “- Sublimation”: Blazing Lionfang, Torrents of Spring, Silverdawn, Serpent Devourer, Golden Bough of Nemorensis, Ardent Storm, Silver Radiance of Gradlon, Shattered Moon, Starlight of Fylkir, Hallowed Fetters, Dawnstar of Shahar, Starpiercer, Yayu, etc.).
+- Pasos: 1) en `Zenith_Optimizer_Datasets` correr `node tools/extract-game-data.mjs genshin/profile.json genshin` (actualiza characters/talents/constellations/artifacts/weapons/catalog/codex/curves); 2) regenerar `template.assets` con `tools/gen-assets.mjs` (usando catalog sidecar del dataset); 3) actualizar plantilla: nuevos perfiles/sets/armas y modelar 4pc de los 2 sets nuevos; 4) `validateTemplate` + suites; 5) no subir version/CDN hasta OK del usuario. Ojo: `profile.json` tiene cambios locales previos sin commitear.
+
 **Siguientes pasos sugeridos (en orden)**
-1. Multi-contribuyente Lunar/Stellar (contexto de aliados) y VV shred automatico por elemento (plantilla/app, sin core-engine).
+1. Actualizar datasets/plantilla a vh 73F0 (arriba) y modelar los 2 sets nuevos + revisar armas/personajes nuevos.
+2. Multi-contribuyente Lunar/Stellar (contexto de aliados) y VV shred automatico por elemento (plantilla/app, sin core-engine).
 2. Constelaciones: 252 candidatas sin revisar (triage de 13 simples hecho; p.ej. Flins C4 ATK +20 %, Tighnari C1 charged CRIT con `critMult_charged`; no aplicadas aun). Excepcion de fuente: GO solo para constelaciones si el usuario lo aprueba.
 3. Rendimiento: evaluacion multi-objetivo en un solo layout (`evaluar`/panel de daño hoy 1 solve por objetivo).
 4. Publicacion: push repo datasets (`aa94d0e`), subir version/CDN de plantilla cuando el usuario de OK, revisar/mergear PR #59, actualizar `docs/README.md` (no indexa comparativas), limpiar archivos sueltos raiz (`$n`, `_sw.txt`, `tools/_constellations-inventory.json`).
