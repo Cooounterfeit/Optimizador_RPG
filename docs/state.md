@@ -3,8 +3,35 @@
 Foto del trabajo en curso. Se actualiza al cerrar cada bloque, no al final de cada sesion.
 Si algo de aqui contradice al codigo, manda el codigo: este archivo es una ayuda, no una fuente.
 
-Ultima actualizacion: 2026-12-19 (rama `fix/arma-fijada`, PR #59).
-Ultimo bloque cerrado: **sets Crimson Witch / Pale Flame / Emblem y paridad de inventario/optimizador** (ver abajo).
+Ultima actualizacion: 2026-12-27 (rama `fix/arma-fijada`, PR #59).
+Ultimo bloque cerrado: **artefactos al 100 % (59/59 con 4pc), Lunar/Stellar, utilitarios y Prayers, suite web verde con sharding**.
+
+## 2026-12-27 · Punto de reanudacion (leer esto primero)
+
+**Rama / commits**
+- Rama `fix/arma-fijada`, todo pusheado; PR #59 abierto (https://github.com/Cooounterfeit/Optimizador_RPG/pull/59).
+- Ultimos commits: `84219b6` (cobertura 59/59), `47f316e` (objetivos utilidad/Prayers), `f731ac9` (directo Lunar/Stellar), `287d1ad` (useEquipment + specs), `44b64da` (poda de particiones), `9b792b4`, `de882aa`, `7c57336`, `2d4a8b5`.
+- Repo separado `Zenith_Optimizer_Datasets`: commit local **`aa94d0e` SIN push** (`genshin/reactions.json` + README). Ojo: `genshin/profile.json` tiene un cambio previo sin commitear ajeno a esta sesion. No se ha subido version/CDN (pedido del usuario: no subir hasta estar satisfecho).
+
+**Hecho y verificado**
+- **Artefactos**: 59/59 sets con 4pc del dataset modelados (100 %; los 4 Prayers no tienen 4pc, fuera de cobertura). 41 objetivos en la plantilla. Sets de utilidad con objetivos propios (energy/CD/heal), Prayers 1pc con reduccion de afliccion. Lunar/Stellar indirecto (`reaction_lunar_charged`, `reaction_lunar_crystallize`, `reaction_stellar_swirl`) y directo via `talentVars.hitKinds` + `formulaDeGolpeDirecto` en `hit-objectives.ts`. Datos de formulas en `Zenith_Optimizer_Datasets/genshin/reactions.json` (Fandom rev. 2225085, CC BY-SA, contrastado KQM). Resto de sets (2pc/4pc) modelados en lotes previos (ver abajo).
+- **Motor**: `partitionBySets` solo enumera sets con piezas en `req.items` (fin de decenas de particiones identicas). `evaluar` con `objectiveIds`, cache de parseo de formulas, worker evaluate 1 objetivo.
+- **App**: inventario rediseñado (tarjetas GO, Cards/Compact/List en Dexie, rail con filtros, chips, slider RV, estado, duplicados, set desplegable, multis de stats, iconos 63/63 desde Enka), optimizador con ficha 1d, vistas instantaneas, 1b (presets, ancla, impacto, chips), plots, checklist, progreso, filtro nivel. `useEquipment` ya no pisa su estado optimista al notificar su propio guardado.
+- **Tests**: librerias verdes (shared-types, datasets, core-engine 499, inventory). Suite web con sharding `npx vitest run --shard=1/2` + `--shard=2/2`: **78+78 archivos, 573+603 tests verdes** (~2-4 min por shard); shard 2 reporta `Errors 1` de infraestructura Vitest (`Timeout calling "onTaskUpdate"`), sin asserts fallidos. El comando unico `nx run @zenith/web:test` tarda ~13-15 min (timeout >10 min); usar sharding. `validateTemplate` 0 errores; `sets-cobertura.spec` 4/4; paridad 29/29.
+
+**Aproximaciones / limites declarados**
+- Reaccion indirecta Lunar/Stellar: calculo de **un solo portador**; faltan pesos multi-contribuyente 0.6/0.3/0.05/0.05 y CRIT del mayor -> requiere pasar contribuciones de aliados como contexto (la app ya tiene `allyBuilds`; sin cambios en core-engine).
+- Viridescent Venerer: Swirl +60 % modelado; RES shred -40 % via contexto manual `char_res_shred` (el motor no distingue elemento del shred).
+- Echoes proc es casilla (`echoesBuff`), no probabilidad; Gladiator/Wanderer son casillas manuales de tipo de arma; reparto de equipo Lunar no modelado (arriba).
+- Algunos valores/interpretaciones: Vourukasha 50 % a 5 stacks; Gilded Dreams contadores manuales; Maiden solo `incHealTotal`; Ocean-Hued Clam aproximado.
+
+**Siguientes pasos sugeridos (en orden)**
+1. Multi-contribuyente Lunar/Stellar (contexto de aliados) y VV shred automatico por elemento (plantilla/app, sin core-engine).
+2. Constelaciones: 252 candidatas sin revisar (triage de 13 simples hecho; p.ej. Flins C4 ATK +20 %, Tighnari C1 charged CRIT con `critMult_charged`; no aplicadas aun). Excepcion de fuente: GO solo para constelaciones si el usuario lo aprueba.
+3. Rendimiento: evaluacion multi-objetivo en un solo layout (`evaluar`/panel de daño hoy 1 solve por objetivo).
+4. Publicacion: push repo datasets (`aa94d0e`), subir version/CDN de plantilla cuando el usuario de OK, revisar/mergear PR #59, actualizar `docs/README.md` (no indexa comparativas), limpiar archivos sueltos raiz (`$n`, `_sw.txt`, `tools/_constellations-inventory.json`).
+5. Comparativa abierta menor: Max ER con filtro Min artifact level=+20; Max ATK con toggle "use equipment from other characters" (2.081,46); Ganyu hit formula cerrada (no era bug).
+- Servidor local: task `s1ryoqma` en `http://localhost:4200/` (Vite puerto 4200); el usuario la levantaba para probar; detener cuando termine.
 
 ## 2026-12-19 · Sets con condicionales reales (Crimson Witch, Pale Flame, Emblem)
 
