@@ -1037,7 +1037,10 @@
           {
             "pieces": 4,
             "label": "4-Piece (utility: Energy on particles for Bow/Catalyst allies; no damage/stat effect)",
-            "effects": {}
+            "effects": {},
+            "context": {
+              "scholarSet": 1
+            }
           }
         ]
       },
@@ -1125,14 +1128,26 @@
           {
             "pieces": 4,
             "label": "4-Piece (utility: regenerates Energy after Burst; no damage/stat effect)",
-            "effects": {}
+            "effects": {},
+            "context": {
+              "exileSet": 1
+            }
           }
         ]
       },
       {
         "id": "PrayersToSpringtime",
         "name": "Prayers to Springtime",
-        "tiers": [],
+        "tiers": [
+          {
+            "pieces": 1,
+            "label": "1-Piece (affected by Cryo for 40% less time)",
+            "effects": {},
+            "context": {
+              "prayerCryo": 1
+            }
+          }
+        ],
         "notes": "Sin bono al dano: reduce la duracion de efectos de Cryo."
       },
       {
@@ -1360,7 +1375,10 @@
           {
             "pieces": 4,
             "label": "4-Piece (utility: resets Skill CD on kill; no damage/stat effect)",
-            "effects": {}
+            "effects": {},
+            "context": {
+              "gamblerSet": 1
+            }
           }
         ]
       },
@@ -1378,7 +1396,10 @@
           {
             "pieces": 4,
             "label": "4-Piece (utility: heals 30% on chest; no damage/stat effect)",
-            "effects": {}
+            "effects": {},
+            "context": {
+              "adventurerSet": 1
+            }
           }
         ]
       },
@@ -1396,7 +1417,10 @@
           {
             "pieces": 4,
             "label": "4-Piece (utility: heals 300 on Mora pickup; no damage/stat effect)",
-            "effects": {}
+            "effects": {},
+            "context": {
+              "luckyDogSet": 1
+            }
           }
         ]
       },
@@ -1414,7 +1438,10 @@
           {
             "pieces": 4,
             "label": "4-Piece (utility: heals 20% on Burst; no damage/stat effect)",
-            "effects": {}
+            "effects": {},
+            "context": {
+              "travelingDoctorSet": 1
+            }
           }
         ]
       },
@@ -1463,17 +1490,44 @@
       {
         "id": "PrayersForIllumination",
         "name": "Prayers for Illumination",
-        "tiers": []
+        "tiers": [
+          {
+            "pieces": 1,
+            "label": "1-Piece (affected by Pyro for 40% less time)",
+            "effects": {},
+            "context": {
+              "prayerPyro": 1
+            }
+          }
+        ]
       },
       {
         "id": "PrayersForDestiny",
         "name": "Prayers for Destiny",
-        "tiers": []
+        "tiers": [
+          {
+            "pieces": 1,
+            "label": "1-Piece (affected by Hydro for 40% less time)",
+            "effects": {},
+            "context": {
+              "prayerHydro": 1
+            }
+          }
+        ]
       },
       {
         "id": "PrayersForWisdom",
         "name": "Prayers for Wisdom",
-        "tiers": []
+        "tiers": [
+          {
+            "pieces": 1,
+            "label": "1-Piece (affected by Electro for 40% less time)",
+            "effects": {},
+            "context": {
+              "prayerElectro": 1
+            }
+          }
+        ]
       }
     ],
     "derived": [
@@ -1927,6 +1981,106 @@
         "unit": "%",
         "description": "Incoming Healing Bonus (incHeal_ and Maiden Beloved 4pc).",
         "formula": "incHealTotal"
+      },
+      {
+        "id": "partyEnergyOnBurst",
+        "name": "Party Energy on Burst (The Exile 4pc)",
+        "kind": "linear",
+        "monotonic": true,
+        "decimals": 0,
+        "unit": "flat",
+        "description": "Energy regenerated for the rest of the party by The Exile 4pc (2 per 2s for 6s; wearer excluded).",
+        "formula": "if(cond_exileSet, 6, 0)"
+      },
+      {
+        "id": "partyEnergyOnParticle",
+        "name": "Party Energy on Particle (Scholar 4pc)",
+        "kind": "linear",
+        "monotonic": true,
+        "decimals": 0,
+        "unit": "flat",
+        "description": "Energy given to Bow/Catalyst allies by Scholar 4pc when the wearer gains a particle or orb (max once per 3s).",
+        "formula": "if(cond_scholarSet, 3, 0)"
+      },
+      {
+        "id": "skillResetChanceOnKill",
+        "name": "Skill CD reset on kill (%) (Gambler 4pc)",
+        "kind": "linear",
+        "monotonic": true,
+        "decimals": 0,
+        "unit": "%",
+        "description": "Chance that defeating an opponent removes the Elemental Skill cooldown (once per 15s).",
+        "formula": "if(cond_gamblerSet, 100, 0)"
+      },
+      {
+        "id": "burstHealPct",
+        "name": "Burst HP restore (%) (Traveling Doctor 4pc)",
+        "kind": "linear",
+        "monotonic": true,
+        "decimals": 0,
+        "unit": "%",
+        "description": "HP restored to the wearer by using an Elemental Burst.",
+        "formula": "if(cond_travelingDoctorSet, 20, 0)"
+      },
+      {
+        "id": "chestHealPct",
+        "name": "Chest HP restore (%) (Adventurer 4pc)",
+        "kind": "linear",
+        "monotonic": true,
+        "decimals": 0,
+        "unit": "%",
+        "description": "Max HP regenerated over 5s after opening a chest.",
+        "formula": "if(cond_adventurerSet, 30, 0)"
+      },
+      {
+        "id": "moraHealFlat",
+        "name": "Mora pickup heal (Lucky Dog 4pc)",
+        "kind": "linear",
+        "monotonic": true,
+        "decimals": 0,
+        "unit": "flat",
+        "description": "HP restored when picking up Mora.",
+        "formula": "if(cond_luckyDogSet, 300, 0)"
+      },
+      {
+        "id": "pyroAfflictionReduction",
+        "name": "Pyro affliction duration reduction (%) (Prayers)",
+        "kind": "linear",
+        "monotonic": true,
+        "decimals": 0,
+        "unit": "%",
+        "description": "Time affected by Pyro reduced by 40% with the matching 1-piece Prayer set.",
+        "formula": "if(cond_prayerPyro, 40, 0)"
+      },
+      {
+        "id": "hydroAfflictionReduction",
+        "name": "Hydro affliction duration reduction (%) (Prayers)",
+        "kind": "linear",
+        "monotonic": true,
+        "decimals": 0,
+        "unit": "%",
+        "description": "Time affected by Hydro reduced by 40% with the matching 1-piece Prayer set.",
+        "formula": "if(cond_prayerHydro, 40, 0)"
+      },
+      {
+        "id": "electroAfflictionReduction",
+        "name": "Electro affliction duration reduction (%) (Prayers)",
+        "kind": "linear",
+        "monotonic": true,
+        "decimals": 0,
+        "unit": "%",
+        "description": "Time affected by Electro reduced by 40% with the matching 1-piece Prayer set.",
+        "formula": "if(cond_prayerElectro, 40, 0)"
+      },
+      {
+        "id": "cryoAfflictionReduction",
+        "name": "Cryo affliction duration reduction (%) (Prayers)",
+        "kind": "linear",
+        "monotonic": true,
+        "decimals": 0,
+        "unit": "%",
+        "description": "Time affected by Cryo reduced by 40% with the matching 1-piece Prayer set.",
+        "formula": "if(cond_prayerCryo, 40, 0)"
       }
     ],
     "baseProfiles": [
@@ -8680,6 +8834,46 @@
         },
         "furnaceBuff": {
           "label": "Heart of the Furnace 4pc (after Stellar Glimmer)",
+          "default": 0
+        },
+        "exileSet": {
+          "label": "The Exile 4pc (equipped)",
+          "default": 0
+        },
+        "scholarSet": {
+          "label": "Scholar 4pc (equipped)",
+          "default": 0
+        },
+        "gamblerSet": {
+          "label": "Gambler 4pc (equipped)",
+          "default": 0
+        },
+        "adventurerSet": {
+          "label": "Adventurer 4pc (equipped)",
+          "default": 0
+        },
+        "luckyDogSet": {
+          "label": "Lucky Dog 4pc (equipped)",
+          "default": 0
+        },
+        "travelingDoctorSet": {
+          "label": "Traveling Doctor 4pc (equipped)",
+          "default": 0
+        },
+        "prayerPyro": {
+          "label": "Prayers for Illumination (1pc)",
+          "default": 0
+        },
+        "prayerHydro": {
+          "label": "Prayers for Destiny (1pc)",
+          "default": 0
+        },
+        "prayerElectro": {
+          "label": "Prayers for Wisdom (1pc)",
+          "default": 0
+        },
+        "prayerCryo": {
+          "label": "Prayers to Springtime (1pc)",
           "default": 0
         }
       }
