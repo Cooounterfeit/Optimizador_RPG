@@ -1878,3 +1878,104 @@ por el porcentaje de acierto: el agregado esconde el caso cruzado. Y cualquier e
 falso, que es peor que un cero.
 
 ---
+
+## 94. Copiar el mapeo de iconos de sets desde GO
+
+Sesion 2026-12-19. Evidencia: `a2e4192` relleno `template.assets.artifacts` para los 19 sets que
+faltaban leyendo `genshin-optimizer/libs/gi/assets/src/gen/artifacts/<Set>/index.ts`; revertido en
+`887dc03` y regenerado con `tools/gen-assets.mjs` (Enka API-docs, 677/677 iconos verificados).
+El usuario lo rechazo en cuanto lo vio: "no es correcto sacar la informacion de GO... todo debe
+sacarse de una fuente como ambr".
+
+**Regla.** GO se usa como referencia de comportamiento/contraste, no como fuente de datos. Un
+mapeo de datos (iconos, tablas, valores) se saca de la fuente primaria (ambr/Enka/dataset) o se
+declara bloqueado; nunca de otro optimizador aunque el resultado coincida (Enka dio los mismos
+`UI_RelicIcon_15043_*`, pero por la fuente correcta).
+
+---
+
+## 95. Medir cobertura de 4pc sobre sets que no tienen 4pc
+
+Sesion 2026-12-19. Evidencia: `docs/sets-no-modelados.md`/`sets-cobertura.spec.ts` reportaban
+59/63 (94 %) contando los 4 Prayers, que en `artifacts.json` tienen `bonuses.four` vacio (son sets
+de una pieza). Corregido en `84219b6`: el denominador son los entries con `bonuses.four` no vacio
+(59/59 = 100 %). El usuario lo corrigio en seco: "si esos no tiene set de 4 entonces no es 59/63,
+es 59/59".
+
+**Regla.** Una cobertura se mide sobre las entidades que **pueden** tener lo que se cuenta, no
+sobre el total de filas del dataset. Lo que el juego no define se declara fuera de la cobertura,
+no como deuda. Lo mismo aplica a "declarado" vs "funcionando": tener un tier vacio no es modelar.
+
+---
+
+## 96. Decenas de sets con `tier.context` multiplicaban las particiones del solver
+
+Sesion 2026-12-19. Evidencia: tras modelar ~40 sets condicionales, las specs de paridad
+(`eula`/`zhongli`/`alhaitham`) y `sets-condicionales` excedian el timeout (300 s) y el test
+`set-context-validate.spec.ts` fallo al cambiar `partitionBySets`. Causa: `partitionBySets`
+creaba un eje por cada set del template con contexto, aunque no hubiera piezas de ese set en el
+inventario, multiplicando busquedas identicas. Corregido en `44b64da` filtrando a sets con piezas
+en `req.items`; sets-condicionales+hit-objectives pasaron a 40 tests en 18 s. Fixture del spec
+actualizado para incluir piezas de ambos sets.
+
+**Regla.** Antes de declarar un condicional de set (`tier.context`), medir el coste de particiones
+con el pool real: un set ausente del inventario no debe añadir una particion. Cuando una suite
+empeora tras un cambio de plantilla, mirar el numero de particiones antes de culpar a Vitest.
+
+---
+
+## 97. `Cards` y `Compact` se veian iguales por un breakpoint en px asumido
+
+Sesion 2026-12-19. Evidencia: captura del usuario con el selector Cards/Compact sin diferencia;
+`InventoryPage.tsx` usaba `min-[1400px]` pero con escalado de Windows el viewport CSS era ~1280 px,
+asi que ambas caian en `grid-cols-2`. Corregido en `795b5ab`: 3 cols Cards / 4 cols Compact desde
+1080 px.
+
+**Regla.** Un breakpoint responsive se comprueba con el ancho CSS real (no el de la pantalla
+fisica) o con un layout que se distinga por número de columnas fijo; no asumir que un portatil
+escalado alcanza 1400 px.
+
+---
+
+## 98. Decir "~100 objetivos" sin contar los del template
+
+Sesion 2026-12-19. Evidencia: en las explicaciones de rendimiento se citaba que Genshin tiene
+~100 objetivos; el probe real (`_perf-probe.spec.ts`, ya borrado) imprimio **22 objetivos / 23
+derivados** en la plantilla, y `evaluateObjectives` filtraba a 14. La cifra inflada justificaba
+un "7x" que no era el real y ocultaba que `solve` por objetivo ya costaba 67-175 ms.
+
+**Regla.** Toda cifra que salga en una explicacion se mide primero en el archivo/herramienta
+actual (`node -e` sobre el JSON o el probe) y se cita el numero medido; no se hereda una
+estimacion de memoria.
+
+---
+
+## 99. Diagnosticar "spec colgada" a partir de un timeout de suite
+
+Sesion 2026-12-19. Evidencia: `nx run @zenith/web:test` excedio 600 s y se anuncio "hay una spec
+colgada"; el biseado por carpetas (`components/ui..lib`, `editor`, `teams`, `features/optimizer`)
+paso todo con 78+78 archivos/573+603 tests y `features/optimizer` 425 tests en 405 s. No habia
+spec colgada: la suite suma ~13-15 min por los solves de paridad. Los shards en primer plano
+(`vitest run --shard=1/2` y `2/2`) terminaron verdes en 2-4 min cada uno (shard 2 solo con el
+aviso de infra `Timeout calling "onTaskUpdate"`).
+
+**Regla.** Un timeout de proceso no demuestra un test colgado. Antes de decirlo: correr por
+carpetas con timeout corto o por shards; si tarda, usar mas timeout/sharding, no mas workers.
+La solucion practica del repo es `--shard=1/2` + `--shard=2/2`.
+
+---
+
+## 100. `useEquipment.save` pisaba su propio estado optimista al releer
+
+Sesion 2026-12-19. Evidencia: `OptimizerPage.spec.tsx` ("equipa una build por ranura") y
+`CharacterSheetPage.spec.tsx` ("elegir una pieza en una ranura") fallaron: tras guardar el
+equipo, el worker recibia `{}` y la fila seguia mostrando el boton Equip. Causa: `save()` hacia
+`setState` optimista, `notifyEquipmentChanged()` incrementaba la revision y el `useEffect`
+releia del repositorio; con un repo que aun no refleja la escritura (mock/lento) esa lectura
+pisaba el estado nuevo. Corregido en `287d1ad` (`selfRevision` consume la revision propia).
+
+**Regla.** Una escritura propia no debe dispararse a si misma una relectura destructiva: el
+estado optimista se conserva hasta que otro origen notifique; el efecto de revision solo aplica
+a notificaciones ajenas.
+
+---
